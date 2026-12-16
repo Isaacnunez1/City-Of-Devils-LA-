@@ -9,7 +9,7 @@ Expect 1–2 hours the first time. Everything here is free.
 1. **Secure your Roblox account.** On roblox.com go to Settings → Security and turn on 2-step verification. You'll need it to publish later, and it protects the game if your account gets targeted.
 2. **Install Studio.** Go to create.roblox.com, click **Start Creating**, and install Roblox Studio. Sign in with the same account.
 3. **New place.** Click **New** and choose the **Baseplate** template. You'll see a grey floor with a spawn pad.
-4. **Save it to Roblox now.** Choose File → **Save to Roblox As…**, name it `City of Devils (Test)`, and leave it private. Saving to Roblox gives you version history, and saving is required in step 13.
+4. **Save it to Roblox now.** Choose File → **Save to Roblox As…**, name it `City Of Devils (LA) - Test`, and leave it private. Saving to Roblox gives you version history, and saving is required in step 13.
 
 ## Part 2: The 5 things on screen you'll use
 
@@ -34,40 +34,41 @@ Basic moves:
 Steps:
 5. Make the floor bigger: select **Baseplate** and set its Size to `250, 16, 250` in Properties (it may already be that size).
 6. Select **SpawnLocation**. In Properties, set **Duration** to `3`. That's the spawn protection. Move it to one corner.
-7. Make four parts, each about 4 × 6 × 4, **Anchored**, and name them **exactly** as below (capitals matter):
+7. Make three parts, each about 4 × 6 × 4, **Anchored**, and name them **exactly** as below (capitals matter):
    - `JobPickup`, in the far corner from the spawn (make it brown, the "warehouse")
    - `JobDropoff`, in the opposite corner, about 150 studs away
    - `ATM`, in the middle (green)
-   - `GunShop`, off to one side (red)
-8. Add 6–10 big anchored blocks between them as walls or parked "cars" for cover. This is where robberies will happen.
-9. Change any part's look in Properties with **Color** and **Material**, for example Concrete or Brick.
-10. Press **Ctrl+S** often.
+8. **The Black Market dealer (an NPC).** Open the **Avatar** tab and choose **Rig Builder** → **Block Rig** (R15). A dummy character appears. Rename it `BlackMarket` in Explorer. Expand it, select its **HumanoidRootPart** and tick **Anchored**, so he stands still. Put him in a hidden corner behind some walls.
+   - If Rig Builder isn't there, use a plain anchored part named `BlackMarket`. It works the same.
+9. Add 6–10 big anchored blocks between them as walls or parked "cars" for cover. This is where robberies will happen.
+10. Change any part's look in Properties with **Color** and **Material**, for example Concrete or Brick.
+11. Press **Ctrl+S** often.
 
 ## Part 4: Adding the scripts (10 min)
 
-11. **Server script.** In Explorer, hover over **ServerScriptService**, click the **+**, and choose **Script**. Rename it `GameServer`. Double-click it, delete the `print("Hello world!")` line, and paste in everything from [`roblox/GameServer.server.lua`](../roblox/GameServer.server.lua).
-12. **Player script.** In Explorer, open **StarterPlayer**, hover over **StarterPlayerScripts**, click **+**, and choose **LocalScript**. Rename it `ClientMain` and paste in [`roblox/ClientMain.client.lua`](../roblox/ClientMain.client.lua).
+12. **Server script.** In Explorer, hover over **ServerScriptService**, click the **+**, and choose **Script**. Rename it `GameServer`. Double-click it, delete the `print("Hello world!")` line, and paste in everything from [`roblox/GameServer.server.lua`](../roblox/GameServer.server.lua).
+13. **Player script.** In Explorer, open **StarterPlayer**, hover over **StarterPlayerScripts**, click **+**, and choose **LocalScript**. Rename it `ClientMain` and paste in [`roblox/ClientMain.client.lua`](../roblox/ClientMain.client.lua).
     - A **Script** runs on Roblox's server, which players can't tamper with. A **LocalScript** runs on each player's device, which hackers *can* change. That's why all the money logic sits in the server script.
-13. **Turn on saving.** Open **Game Settings** (Home tab, or File menu) → **Security** and turn on **Enable Studio Access to API Services**. Click Save. Without this step the game still runs, but cash won't save, and Output shows a warning.
+14. **Turn on saving.** Open **Game Settings** (Home tab, or File menu) → **Security** and turn on **Enable Studio Access to API Services**. Click Save. Without this step the game still runs, but cash won't save, and Output shows a warning.
 
 ## Part 5: Testing (15 min)
 
-14. **Solo test:** press **Play** (F5). Check that:
+15. **Solo test:** press **Play** (F5). Check that:
     - Cash and Bank appear in the player list at the top right.
     - Walking to JobPickup shows a "Pick up box" prompt. Press E and a brown box appears in front of you.
     - Delivering at JobDropoff pops up "+$50".
     - At the ATM, E deposits (hold 1 second) and R withdraws $100.
-    - With $250 in cash, the GunShop sells you a pistol. Press 1 to equip it and click to shoot. A yellow tracer appears.
+    - With $250 in cash, the dealer sells you an unmarked pistol (E). Press 1 to equip it and click to shoot. A yellow tracer appears. Hover over it in the hotbar to see your ammo. R at the dealer buys more rounds.
     - Press **Stop** (Shift+F5). Play again, and your Bank should still be there.
-15. **Robbery test:** go to the **Test** tab, set Clients to **2**, and press **Start**. Three windows open: a server and two players. As player 1, do a few runs and *don't* bank. As player 2, buy a gun and shoot player 1. A green cash bag should drop, and player 2 can hold E to grab it. Close all the windows with **Cleanup** or **Stop**.
+16. **Robbery test:** go to the **Test** tab, set Clients to **2**, and press **Start**. Three windows open: a server and two players. As player 1, do a few runs and *don't* bank. As player 2, buy a gun from the dealer and shoot player 1. A green cash bag should drop, and player 2 can hold E to grab it. Close all the windows with **Cleanup** or **Stop**.
 
 ## If something breaks
 
 | Symptom | Fix |
 |---|---|
-| No prompts appear | A part name is wrong (`ATM`, not `Atm`). Output shows `Infinite yield possible on 'Workspace:WaitForChild("ATM")'`. |
+| No prompts appear | A part name is wrong (`ATM`, not `Atm`; `BlackMarket`, not `Black Market`). Output shows `Infinite yield possible on 'Workspace:WaitForChild("ATM")'`. |
 | Red error text in Output | Click the error and it jumps to the line. Copy the error into chat and I'll fix it. |
-| Cash doesn't save | Step 13, and the place must be saved to Roblox (step 4). |
+| Cash doesn't save | Step 14, and the place must be saved to Roblox (step 4). |
 | Parts fall over or slide | Tick **Anchored**. |
 
 ## What's next
@@ -75,6 +76,6 @@ Steps:
 After your first play session, write down what was fun and what was boring in `docs/TEST-MAP.md`. The next steps are:
 1. Tune the numbers.
 2. Add the Suggestions/Bugs button.
-3. Add a car.
-4. Add an NPC boss who gives runs.
-5. Start the sneaker workshop.
+3. Build the **second test map**: one rentable house where you place planters and a press, grow Diablo Thorn and make your first cans of Redline.
+4. Add a car (and the Redline boost).
+5. Add an NPC boss who gives runs.

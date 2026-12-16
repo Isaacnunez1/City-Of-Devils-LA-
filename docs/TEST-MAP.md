@@ -1,14 +1,14 @@
 # First test map
 
-**Goal:** prove the core loop is fun with 2–4 friends before building anything else.
+**Goal:** prove the core loop is fun with 2–4 friends. This tests the money-and-fighting loop only. The Redline grow and the house rentals get their own test map next before building anything else.
 
-> Earn cash → carry it (risky) → bank it (safe) → buy a gun → rob or get robbed.
+> Earn cash → carry it (risky) → bank it (safe) → buy a Black Market gun → rob or get robbed.
 
 ## Layout (one flat baseplate, about 250 × 250 studs)
 
 ```
-   [JobPickup]                                [GunShop]
-   warehouse                                   store
+   [JobPickup]                             [BlackMarket]
+   warehouse                            dealer NPC in an alley
        |                                         |
        |  ~100 studs of open street, a few       |
        |  walls/cars for cover (ambush zone)     |
@@ -20,7 +20,7 @@
 The distances matter:
 - The pickup and drop-off are far apart, so every run crosses the open street.
 - The ATM sits in the middle, so you have to choose: bank now, or do one more run while carrying cash.
-- The gun shop is off to the side, so walking there with $250 is itself a risk.
+- The dealer is tucked away, so walking there with $250 is itself a risk.
 
 ## What the scripts do
 
@@ -28,7 +28,7 @@ The distances matter:
 |---|---|
 | Job | Press E at JobPickup and a box appears in your hands. Press E at JobDropoff to get **+$50 carried**. A delivery made in under 5 seconds is refused. |
 | ATM | E deposits all your cash. R withdraws $100. |
-| Gun shop | $250 from **carried** cash buys a pistol (25 damage, 4 hits to kill). You lose it when you die. |
+| Black Market | E: $250 from **carried** cash buys an unmarked pistol with 12 rounds (25 damage, 4 hits to kill). R: $30 for 12 more rounds. You lose the gun and its ammo when you die. |
 | Robbing | When you die, all your carried cash drops as a green bag. Anyone can hold E for half a second to grab it. The bag disappears after 60 seconds. |
 | Spawn protection | 3-second force field (a SpawnLocation setting) |
 | Saving | Cash and Bank save automatically. The gun does not. |

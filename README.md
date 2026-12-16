@@ -1,6 +1,6 @@
-# City of Devils
+# City Of Devils (LA)
 
-An open-world Roblox crime game set in **Los Diablos**, a made-up city based on Los Angeles. You start broke and build money and power, and crews end up at war. Inspired by The Bronx 3 and Drill City.
+An open-world Roblox crime game set in **Los Diablos**, a made-up city based on Los Angeles. You start broke, rent any house, grow and refine **Redline** (illegal street-race fuel), buy guns from the Black Market, and build a crew that takes over the city. Inspired by The Bronx 3 and Drill City.
 
 **Status:** first test map. The scripts are ready to paste into Roblox Studio.
 
@@ -9,5 +9,5 @@ An open-world Roblox crime game set in **Los Diablos**, a made-up city based on 
 | [docs/DESIGN.md](docs/DESIGN.md) | Decisions, game design and Roblox rules |
 | [docs/TEST-MAP.md](docs/TEST-MAP.md) | What the first test map includes and how to judge it |
 | [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) | Step-by-step guide to building it in Roblox Studio as a beginner |
-| [roblox/GameServer.server.lua](roblox/GameServer.server.lua) | Server script: money, saving, job, ATM, shop, guns, robbing |
+| [roblox/GameServer.server.lua](roblox/GameServer.server.lua) | Server script: money, saving, job, ATM, Black Market, guns, robbing |
 | [roblox/ClientMain.client.lua](roblox/ClientMain.client.lua) | Player-side script: notifications and gun clicks |

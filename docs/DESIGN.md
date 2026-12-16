@@ -1,50 +1,85 @@
-# City of Devils: design notes
+# City Of Devils (LA): design notes
 
 Last updated: 2026-12-16. Items marked **(proposed)** are waiting for the owner's approval.
 
-## 1. Product: bootleg sneakers and streetwear (proposed)
+**Decided:** the game is called **City Of Devils (LA)**, and the city is **Los Diablos**, a made-up city based on Los Angeles.
+**Rejected:** drugs (Roblox bans them, including made-up drugs). Bootleg sneakers (too close to "Shanghai Plug Simulator"). Counterfeit cash (Roblox already has *Counterfeit Tycoon*). Bootleg alcohol (on Roblox, alcohol pushes a game into the 18+ Restricted rating).
 
-Roblox bans drugs, including made-up drugs that look or act like real ones (see section 7). Bootleg sneakers keep every system from the original drug plan:
+## 1. Product: "Redline", illegal street-race fuel (proposed)
 
-| Original idea | Sneaker version |
-|---|---|
-| Grow product | Hidden workshop. Better machines make better fakes ("tiers") |
-| Sell on the block | Claim a street and sell there to NPCs |
-| Dark-web orders | "Plug" resale app on your in-game phone, delivered by car or on foot |
-| Work for a big NPC org | Run boxes for a bootleg boss before you go independent |
-| Smuggling | Containers from the port, or drones over the border |
+**The story.** *Diablo Thorn* is a red desert plant that grows only in the hills around Los Diablos. Refined, its resin becomes **Redline**: an untraceable racing fuel that makes any car absurdly fast. It was banned after a street takeover on the 10 freeway ended in a fireball. Now every racer, chop shop, smuggler and the cartel across the border wants it, and the police seize every can they find.
 
-Why sneakers:
-- They fit hood culture, and every player understands why a pair is worth money.
-- They are easy to show in the game (boxes, shoe models), which helps you sell cosmetics later.
-- Quality tiers fit the workshop upgrade path, just as drug quality would have.
-- There are no drug references to fight with Roblox moderation.
+**The steps mirror the original drug plan (grow, extract, refine, mix, package):**
 
-Rules to keep it safe:
-- **Made-up brands only.** No Nike, Jordan or Yeezy names, swooshes or look-alike logos. Using real trademarks is an intellectual-property risk, and Roblox removes that kind of content on reports. Example names: *Vantage*, *Aero Kings*, *Halo 9s*.
-- Roblox has not confirmed in writing that "counterfeit goods" are allowed. No rule we found forbids them, and theft or heist themes are common on the platform. Before publishing, read the current Community Standards once more and look at how popular heist and robbery games are rated.
+| Step | Station (you buy it and place it, Schedule I-style) | In → out |
+|---|---|---|
+| 1. Grow | Planters: pots, then raised beds, then hydro racks. Soil, water and grow lights all matter. | Seeds → thorn pods |
+| 2. Press | Resin press | Pods → crude resin |
+| 3. Refine | Still, then column refinery, then industrial cracker. It needs heat and solvent. | Resin → raw Redline |
+| 4. Mix | Mixing drum: add boosters, dye and stabilizer | Raw → a named blend (sets its price and its effect on cars) |
+| 5. Package | Canning bench, then drum filler | Blend → street cans, jerry cans, sealed 55-gal drums |
 
-Second business, later: **chop shop**, which strips stolen cars for parts. It reuses the car system.
+**Quality is measured as an octane rating** (for example, 94 is trash and 130 or more is "Hellfire"). Seeds, soil, gear tier and mix recipe all affect it. Each strain and recipe gets a name, which players love to show off.
 
-## 2. City: Los Diablos, based on Los Angeles
+**Players can use it too.** Pour a can into your car for a nitro boost with a red flame, to escape the cops or chase a rival. Crews compete over who has the best fuel. Some of what you make goes to your own crew's cars, and the rest you sell.
 
-Los Angeles beats Chicago and New York for this game:
-- It has a real **port** (Long Beach / San Pedro) and a land **border** to the south. Smuggling needs both, and Chicago has neither.
-- Its wide streets, freeways and car culture make driving deliveries and truck hijacks fun.
-- Its "City of Angels" nickname becomes **City of Devils**, the name of this repository.
+**Where it sells:**
+- Racers at night meetups and takeovers, which attract cops
+- Your claimed block
+- Orders on your phone app, delivered by car or on foot
+- Chop shops
+- Bulk drums to the border organization, by truck or drone
 
-Areas, all made up and based on LA:
-- **The Flats.** The starting neighborhood, and the whole map for Version 1.
-- **Port Diablo.** Docks, containers and the bootleg boss's warehouse.
-- **Downtown.** Banks, rich NPC buyers and high-value robberies.
+**Why it works:**
+- No other game we found uses it. (A web search found no Roblox game that grows a plant into illegal race fuel. Nobody can promise an idea has never been used, so search Roblox once more before you announce it.)
+- Fuel cans and barrels look nothing like drugs, and nobody consumes the product, so it doesn't "mimic drugs in appearance or behavior".
+- LA street racing and takeover culture fits the hood setting and the car focus.
+- Cars become part of the economy rather than just transport.
+
+**Wording rules** to stay clear of moderation:
+- Say "octane", never "purity".
+- Say "mix" or "blend", never "cut".
+- Never use "plug", "trap", "bag" or "re-up" in the UI.
+- Show cans and drums only, never powders, baggies or syringes. The product is never eaten, drunk or smoked.
+
+**Second business, later:** the chop shop, which strips stolen cars for parts and reuses the same station and building system.
+
+## 2. The city: Los Diablos (big, and every house is rentable)
+
+**Districts, all made up and based on LA:**
+- **The Flats.** The starting hood: cheap rentals, backyards and garages.
+- **Port Diablo.** Docks, containers and big warehouses.
+- **Downtown.** Banks, rich buyers and lofts.
+- **The Industrial Belt.** Cheap warehouses, rail yards and the river channel.
 - **La Línea.** The border strip with drone routes.
-- **The Hills.** Mansions that kingpins can buy as bases.
+- **The Hills.** Mansions, and the wild Diablo Thorn grows here.
 
-## 3. Name
+Freeways connect every district.
 
-- **Game:** *City of Devils*. Before going public, search Roblox for games with the same name. Fallback: *Los Diablos*.
-- **City:** *Los Diablos*.
-- **Crews:** players name their own crews. Block names of real gangs with a filter list, and run every crew name through Roblox's text filter (`TextService:FilterStringAsync`). Roblox requires this.
+**Every house can be rented. You can start a grow anywhere.**
+- Walk up to any house, apartment, garage or storage unit and hold E on the door to see the rent. Pay rent every in-game day, either from the bank or automatically.
+- Inside, you **place stations freely**: plants, presses, stills and tables, with grid snapping, rotation and moving things around. It works like Schedule I. Your layout saves.
+- A bigger property means more space and more power capacity. A garage holds 4 planters. A warehouse holds 60 planters plus a full refinery line.
+- **Warehouses** (Industrial Belt and the port) are the late-game expansion: more space, a loading dock, room for trucks, and spots to put **hired players or NPC workers** later.
+- **Missed rent** means eviction. Your stations go to an impound lot, and you pay to get them back.
+- **Risk:** police raids get more likely as your property draws more power and traffic. Rival players can break in and steal finished cans. This keeps the paranoia of hood games alive.
+
+**The hard part, decided now (proposed):** every server is its own copy of the city, so the same house can't belong to two people in two servers.
+- **Your setup belongs to you, not to the address.** Your layout and stock are saved to your account. When you join a server, you claim any free property of the same size (your favourite one, if it's free), and your setup loads into it.
+- This is how most big Roblox roleplay games handle housing, and it avoids conflicts entirely.
+
+**How to make a big city as a solo builder:**
+- Build a **kit**: 4–6 house shells, 2 apartment blocks, 2 warehouse sizes, plus road pieces. Copy them hundreds of times with different colors and props. Every copy of a shell uses the same interior grid, so building works everywhere.
+- Turn on **StreamingEnabled**, so phones only load what's near the player. It's required for a big map.
+- Grow the city one district at a time. Version 1 is The Flats alone (about 30 rentable homes, 2 warehouses), and each big update opens a new district. Each new district gives players a reason to come back.
+
+## 3. Weapons: the Black Market
+
+- Legal stores don't sell guns. Every gun comes from a **Black Market dealer**, an NPC who sells **unmarked weapons and ammo** (no serial numbers).
+- The dealer moves to a new hidden spot every in-game day: an alley, under a bridge, behind the port. Players find him by word of mouth, or buy his location on the phone app.
+- Higher ranks or crew reputation unlock better stock.
+- Ammo is separate and limited, so it is a running cost.
+- **Already in the test map:** a dealer that sells an unmarked pistol ($250, 12 rounds) and ammo ($30 for 12 rounds).
 
 ## 4. Progression
 
@@ -52,10 +87,10 @@ Broke → Hustler → Block Boss → Kingpin → War
 
 | Stage | Unlocks |
 |---|---|
-| Broke | Box runs for the NPC boss, a cheap pistol |
-| Hustler | Your own workshop and phone orders |
-| Block Boss | Claim one block, hire one or two players |
-| Kingpin | Crew, port contracts, drones and trucks |
+| Broke | Box runs for the NPC boss, Black Market pistol, renting a garage |
+| Hustler | Diablo Thorn seeds, a house grow, phone orders |
+| Block Boss | Claim a block, rent a warehouse, hire 1–2 players |
+| Kingpin | Crew, port contracts, drones and trucks, better Black Market stock |
 | War | Crew-against-crew turf wars during scheduled windows |
 
 ## 5. Core rules
@@ -69,7 +104,15 @@ Broke → Hustler → Block Boss → Kingpin → War
 
 ## 6. Version 1 scope
 
-One neighborhood (The Flats), two or three guns, robbing, NPC box runs, phone deliveries, one product tier, one block to claim, saving, and the feedback button. Full crews, smuggling and wars come later.
+- The Flats: about 30 rentable homes and 2 warehouses
+- Placing grow and refinery stations
+- One Redline tier
+- A Black Market dealer, two or three guns, and robbing
+- NPC box runs and phone deliveries
+- One block to claim
+- Saving, and the feedback button
+
+Full crews, smuggling, wars and more districts come later.
 
 ## 7. Roblox rules (checked Dec 2026, check again before publishing)
 
@@ -83,6 +126,8 @@ One neighborhood (The Flats), two or three guns, robbing, NPC box runs, phone de
 Sources:
 - https://create.roblox.com/docs/en-us/production/promotion/content-ratings.md
 - https://about.roblox.com/community-standards
+- Alcohol is listed among the Restricted (18+) descriptors: https://en.help.roblox.com/hc/articles/8862768451604
+- Counterfeit cash is already a Roblox game (Counterfeit Tycoon): https://www.destructoid.com/counterfeit-tycoon-codes/
 
 ## 8. Leaving Roblox later
 

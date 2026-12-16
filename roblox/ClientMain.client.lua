@@ -19,7 +19,7 @@ local notifyEvent = ReplicatedStorage:WaitForChild("Notify")
 notifyEvent.OnClientEvent:Connect(function(text)
 	pcall(function()
 		StarterGui:SetCore("SendNotification", {
-			Title = "City of Devils",
+			Title = "City Of Devils (LA)",
 			Text = text,
 			Duration = 3,
 		})

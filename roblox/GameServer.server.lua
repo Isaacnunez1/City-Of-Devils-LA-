@@ -1,15 +1,17 @@
 --[[
 	GameServer  (a Script inside ServerScriptService)
 
-	First test map for City of Devils. Runs the whole loop:
+	First test map for City Of Devils (LA). Runs the whole loop:
 	  earn cash (box run) -> carry it (risky) -> bank it at the ATM (safe)
-	  -> buy a pistol -> rob people (dead players drop their carried cash).
+	  -> buy an unmarked pistol + ammo from the Black Market dealer
+	  -> rob people (dead players drop their carried cash).
 
 	The SERVER decides every money change, every hit and every purchase.
 	The client only asks ("I clicked here"); it never says "give me $500".
 
 	It expects these Anchored parts in Workspace, named exactly:
-	  JobPickup, JobDropoff, ATM, GunShop
+	  JobPickup, JobDropoff, ATM
+	plus "BlackMarket": either a Part, or an NPC model (a rig) with that name.
 	It adds the "press E" prompts to them itself.
 ]]
 
@@ -23,7 +25,11 @@ local SETTINGS = {
 	JobPay = 50,            -- paid per delivered box
 	MinDeliverySeconds = 5, -- a delivery faster than this is refused (anti-teleport)
 	WithdrawAmount = 100,   -- ATM withdraw step
-	GunPrice = 250,
+	GunPrice = 250,         -- includes GunStartAmmo rounds
+	GunStartAmmo = 12,
+	AmmoPrice = 30,
+	AmmoPerBuy = 12,
+	MaxAmmo = 60,
 	GunDamage = 25,         -- 4 hits to kill
 	GunRange = 200,
 	GunCooldown = 0.4,      -- seconds between shots
@@ -304,14 +310,25 @@ makePrompt(atmPart, "Withdraw $" .. SETTINGS.WithdrawAmount, "ATM", 1, Enum.KeyC
 	notify(player, "Withdrew $" .. amount)
 end)
 
--- Gun shop -----------------------------------------------------------------
-local shopPart = workspace:WaitForChild("GunShop")
+-- Black Market dealer: unmarked pistol (E) and ammo (R) -------------------
+local dealer = workspace:WaitForChild("BlackMarket")
+local dealerPart = dealer
+if dealer:IsA("Model") then
+	dealerPart = dealer:FindFirstChild("HumanoidRootPart") or dealer.PrimaryPart
+		or dealer:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function setAmmo(tool, amount)
+	tool:SetAttribute("Ammo", amount)
+	tool.ToolTip = "Ammo: " .. amount
+end
 
 local function makePistol()
 	local tool = Instance.new("Tool")
-	tool.Name = "Pistol"
+	tool.Name = "Unmarked Pistol"
 	tool.CanBeDropped = false
 	tool:SetAttribute("IsGun", true)
+	setAmmo(tool, SETTINGS.GunStartAmmo)
 
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
@@ -322,32 +339,63 @@ local function makePistol()
 	return tool
 end
 
-local function hasGun(player)
-	local backpack = player:FindFirstChild("Backpack")
-	return (backpack and backpack:FindFirstChild("Pistol"))
-		or (player.Character and player.Character:FindFirstChild("Pistol"))
+-- Returns the player's gun, wherever it is (backpack or in hand).
+local function findGun(player)
+	for _, container in { player:FindFirstChild("Backpack"), player.Character } do
+		for _, item in container and container:GetChildren() or {} do
+			if item:IsA("Tool") and item:GetAttribute("IsGun") then
+				return item
+			end
+		end
+	end
+	return nil
 end
 
-makePrompt(shopPart, "Buy pistol", "$" .. SETTINGS.GunPrice, 0.5).Triggered:Connect(function(player)
-	if not isAlive(player) or not isNear(player, shopPart) then
-		return
-	end
-	if hasGun(player) then
-		notify(player, "You already have a pistol.")
-		return
-	end
+local function payCash(player, price)
 	local cash = getStat(player, "Cash")
-	if not cash or cash.Value < SETTINGS.GunPrice then
-		notify(player, "You need $" .. SETTINGS.GunPrice .. " in cash. Withdraw at the ATM.")
+	if not cash or cash.Value < price then
+		notify(player, "You need $" .. price .. " in cash. Withdraw at the ATM.")
+		return false
+	end
+	cash.Value -= price
+	return true
+end
+
+makePrompt(dealerPart, "Buy unmarked pistol", "Black Market  $" .. SETTINGS.GunPrice, 0.5, Enum.KeyCode.E).Triggered:Connect(function(player)
+	if not isAlive(player) or not isNear(player, dealerPart) then
+		return
+	end
+	if findGun(player) then
+		notify(player, "You already have a piece. Buy ammo instead.")
 		return
 	end
 	local backpack = player:FindFirstChild("Backpack")
-	if not backpack then
+	if not backpack or not payCash(player, SETTINGS.GunPrice) then
 		return
 	end
-	cash.Value -= SETTINGS.GunPrice
 	makePistol().Parent = backpack -- lost when you die: buy again
-	notify(player, "Bought a pistol. Press 1 to equip, click to shoot.")
+	notify(player, "No serial, no questions. Press 1 to equip, click to shoot.")
+end)
+
+makePrompt(dealerPart, "Buy " .. SETTINGS.AmmoPerBuy .. " rounds", "Black Market  $" .. SETTINGS.AmmoPrice, 0.5, Enum.KeyCode.R).Triggered:Connect(function(player)
+	if not isAlive(player) or not isNear(player, dealerPart) then
+		return
+	end
+	local gun = findGun(player)
+	if not gun then
+		notify(player, "You need a gun first.")
+		return
+	end
+	local ammo = gun:GetAttribute("Ammo") or 0
+	if ammo >= SETTINGS.MaxAmmo then
+		notify(player, "You can't carry more ammo.")
+		return
+	end
+	if not payCash(player, SETTINGS.AmmoPrice) then
+		return
+	end
+	setAmmo(gun, math.min(ammo + SETTINGS.AmmoPerBuy, SETTINGS.MaxAmmo))
+	notify(player, "Ammo: " .. gun:GetAttribute("Ammo"))
 end)
 
 -- Shooting: the client only sends where it aimed; the server does the rest --
@@ -393,6 +441,13 @@ shootEvent.OnServerEvent:Connect(function(player, targetPosition)
 	end
 	lastShot[player] = now
 
+	local ammo = tool:GetAttribute("Ammo") or 0
+	if ammo <= 0 then
+		notify(player, "Out of ammo. The Black Market dealer sells more.")
+		return
+	end
+	setAmmo(tool, ammo - 1)
+
 	local origin = head.Position
 	local aim = targetPosition - origin
 	if aim.Magnitude < 0.1 then
@@ -412,7 +467,8 @@ shootEvent.OnServerEvent:Connect(function(player, targetPosition)
 	if result then
 		local model = result.Instance:FindFirstAncestorOfClass("Model")
 		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.Health > 0 then
+		-- Only players take damage for now, so nobody can kill the dealer.
+		if humanoid and humanoid.Health > 0 and Players:GetPlayerFromCharacter(model) then
 			humanoid:TakeDamage(SETTINGS.GunDamage) -- does nothing during spawn protection
 		end
 	end
