@@ -40,6 +40,8 @@ Steps:
    - `ATM`, in the middle (green)
 8. **The Black Market dealer (an NPC).** Open the **Avatar** tab and choose **Rig Builder** → **Block Rig** (R15). A dummy character appears. Rename it `BlackMarket` in Explorer. Expand it, select its **HumanoidRootPart** and tick **Anchored**, so he stands still. Put him in a hidden corner behind some walls.
    - If Rig Builder isn't there, use a plain anchored part named `BlackMarket`. It works the same.
+   - **Spots he can move to:** in Explorer, hover over **Workspace**, click **+** and add a **Folder**. Rename it `DealerSpots`. Inside it, add 3–5 small flat parts (about 4 × 1 × 4), **Anchored**, with **CanCollide** off and **Transparency** set to `1` so nobody sees them. Put them in hidden places: alleys, behind buildings. **Name each one with a made-up address**, for example `1187 Calle Ceniza`, `42 Ash Alley` or `Under the 6th St Bridge`. That name is what he texts you.
+   - The game moves him to a random spot as soon as it starts, so where you built him doesn't matter.
 9. Add 6–10 big anchored blocks between them as walls or parked "cars" for cover. This is where robberies will happen.
 10. Change any part's look in Properties with **Color** and **Material**, for example Concrete or Brick.
 11. Press **Ctrl+S** often.
@@ -59,7 +61,9 @@ Steps:
     - Delivering at JobDropoff pops up "+$50".
     - At the ATM, E deposits (hold 1 second) and R withdraws $100.
     - With $250 in cash, the dealer sells you an unmarked pistol (E). Press 1 to equip it and click to shoot. A yellow tracer appears. Hover over it in the hotbar to see your ammo. R at the dealer buys more rounds.
-    - Press **Stop** (Shift+F5). Play again, and your Bank should still be there.
+    - After that first purchase, a "New contact saved" message pops up. Press **P** → **Black Market** → **Send: "Where you stay at?"**. About 2 seconds later he texts an address, and a red **Black Market** marker shows his location through walls. Walk to him and the marker disappears.
+    - To test the dealer moving without waiting 20 minutes, temporarily set `DayLengthMinutes = 1` and `DealerMoveEveryDays = 1` at the top of `GameServer`. He then moves every minute, and the sky goes from day to night quickly. Put the numbers back afterwards.
+    - Press **Stop** (Shift+F5). Play again, and your Bank and the dealer contact should still be there.
 16. **Robbery test:** go to the **Test** tab, set Clients to **2**, and press **Start**. Three windows open: a server and two players. As player 1, do a few runs and *don't* bank. As player 2, buy a gun from the dealer and shoot player 1. A green cash bag should drop, and player 2 can hold E to grab it. Close all the windows with **Cleanup** or **Stop**.
 
 ## If something breaks
@@ -70,6 +74,8 @@ Steps:
 | Red error text in Output | Click the error and it jumps to the line. Copy the error into chat and I'll fix it. |
 | Cash doesn't save | Step 14, and the place must be saved to Roblox (step 4). |
 | Parts fall over or slide | Tick **Anchored**. |
+| Dealer never moves | Check that the folder is called exactly `DealerSpots`, sits directly in Workspace, and holds at least 2 parts. |
+| Dealer floats or sinks after moving | Move the spot parts so they sit flat on the ground. He stands 3 studs above each one. |
 
 ## What's next
 

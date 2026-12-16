@@ -29,6 +29,8 @@ The distances matter:
 | Job | Press E at JobPickup and a box appears in your hands. Press E at JobDropoff to get **+$50 carried**. A delivery made in under 5 seconds is refused. |
 | ATM | E deposits all your cash. R withdraws $100. |
 | Black Market | E: $250 from **carried** cash buys an unmarked pistol with 12 rounds (25 damage, 4 hits to kill). R: $30 for 12 more rounds. You lose the gun and its ammo when you die. |
+| Dealer contact | Your first purchase saves "Black Market" in your phone (P key). Every 2 in-game days (20 real minutes) he moves to a random spot in the `DealerSpots` folder. Texting "Where you stay at?" gets his address and a waypoint, which disappears when you reach him. The contact saves with your account. |
+| Day and night | One in-game day lasts 10 real minutes, starting at 8 AM. |
 | Robbing | When you die, all your carried cash drops as a green bag. Anyone can hold E for half a second to grab it. The bag disappears after 60 seconds. |
 | Spawn protection | 3-second force field (a SpawnLocation setting) |
 | Saving | Cash and Bank save automatically. The gun does not. |
@@ -39,6 +41,7 @@ The distances matter:
 2. Do people actually bank, or gamble on carrying cash?
 3. Does robbing feel exciting or just unfair? Is $50 per run the right amount?
 4. Do 3 seconds of spawn protection stop spawn-killing?
+5. Is the dealer too easy or too hard to find? Should he move more or less often?
 
 Write the answers in this file after each play session, then change the numbers at the top of `GameServer.server.lua`.
 

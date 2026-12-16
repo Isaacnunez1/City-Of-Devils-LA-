@@ -2,10 +2,10 @@
 
 Last updated: 2026-12-16. Items marked **(proposed)** are waiting for the owner's approval.
 
-**Decided:** the game is called **City Of Devils (LA)**, and the city is **Los Diablos**, a made-up city based on Los Angeles.
+**Decided:** the game is called **City Of Devils (LA)**, the city is **Los Diablos** (a made-up city based on Los Angeles), and the product is **Redline**.
 **Rejected:** drugs (Roblox bans them, including made-up drugs). Bootleg sneakers (too close to "Shanghai Plug Simulator"). Counterfeit cash (Roblox already has *Counterfeit Tycoon*). Bootleg alcohol (on Roblox, alcohol pushes a game into the 18+ Restricted rating).
 
-## 1. Product: "Redline", illegal street-race fuel (proposed)
+## 1. Product: "Redline", illegal street-race fuel (approved)
 
 **The story.** *Diablo Thorn* is a red desert plant that grows only in the hills around Los Diablos. Refined, its resin becomes **Redline**: an untraceable racing fuel that makes any car absurdly fast. It was banned after a street takeover on the 10 freeway ended in a fireball. Now every racer, chop shop, smuggler and the cartel across the border wants it, and the police seize every can they find.
 
@@ -76,10 +76,19 @@ Freeways connect every district.
 ## 3. Weapons: the Black Market
 
 - Legal stores don't sell guns. Every gun comes from a **Black Market dealer**, an NPC who sells **unmarked weapons and ammo** (no serial numbers).
-- The dealer moves to a new hidden spot every in-game day: an alley, under a bridge, behind the port. Players find him by word of mouth, or buy his location on the phone app.
+- **Finding him the first time** is up to you: word of mouth, exploring, or a tip from the NPC boss.
+- **His contact saves in your phone** after your first purchase. He texts you: "Save this number. I don't stay in one spot."
+- **He moves** to a new hidden spot every few in-game days (2 by default): an alley, under a bridge, behind the port.
+- **To find him again**, open your phone → Black Market → send the ready-made text **"Where you stay at?"** A couple of seconds later he replies with a made-up address, such as *"1187 Calle Ceniza. Come alone."*, and a **waypoint** appears on your screen, visible through walls, with the distance.
+- **The waypoint disappears** when you get within 15 studs of him. It also clears if he moves before you arrive, so you have to text again.
+- The contact is saved with your account, so you only have to find him once.
+- **Later:** show the waypoint on a city map or minimap as well. Some other players could get the contact as a reward, or a contact could be stolen by robbing someone's phone.
 - Higher ranks or crew reputation unlock better stock.
 - Ammo is separate and limited, so it is a running cost.
-- **Already in the test map:** a dealer that sells an unmarked pistol ($250, 12 rounds) and ammo ($30 for 12 rounds).
+- **Already in the test map:**
+  - Unmarked pistol ($250, 12 rounds) and ammo ($30 for 12 rounds)
+  - The phone contact, the "Where you stay at?" text, the address reply and the waypoint
+  - Moving every 2 in-game days (one in-game day is 10 real minutes, with day and night)
 
 ## 4. Progression
 

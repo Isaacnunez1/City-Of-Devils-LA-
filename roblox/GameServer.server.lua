@@ -4,6 +4,8 @@
 	First test map for City Of Devils (LA). Runs the whole loop:
 	  earn cash (box run) -> carry it (risky) -> bank it at the ATM (safe)
 	  -> buy an unmarked pistol + ammo from the Black Market dealer
+	     (after your first buy, his contact saves in your phone; he moves
+	     every few in-game days and texts you his new address on request)
 	  -> rob people (dead players drop their carried cash).
 
 	The SERVER decides every money change, every hit and every purchase.
@@ -12,6 +14,8 @@
 	It expects these Anchored parts in Workspace, named exactly:
 	  JobPickup, JobDropoff, ATM
 	plus "BlackMarket": either a Part, or an NPC model (a rig) with that name.
+	Optional: a Folder named "DealerSpots" holding small parts where the dealer
+	can move to. Name each part with its made-up address, e.g. "1187 Calle Ceniza".
 	It adds the "press E" prompts to them itself.
 ]]
 
@@ -36,6 +40,10 @@ local SETTINGS = {
 	CashBagLifetime = 60,   -- dropped cash disappears after this
 	PromptDistance = 10,
 	AutosaveSeconds = 60,
+	DayLengthMinutes = 10,  -- one in-game day (day + night) in real minutes
+	DealerMoveEveryDays = 2,
+	TextReplySeconds = 2,   -- the dealer "types" before answering
+	TextCooldown = 8,       -- seconds between texts, so nobody spams him
 }
 -----------------------------------------------------------------------------
 
@@ -50,6 +58,9 @@ end
 
 local shootEvent = makeRemote("Shoot")
 local notifyEvent = makeRemote("Notify")
+local phoneAskEvent = makeRemote("PhoneAsk")         -- client -> server: "Where you stay at?"
+local phoneMessageEvent = makeRemote("PhoneMessage") -- server -> client: a text arrives
+local waypointEvent = makeRemote("Waypoint")         -- server -> client: mark (or clear) a spot
 
 local function notify(player, text)
 	notifyEvent:FireClient(player, text)
@@ -97,6 +108,9 @@ local function loadData(player)
 		if type(data) == "table" then
 			cash.Value = tonumber(data.Cash) or 0
 			bank.Value = tonumber(data.Bank) or 0
+			if type(data.Contacts) == "table" and data.Contacts.BlackMarket then
+				player:SetAttribute("HasDealerContact", true)
+			end
 		end
 		loaded[player] = true
 	else
@@ -114,7 +128,11 @@ local function saveData(player)
 		return
 	end
 	local ok, err = pcall(function()
-		store:SetAsync("u_" .. player.UserId, { Cash = cash.Value, Bank = bank.Value })
+		store:SetAsync("u_" .. player.UserId, {
+			Cash = cash.Value,
+			Bank = bank.Value,
+			Contacts = { BlackMarket = player:GetAttribute("HasDealerContact") == true },
+		})
 	end)
 	if not ok then
 		warn("Could not save data for " .. player.Name .. ": " .. tostring(err))
@@ -318,6 +336,8 @@ if dealer:IsA("Model") then
 		or dealer:FindFirstChildWhichIsA("BasePart", true)
 end
 
+local saveDealerContact -- defined below, used by the purchase prompts
+
 local function setAmmo(tool, amount)
 	tool:SetAttribute("Ammo", amount)
 	tool.ToolTip = "Ammo: " .. amount
@@ -361,6 +381,99 @@ local function payCash(player, price)
 	return true
 end
 
+-- Phone contact, in-game days and the dealer moving --------------------------
+local function dealerText(player, text)
+	phoneMessageEvent:FireClient(player, "BlackMarket", text)
+end
+
+saveDealerContact = function(player)
+	if player:GetAttribute("HasDealerContact") then
+		return
+	end
+	player:SetAttribute("HasDealerContact", true)
+	notify(player, "New contact saved: Black Market. Press P for your phone.")
+	dealerText(player, "Save this number. I don't stay in one spot. Text me when you need me.")
+end
+
+local spotsFolder = workspace:FindFirstChild("DealerSpots")
+local currentSpot = nil
+
+local function spotAddress(spot)
+	return spot:GetAttribute("Address") or spot.Name
+end
+
+local function moveDealer()
+	local spots = spotsFolder and spotsFolder:GetChildren() or {}
+	local choices = {}
+	for _, spot in spots do
+		if spot:IsA("BasePart") and spot ~= currentSpot then
+			table.insert(choices, spot)
+		end
+	end
+	if #choices == 0 then
+		return -- no DealerSpots folder: he stays where you built him
+	end
+	currentSpot = choices[math.random(1, #choices)]
+	local target = currentSpot.CFrame * CFrame.new(0, 3, 0) -- stand on top of the marker
+	if dealer:IsA("Model") then
+		dealer:PivotTo(target)
+	else
+		dealerPart.CFrame = target
+	end
+	waypointEvent:FireAllClients(nil) -- old directions are wrong now
+end
+
+moveDealer()
+
+local Lighting = game:GetService("Lighting")
+local clockStart = os.clock()
+local currentDay = 1
+workspace:SetAttribute("Day", currentDay)
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local days = (os.clock() - clockStart) / (SETTINGS.DayLengthMinutes * 60)
+		Lighting.ClockTime = (8 + days * 24) % 24 -- each server starts at 8 AM
+		local day = math.floor(days) + 1
+		if day ~= currentDay then
+			currentDay = day
+			workspace:SetAttribute("Day", day)
+			if (day - 1) % SETTINGS.DealerMoveEveryDays == 0 then
+				moveDealer()
+			end
+		end
+	end
+end)
+
+local lastText = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastText[player] = nil
+end)
+
+phoneAskEvent.OnServerEvent:Connect(function(player, contact)
+	if contact ~= "BlackMarket" or not player:GetAttribute("HasDealerContact") then
+		return
+	end
+	local now = os.clock()
+	if lastText[player] and now - lastText[player] < SETTINGS.TextCooldown then
+		return
+	end
+	lastText[player] = now
+
+	task.wait(SETTINGS.TextReplySeconds)
+	if not player.Parent then
+		return -- left the game while waiting
+	end
+	if currentSpot then
+		dealerText(player, spotAddress(currentSpot) .. ". Come alone.")
+		waypointEvent:FireClient(player, dealerPart.Position, "Black Market")
+	else
+		dealerText(player, "Same spot as always.")
+		waypointEvent:FireClient(player, dealerPart.Position, "Black Market")
+	end
+end)
+
 makePrompt(dealerPart, "Buy unmarked pistol", "Black Market  $" .. SETTINGS.GunPrice, 0.5, Enum.KeyCode.E).Triggered:Connect(function(player)
 	if not isAlive(player) or not isNear(player, dealerPart) then
 		return
@@ -374,6 +487,7 @@ makePrompt(dealerPart, "Buy unmarked pistol", "Black Market  $" .. SETTINGS.GunP
 		return
 	end
 	makePistol().Parent = backpack -- lost when you die: buy again
+	saveDealerContact(player)
 	notify(player, "No serial, no questions. Press 1 to equip, click to shoot.")
 end)
 
@@ -396,6 +510,7 @@ makePrompt(dealerPart, "Buy " .. SETTINGS.AmmoPerBuy .. " rounds", "Black Market
 	end
 	setAmmo(gun, math.min(ammo + SETTINGS.AmmoPerBuy, SETTINGS.MaxAmmo))
 	notify(player, "Ammo: " .. gun:GetAttribute("Ammo"))
+	saveDealerContact(player)
 end)
 
 -- Shooting: the client only sends where it aimed; the server does the rest --
