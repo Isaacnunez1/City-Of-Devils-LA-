@@ -1,0 +1,419 @@
+--[[
+	GameServer  (a Script inside ServerScriptService)
+
+	First test map for City of Devils. Runs the whole loop:
+	  earn cash (box run) -> carry it (risky) -> bank it at the ATM (safe)
+	  -> buy a pistol -> rob people (dead players drop their carried cash).
+
+	The SERVER decides every money change, every hit and every purchase.
+	The client only asks ("I clicked here"); it never says "give me $500".
+
+	It expects these Anchored parts in Workspace, named exactly:
+	  JobPickup, JobDropoff, ATM, GunShop
+	It adds the "press E" prompts to them itself.
+]]
+
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+
+-- Tweak numbers here -------------------------------------------------------
+local SETTINGS = {
+	JobPay = 50,            -- paid per delivered box
+	MinDeliverySeconds = 5, -- a delivery faster than this is refused (anti-teleport)
+	WithdrawAmount = 100,   -- ATM withdraw step
+	GunPrice = 250,
+	GunDamage = 25,         -- 4 hits to kill
+	GunRange = 200,
+	GunCooldown = 0.4,      -- seconds between shots
+	CashBagLifetime = 60,   -- dropped cash disappears after this
+	PromptDistance = 10,
+	AutosaveSeconds = 60,
+}
+-----------------------------------------------------------------------------
+
+local store = DataStoreService:GetDataStore("PlayerMoney_v1")
+
+local function makeRemote(name)
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = name
+	remote.Parent = ReplicatedStorage
+	return remote
+end
+
+local shootEvent = makeRemote("Shoot")
+local notifyEvent = makeRemote("Notify")
+
+local function notify(player, text)
+	notifyEvent:FireClient(player, text)
+end
+
+local function getStat(player, name)
+	local stats = player:FindFirstChild("leaderstats")
+	return stats and stats:FindFirstChild(name)
+end
+
+local function isAlive(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+-- Server-side distance check, so nobody can trigger a prompt from across the map.
+local function isNear(player, part)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return root ~= nil and (root.Position - part.Position).Magnitude <= SETTINGS.PromptDistance + 5
+end
+
+-- Saving -------------------------------------------------------------------
+-- Only save players whose data loaded, so a failed load never wipes a save.
+local loaded = {}
+
+local function loadData(player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats" -- this exact name shows it on the player list
+	stats.Parent = player
+
+	local cash = Instance.new("IntValue")
+	cash.Name = "Cash" -- carried: dropped when you die
+	cash.Parent = stats
+
+	local bank = Instance.new("IntValue")
+	bank.Name = "Bank" -- safe
+	bank.Parent = stats
+
+	local ok, data = pcall(function()
+		return store:GetAsync("u_" .. player.UserId)
+	end)
+	if ok then
+		if type(data) == "table" then
+			cash.Value = tonumber(data.Cash) or 0
+			bank.Value = tonumber(data.Bank) or 0
+		end
+		loaded[player] = true
+	else
+		warn("Could not load data for " .. player.Name .. ": " .. tostring(data)
+			.. " (in Studio, turn on 'Enable Studio Access to API Services'). Progress will NOT save.")
+	end
+end
+
+local function saveData(player)
+	if not loaded[player] then
+		return
+	end
+	local cash, bank = getStat(player, "Cash"), getStat(player, "Bank")
+	if not cash or not bank then
+		return
+	end
+	local ok, err = pcall(function()
+		store:SetAsync("u_" .. player.UserId, { Cash = cash.Value, Bank = bank.Value })
+	end)
+	if not ok then
+		warn("Could not save data for " .. player.Name .. ": " .. tostring(err))
+	end
+end
+
+-- Dropped cash (this is what makes robbing work) ---------------------------
+local function makePrompt(part, actionText, objectText, holdSeconds, key)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = actionText
+	prompt.ObjectText = objectText
+	prompt.HoldDuration = holdSeconds or 0
+	prompt.MaxActivationDistance = SETTINGS.PromptDistance
+	prompt.RequiresLineOfSight = false
+	if key then
+		prompt.KeyboardKeyCode = key
+	end
+	prompt.Parent = part
+	return prompt
+end
+
+local function spawnCashBag(position, amount)
+	local bag = Instance.new("Part")
+	bag.Name = "CashBag"
+	bag.Size = Vector3.new(1.2, 1, 1.2)
+	bag.Color = Color3.fromRGB(40, 160, 60)
+	bag.Position = position + Vector3.new(0, 1, 0)
+	bag.Parent = workspace
+
+	local taken = false
+	local prompt = makePrompt(bag, "Grab", "$" .. amount, 0.5)
+	prompt.Triggered:Connect(function(grabber)
+		if taken or not isAlive(grabber) or not isNear(grabber, bag) then
+			return
+		end
+		local cash = getStat(grabber, "Cash")
+		if not cash then
+			return
+		end
+		taken = true
+		cash.Value += amount
+		notify(grabber, "You grabbed $" .. amount)
+		bag:Destroy()
+	end)
+
+	Debris:AddItem(bag, SETTINGS.CashBagLifetime)
+end
+
+-- Players ------------------------------------------------------------------
+local function onCharacterAdded(player, character)
+	player:SetAttribute("CarryingBox", false)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.Died:Connect(function()
+		local cash = getStat(player, "Cash")
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if cash and cash.Value > 0 and root then
+			local amount = cash.Value
+			cash.Value = 0
+			spawnCashBag(root.Position, amount)
+			notify(player, "You dropped $" .. amount .. ". Bank your cash next time.")
+		end
+	end)
+end
+
+local function onPlayerAdded(player)
+	loadData(player)
+	player.CharacterAdded:Connect(function(character)
+		onCharacterAdded(player, character)
+	end)
+	if player.Character then
+		onCharacterAdded(player, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do -- anyone who joined before this script ran
+	task.spawn(onPlayerAdded, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	saveData(player)
+	loaded[player] = nil
+end)
+
+game:BindToClose(function()
+	for _, player in Players:GetPlayers() do
+		saveData(player)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(SETTINGS.AutosaveSeconds)
+		for _, player in Players:GetPlayers() do
+			saveData(player)
+		end
+	end
+end)
+
+-- Job: carry a box from the pickup to the drop-off -------------------------
+local pickupPart = workspace:WaitForChild("JobPickup")
+local dropoffPart = workspace:WaitForChild("JobDropoff")
+local pickupTimes = {}
+
+makePrompt(pickupPart, "Pick up box", "Run job").Triggered:Connect(function(player)
+	if not isAlive(player) or not isNear(player, pickupPart) then
+		return
+	end
+	if player:GetAttribute("CarryingBox") then
+		notify(player, "You already have a box. Take it to the drop-off.")
+		return
+	end
+	local root = player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+
+	local box = Instance.new("Part")
+	box.Name = "CarriedBox"
+	box.Size = Vector3.new(1.6, 1.2, 1.6)
+	box.Color = Color3.fromRGB(150, 105, 60)
+	box.CanCollide = false
+	box.Massless = true
+	box.CFrame = root.CFrame * CFrame.new(0, 0, -1.6)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = box
+	weld.Parent = box
+	box.Parent = player.Character
+
+	player:SetAttribute("CarryingBox", true)
+	pickupTimes[player] = os.clock()
+	notify(player, "Take the box to the drop-off for $" .. SETTINGS.JobPay)
+end)
+
+makePrompt(dropoffPart, "Deliver box", "Drop-off").Triggered:Connect(function(player)
+	if not isAlive(player) or not isNear(player, dropoffPart) then
+		return
+	end
+	if not player:GetAttribute("CarryingBox") then
+		notify(player, "Pick up a box first.")
+		return
+	end
+	if os.clock() - (pickupTimes[player] or 0) < SETTINGS.MinDeliverySeconds then
+		return -- too fast to be legit
+	end
+	local cash = getStat(player, "Cash")
+	if not cash then
+		return
+	end
+
+	player:SetAttribute("CarryingBox", false)
+	local box = player.Character:FindFirstChild("CarriedBox")
+	if box then
+		box:Destroy()
+	end
+	cash.Value += SETTINGS.JobPay
+	notify(player, "+$" .. SETTINGS.JobPay .. " (carried, not safe yet)")
+end)
+
+-- ATM: deposit (E) and withdraw (R) ----------------------------------------
+local atmPart = workspace:WaitForChild("ATM")
+
+makePrompt(atmPart, "Deposit all", "ATM", 1, Enum.KeyCode.E).Triggered:Connect(function(player)
+	if not isAlive(player) or not isNear(player, atmPart) then
+		return
+	end
+	local cash, bank = getStat(player, "Cash"), getStat(player, "Bank")
+	if not cash or not bank or cash.Value <= 0 then
+		return
+	end
+	local amount = cash.Value
+	cash.Value = 0
+	bank.Value += amount
+	notify(player, "Deposited $" .. amount)
+end)
+
+makePrompt(atmPart, "Withdraw $" .. SETTINGS.WithdrawAmount, "ATM", 1, Enum.KeyCode.R).Triggered:Connect(function(player)
+	if not isAlive(player) or not isNear(player, atmPart) then
+		return
+	end
+	local cash, bank = getStat(player, "Cash"), getStat(player, "Bank")
+	if not cash or not bank then
+		return
+	end
+	local amount = math.min(SETTINGS.WithdrawAmount, bank.Value)
+	if amount <= 0 then
+		notify(player, "Your bank is empty.")
+		return
+	end
+	bank.Value -= amount
+	cash.Value += amount
+	notify(player, "Withdrew $" .. amount)
+end)
+
+-- Gun shop -----------------------------------------------------------------
+local shopPart = workspace:WaitForChild("GunShop")
+
+local function makePistol()
+	local tool = Instance.new("Tool")
+	tool.Name = "Pistol"
+	tool.CanBeDropped = false
+	tool:SetAttribute("IsGun", true)
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.4, 0.8, 1.6)
+	handle.Color = Color3.fromRGB(30, 30, 30)
+	handle.CanCollide = false
+	handle.Parent = tool
+	return tool
+end
+
+local function hasGun(player)
+	local backpack = player:FindFirstChild("Backpack")
+	return (backpack and backpack:FindFirstChild("Pistol"))
+		or (player.Character and player.Character:FindFirstChild("Pistol"))
+end
+
+makePrompt(shopPart, "Buy pistol", "$" .. SETTINGS.GunPrice, 0.5).Triggered:Connect(function(player)
+	if not isAlive(player) or not isNear(player, shopPart) then
+		return
+	end
+	if hasGun(player) then
+		notify(player, "You already have a pistol.")
+		return
+	end
+	local cash = getStat(player, "Cash")
+	if not cash or cash.Value < SETTINGS.GunPrice then
+		notify(player, "You need $" .. SETTINGS.GunPrice .. " in cash. Withdraw at the ATM.")
+		return
+	end
+	local backpack = player:FindFirstChild("Backpack")
+	if not backpack then
+		return
+	end
+	cash.Value -= SETTINGS.GunPrice
+	makePistol().Parent = backpack -- lost when you die: buy again
+	notify(player, "Bought a pistol. Press 1 to equip, click to shoot.")
+end)
+
+-- Shooting: the client only sends where it aimed; the server does the rest --
+local lastShot = {}
+
+Players.PlayerRemoving:Connect(function(player)
+	lastShot[player] = nil
+	pickupTimes[player] = nil
+end)
+
+local function drawTracer(from, to)
+	local distance = (to - from).Magnitude
+	local tracer = Instance.new("Part")
+	tracer.Anchored = true
+	tracer.CanCollide = false
+	tracer.CanQuery = false
+	tracer.CanTouch = false
+	tracer.Material = Enum.Material.Neon
+	tracer.Color = Color3.fromRGB(255, 200, 80)
+	tracer.Size = Vector3.new(0.08, 0.08, distance)
+	tracer.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -distance / 2)
+	tracer.Parent = workspace
+	Debris:AddItem(tracer, 0.06)
+end
+
+shootEvent.OnServerEvent:Connect(function(player, targetPosition)
+	if typeof(targetPosition) ~= "Vector3" then
+		return -- never trust what the client sends
+	end
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if not head or not isAlive(player) then
+		return
+	end
+	local tool = character:FindFirstChildOfClass("Tool")
+	if not tool or not tool:GetAttribute("IsGun") then
+		return
+	end
+
+	local now = os.clock()
+	if lastShot[player] and now - lastShot[player] < SETTINGS.GunCooldown then
+		return
+	end
+	lastShot[player] = now
+
+	local origin = head.Position
+	local aim = targetPosition - origin
+	if aim.Magnitude < 0.1 then
+		return
+	end
+	local direction = aim.Unit * SETTINGS.GunRange
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local result = workspace:Raycast(origin, direction, params)
+	local hitPosition = result and result.Position or (origin + direction)
+
+	local handle = tool:FindFirstChild("Handle")
+	drawTracer(handle and handle.Position or origin, hitPosition)
+
+	if result then
+		local model = result.Instance:FindFirstAncestorOfClass("Model")
+		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			humanoid:TakeDamage(SETTINGS.GunDamage) -- does nothing during spawn protection
+		end
+	end
+end)

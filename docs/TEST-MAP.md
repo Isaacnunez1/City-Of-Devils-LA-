@@ -1,0 +1,47 @@
+# First test map
+
+**Goal:** prove the core loop is fun with 2–4 friends before building anything else.
+
+> Earn cash → carry it (risky) → bank it (safe) → buy a gun → rob or get robbed.
+
+## Layout (one flat baseplate, about 250 × 250 studs)
+
+```
+   [JobPickup]                                [GunShop]
+   warehouse                                   store
+       |                                         |
+       |  ~100 studs of open street, a few       |
+       |  walls/cars for cover (ambush zone)     |
+       |                                         |
+   [SpawnLocation] -------- [ATM] ---------- [JobDropoff]
+                         (middle)              loading dock
+```
+
+The distances matter:
+- The pickup and drop-off are far apart, so every run crosses the open street.
+- The ATM sits in the middle, so you have to choose: bank now, or do one more run while carrying cash.
+- The gun shop is off to the side, so walking there with $250 is itself a risk.
+
+## What the scripts do
+
+| Thing | How it works |
+|---|---|
+| Job | Press E at JobPickup and a box appears in your hands. Press E at JobDropoff to get **+$50 carried**. A delivery made in under 5 seconds is refused. |
+| ATM | E deposits all your cash. R withdraws $100. |
+| Gun shop | $250 from **carried** cash buys a pistol (25 damage, 4 hits to kill). You lose it when you die. |
+| Robbing | When you die, all your carried cash drops as a green bag. Anyone can hold E for half a second to grab it. The bag disappears after 60 seconds. |
+| Spawn protection | 3-second force field (a SpawnLocation setting) |
+| Saving | Cash and Bank save automatically. The gun does not. |
+
+## Questions this test should answer
+
+1. Is a box run fun, or a chore? How many runs before people get bored?
+2. Do people actually bank, or gamble on carrying cash?
+3. Does robbing feel exciting or just unfair? Is $50 per run the right amount?
+4. Do 3 seconds of spawn protection stop spawn-killing?
+
+Write the answers in this file after each play session, then change the numbers at the top of `GameServer.server.lua`.
+
+## Not in this test (on purpose)
+
+Cars, phone, crews, block claiming, NPCs, the feedback button, real models and art. Basic grey blocks are fine.
