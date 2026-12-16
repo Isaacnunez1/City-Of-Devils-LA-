@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800.0" height="800.0" font-family="Arial" font-size="13">
+<rect x="0.0" y="0.0" width="800.0" height="800.0" fill="rgb(55,55,60)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="220.0" y="220.0" width="110.0" height="110.0" fill="rgb(150,150,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="220.0" y="470.0" width="110.0" height="110.0" fill="rgb(150,150,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="470.0" y="220.0" width="110.0" height="110.0" fill="rgb(150,150,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="470.0" y="470.0" width="110.0" height="110.0" fill="rgb(150,150,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="90.0" y="690.0" width="20.0" height="20.0" fill="rgb(90,30,30)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="237.5" y="237.5" width="30.0" height="75.0" fill="rgb(125,70,55)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="282.5" y="237.5" width="30.0" height="75.0" fill="rgb(200,180,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="487.5" y="237.5" width="75.0" height="30.0" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="487.5" y="282.5" width="75.0" height="30.0" fill="rgb(125,70,55)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="237.5" y="487.5" width="75.0" height="30.0" fill="rgb(200,180,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="237.5" y="532.5" width="75.0" height="30.0" fill="rgb(125,70,55)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="487.5" y="487.5" width="30.0" height="75.0" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="532.5" y="487.5" width="30.0" height="75.0" fill="rgb(200,180,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="70.0" y="70.0" width="85.0" height="85.0" fill="rgb(95,95,100)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="645.0" y="645.0" width="85.0" height="85.0" fill="rgb(110,90,70)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="165.0" y="165.0" width="10.0" height="10.0" fill="rgb(150,105,60)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="625.0" y="625.0" width="10.0" height="10.0" fill="rgb(230,170,40)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="396.25" y="397.5" width="7.5" height="5.0" fill="rgb(40,160,70)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="392.5" y="285.0" width="15.0" height="30.0" fill="rgb(150,30,30)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="440.0" y="455.0" width="30.0" height="15.0" fill="rgb(30,60,150)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="330.0" y="415.0" width="15.0" height="30.0" fill="rgb(220,220,220)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="192.5" y="385.0" width="15.0" height="30.0" fill="rgb(30,30,30)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="585.0" y="355.0" width="30.0" height="15.0" fill="rgb(200,160,30)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="360.0" y="605.0" width="30.0" height="15.0" fill="rgb(90,90,95)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="630.0" y="485.0" width="15.0" height="30.0" fill="rgb(120,20,60)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="235.0" y="155.0" width="30.0" height="15.0" fill="rgb(40,110,60)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="498.75" y="382.5" width="2.5" height="35.0" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="298.75" y="370.0" width="2.5" height="35.0" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="382.5" y="511.25" width="35.0" height="2.5" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="132.5" y="548.75" width="35.0" height="2.5" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="648.75" y="207.5" width="2.5" height="35.0" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<rect x="57.5" y="298.75" width="35.0" height="2.5" fill="rgb(120,120,125)" fill-opacity="1" stroke="#222" stroke-width="0.5"/>
+<circle cx="275.0" cy="275.0" r="5" fill="#ff4040"/>
+<circle cx="275.0" cy="287.5" r="6" fill="none" stroke="#ff4040" stroke-width="2" stroke-dasharray="3,2"/>
+<circle cx="537.5" cy="275.0" r="6" fill="none" stroke="#ff4040" stroke-width="2" stroke-dasharray="3,2"/>
+<circle cx="287.5" cy="525.0" r="6" fill="none" stroke="#ff4040" stroke-width="2" stroke-dasharray="3,2"/>
+<circle cx="525.0" cy="537.5" r="6" fill="none" stroke="#ff4040" stroke-width="2" stroke-dasharray="3,2"/>
+<circle cx="60.0" cy="125.0" r="6" fill="none" stroke="#ff4040" stroke-width="2" stroke-dasharray="3,2"/>
+<text x="100.0" y="688.0" text-anchor="middle" fill="#ffffff" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="bold">SpawnLocation</text>
+<text x="170.0" y="158.0" text-anchor="middle" fill="#ffffff" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="bold">JobPickup</text>
+<text x="630.0" y="618.0" text-anchor="middle" fill="#ffffff" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="bold">JobDropoff</text>
+<text x="400.0" y="388.0" text-anchor="middle" fill="#ffffff" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="bold">ATM</text>
+<text x="275.0" y="265.0" text-anchor="middle" fill="#ff6060" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="bold">Dealer (moves)</text>
+<text x="10" y="788.0" fill="#ddd">Dashed red circles: hidden dealer spots. North is up. The map is 320 x 320 studs.</text>
+</svg>

@@ -416,7 +416,19 @@ local function moveDealer()
 	currentSpot = choices[math.random(1, #choices)]
 	local target = currentSpot.CFrame * CFrame.new(0, 3, 0) -- stand on top of the marker
 	if dealer:IsA("Model") then
-		dealer:PivotTo(target)
+		-- Move every part by the same amount, so the whole NPC moves together.
+		-- Work out all the new positions first, then apply them. This works both
+		-- for loose block NPCs and for jointed Rig Builder rigs.
+		local shift = target * dealerPart.CFrame:Inverse()
+		local moves = {}
+		for _, part in dealer:GetDescendants() do
+			if part:IsA("BasePart") then
+				moves[part] = shift * part.CFrame
+			end
+		end
+		for part, cframe in moves do
+			part.CFrame = cframe
+		end
 	else
 		dealerPart.CFrame = target
 	end

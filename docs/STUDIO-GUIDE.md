@@ -1,6 +1,6 @@
 # Building the test map in Roblox Studio (beginner guide)
 
-Expect 1–2 hours the first time. Everything here is free.
+Expect about 20 minutes with the ready-made file, or 1–2 hours if you build it by hand. Everything here is free.
 
 > Studio's menus move between updates. If a button isn't where this guide says, look for the same name in the **File** menu or the top tabs, or search for it in Studio's own help.
 
@@ -10,6 +10,19 @@ Expect 1–2 hours the first time. Everything here is free.
 2. **Install Studio.** Go to create.roblox.com, click **Start Creating**, and install Roblox Studio. Sign in with the same account.
 3. **New place.** Click **New** and choose the **Baseplate** template. You'll see a grey floor with a spawn pad.
 4. **Save it to Roblox now.** Choose File → **Save to Roblox As…**, name it `City Of Devils (LA) - Test`, and leave it private. Saving to Roblox gives you version history, and saving is required in step 13.
+
+## Fast route: open the ready-made map (recommended)
+
+The whole test map is already built for you in [`place/CityOfDevilsLA-Test.rbxlx`](../place/CityOfDevilsLA-Test.rbxlx). It includes the streets, buildings, cover, ATM, job spots, the dealer NPC, his 5 hidden spots and both scripts. Here's [the top-down map](test-map.svg).
+
+1. Do steps 1–2 from Part 1 below (secure your account, install Studio).
+2. **Download the file.** On github.com, open this repository, switch the branch dropdown to `claude/adoring-allen-ds2kpw`, open the `place` folder, click `CityOfDevilsLA-Test.rbxlx`, then click the **Download raw file** button (the arrow icon at the top right of the file view).
+3. **Open it.** In Studio, choose **File → Open from File…** and pick the downloaded file. (Double-clicking the file usually works too.)
+4. **Save it to Roblox:** File → **Save to Roblox As…**, name it `City Of Devils (LA) - Test`, and keep it private.
+5. **Turn on saving:** step 14 below.
+6. **Test:** Part 5 below.
+
+Then read Part 2 to learn your way around the screen. Skip Parts 3 and 4 unless you want to build the map yourself for practice. Moving blocks around in the ready-made map is the best way to learn: you can't break the scripts as long as you keep the names `JobPickup`, `JobDropoff`, `ATM`, `BlackMarket` and `DealerSpots`.
 
 ## Part 2: The 5 things on screen you'll use
 
