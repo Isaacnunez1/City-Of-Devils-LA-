@@ -44,6 +44,8 @@ local function show()
 	local held, ordered = player:GetAttribute("HeldUp"), player:GetAttribute("Ordered")
 	local gone = player:GetAttribute("Cuffed") or player:GetAttribute("Stunned") or player:GetAttribute("Booked")
 	button.Visible = not gone and (up() or held ~= nil or ordered ~= nil)
+	-- in a car the speed and the tracker are down there
+	button.Position = UDim2.new(0.5, 0, 1, player:GetAttribute("InCar") and -190 or -128)
 	if up() then
 		why.Text = ordered and "They're coming to cuff you" or held and "They can take whatever you've got" or "Your hands are up"
 		what.Text = key() .. "Put them down"

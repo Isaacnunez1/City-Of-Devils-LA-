@@ -59,6 +59,48 @@ bank = Phone.app("Bank", { "bank", Color3.fromRGB(74, 84, 100), 4 }, function()
 end)
 bank.list = UIKit.list(bank.page, { ScrollBarThickness = 3 })
 
+-- Garage: your cars, where they are and what's in the tank -------------------------------------------
+local garage
+local garageRemote = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Garage")
+local STATES = {
+	Out = { "On the street", Color3.fromRGB(104, 190, 92) }, Lot = { "In Ray's back lot", UIKit.GREY },
+	Stolen = { "Stolen", UIKit.HOT }, Stripped = { "Stripped", UIKit.HOT },
+}
+garage = Phone.app("Garage", { "car", Color3.fromRGB(92, 104, 120), 6 }, function()
+	garageRemote:FireServer("list", "")
+end)
+garage.list = UIKit.list(garage.page, { ScrollBarThickness = 3 })
+garageRemote.OnClientEvent:Connect(function(cars)
+	local list = garage.list
+	UIKit.clear(list)
+	if #cars == 0 then
+		label("No cars. Ray's got some on his lot, across from the taco place.", list, { Size = UDim2.new(1, -10, 0, 60), TextSize = 17, TextColor3 = UIKit.GREY })
+	end
+	for i, info in cars do
+		local row = card(list, i, 176)
+		local state = STATES[info.State]
+		label(info.Name, row, { Size = UDim2.new(1, -28, 0, 26), Position = UDim2.fromOffset(14, 9), FontFace = UIKit.BOLD, TextSize = 20 })
+		label(state[1], row, { Size = UDim2.new(1, -28, 0, 20), Position = UDim2.fromOffset(14, 35), TextSize = 15, TextColor3 = state[2] })
+		for j, line in { { "Trunk", ("%d / %d lb"):format(info.Load, info.Holds), info.Load / info.Holds }, { "Redline", info.Fuel > 0 and ("%d s, %d octane"):format(math.ceil(info.Fuel), info.Octane or 86) or "Empty", info.Fuel / 30 } } do
+			local y = 40 + j * 24
+			label(line[1], row, { Size = UDim2.fromOffset(80, 18), Position = UDim2.fromOffset(14, y), TextSize = 14, TextColor3 = UIKit.GREY })
+			label(line[2], row, { Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, y), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right })
+			local back = round(make("Frame", { Size = UDim2.new(1, -28, 0, 3), Position = UDim2.fromOffset(14, y + 19), BackgroundColor3 = UIKit.PANEL }, row), 2)
+			round(make("Frame", { Size = UDim2.fromScale(math.clamp(line[3], 0, 1), 1), BackgroundColor3 = j == 2 and UIKit.HOT or UIKit.GREY }, back), 2)
+		end
+		local find = info.State == "Out" or info.State == "Stolen"
+		local function act(text, what, x, wide, color)
+			UIKit.button(text, color, row, { Size = UDim2.new(wide, -14, 0, 34), Position = UDim2.new(x, 8, 0, 132), TextSize = 15 }).Activated:Connect(function()
+				garageRemote:FireServer(what, info.Id)
+			end)
+		end
+		if find then
+			act("Where is it?", "find", 0, 0.5, UIKit.PANEL)
+		end
+		act((info.State == "Stripped" and "Fix it, $" or "Bring it, $") .. info.Fee, "bring", find and 0.5 or 0, find and 0.5 or 1, UIKit.BLUE)
+	end
+end)
+
 -- The Underground: there, but shut --------------------------------------------------------------
 local under = Phone.app("Underground", { "horns", Color3.fromRGB(20, 20, 22), 5, UIKit.HOT })
 under.contact = "BlackMarket"

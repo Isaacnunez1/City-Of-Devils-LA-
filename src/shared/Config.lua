@@ -99,6 +99,7 @@ return {
 		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
 		Ray = { Name = "Ray's Autos", Asks = { "Where's my car?", "Bring me my car.", "Bring me my other one.", "What you got on the lot?" } },
+		Nando = { Name = "Nando", Asks = { "What you looking for?", "Where you at?" } },
 		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },
 		Tino = { Name = "Tino", Asks = { "You need anything?" } },
 		Marv = { Name = "Big Marv", Asks = { "You need anything?" } },

@@ -56,6 +56,29 @@ return {
 	Most = 4, -- how many you can own
 	Tow = 60, -- what Ray wants to bring it to you
 	SellBack = 0.5, -- of the price
+	Scrap = 0.25, -- of the price, after somebody stripped it
+	Rebuild = 0.25, -- of the price, for Ray to put a stripped one back together
+	Boost = { Can = 10, Tank = 30, Least = 0.2, Most = 0.42, Pull = 2.2 }, -- seconds a can gives you, how much the tank holds, how much faster (86 to 120 octane), and the push
+	Hot = { -- stealing them (Server.Theft)
+		Jimmy = 5, Wire = 4, -- seconds to get in, and to start it
+		Alarm = 0.45, Blare = 16, -- odds it goes off, and for how long
+		Tracker = 150, Ping = 15, -- seconds until the tracker dies, and how often it tells somebody
+		Street = 5, Every = 25, Stay = 900, -- how many strangers' cars are parked around, seconds between new ones, and until one gets driven home
+		Mix = { Sedan = 0.55, Suv = 0.25, Van = 0.2 },
+		Pay = { Sedan = { 220, 320 }, Suv = { 360, 500 }, Van = { 420, 600 } }, -- what Nando gives you
+		Cold = 0.65, Order = 1.5, Turf = 1.15, -- once the tracker's dead every cop has the plates / the kind he's looking for / your organization runs his block
+		Strip = 11, Shell = 45, -- seconds to take it apart, and until what's left gets hauled away
+		Nando = {
+			Hello = { "You never saw me. Good. What'd you bring?", "Keep your voice down. Cops sleep two blocks over.", "If it's got wheels, I got a price." },
+			None = { "I don't see a car.", "Come back with something. On wheels.", "You want to talk, call your mother. Bring me a car." },
+			Own = "That one's yours. I don't do insurance jobs.",
+			Busy = "One at a time. Give me a minute.",
+			Out = "Get everybody out of it first.",
+			Start = { "Alright. Stand back.", "Watch your feet.", "Two minutes and it was never here." },
+			Done = { "It was never here. Neither were you.", "Pleasure. Walk, don't run.", "Good parts. Bring me another one." },
+			First = "Rust St, by the containers. You find a car that needs a new home, you bring it to me.",
+		},
+	},
 	Mph = 0.78, -- studs a second to what the dash says
 	PryTime = 8, -- seconds to get into somebody's trunk
 	Hurts = 17, -- hitting somebody faster than this does damage

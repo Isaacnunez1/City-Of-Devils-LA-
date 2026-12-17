@@ -46,6 +46,7 @@ local Suspicion = require(script.Parent.Suspicion)
 local Raids = require(script.Parent.Raids)
 local Holdup = require(script.Parent.Holdup)
 local Cars = require(script.Parent.Cars)
+local Theft = require(script.Parent.Theft)
 local Guide = require(script.Parent.Guide)
 
 -- The server decides when you spawn (after your save has loaded).
@@ -89,6 +90,7 @@ Suspicion.init()
 Raids.init()
 Badge.init()
 Holdup.init()
+Theft.init() -- before the cars: it puts the locks on them
 Cars.init()
 Guide.init()
 Death.onDeath(Wanted.drop)

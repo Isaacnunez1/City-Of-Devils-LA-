@@ -65,8 +65,9 @@ Everything later depends on these, so they come first, done properly.
 
 ## Phase 8: cars
 - [x] Owning cars (sedan, SUV, van, box truck), trunks, tight pockets
-- A garage, the **Redline boost**
-- **Car theft** and the **chop shop**
+- [x] A garage (phone app), the **Redline boost**
+- [x] **Car theft** and the **chop shop**
+- Police cars, player cops searching cars, traffic, car damage
 
 ## Phase 9: smuggling and expansion
 - **Port Diablo** and **La Línea** districts

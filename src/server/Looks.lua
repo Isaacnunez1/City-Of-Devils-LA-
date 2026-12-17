@@ -48,6 +48,7 @@ local WOMEN_HAIR = { "LongBraids", "Straight", "Fluffy", "Cornrows" }
 local CAST = {
 	Dealer = { skin = 1, face = "Serious", wear = { Shoes = "DutyBoots", Bottom = "LooseCargos", Layer = "DealerHood", Over = "UtilityVest", Gloves = "CutGloves", Mask = "ChinMask", Carry = "Duffel" } },
 	Ray = { skin = 6, face = "Tired", wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "WhiteTee", Layer = "WorkJacket", Hat = "FrontCap", Chain = "GoldCross" } },
+	Nando = { skin = 4, face = "Goatee", wear = { Shoes = "BlackKicks", Bottom = "StainJeans", Top = "DirtyTank", Gloves = "CutGloves", Hat = "Beanie" } },
 	Supplier = { skin = 5, face = "OldTear", wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "DirtyTank", Layer = "WorkJacket", Hat = "Beanie" } },
 }
 

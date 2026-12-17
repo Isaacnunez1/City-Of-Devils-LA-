@@ -4,7 +4,7 @@
 	For every car near you it turns the wheels, works the springs, plays the
 	engine and puts the right words on the doors.
 	  W S or the triggers = gas and brake, A D or the stick = steer,
-	  Space = handbrake, E = get out, H = horn
+	  Space = handbrake, E = get out, H = horn, Shift = burn Redline
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,6 +18,7 @@ local Chassis = require(ReplicatedStorage.Shared.Chassis)
 local Motors = require(ReplicatedStorage.Shared.Motors)
 local Audio = require(script.Parent.Audio)
 local Folks = require(script.Parent.Folks)
+local Pockets = require(script.Parent.Pockets)
 local Settings = require(script.Parent.Settings)
 local UIKit = require(script.Parent.UIKit)
 
@@ -82,7 +83,7 @@ local function rev(car, dt)
 		low = high
 	end
 	local gas = car.gas or 0.5
-	goal = math.clamp(goal + gas * 0.12, 0.22, 1)
+	goal = math.clamp(goal + gas * 0.12 + (car.model:GetAttribute("Boost") and 0.3 or 0), 0.22, 1.25)
 	e.revs += (goal - e.revs) * (1 - math.exp(-7 * dt))
 	local inside = car == riding
 	local loud = Settings.get("Volume") * (0.16 + gas * 0.16 + share * 0.1)
@@ -93,6 +94,44 @@ local function rev(car, dt)
 		e.loops[i].PlaybackSpeed = math.clamp(e.revs / loop[2], 0.6, 1.5) * car.def.Pitch
 	end
 	e.squeal.Volume = math.clamp(car.skid * 1.4 - 0.15, 0, 1) * 0.42 * Settings.get("Volume")
+end
+
+-- Redline burns red: two flames out of the back, and the street lights up behind you ---------
+local function flame(car, on)
+	local fire = car.fire
+	if not fire then
+		if not on then
+			return
+		end
+		fire = {}
+		for _, side in { -0.55, 0.55 } do
+			local spot = Instance.new("Attachment")
+			spot.Name = "Flame"
+			spot.CFrame = CFrame.new(car.def.Tail.X * side, 1.05 - car.def.Low[4], car.def.Low[3] / 2 + 0.35) * ANG(0, math.pi, 0)
+			local jet = Instance.new("ParticleEmitter")
+			jet.Texture = "rbxasset://textures/particles/fire_main.dds"
+			jet.EmissionDirection = Enum.NormalId.Front
+			jet.LightEmission, jet.LightInfluence, jet.Brightness = 1, 0, 3
+			jet.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 190)), ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 66, 34)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 6, 10)) })
+			jet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.35, 0.9), NumberSequenceKeypoint.new(1, 0.1) })
+			jet.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.45), NumberSequenceKeypoint.new(1, 1) })
+			jet.Lifetime, jet.Rate, jet.Speed = NumberRange.new(0.1, 0.2), 90, NumberRange.new(15, 24)
+			jet.SpreadAngle, jet.Rotation, jet.LockedToPart = Vector2.new(5, 5), NumberRange.new(0, 360), true
+			jet.Enabled, jet.Parent = false, spot
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness, light.Enabled = Color3.fromRGB(255, 70, 34), 11, 1.2, false
+			light.Parent = spot
+			spot.Parent = car.root
+			table.insert(fire, { jet = jet, light = light })
+		end
+		car.fire = fire
+	end
+	for _, one in fire do
+		one.jet.Enabled, one.light.Enabled = on, on
+		if on then
+			one.light.Brightness = 2.4 + math.noise(os.clock() * 14, 3) * 1.6
+		end
+	end
 end
 
 -- The people inside: you can't see through these windows ----------------------------------------
@@ -124,11 +163,21 @@ local function friendly(model)
 	return tostring(model:GetAttribute("OwnerId")) == id or ("," .. (model:GetAttribute("Friends") or "") .. ","):find("," .. id .. ",", 1, true) ~= nil
 end
 
+local function carryingCan()
+	for _, entry in Pockets.goods do
+		if entry.K == "Can" then
+			return true
+		end
+	end
+	return false
+end
+
 local function label(car)
 	local model = car.model
 	local ours = friendly(model)
 	local driver = (model:GetAttribute("Driver") or 0) ~= 0
-	local slow = car.root.AssemblyLinearVelocity.Magnitude < 7
+	local slow = car.root.AssemblyLinearVelocity.Magnitude < 7 and not model:GetAttribute("Strip")
+	local open, thief = model:GetAttribute("Open"), model:GetAttribute("Holder") == model:GetAttribute("Driver")
 	local function set(part, name, on)
 		local handle = model:FindFirstChild(part)
 		local prompt = handle and handle:FindFirstChild(name)
@@ -136,8 +185,11 @@ local function label(car)
 			prompt.Enabled = on
 		end
 	end
-	set("Left", "Drive", ours and not driver)
-	set("Left", "Pull", not ours and driver and slow)
+	set("Left", "Drive", ours and not driver and slow)
+	set("Left", "Pull", driver and slow and (not ours or thief) and model:GetAttribute("Driver") ~= player.UserId)
+	set("Left", "Jimmy", not ours and not driver and slow and not open)
+	set("Left", "Wire", not ours and not driver and slow and open == true)
+	set("Cap", "Pour", ours and slow and carryingCan())
 	set("Right", "Ride", (ours or driver) and slow and not model:GetAttribute("Full"))
 	set("Hatch", "Trunk", ours and slow)
 	set("Hatch", "Pry", not ours and slow)
@@ -201,6 +253,21 @@ end)
 hand.Released:Connect(function()
 	held.hand = false
 end)
+local burn = key("Burn", nil, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonB)
+local burning = false
+local function boost(on)
+	on = on and driving and riding ~= nil and (riding.model:GetAttribute("Fuel") or 0) > 0
+	if on ~= burning then
+		burning = on
+		Remotes.Boost:FireServer(on)
+	end
+end
+burn.Pressed:Connect(function()
+	boost(true)
+end)
+burn.Released:Connect(function()
+	boost(false)
+end)
 local gotIn = 0
 local function getOut()
 	if riding and os.clock() - gotIn > 0.6 then
@@ -215,7 +282,7 @@ local function honk()
 end
 horn.Pressed:Connect(honk)
 
--- The dash: how fast, and nothing else -------------------------------------------------------------------------
+-- The dash: how fast, what's in the tank, and how long the tracker's got -------------------------------------------------------------------------
 local dash = UIKit.make("Frame", {
 	Name = "Dash", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -58), Size = UDim2.fromOffset(150, 54),
 	BackgroundTransparency = 1, Visible = false,
@@ -225,14 +292,36 @@ local under = UIKit.label("mph", dash, { Size = UDim2.new(1, 0, 0, 16), Position
 for _, item in { number, under } do
 	UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, item)
 end
+local tank = UIKit.round(UIKit.make("Frame", { Name = "Tank", Size = UDim2.fromOffset(96, 5), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 54), BackgroundColor3 = UIKit.PANEL, BackgroundTransparency = 0.3, Visible = false }, dash), 2)
+local level = UIKit.round(UIKit.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UIKit.HOT }, tank), 2)
+local warning = UIKit.label("", dash, { Size = UDim2.new(1, 120, 0, 20), Position = UDim2.new(0, -60, 0, -24), TextColor3 = UIKit.HOT, TextSize = 15, FontFace = UIKit.BOLD, TextXAlignment = Enum.TextXAlignment.Center })
+UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, warning)
+local function gauges()
+	local model = riding.model
+	local fuel = model:GetAttribute("Fuel") or 0
+	tank.Visible = fuel > 0
+	level.Size = UDim2.fromScale(math.clamp(fuel / Motors.Boost.Tank, 0, 1), 1)
+	local left = (model:GetAttribute("Tracked") or 0) - workspace:GetServerTimeNow()
+	warning.Text = left > 0 and ("TRACKED  %d:%02d"):format(left // 60, left % 60) or ""
+	if burning and fuel <= 0 then
+		burning = false
+	end
+end
 local touch = {}
-for i, info in { { "Out", getOut }, { "Horn", honk }, { "Brake" } } do
+for i, info in { { "Out", getOut }, { "Horn", honk }, { "Brake" }, { "Boost" } } do
 	local button = UIKit.button(info[1], UIKit.DARK, UIKit.gui, {
 		Size = UDim2.fromOffset(60, 60), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24 - (i - 1) * 70, 1, -120), BackgroundTransparency = 0.5, Visible = false,
 	})
 	UIKit.round(button, 30)
 	if info[2] then
 		button.Activated:Connect(info[2])
+	elseif info[1] == "Boost" then
+		button.InputBegan:Connect(function()
+			boost(true)
+		end)
+		button.InputEnded:Connect(function()
+			boost(false)
+		end)
 	else
 		button.InputBegan:Connect(function()
 			held.hand = true
@@ -259,6 +348,7 @@ local function inside(car, wheel)
 		looked = 0
 	end
 	riding, driving = car, wheel
+	burning = false
 	held.gas, held.brake, held.hand = 0, 0, false
 	context.Enabled = car ~= nil
 	ProximityPromptService.Enabled = car == nil
@@ -280,7 +370,8 @@ local function inside(car, wheel)
 				player.CameraMinZoomDistance = 8
 			end
 		end)
-		under.Text = "mph    " .. (UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and "E  get out" or "")
+		local fuel = wheel and (car.model:GetAttribute("Fuel") or 0) > 0
+		under.Text = "mph    " .. (UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and (fuel and "SHIFT  boost    E  get out" or "E  get out") or "")
 		task.delay(7, function()
 			under.Text = "mph"
 		end)
@@ -342,6 +433,7 @@ RunService.PreSimulation:Connect(function(dt)
 				end
 				Chassis.ignore(car, people)
 			end
+			car.kick = model:GetAttribute("Boost") and model:GetAttribute("Kick") or nil
 			Chassis.step(car, go, math.clamp(push.X, -1, 1), held.hand, model:GetAttribute("Fill") or 0, dt)
 			car.gas += (math.max(go * (car.speed > -2 and 1 or -1), 0) - car.gas) * math.min(dt * 8, 1)
 			car.braking = go < -0.1 and car.speed > 2 or held.hand
@@ -417,6 +509,7 @@ RunService.PreAnimation:Connect(function(dt)
 		elseif not root.Anchored then
 			car.settled = false
 		end
+		flame(car, model:GetAttribute("Boost") == true and away < 220)
 		-- brake lights
 		for _, item in root:GetChildren() do
 			local glow = item.Name == "Tail" and item:FindFirstChildOfClass("PointLight")
@@ -472,10 +565,12 @@ RunService:BindToRenderStep("DriveFeel", Enum.RenderPriority.Camera.Value + 2, f
 	end
 	local camera = workspace.CurrentCamera
 	local share = math.clamp(math.abs(riding.speed) / riding.def.Top, 0, 1)
-	camera.FieldOfView += (70 + share * 13 - camera.FieldOfView) * math.min(dt * 4, 1)
+	gauges()
+	local burns = riding.model:GetAttribute("Boost")
+	camera.FieldOfView += (70 + share * 13 + (burns and 11 or 0) - camera.FieldOfView) * math.min(dt * 4, 1)
 	local shake = (riding.shake or 0)
 	riding.shake = math.max(shake - dt * 2.2, 0)
-	local rough = (share ^ 2 * 0.035 + shake * 0.5) * Settings.get("Shake")
+	local rough = (share ^ 2 * 0.035 + shake * 0.5 + (burns and 0.05 or 0)) * Settings.get("Shake")
 	if rough > 0.001 then
 		local now = os.clock() * 17
 		camera.CFrame *= CFrame.new(math.noise(now, 1) * rough, math.noise(now, 5) * rough, 0) * ANG(0, 0, math.noise(now, 9) * rough * 0.05)

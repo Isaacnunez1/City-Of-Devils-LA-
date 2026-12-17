@@ -1708,6 +1708,66 @@ function B.carLot()
 	return "car lot"
 end
 
+-- Nando's corner: the Rust St yard, between bay 1 and the containers. "Pad" is where a car
+-- has to stand, "Nando" is where he stands (Server.Theft).
+function B.chopShop()
+	local old = workspace:FindFirstChild("ChopShop")
+	if old then
+		old:Destroy()
+	end
+	local f = Instance.new("Folder")
+	f.Name = "ChopShop"
+	local c = at(-116, CURB, -112.5)
+	local function pad(name, size, cf)
+		local p = deco(f, size, cf, DARK, M.SmoothPlastic)
+		p.Name, p.Transparency, p.CanQuery = name, 1, false
+		return p
+	end
+	pad("Pad", V(13, 0.2, 17), c * at(0, 0.1, 0))
+	pad("Nando", V(2, 0.2, 2), c * at(8.6, 0.1, -5.6) * EAST) -- out front: between the cars and the job crates, their prompts beat his
+	local oil = deco(f, V(12, 0.03, 15), c * at(0, 0.04, 0), rgb(88, 84, 82), M.Asphalt)
+	picture(oil, "GroundGrime", Enum.NormalId.Top, 14, 14, 0)
+	-- a tarp on four pipes, so nobody sees in from the roofs
+	for _, x in { -6.9, 6.9 } do
+		for _, z in { -8.6, 8.6 } do
+			solid(f, V(0.35, 10.4, 0.35), c * at(x, 5.2, z), rgb(112, 96, 84), M.CorrodedMetal)
+		end
+		deco(f, V(0.25, 0.25, 17.4), c * at(x, 10.3, 0), rgb(112, 96, 84), M.CorrodedMetal)
+	end
+	for i, z in { -6.6, -2.2, 2.2, 6.6 } do
+		local s = deco(f, V(14.6, 0.08, 4.8), c * at(0, 10.2 + (i % 2) * 0.16, z) * CFrame.Angles(i % 2 == 0 and 0.09 or -0.09, 0, 0), rgb(122, 132, 138), M.Fabric)
+		s.Name = "Tarp"
+	end
+	deco(f, V(0.08, 1.9, 17), c * at(7, 9.25, 0) * CFrame.Angles(0, 0, 0.05), rgb(118, 128, 134), M.Fabric)
+	prop(f, "ToolChest", c * at(5.7, 0, -2.4) * WEST, nil, true)
+	prop(f, "EngineHoist", c * at(-3.2, 0, -11.4) * turn(0.3), nil, true)
+	for i, s in { { 4.6, -10.6, 4 }, { 1.7, -11.8, 2 }, { 5.9, 6.6, 3 } } do -- wheels nobody's asking about
+		local high, assets = 0, game:GetService("ServerStorage").CityAssets
+		for k = 0, s[3] - 1 do
+			local wheel = assets[k % 2 == 0 and "MotorSuvWheel" or "MotorSedanWheel"]:Clone()
+			wheel.Name, wheel.Anchored, wheel.CanCollide = "Tire", true, true
+			local thick = wheel.Size.X
+			wheel.CFrame = c * at(s[1] + (k % 2) * 0.16, high + thick / 2, s[2] - (k % 3) * 0.12) * turn(k * 1.3) * CFrame.Angles(0, 0, pi / 2)
+			wheel.Parent = f
+			high += thick
+		end
+	end
+	-- doors and a bumper, off somebody else's car
+	for i, x in { 2.2, 3.3 } do
+		deco(f, V(4.2, 3.2, 0.22), c * at(x, 1.7, -13.6 + i * 0.3) * CFrame.Angles(-0.22, 0.1 * i, 0), i == 1 and rgb(96, 60, 54) or rgb(96, 106, 120), M.Metal)
+	end
+	-- the work light
+	local lamp = deco(f, V(1.8, 0.3, 0.7), c * at(0, 9.6, -1), rgb(236, 226, 196), M.Glass)
+	deco(f, V(2.1, 0.22, 1), c * at(0, 9.82, -1), DARK, M.Metal)
+	local light = Instance.new("SpotLight")
+	light.Face, light.Angle, light.Range = Enum.NormalId.Bottom, 130, 24
+	light.Brightness, light.Color, light.Enabled = 2.6, rgb(255, 196, 128), false
+	light.Parent = lamp
+	tag(lamp, "NightNeon")
+	f.Parent = workspace
+	return "chop shop"
+end
+
 -- Chuy's spot: the strip behind the gas station store, with his gear stacked up.
 function B.supplier()
 	local assets = game:GetService("ServerStorage").CityAssets

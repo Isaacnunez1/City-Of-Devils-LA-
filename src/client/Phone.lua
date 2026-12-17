@@ -78,7 +78,7 @@ end
 -- Somebody's picture: a dark circle with their sign in it.
 local SIGNS = {
 	BlackMarket = { "horns", UIKit.HOT }, Landlord = { "house", Color3.fromRGB(196, 160, 110) }, Supplier = { "box", Color3.fromRGB(196, 160, 110) },
-	Ray = { "car", Color3.fromRGB(150, 176, 200) }, Bonds = { "lock", Color3.fromRGB(190, 186, 120) }, Friend = { "eye", Color3.fromRGB(150, 176, 200) },
+	Ray = { "car", Color3.fromRGB(150, 176, 200) }, Nando = { "car", Color3.fromRGB(196, 110, 84) }, Bonds = { "lock", Color3.fromRGB(190, 186, 120) }, Friend = { "eye", Color3.fromRGB(150, 176, 200) },
 }
 local function portrait(holder, contact)
 	holder:ClearAllChildren()

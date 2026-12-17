@@ -12,8 +12,45 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
 1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-2. While I wait for that: the rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, traffic and car damage
+2. While I wait for that: the rest of Phase 8: police cars, player cops searching cars, traffic and car damage
 3. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+
+---
+
+## Round 26 (Dec 17, 2026): stealing cars, the chop shop and the Redline boost
+
+### What's in
+- **Cars you can steal:** up to five strangers' cars are parked along the curbs. Hold E to jimmy the lock, then again to hotwire it. The alarm can go off: lights blink, people react and somebody calls the cops.
+- **The tracker:** a hot car is tracked for two and a half minutes, with the time on your screen. Cops who see you driving it come after you.
+- **Nando:** he buys cars in the yard of the Rust St Warehouse. Park on the oil stain under the tarp, get out and talk to him. He walks over, takes the wheels off and pays you. A sedan pays $220 to $320, an SUV $360 to $500, a van $420 to $600. He pays less once the tracker is dead, and more for the kind he's looking for.
+- **Stealing from players:** the owner gets a warning and sees the car on their map. If it gets stripped, Ray rebuilds it for a quarter of its price. What was in the trunk is never lost. New players' cars can't be stolen.
+- **Redline boost:** pour a can in at the gas cap, then hold Shift while driving (B on a controller, a button on a phone). Red flames, a harder pull and a higher top speed. Better octane pushes harder.
+- **Garage app on the phone:** your cars, where they are, what's in the trunk, how much Redline is in the tank, and a button to have one brought to you.
+
+### How to test it
+1. Find a parked car with nobody around. Hold E at the driver's door, twice.
+2. Follow the map to Nando. Park under the tarp, get out, talk to him.
+3. Buy a car from Ray, pour a can of Redline in on the side at the back, and hold Shift on a straight street.
+4. Open the Garage app on your phone.
+
+### What I checked
+- The whole chain by really holding the keys: lock, alarm, hotwire, tracker, sale and Nando's number saved. A sedan paid $250 and a van $515.
+- Getting caught: officers arrested me twice, once for stealing a car and once for driving a stolen one.
+- The boost: one can fills 10 units, 2 units went in about two and a half seconds, and the anti-cheat didn't pull the car back.
+- Two players: a new player's car wouldn't open. Without protection it was stolen, the owner was warned, it was stripped for $220, and Ray rebuilt it for $450.
+- The Garage app on screen.
+
+**Not checked:** driving a stolen car all the way to Nando (I moved it there between steps), prying a stranger's trunk, the tracker running out, his lower price for a cold car, the boost button on a phone or controller, and things in the trunk surviving a strip (the trunk was empty in my test).
+
+### Fixed along the way
+- Nando first stood between the car and the job crates, where E kept picking something else. He's out front now.
+- The "Put your hands up" card covered the tracker time while driving.
+- The boost lit the whole street red.
+
+### Choices I made
+- Nando is in The Flats for now, so no new street was needed. Chop spots in your own territory pay a bit more, as in the design.
+- Rebuilding costs 25% of the car's price, so losing one hurts but never wipes you out.
+- All prices and times are in `Shared.Motors` under `Hot` and `Boost`.
 
 ---
 

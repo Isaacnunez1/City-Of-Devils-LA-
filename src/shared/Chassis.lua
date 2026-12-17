@@ -64,6 +64,9 @@ function Chassis.step(car, go, turn, hand, weight, dt)
 	local stiff, damp = quarter * GRAVITY / (TRAVEL * 0.5), 0
 	damp = 2 * 0.42 * math.sqrt(stiff * quarter)
 
+	local kick = car.kick or 1 -- burning Redline
+	local top, pull = def.Top * kick, def.Pull * (1 + (kick - 1) * Motors.Boost.Pull)
+
 	-- the faster you go, the less the wheel turns
 	local most = math.rad(def.Turn) / (1 + (math.abs(speed) / 34) ^ 1.6)
 	local goal = -turn * most
@@ -104,8 +107,8 @@ function Chassis.step(car, go, turn, hand, weight, dt)
 			grip *= 0.62
 			push = -math.clamp(along * quarter * 10, -mass * def.Stop * 0.3, mass * def.Stop * 0.3)
 		elseif go > 0 and speed > -2 then
-			local left = 1 - math.clamp(speed / def.Top, 0, 1) ^ 2
-			push = quarter * def.Pull * (1 - weight * 0.35) * go * left * (1 + math.max(0, 1 - math.abs(speed) / 16) * 0.35)
+			local left = 1 - math.clamp(speed / top, 0, 1) ^ 2
+			push = quarter * pull * (1 - weight * 0.35) * go * left * (1 + math.max(0, 1 - math.abs(speed) / 16) * 0.35)
 		elseif go < 0 and speed < 2 then
 			push = quarter * def.Pull * 0.8 * go * (1 - math.clamp(-speed / def.Back, 0, 1) ^ 2)
 		elseif go ~= 0 then
