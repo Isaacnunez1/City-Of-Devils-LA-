@@ -11,9 +11,10 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
-1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-2. While I wait for that: the rest of Phase 8: police cars, player cops searching cars, traffic and car damage
-3. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+1. **Your new screen rules (DESIGN.md section 12b):** take off the minimap, job card, money boxes and arrows; add health, stamina, thirst and hunger bars; tuck the phone into the corner with a Maps app; deliveries as the first job
+2. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
+3. While I wait for that: the rest of Phase 8: police cars, player cops searching cars, traffic and car damage
+4. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
 
 ---
 
