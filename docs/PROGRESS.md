@@ -130,8 +130,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - On a phone, the Run and Duck buttons showed while flying. They hide now.
 
 ### Choices I made
-- "Street cans only": I read that as Redline cans (not drums), any octane. Tell me if you meant only the cheap Street blend.
-- The price ($1,400), pay ($74 a can at 90 octane, Chuy pays $30) and the 4-can load are my guesses for "quick money, small amounts". All of them are in Config (`Drone`).
+- Any octane goes (you confirmed on Dec 17). The pay is twice the city: a 90 octane can goes for about $60 on the street and in phone orders, so the drop pays $120, and more for better octane. The price ($1,400) and the 4-can load are still my guesses. All of them are in Config (`Drone`).
 - Only the house you rent can launch from its pad.
 - The drone's picture in your pockets is made from the same shape as the real one (ReplicatedStorage.ItemModels.Drone, from `Border.drone`).
 

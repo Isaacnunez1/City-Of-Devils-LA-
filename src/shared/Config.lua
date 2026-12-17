@@ -105,7 +105,7 @@ return {
 	-- Drone runs over the border fence (Server.Drones, Shared.Border)
 	Drone = {
 		Load = 4, -- cans it can carry
-		Pay = 74, -- for one 90 octane can at the drop (more for better octane, like Chuy pays)
+		Pay = 120, -- for one 90 octane can at the drop: twice what one goes for in the city (about $60). Any octane, better pays more
 		Battery = 110, -- seconds of flying
 		Speed = 30, Climb = 14, -- studs a second
 		Health = 100, -- a pistol round does about 25
