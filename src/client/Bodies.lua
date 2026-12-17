@@ -108,6 +108,33 @@ local function stretch(limb, torso, goal, hand, amount)
 	set(limb.wrist, hand and (lower * w0):Inverse() * CF(wrist) * hand * w1.Rotation or HOMEPOSE)
 end
 
+-- What people do with their hands when they're just standing there: where each wrist
+-- goes, and where they look. The server sets the Act attribute.
+local ACTS = {
+	Arms = { V3(-0.42, 0.28, -0.98), V3(0.42, 0.1, -0.86) },
+	Phone = { V3(0.28, 0.12, -1.3), nil, rad(-28) },
+	Carry = { V3(0.82, -0.28, -1.35), V3(-0.82, -0.28, -1.35) },
+}
+
+local function screen(person, on) -- the phone in their hand
+	if on and not person.phone then
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.Color, part.Material = "Phone", V3(0.34, 0.66, 0.06), Color3.fromRGB(20, 20, 23), Enum.Material.SmoothPlastic
+		part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, true
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1, weld.C0 = person.character.RightHand, part, CF(0, -0.3, -0.24) * ANG(rad(-75), 0, 0)
+		weld.Parent = part
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Range, glow.Brightness = Color3.fromRGB(176, 200, 232), 3.5, 0.5
+		glow.Parent = part
+		part.Parent = person.character
+		person.phone = part
+	elseif not on and person.phone then
+		person.phone:Destroy()
+		person.phone = nil
+	end
+end
+
 local function rig(person)
 	local character = person.character
 	local hand, chest, hips = character:FindFirstChild("RightHand"), character:FindFirstChild("UpperTorso"), character:FindFirstChild("LowerTorso")
@@ -380,6 +407,10 @@ RunService.PreSimulation:Connect(function(dt)
 			end
 			if person.neck then
 				local yaw, pitch = gaze(person, now)
+				local doing = ACTS[character:GetAttribute("Act")]
+				if doing and doing[3] and math.noise(now * 0.2, person.phase) < 0.25 then
+					yaw, pitch = 0, doing[3] -- reading something
+				end
 				person.headYaw, person.headPitch = ease(person.headYaw, yaw, 6, dt), ease(person.headPitch, pitch, 6, dt)
 				-- the head stays up when the back bends
 				pose(person.neck, ANG(0, person.headYaw * 0.8, 0) * ANG(person.headPitch * 0.75 + tuck * 0.7, 0, 0), HOMEPOSE)
@@ -422,6 +453,21 @@ RunService.PreSimulation:Connect(function(dt)
 				local torso = a * person.waist.Transform * b:Inverse() * c * person.middle.Transform * d:Inverse()
 				stretch(person.right, torso, V3(0.7, 0.15, -1.15), nil, person.climb)
 				stretch(person.left, torso, V3(-0.7, 0.15, -1.15), nil, person.climb)
+			end
+			local doing = not armed and ACTS[character:GetAttribute("Act")] or nil
+			person.act = ease(person.act or 0, doing and 1 or 0, 6, dt)
+			person.doing = doing or person.doing
+			screen(person, doing == ACTS.Phone)
+			if person.act > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then
+				local a, b = ends(person.waist)
+				local c, d = ends(person.middle)
+				local torso = a * person.waist.Transform * b:Inverse() * c * person.middle.Transform * d:Inverse()
+				for i, limb in { person.right, person.left } do
+					local at = person.doing[i]
+					if at then
+						stretch(limb, torso, torso * CF(0, -person.chest.Y, 0) * at, nil, person.act)
+					end
+				end
 			end
 			if person.right then
 				person.hold = ease(person.hold, armed and 1 or 0, 12, dt)

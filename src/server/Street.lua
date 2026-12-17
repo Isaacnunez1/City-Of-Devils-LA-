@@ -17,6 +17,7 @@ local Inventory = require(script.Parent.Inventory)
 local Looks = require(script.Parent.Looks)
 local Orgs = require(script.Parent.Orgs)
 local People = require(script.Parent.People)
+local Residents = require(script.Parent.Residents)
 local Shops = require(script.Parent.Shops)
 local Territory = require(script.Parent.Territory)
 local Use = require(script.Parent.Use)
@@ -94,32 +95,62 @@ local function tipOff(org, hood, player, chance)
 	end
 end
 
+-- How this block feels, when nobody runs it or your own people do.
+local function aboutBlock(hood, org)
+	if not org then
+		local holder = Corner.holder(hood)
+		return holder and "Nobody runs this. But somebody got shoes up on " .. Corner.spot(hood):GetAttribute("Address") .. "."
+			or pick({ "Nobody runs " .. hood .. ". Not yet.", "This block? It's up for grabs.", "Ain't nobody in charge here. Feels like it, too." })
+	end
+	local fear, respect, hate = Territory.fear(org, hood), Territory.respect(org, hood), Territory.resentment(org, hood)
+	return hate > 45 and "Everything's... fine. Please, I gotta go."
+		or respect > 45 and "Y'all look out for us. I see anybody asking, you'll hear it."
+		or fear > 45 and "I didn't see nothing. I never see nothing."
+		or "It's quiet. People are still making up their minds about you."
+end
+
+-- told = what they've already said to you this time
 local function talk(person, player, line, told)
 	local hood = Hoods.at(person.root.Position)
 	local org = Territory.owner(hood)
 	local mine = Orgs.of(player)
+	local life = person.life -- nil = not from around here
+	told = told or { n = 0 }
 	local function done()
 		task.delay(1.5, person.hold, person, false)
 	end
-	if not org then
-		local holder = Corner.holder(hood)
-		person:say(holder and "Nobody runs this. But somebody got shoes up on " .. Corner.spot(hood):GetAttribute("Address") .. "."
-			or pick({ "Nobody runs " .. hood .. ". Not yet.", "This block? It's up for grabs.", "Ain't nobody in charge here. Feels like it, too." }))
-		done()
-		return
+	local function chat(key) -- things you can say to anybody
+		told[key] = true
+		talk(person, player, key == "hey" and Residents.hey(life, player) or key == "news" and Residents.gossip(life, player) or aboutBlock(hood, org), told)
 	end
-	if org == mine then
-		local fear, respect, hate = Territory.fear(org, hood), Territory.respect(org, hood), Territory.resentment(org, hood)
-		person:say(hate > 45 and "Everything's... fine. Please, I gotta go."
-			or respect > 45 and "Y'all look out for us. I see anybody asking, you'll hear it."
-			or fear > 45 and "I didn't see nothing. I never see nothing."
-			or "It's quiet. People are still making up their minds about you.")
-		done()
+	local choices = {}
+	if life and not told.hey then
+		table.insert(choices, { "hey", "How you doing?" })
+	end
+	if life and not told.news then
+		table.insert(choices, { "news", "What's been going on?" })
+	end
+
+	if not org or org == mine then
+		if not life then
+			line = aboutBlock(hood, org)
+		elseif not told.block then
+			table.insert(choices, { "block", org and "How people feel about us?" or "Who runs this block?" })
+		end
+		if #choices == 0 then
+			person:say(line)
+			done()
+			return
+		end
+		table.insert(choices, { "leave", "Leave" })
+		Dialog.open(player, person.root, Residents.title(life, player), line or Residents.greet(life, player), choices, function(key)
+			if person:alive() then
+				chat(key)
+			end
+		end, done)
 		return
 	end
 
-	told = told or { n = 0 }
-	local choices = {}
 	if told.n == 0 and not told.asked then
 		table.insert(choices, { "ask", "Who runs this block?" })
 	end
@@ -129,15 +160,18 @@ local function talk(person, player, line, told)
 	if not told.scared then
 		table.insert(choices, { "scare", "Scare it out of them" })
 	end
-	table.insert(choices, { "leave", "Leave" })
-	if #choices == 1 then
+	if #choices == 0 then
 		person:say(line or "That's all I got.")
 		done()
 		return
 	end
-	Dialog.open(player, person.root, "Somebody from around here", line or "What you want?", choices, function(key)
+	table.insert(choices, { "leave", "Leave" })
+	Dialog.open(player, person.root, life and Residents.title(life, player) or "Somebody from around here", line or life and Residents.greet(life, player) or "What you want?", choices, function(key)
 		if Territory.owner(hood) ~= org or not person:alive() then
 			return
+		end
+		if key == "hey" or key == "news" then
+			return chat(key)
 		end
 		local fear, respect, hate = Territory.fear(org, hood), Territory.respect(org, hood), Territory.resentment(org, hood)
 		local depth, chance = 0, respect / 100
@@ -151,12 +185,18 @@ local function talk(person, player, line, told)
 			end
 			told.paid = true
 			depth = 3 + hate / 30 - respect / 40
+			if life then
+				Residents.feel(life, player, 5, 0)
+			end
 			chance *= 0.6
 		else
 			told.scared = true
 			local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
 			depth = (tool and tool:GetAttribute("IsGun") and 4.4 or 2.6) - fear / 40
 			chance = math.max(chance, 0.25)
+			if life then
+				Residents.feel(life, player, -30, 35)
+			end
 			if mine then
 				Territory.feel(mine, hood, 2, -1, 2)
 			end
@@ -180,7 +220,7 @@ end
 function Street.init()
 	People.onStroller = function(person)
 		local busy = false
-		local prompt = Use.prompt(person.root, "Ask around", "", 0)
+		local prompt = Use.prompt(person.root, "Talk", "", 0)
 		prompt.MaxActivationDistance = 5
 		Use.on(prompt, person.root, function(player)
 			if person.held or busy or person.leaving or player:GetAttribute("Inside") then

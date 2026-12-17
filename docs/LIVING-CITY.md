@@ -29,7 +29,7 @@ Each stage only leans on the ones above it.
 - **B. Gun system v2 (built, Round 9):** weapons as data, four classes, recoil, accuracy, crouch and lean, reloads shared by first and third person, hits by material.
 - **C. Movement (built, Round 10):** momentum, footsteps by surface, body weight, natural camera in third person.
 - **D. Weather, light and materials (built, Round 11):** rain, fog, wind, wet streets, our own surfaces, dim interiors.
-- **E. People with lives:** one brain, many people. Names, jobs, schedules, traits, memory, relationships, reactions. Far away they're only numbers; close up they're bodies.
+- **E. People with lives** (built, Round 12)**:** one brain, many people. Names, jobs, schedules, traits, memory, relationships, reactions. Far away they're only numbers; close up they're bodies.
 - **F. The neighborhood:** usable objects, shops with stock and fortunes, events, streaming.
 - **G. Vehicles:** joins Phase 8 (cars). Traffic needs E and F first.
 - Then Phase 6 (police), 7 (raids), 9 (smuggling) and 10 (war). Police use the brains from E, so building them later makes them better.

@@ -9,9 +9,40 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Stage E: people with names, schedules, memories and relationships
-2. Stage F: usable objects, shops with good and bad weeks, street events, streaming
-3. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+1. Stage F: usable objects, shops with good and bad weeks, street events, streaming
+2. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 12 (Dec 17, 2026): people with lives
+
+### What's in
+- **30 people live here.** Each has a name, a job, a home, a voice, a couple of friends, and some have somebody they can't stand. They're the same people on every server.
+- **They have days.** Loaders haul boxes at the freight yard, commuters leave in the morning and come back, old heads take the benches, people line up at the taco truck for lunch, hoopers go to the court, some hang on the corner at night, and there's a night guard at the yard.
+- **The neighborhood runs without you.** Everybody keeps moving all day. Only the ones near a player get a body; the rest are just positions on the map.
+- **They do things with their hands:** phone, crossed arms, carrying boxes, sitting on benches. They turn around instead of snapping.
+- **They react.** Pull a gun and the nervous ones leave. Bump into somebody, walk up hurt, or come back after scaring them, and they say something about it. When it rains they go home.
+- **They remember you.** Each one keeps how much they like you and how scared they are, saved with your player.
+- **News travels.** Shoot somebody and whoever saw it knows what you had on. They tell the people they run into and text their friends. The person you shot is gone for a day or two, and their friends hold it against you.
+- **Talking is new.** "How you doing?" and "What's been going on?" You only get a name once they've warmed up to you.
+- **Somebody works the taco truck** (you can't buy from it yet).
+- **Clear days are a bit greyer.** The sky was too blue.
+
+### How to test it
+1. Stand by the taco truck around noon. A day is 10 minutes, and the clock is in the corner of your screen.
+2. Talk to the same person on two or three different days until they tell you their name.
+3. Pull a gun near a group on a corner. Then shoot one, wait a few minutes, and ask other people what's been going on.
+
+### What I checked
+- **By looking:** benches, corner groups, crossed arms, the phone before I lowered it, box hauling, the line at the truck, a full conversation, and people's reaction to a gun.
+- **By numbers:** one full day and night with no script errors. After a shooting the block emptied and the victim's friends turned on me. In rain people went home. 60 frames a second on this PC with a crowd at the truck.
+
+**Not checked:** somebody telling you their name, memories surviving a rejoin (saving is off in Studio), how fast news spreads now that they text each other, the court and the night guard up close, the last change to sitting height and phone position, shoe buyers and phone orders since I changed the code they share, a phone or slow PC, and two players at once.
+
+### Choices I made
+- **At most 16 of them have bodies at once,** the closest ones. Shop owners, buyers and lookouts are extra. The numbers are in `Shared.Config`.
+- **Anybody you shoot comes back** after a day or two, so the neighborhood never runs out of people.
+- **A mask doesn't hide you from them yet.** That comes with police.
 
 ---
 

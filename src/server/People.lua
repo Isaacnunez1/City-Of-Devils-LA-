@@ -1,7 +1,8 @@
 --[[
-	People: everybody on the street who isn't a player. They walk the sidewalks
-	on their own, wait in line, talk, and run for it when somebody starts
-	shooting. Corner, Orders and lookouts all use people from here.
+	People: the bodies of everybody on the street who isn't a player. They walk,
+	sit, talk, and run for it when somebody starts shooting. Residents decides who
+	lives here and what they do all day; Corner, Orders and lookouts use people
+	from here too.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -9,14 +10,15 @@ local PathfindingService = game:GetService("PathfindingService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Config = require(ReplicatedStorage.Shared.Config)
+local TweenService = game:GetService("TweenService")
+
 local Remotes = require(script.Parent.Remotes)
 local Looks = require(script.Parent.Looks)
 
 local People = {}
 
-local ANIMATIONS = { Idle = 2510197257, Walk = 2510202577, Run = 2510198475 }
-local FACES = 20 -- different people made when the server starts
+local ANIMATIONS = { Idle = 2510197257, Walk = 2510202577, Run = 2510198475, Sit = 2506281703, Wave = 507770239 }
+local FACES = 9 -- strangers made when the server starts, for buyers and lookouts
 
 local folder = Instance.new("Folder")
 folder.Name = "People"
@@ -24,7 +26,6 @@ folder.Parent = workspace
 
 local templates = {}
 local everyone = {} -- [model] = person
-local walkers = 0
 local rng = Random.new()
 
 -- They bump into you, but not into each other (or a line would jam).
@@ -43,8 +44,10 @@ for ix = -1, 1 do
 	end
 end
 
+People.corners = CORNERS
+
 local killHooks = {}
-function People.onKill(fn) -- fn(player, position)
+function People.onKill(fn) -- fn(player, position, person)
 	table.insert(killHooks, fn)
 end
 
@@ -60,7 +63,9 @@ local function play(self, name)
 	end
 	self.playing = name
 	for key, track in self.tracks do
-		if key == name then
+		if key == "Sit" or key == "Wave" then
+			continue
+		elseif key == name then
 			track:Play(0.25)
 		elseif track.IsPlaying then
 			track:Stop(0.25)
@@ -68,11 +73,13 @@ local function play(self, name)
 	end
 end
 
--- Makes somebody. who = a seed, so the same customer always looks the same.
+-- Makes somebody. who = a seed, so the same customer always looks the same, or a model to copy.
 -- calm = "him" or "her" if they run a shop, so no masks. Yields a moment.
 function People.make(position, who, calm)
 	local model
-	if who then
+	if typeof(who) == "Instance" then
+		model = who:Clone()
+	elseif who then
 		model = Looks.npc(nil, who, calm)
 	else
 		while #templates == 0 do
@@ -100,8 +107,8 @@ function People.make(position, who, calm)
 		local animation = Instance.new("Animation")
 		animation.AnimationId = "rbxassetid://" .. id
 		local track = animator:LoadAnimation(animation)
-		track.Looped = true
-		track.Priority = name == "Idle" and Enum.AnimationPriority.Idle or Enum.AnimationPriority.Movement
+		track.Looped = name ~= "Wave"
+		track.Priority = Enum.AnimationPriority[(name == "Wave" or name == "Sit") and "Action" or name == "Idle" and "Idle" or "Movement"]
 		self.tracks[name] = track
 	end
 	play(self, "Idle")
@@ -126,10 +133,54 @@ function Person:remove()
 	self.model:Destroy()
 end
 
+-- Sits down at cf (where their hips go), and gets back up where they were standing.
+function Person:sit(cf)
+	self.trip += 1
+	self.standAt = self.root.CFrame
+	self.sitting = true
+	self.root.Anchored = true
+	self.root.CFrame = cf
+	self.tracks.Sit:Play(0.3)
+end
+
+function Person:stand()
+	if self.sitting then
+		self.sitting = nil
+		self.tracks.Sit:Stop(0.3)
+		self.root.CFrame = self.standAt
+		self.root.Anchored = false
+		self.root:SetNetworkOwner(nil)
+	end
+end
+
+function Person:wave()
+	self.tracks.Wave:Play(0.2)
+end
+
+-- The ground under them.
+function Person:feet()
+	local at = self.sitting and self.standAt or self.root.CFrame
+	return at.Position - Vector3.new(0, self.model:GetAttribute("StandHeight") or 3, 0)
+end
+
+-- Through a door and gone.
+function Person:fade()
+	self.leaving = true
+	for _, piece in self.model:GetDescendants() do
+		if piece:IsA("BasePart") or piece:IsA("Decal") then
+			TweenService:Create(piece, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+		elseif piece:IsA("ProximityPrompt") then
+			piece:Destroy()
+		end
+	end
+	task.delay(0.55, self.remove, self)
+end
+
 -- Dropped: goes limp, and somebody takes them away after a while.
 function Person:fall()
 	self.trip += 1
 	everyone[self.model] = nil
+	self:stand()
 	for _, track in self.tracks do
 		track:Stop(0)
 	end
@@ -143,7 +194,7 @@ function Person:fall()
 	end
 	if self.hitBy then
 		for _, fn in killHooks do
-			task.spawn(fn, self.hitBy, self.root.Position)
+			task.spawn(fn, self.hitBy, self.root.Position, self)
 		end
 	end
 	task.delay(45, self.model.Destroy, self.model)
@@ -151,6 +202,7 @@ end
 
 -- Walks there around things. Returns true if they made it.
 function Person:go(goal, speed)
+	self:stand()
 	self.trip += 1
 	local trip = self.trip
 	self.humanoid.WalkSpeed = speed or self.pace
@@ -190,6 +242,7 @@ function Person:knock(seconds)
 	if not self:alive() then
 		return
 	end
+	self:stand()
 	self.trip += 1
 	self.humanoid.PlatformStand = true
 	self.root:ApplyImpulse((-self.root.CFrame.LookVector * 18 + Vector3.yAxis * 6) * self.root.AssemblyMass)
@@ -212,11 +265,28 @@ function Person:hold(on)
 end
 
 function Person:face(position)
+	if self.sitting then
+		return
+	end
 	local from = self.root.Position
 	local flat = Vector3.new(position.X, from.Y, position.Z)
-	if (flat - from).Magnitude > 0.5 then
-		self.root.CFrame = CFrame.lookAt(from, flat)
+	if (flat - from).Magnitude <= 0.5 then
+		return
 	end
+	local look = CFrame.lookAt(from, flat).Rotation
+	local trip = self.trip
+	self.turn = (self.turn or 0) + 1
+	local turn = self.turn
+	task.spawn(function() -- turns around, instead of snapping
+		for i = 1, 9 do
+			if self.trip ~= trip or self.turn ~= turn or not self:alive() then
+				return
+			end
+			local now = self.root.CFrame
+			self.root.CFrame = CFrame.new(now.Position) * now.Rotation:Lerp(look, 1 / (10 - i))
+			task.wait()
+		end
+	end)
 end
 
 function Person:say(text)
@@ -314,51 +384,6 @@ function People.hit(model, amount, player)
 	return true
 end
 
--- Just people, going places.
-local function stroll()
-	walkers += 1
-	local start = People.hiddenCorner(Vector3.zero, 0, 400)
-	local self = People.make(start)
-	People.onStroller(self)
-	for _ = 1, rng:NextInteger(3, 8) do
-		while self.held and self:alive() do
-			task.wait(0.5)
-		end
-		if not self:alive() or self.leaving then
-			break
-		end
-		if rng:NextNumber() < 0.25 then -- in to buy something
-			local inside, counter = People.places()
-			if inside and (inside - self.root.Position).Magnitude < 160 and self:go(inside) then
-				self:face(counter)
-				task.wait(rng:NextNumber(6, 14))
-				continue
-			end
-		end
-		local choices = {}
-		for _, corner in CORNERS do
-			local away = (corner - self.root.Position).Magnitude
-			if away > 20 and away < 110 then
-				table.insert(choices, corner)
-			end
-		end
-		self:go(choices[rng:NextInteger(1, #choices)] + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3)))
-		if rng:NextNumber() < 0.4 then
-			task.wait(rng:NextNumber(2, 9))
-		end
-	end
-	while self.held and self:alive() do
-		task.wait(0.5)
-	end
-	if self:alive() and not self.leaving then
-		self:leave()
-	end
-	while self.model.Parent do
-		task.wait(1)
-	end
-	walkers -= 1
-end
-
 function People.init()
 	task.spawn(function()
 		for i = 1, FACES do
@@ -369,12 +394,6 @@ function People.init()
 				warn("Could not make a person: " .. tostring(model))
 			end
 			task.wait(0.3)
-		end
-		while #templates > 0 do
-			if walkers < Config.Walkers then
-				task.spawn(stroll)
-			end
-			task.wait(4)
 		end
 	end)
 end

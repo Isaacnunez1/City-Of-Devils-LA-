@@ -25,8 +25,8 @@ return {
 	},
 	Clear = { -- rare: the wind took the smog away and you can see the hills
 		Odds = { 2, 3, 3, 3 }, Hours = { 4, 9 },
-		Cover = 0.52, Thick = 0.3, Cloud = rgb(196, 188, 178), Fog = 0.24, Haze = -0.9, Tint = rgb(176, 176, 180), TintBy = 0.35,
-		Sun = 1.2, Shade = 0.94, Color = 0.03, Gloom = 0, Rain = 0, Wind = 0.25, Litter = 0.15,
+		Cover = 0.64, Thick = 0.34, Cloud = rgb(184, 178, 170), Fog = 0.27, Haze = -0.45, Tint = rgb(176, 176, 180), TintBy = 0.35,
+		Sun = 1.15, Shade = 0.94, Color = -0.06, Gloom = 0, Rain = 0, Wind = 0.25, Litter = 0.15,
 	},
 	Marine = { -- grey fog off the ocean, until the sun burns it away
 		Odds = { 7, 0.5, 1, 3 }, Hours = { 3, 6 },

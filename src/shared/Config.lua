@@ -100,7 +100,12 @@ return {
 	CornerHotSeconds = 75, -- nobody comes for this long after a shooting
 	GunshotRange = 95, -- how far people run from a shot
 	LookoutPrice = 60, -- for one in-game day
-	Walkers = 7, -- people just walking around
+
+	-- The neighborhood (who they are is in Server.Lives)
+	PeopleBodies = 16, -- how many neighbors can be walking around for real at once
+	PeopleNear = 150, -- closer than this and they get a body
+	PeopleFar = 185, -- further than this and they're only a dot on the map again
+	SeatHeight = 2.68, -- hips above the ground on a bench
 
 	-- Phone orders
 	OrderEvery = { 150, 300 }, -- seconds between texts

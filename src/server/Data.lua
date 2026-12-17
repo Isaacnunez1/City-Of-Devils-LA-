@@ -36,6 +36,7 @@ local function defaults()
 		-- Home = { Address, Size, Left, Late, Machines, Boxes } once you rent a place
 		Ledger = {},
 		Settings = {}, -- { Graphics, Shake, Bob, Fov, Volume }: how they like the game to look
+		Known = {}, -- { [neighbor] = { L, F, M } }: what people think of you (Residents)
 		-- Closet = { Own = { [thread] = true }, Wear = { [slot] = thread } }, filled in by Looks
 	}
 end
