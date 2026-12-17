@@ -1408,9 +1408,130 @@ function F.hideouts()
 	end)
 end
 
+-- B6, the Border Fwy (docs/MAP.md) ---------------------------------------------------------
+-- East to west along z 280, between The Flats and Fence Row. It's higher than R7 and goes over it
+-- (no piers where R7 is). Under it, in The Flats, the old blocks are fenced-off dirt.
+local B6, HIGH = 280, 40
+
+function F.border()
+	local city = workspace.City
+	for _, t in city.Edge:GetChildren() do
+		if t.Name == "Tower" then
+			local p = t:GetBoundingBox().Position
+			if p.Z > 250 and p.X > -350 and p.X < 400 then
+				t:Destroy()
+			end
+		end
+	end
+	local a = stage("B6_BorderFwy", function(f)
+		local wide, step = 58, 70
+		local grey, dark = rgb(170, 162, 148), rgb(142, 134, 122)
+		for x = -945, 945, step do
+			local far = x < -420 or x > 480
+			local m = model(f, "Span")
+			local c = at(x, 0, B6) * turn(pi / 2) -- its length runs along x
+			solid(m, V(wide, 2, step), c * at(0, HIGH - 1, 0), rgb(150, 146, 140), M.Asphalt).Name = "Deck"
+			local belly = solid(m, V(wide - 5, 3.6, step), c * at(0, HIGH - 3.8, 0), dark, M.Concrete)
+			picture(belly, "WallGrime", Enum.NormalId.Left, 34, 3.6, 0)
+			picture(belly, "WallGrime", Enum.NormalId.Right, 34, 3.6, 0)
+			for _, s in { -1, 1 } do
+				local side = solid(m, V(1.2, 4.6, step), c * at(s * wide / 2, HIGH + 0.9, 0), grey, M.Concrete)
+				side.Name = "Side"
+				picture(side, "WallGrime", s < 0 and Enum.NormalId.Left or Enum.NormalId.Right, 34, 4.6, 0)
+				deco(m, V(0.5, 0.5, step), c * at(s * (wide / 2 + 0.5), HIGH - 0.6, 0), dark, M.Concrete)
+			end
+			solid(m, V(1.4, 3, step), c * at(0, HIGH + 1.5, 0), grey, M.Concrete)
+			local cap = solid(m, V(wide - 7, 4, 6), c * at(0, HIGH - 7.4, 0), grey, M.Concrete)
+			picture(cap, "WallGrime", Enum.NormalId.Front, 34, 4, 0)
+			picture(cap, "WallGrime", Enum.NormalId.Back, 34, 4, 0)
+			for _, side in { -18, 18 } do
+				local tall = HIGH - 9.4
+				cyl(m, tall, 6, c * at(side, tall / 2, 0), grey, M.Concrete)
+				if not far then
+					cyl(m, 1.2, 7.6, c * at(side, 0.6, 0), dark, M.Concrete)
+					for k = 1, 2 do
+						T.graffiti(m, c * at(side, 5 + rng:NextNumber(0, 2.4), 0) * turn(k * pi + (side > 0 and 0.4 or -0.4)) * at(0, 0, -3.08), 3.6, ({ "Mess1", "Mess2", "TagKasp", "TagDevils", "ThrowHek", "ThrowSnoe" })[rng:NextInteger(1, 6)])
+					end
+				end
+			end
+			if not far then
+				for _, l in { -18.4, -9.6, 9.6, 18.4 } do
+					for _, dz in { -step / 4, step / 4 } do
+						deco(m, V(0.35, 0.05, step * 0.36), c * at(l, HIGH + 0.03, dz), WHITE, M.Concrete).Transparency = 0.3
+					end
+				end
+				local lamp = deco(m, V(1.6, 0.5, 1.6), c * at(-18, HIGH - 5.9, 20), DARK, M.Metal)
+				local light = Instance.new("SpotLight")
+				light.Face, light.Angle, light.Range, light.Brightness, light.Color, light.Enabled, light.Parent = Enum.NormalId.Bottom, 130, 46, 1.8, rgb(255, 168, 84), false, lamp
+				if rng:NextNumber() < 0.55 then
+					CollectionService:AddTag(lamp, "StreetLamp")
+				end
+			end
+			if (x + 945) / step % 2 == 0 then
+				ghost(cyl(m, 20, 0.6, c * at(0, HIGH + 12, 0), STEEL, M.Metal))
+				deco(m, V(13, 0.35, 0.35), c * at(0, HIGH + 22, 0), STEEL, M.Metal)
+				for _, l in { -6.6, 6.6 } do
+					deco(m, V(2.6, 0.4, 1), c * at(l, HIGH + 21.8, 0), rgb(214, 206, 186), M.Metal)
+				end
+			end
+		end
+		-- green signs: where, which way they face (1 = east), what they say
+		for _, s in { { 120, 1, "River Fwy\nNORTH", "La Linea" }, { -260, -1, "Port Diablo", "Kingsdale" }, { 560, -1, "River Fwy\nNORTH", "The Flats" } } do
+			local m = model(f, "Gantry")
+			local c = at(s[1], HIGH, B6) * turn(pi / 2)
+			for _, l in { -28.2, 28.2 } do
+				ghost(solid(m, V(1, 20, 1), c * at(l, 10, 0), STEEL, M.Metal))
+			end
+			for _, y in { 17, 19.6 } do
+				deco(m, V(57, 0.5, 0.5), c * at(0, y, 0), STEEL, M.Metal)
+			end
+			for k = -6, 6 do
+				deco(m, V(0.3, 3.4, 0.3), c * at(k * 4.4, 18.3, 0) * CFrame.Angles(0, 0, k % 2 == 0 and 0.9 or -0.9), STEEL, M.Metal)
+			end
+			for i, b in { { 8.6, 14.5 }, { 21.6, 10.5 } } do
+				local board = deco(m, V(b[2], 7.4, 0.4), c * at(-s[2] * b[1], 17.8, -s[2] * 0.8), rgb(30, 92, 64), M.Metal)
+				words(board, s[2 + i], WHITE, Enum.Font.GothamBold, s[2] > 0 and Enum.NormalId.Front or Enum.NormalId.Back)
+			end
+		end
+	end)
+	-- under it: what's left of the blocks, fenced off and used anyway
+	local b = stage("B6_Under", function(f)
+		for i, x in { -280, -140, 0, 140 } do
+			local dirt = solid(f, V(100, 0.3, 100), at(x, CURB + 0.05, 280), DIRT, M.Ground)
+			picture(dirt, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.15)
+			litter(f, V(96, 0.02, 96), at(x, CURB + 0.25, 280))
+			for _, s in { { -48, -48, 48, -48 }, { -48, 48, 48, 48 }, { -48, -48, -48, -6 }, { 48, 6, 48, 48 } } do
+				T.fence(f, V(x + s[1], CURB, 280 + s[2]), V(x + s[3], CURB, 280 + s[4]), 8)
+			end
+			T.scrawl(f, at(x, CURB, 231.6) * SOUTH, 90, 2)
+			T.weeds(f, at(x, CURB, 232.5) * SOUTH, 90)
+			if i % 2 == 1 then
+				for k = 1, 4 do
+					tent(f, at(x + rng:NextNumber(-36, 36), CURB, 280 + rng:NextNumber(-34, 34)) * turn(rng:NextNumber(0, 6)), ({ rgb(88, 96, 72), rgb(120, 70, 52), rgb(70, 82, 104) })[k % 3 + 1])
+				end
+				prop(f, "Cart", at(x + 20, CURB, 268) * turn(1.1), 1.1, true)
+				prop(f, "Couch", at(x - 26, CURB, 296) * turn(0.4), 1.1, true)
+			else
+				prop(f, "Wreck", at(x - 20, CURB, 270) * turn(0.6), nil, true)
+				prop(f, "Wreck", at(x + 22, CURB, 300) * turn(2.2), nil, true)
+				pile(f, at(x + 4, CURB, 262), 10)
+			end
+			prop(f, "TrashPile", at(x + rng:NextNumber(-30, 30), CURB, 248) * turn(i), 1.1)
+			prop(f, "Mattress", at(x + rng:NextNumber(-30, 30), CURB, 312) * turn(i * 2), nil, true)
+		end
+		local deep = solid(f, V(LONG, 0.3, 100), at(MID, CURB + 0.05, 280), DIRT, M.Ground)
+		picture(deep, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.15)
+		T.fence(f, V(LOW + 2, CURB, 232), V(HIGH - 2, CURB, 232), 8)
+		for k = 1, 3 do
+			prop(f, "Wreck", at(LOW + 30 * k, CURB, 290) * turn(k), nil, true)
+		end
+	end)
+	return tostring(a) .. " / " .. tostring(b)
+end
+
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

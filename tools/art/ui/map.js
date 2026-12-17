@@ -20,5 +20,6 @@ s += `<path d="M-512 -350H512" stroke="#555a62" stroke-width="22"/><path d="M-51
 for (const a of [350, 490]) s += `<path d="M-512 ${a}H512" stroke="#3a3e45" stroke-width="20"/>`
 for (const a of ROADS) s += `<path d="M${a} -512V512M-512 ${a}H512" stroke="#6d727a" stroke-width="1.200" stroke-dasharray="10 9"/>`
 s += `<path d="M420 -512V512" stroke="#111316" stroke-width="64"/><path d="M420 -512V512" stroke="#7b818b" stroke-width="52"/><path d="M420 -512V512" stroke="#4a4f57" stroke-width="3"/>` // R7, the River Freeway
+s += `<path d="M-512 280H512" stroke="#111316" stroke-width="64"/><path d="M-512 280H512" stroke="#7b818b" stroke-width="52"/><path d="M-512 280H512" stroke="#4a4f57" stroke-width="3"/>` // B6, the Border Freeway, over R7
 for (const [x, z, w, d, r] of B) s += `<rect x="${x - w / 2}" y="${z - d / 2}" width="${w}" height="${d}" transform="rotate(${-r} ${x} ${z})" fill="#3a3e46" stroke="#4d525b" stroke-width="1.500"/>`
 fs.writeFileSync(__dirname + '/map.html', `<body style="margin:0;overflow:hidden"><svg width="1024" height="1024" viewBox="-512 -512 1024 1024" style="display:block">${s}</svg></body>`)

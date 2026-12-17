@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), the B6 freeway, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
+   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -24,7 +24,32 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
-## Round 35 (Dec 17, 2026): the dealer's hidden spots, like your picture
+## Round 36 (Dec 17, 2026): B6, the Border Freeway
+
+### Pictures
+- docs/shots/r36-border-fwy.jpg: B6 from Flats Ave at golden hour
+
+### What's in
+- **B6, the Border Fwy**, from the map plan: an elevated freeway east to west along the south edge of The Flats (z 280), from far past Kingsdale to far past La Línea. It's built like R7 (worn concrete, piers covered in tags, caged lamps underneath, half of them dead, green signs) but higher, so it **goes over R7** where they cross.
+- **Traffic on it**: 16 cars drive B6 both ways, like the 18 on R7 (only for looks; nobody can get up there).
+- **Under it**: the old row of office towers south of Mission Rd is gone. Under the freeway each block is now fenced-off dirt with tents, wrecks, tires and trash, tags along the fences.
+- The phone map shows B6 crossing over R7.
+
+### How to test it
+- Walk south on any street past Mission Rd and look up. Watch the cars go over.
+- At night, the lamps under the freeway (the ones that still work) light the dirt.
+
+### What I checked
+- The freeway and the ground under it in Play at golden hour; 16 cars on B6 and 18 on R7 moving; no errors.
+
+### Not checked yet
+- The night look under B6 and the emulated phone test for this part (I'll do both with Fence Row, next).
+
+### Choices I made
+- B6 goes over R7 instead of meeting it: no ramps between them yet. A real interchange can come with La Línea (map step 3), when there's somewhere to drive to.
+- The streets still end at the ROAD CLOSED signs under the freeway until Fence Row is built.
+
+, 2026): the dealer's hidden spots, like your picture
 
 ### Pictures
 - docs/shots/r35-1187-alley.jpg: 1187 Calle Ceniza (back alley), at night in the rain
