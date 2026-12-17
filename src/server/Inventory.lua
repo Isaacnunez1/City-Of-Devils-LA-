@@ -78,6 +78,9 @@ function Inventory.addCash(player, amount, reason, earned)
 	data.Cash += amount
 	Data.ledger(player, amount, reason)
 	Inventory.refresh(player)
+	if amount > 0 and reason then -- "+$50 Run job" at the top of their screen
+		Remotes.notify(player, "+$" .. amount .. " " .. reason .. " (carried, not safe yet)")
+	end
 	return true
 end
 
@@ -299,10 +302,11 @@ local TOOL_SCALE = Weapons.TOOL_SCALE -- the first-person models are drawn about
 local function makeTool(record)
 	local def = Items[record.Kind]
 	local tool = Instance.new("Tool")
-	tool.Name = Inventory.isDuty(record) and "Duty " .. def.Name:match("%S+$") or def.Name
+	tool.Name = Inventory.isDuty(record) and def.Duty or def.Name
 	tool.CanBeDropped = false
 	tool:SetAttribute("WeaponId", record.Id)
-	tool:SetAttribute("IsGun", true)
+	tool:SetAttribute("IsWeapon", true)
+	tool:SetAttribute("IsGun", not def.Melee) -- what the police mean by a gun
 	tool:SetAttribute("Kind", record.Kind)
 	show(tool, record)
 

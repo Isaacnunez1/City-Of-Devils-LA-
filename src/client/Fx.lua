@@ -84,6 +84,11 @@ local RECIPES = {
 		part(dust(rgb(206, 214, 216), 0.6, 3)) } },
 	Dirt = { Pool = 5, Sound = "HitDirt", Parts = { part(dust(rgb(112, 92, 68), 1.6, 7)), part(grains(rgb(78, 62, 44), 18, 0.08, 20)) } },
 	Cloth = { Pool = 3, Sound = "HitDirt", Parts = { part(dust(rgb(170, 164, 156), 0.8, 5)) } },
+	Slash = { Pool = 4, Parts = { -- torn cloth and dust, nothing else
+		part(dust(rgb(176, 170, 162), 0.7, 5)),
+		part(streaks(rgb(128, 122, 114), 7, 0.025, 9)),
+		part(2, { Texture = SPARK, LightInfluence = 0.4, Color = ColorSequence.new(rgb(236, 232, 224)), Size = NumberSequence.new(0.5, 0.1), Squash = NumberSequence.new(2.2),
+			Transparency = NumberSequence.new(0.35, 1), Lifetime = N(0.06, 0.1), Speed = N(0, 0), Rotation = N(-50, 50) }) } },
 	Body = { Pool = 6, Sound = "HitBody", Parts = {
 		part(7, { Texture = SMOKE, Color = ColorSequence.new(rgb(92, 14, 12)), Size = NumberSequence.new(0.12, 0.6), Transparency = fade(0.45, 0.4),
 			Lifetime = N(0.18, 0.4), Speed = N(2, 6), Drag = 5, SpreadAngle = Vector2.new(35, 35) }) } },
@@ -278,6 +283,17 @@ task.spawn(function()
 end)
 
 -- Where a bullet landed. amount = less for each pellet of a shotgun.
+function Fx.slash(position, normal, on, flesh) -- a blade landing
+	if flesh then
+		Fx.burst("Slash", facing(position, normal), 1, 1)
+		Audio.play("KnifeHit", position)
+	elseif typeof(on) == "Instance" and on:IsA("BasePart") then
+		local kind = KINDS[on.Material.Name] or "Concrete"
+		Fx.burst(kind, facing(position, normal), 0.45, 0.35)
+		Audio.play(RECIPES[kind].Sound == "HitDirt" and "HitDirt" or "KnifeWall", position)
+	end
+end
+
 function Fx.impact(position, normal, on, flesh, amount)
 	amount = amount or 1
 	local quiet = amount < 1 and rng:NextNumber() > 0.4

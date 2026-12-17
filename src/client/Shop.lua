@@ -35,7 +35,7 @@ for i, kind in Config.SupplierStock do
 	}, list))
 	UIKit.label(def.Name, line, {
 		Size = UDim2.new(1, -110, 0, 20), Position = UDim2.fromOffset(10, 5),
-		Font = Enum.Font.BuilderSansBold, TextSize = 15,
+		FontFace = UIKit.BOLD, TextSize = 15,
 	})
 	UIKit.label(def.Note or "", line, {
 		Size = UDim2.new(1, -110, 0, 16), Position = UDim2.fromOffset(10, 26),

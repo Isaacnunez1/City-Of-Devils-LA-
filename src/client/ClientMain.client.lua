@@ -5,9 +5,9 @@
 ]]
 
 local modules = {
-	"Intro", "UIKit", "Settings", "Messages", "Prompts", "Audio", "Fx", "Guns", "Bodies", "Climb", "Movement", "View", "Steps", "Hotbar", "Hands", "Phone", "Crew", "Turf", "Dialog", "Loot",
+	"Intro", "UIKit", "Settings", "Messages", "Guide", "Prompts", "Audio", "Fx", "Guns", "Bodies", "Climb", "Movement", "View", "Steps", "Hotbar", "Hands", "Phone", "Crew", "Turf", "Apps", "Dialog", "Loot",
 	"Stock", "Pockets", "Placement", "Shop", "Homes",
-	"Talk", "FeedbackUI", "AdminUI", "Sky", "Rain", "Ground", "Breeze", "CityLights", "CitySound", "HUD", "Badge", "Drive",
+	"Talk", "FeedbackUI", "AdminUI", "Sky", "Rain", "Ground", "Breeze", "CityLights", "CitySound", "HUD", "Labels", "Badge", "Drive",
 }
 
 for _, name in modules do

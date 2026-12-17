@@ -22,6 +22,11 @@ return {
 	RifleLow = { Ids = { 9114693225 }, Vol = 1.1, Reach = 260, Speed = { 0.7, 0.76 }, Cut = 2600 },
 	TaserPop = { Ids = { 9114694481 }, Vol = 0.35, Reach = 70, Speed = { 1.9, 2.1 } },
 	TaserArc = { Ids = { 9114238115 }, Vol = 0.8, Reach = 70, Speed = { 1.1, 1.2 }, Region = { 0, 1.6 } },
+	DeuceShot = { Ids = { 92011177452282 }, Vol = 0.7, Reach = 300, Speed = { 1.22, 1.3 } },
+	SevensShot = { Ids = { 92011177452282 }, Vol = 1, Reach = 440, Speed = { 1.06, 1.12 } },
+	ChopperShot = { Ids = { 9114710079 }, Vol = 1.9, Reach = 620, Speed = { 1.06, 1.12 } },
+	KShot = { Ids = { 9114710079 }, Vol = 1.8, Reach = 620, Speed = { 0.98, 1.04 } },
+	KLow = { Ids = { 9114694481 }, Vol = 1.1, Reach = 280, Speed = { 0.58, 0.64 }, Cut = 1300 },
 	FarSmall = { Ids = { 105189970219791, 114840719971997 }, Vol = 1.2, Reach = 900, Speed = { 0.96, 1.05 } },
 	FarBig = { Ids = { 130108908845542, 88883241859623 }, Vol = 1, Reach = 1100, Speed = { 0.9, 0.98 } },
 	TailStreet = { Ids = { 9117401872 }, Vol = 0.8, Reach = 600, Speed = { 0.95, 1.04 } },
@@ -42,6 +47,10 @@ return {
 	Draw = { Ids = { 9114701864 }, Vol = 0.45, Reach = 25 },
 	Stow = { Ids = { 9114702121 }, Vol = 1.1, Reach = 20, Region = { 0.8, 1.7 } },
 	Gear = { Ids = { 9116362330 }, Vol = 0.7, Reach = 18, Region = { 0.2, 0.7 } },
+	KnifeDraw = { Ids = { 9113450910, 9113450908, 9113450590 }, Vol = 0.22, Reach = 22, Speed = { 1, 1.15 } },
+	KnifeSwing = { Ids = { 9118168585, 9118168273, 9118168320 }, Vol = 0.5, Reach = 26, Speed = { 0.55, 0.66 } },
+	KnifeHit = { Ids = { 9113532211 }, Vol = 2.4, Reach = 36, Speed = { 1.1, 1.3 } },
+	KnifeWall = { Ids = { 9113634065, 9113634061 }, Vol = 0.25, Reach = 40, Speed = { 1.2, 1.4 } },
 	Cloth = { Ids = { 9119079222, 9114883390 }, Vol = 0.7, Reach = 14, Region = { 0, 0.7 } },
 
 	-- Weather (the loops are in Client.CitySound)

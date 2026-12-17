@@ -30,7 +30,7 @@ ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Say").OnClientEvent:Conn
 	current[head] = gui
 	local line = UIKit.round(UIKit.label(text, gui, {
 		Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1),
-		BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.45, Font = Enum.Font.BuilderSansMedium, TextSize = 15, TextWrapped = false,
+		BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.45, FontFace = UIKit.MEDIUM, TextSize = 15, TextWrapped = false,
 	}), 3)
 	UIKit.pad(line, 5)
 	local seconds = 1.8 + #text * 0.05

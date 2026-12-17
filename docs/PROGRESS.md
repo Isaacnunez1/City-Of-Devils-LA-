@@ -4,17 +4,89 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Needs you
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
+- **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
-1. Weapons: eight guns and the knife, with numbers for you to approve
-2. The main screen (HUD), the loot window and the LD OS phone
-3. The building kit, the starter corner, and golden hour and night lighting
-4. The Black Market dealer and his five hidden spots
-5. Then the rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, traffic and car damage
-6. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+1. The building kit, the starter corner, and golden hour and night lighting
+2. The Black Market dealer and his five hidden spots
+3. Then the rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, traffic and car damage
+4. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+
+---
+
+## Round 24 (Dec 17, 2026): the game screen, the loot window and the phone
+
+### What's in
+Made to match `main-hud-full.png`, `main-hud.png`, `loot-window.png` and `phone-ui.png`.
+
+- **The game screen:** the LOS DIABLOS badge with the district and time, the job card with step and distance, cash with "Lost if you die", bank, wanted stars, a slim health bar, five slots (three weapons, two things you can use), and Phone and Feedback.
+- **The way there:** glowing arrows on the road, a marker over the place, and a minimap with the route in gold.
+- **The starter job has four steps:** grab a box, drop it off, bank the cash, rent a place. It's only a card. Nothing pops up and nothing stops you.
+- **The loot window:** pictures of what's on the body, the time left, Take all, and "Carry limit: 3 weapons". Hold E on a body to open it.
+- **LD OS:** lock screen, home screen, messages, contacts, chat with the waypoint card, map, bank, crew, jobs, camera and settings. Underground is there but locked. When somebody is taking your block the phone turns red with the time left.
+- **"You've chosen this life."** fills the screen in red. New players wear a blue tag other people can see.
+
+### How to test it
+1. Press Play and follow the arrows through the four steps.
+2. Press **P**. Tap the lock screen, then look through the apps.
+3. Buy something from the dealer once, then text him "Where you stay at?".
+4. In Studio, pick a phone in the Device menu and play with touch.
+
+### What I checked
+- All four job steps, in order. The distance, arrows, marker and minimap moved to the next place each time.
+- Lock screen, home screen, contacts, chat, map, bank, crew, jobs and the locked Underground page.
+- The loot window on a real body with two players: cash, a pistol and a knife were all listed.
+- On an emulated phone: the layout, the loot window, the in-game phone, and tapping a slot to take out a gun or the knife.
+
+I fixed two things on the way: small signs like "E  Pick up box" stayed on the screen after you walked off, and a shoulder bag people wore had a pattern too close to a real brand. It's plain black now.
+
+**Not checked:** the red "block is being claimed" screen, the camera and settings pages, the car dashboard in the new style, controllers, and a real phone.
+
+### Choices I made
+- The sheet shows apps from later phases. Underground is locked with "Nobody's let you in yet." until Phase 6.
+- Your own "New player" tag goes away after 12 seconds, because it sat in the middle of your screen. Other people still see it.
+- Roblox has no real blackletter font, so "Los Diablos" on the lock screen is a picture.
+
+---
+
+## Round 23 (Dec 17, 2026): weapons and the knife
+
+### What's in
+Eight guns and a knife. These are the numbers I need you to approve. Everybody has 100 health.
+
+| Weapon | Price | Damage (body / head / limb) | Rounds | Seconds between shots | Ammo | Pounds |
+|---|---|---|---|---|---|---|
+| Knife | $40 | 35 | none | 0.95 | none | 0.5 |
+| Lil' Deuce (tiny pocket pistol) | $120 | 21 / 60 / 13 | 7 | 0.15 | $15 for 14 | 1 |
+| Block 9 (the old Unmarked Pistol) | $250 | 34 / 100 / 19 | 12 | 0.13 | $30 for 12 | 2 |
+| Six-Shot (revolver) | $480 | 56 / 130 / 32 | 6 | 0.36 | $45 for 12 | 3 |
+| Pump 12 (shotgun) | $900 | 8 pellets: 13 / 22 / 8 each | 5 | 0.78 | $50 for 10 | 8 |
+| Buzzer (SMG) | $1,600 | 19 / 42 / 11 | 30 | 0.078 | $70 for 30 | 6 |
+| Sevens (high-end pistol) | $2,200 | 37 / 112 / 21 | 20 | 0.12 | $60 for 20 | 2.5 |
+| Chopper (short, no stock) | $4,200 | 36 / 100 / 23, drops fast past 60 studs | 30 | 0.10 | $85 for 30 | 7 |
+| K-47 (top rifle) | $8,500 | 43 / 130 / 27 | 30 | 0.108 | $110 for 30 | 10 |
+
+- The **dealer** asks what you want first (something cheap, something that hits hard, something heavy), then shows you that shelf.
+- The **knife** is quiet: only people close by notice, but cameras still see it. It swings from alternating sides, sparks on metal, and knocks dust off a person. No blood.
+- The server checks how far you are, which way you swung, how fast you swing and whether there's a wall in between.
+
+### How to test it
+Admins can get anything from the admin panel. Otherwise buy from the dealer. Hold each one, aim, and empty a magazine.
+
+### What I checked
+- The Knife, Lil' Deuce, Sevens, Chopper and K-47 in first person. I fired and reloaded the Chopper and K-47.
+- How all the new ones look in somebody else's hands.
+- The knife with two players: a stab from too far missed, clicking fast didn't get extra hits, three stabs killed, and it was called in as a stabbing.
+- The dealer's menus, the rounds menu, and the limit of three weapons.
+
+**Not checked:** aiming the Sevens, the second swing of the knife up close, and leaving a knife in a trunk.
+
+### Choices I made
+- The order is meant to be: knife on day one, Block 9 after a few jobs, the Sevens or Buzzer with steady Redline money, the K-47 for an organization.
+- A K-47 kills in three body shots. If fights feel too short, its damage is the first number I'd lower.
 
 ---
 

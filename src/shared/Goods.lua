@@ -26,6 +26,11 @@ function Goods.name(entry)
 	return entry.Q and (name .. ", " .. entry.Q .. " octane") or name
 end
 
+function Goods.gun(kind, ammo)
+	local def = Items[kind]
+	return def.Melee and def.Name or ("%s  (%d rounds)"):format(def.Name, ammo or 0)
+end
+
 function Goods.weight(list)
 	local total = 0
 	for _, entry in list do

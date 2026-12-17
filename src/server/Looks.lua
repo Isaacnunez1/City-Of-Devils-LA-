@@ -249,6 +249,13 @@ local function dye(accessory, wear)
 	if not accessory:IsA("Accessory") then
 		return
 	end
+	local carry = Threads.Items[wear.Carry or ""]
+	if carry and carry.Plain and accessory.AccessoryType == Enum.AccessoryType[carry.Parts[1][2]] then
+		local handle = accessory:WaitForChild("Handle", 5)
+		if handle and handle:IsA("MeshPart") then
+			handle.TextureID, handle.Color, handle.Material = "", carry.Plain, Enum.Material.Fabric
+		end
+	end
 	for _, slot in { "Top", "Bottom", "Layer", "Shoes" } do
 		local item = Threads.Items[wear[slot] or ""]
 		local hood = item and item.HoodTint and accessory.AccessoryType == Enum.AccessoryType.Hat

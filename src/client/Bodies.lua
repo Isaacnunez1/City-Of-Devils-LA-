@@ -220,7 +220,7 @@ local function grips(person, tool)
 	end
 	local frame = models[tool:GetAttribute("Kind")].Frame:GetAttribute("Offset")
 	-- origin = where the gun's own middle is, seen from the handle
-	person.grips = { tool = tool, look = look, hands = {}, joints = {}, origin = CF(-frame * TOOL_SCALE) }
+	person.grips = { tool = tool, look = look, list = Weapons.hands(look), hands = {}, joints = {}, origin = CF(-frame * TOOL_SCALE) }
 	local sleeve = person.character:GetAttribute("Sleeve")
 	local function add(hand, name, cloth)
 		local part = models.Hands[name]:Clone()
@@ -236,7 +236,7 @@ local function grips(person, tool)
 		person.grips.hands[hand] = person.grips.hands[hand] or {}
 		table.insert(person.grips.hands[hand], { part = part, weld = weld, base = weld.C0 })
 	end
-	for _, hand in { "RightGrip", look.Left, "LeftMagazine" } do
+	for _, hand in person.grips.list do
 		add(hand, hand .. "Far", false)
 		if sleeve then
 			add(hand, hand .. "Sleeve", true)
@@ -341,7 +341,10 @@ local function work(person, now)
 		joint.weld.Parent.LocalTransparencyModifier = hide and Motion.inside(hide, t) and 1 or 0
 	end
 	local left = V3(-0.1, -0.6, 0.4) -- out of sight, getting something
-	for _, hand in { look.Left, "LeftMagazine" } do
+	for i, hand in g.list do
+		if i == 1 then
+			continue -- the one holding it stays put
+		end
 		local visible = hand == look.Left
 		if doing.Show then
 			visible = doing.Show[hand] ~= nil and Motion.inside(doing.Show[hand], t)
@@ -394,7 +397,7 @@ RunService.PreSimulation:Connect(function(dt)
 		local root, humanoid = person.root, person.humanoid
 		if root.Parent and humanoid.Health > 0 and (root.Position - eye).Magnitude < far then
 			local tool = character:FindFirstChildOfClass("Tool")
-			local armed = tool ~= nil and tool:GetAttribute("IsGun") == true
+			local armed = tool ~= nil and tool:GetAttribute("IsWeapon") == true
 			if armed and not person.right then
 				armed = rig(person)
 			end
@@ -493,9 +496,9 @@ RunService.PreSimulation:Connect(function(dt)
 				local g = person.grips
 				pose, left = work(person, now)
 				character.RightHand.LocalTransparencyModifier = 1
-				character.LeftHand.LocalTransparencyModifier = 1
+				character.LeftHand.LocalTransparencyModifier = g.look.OneHand and 0 or 1
 				for hand, pieces in g.hands do
-					local visible = hand == "RightGrip" or g[hand]
+					local visible = hand == g.list[1] or g[hand]
 					for _, piece in pieces do
 						piece.part.LocalTransparencyModifier = (mine or not visible) and 1 or 0
 					end
@@ -545,7 +548,7 @@ RunService.PreSimulation:Connect(function(dt)
 					local hand = gunCF * person.grip
 					local _, wrist = ends(person.right.wrist)
 					stretch(person.right, torso, hand * wrist.Position, hand.Rotation, person.hold)
-					stretch(person.left, torso, gunCF * (V3(-0.3, -0.24, 0.53) + person.leftSpot), nil, person.hold)
+					stretch(person.left, torso, look.OneHand and torso * V3(-0.72, -0.5, -0.62) or gunCF * (V3(-0.3, -0.24, 0.53) + person.leftSpot), nil, person.hold)
 				end
 			end
 		end
@@ -565,12 +568,19 @@ remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, kind, h
 		end
 		local middle = CF(-models[kind].Frame:GetAttribute("Offset") * TOOL_SCALE)
 		muzzle = handle.CFrame * middle * CF(look.Muzzle * TOOL_SCALE)
-		if look.Wires then
+		if look.Melee then
+			if person then
+				person.kick = 0
+			end
+			Audio.play(look.Sounds.Swing, handle)
+		elseif look.Wires then
 			Fx.wires(muzzle.Position, hits[1].P, hits[1].F)
 		else
 			Fx.muzzle(muzzle, look.Flash * 0.85)
 		end
-		Audio.shot(look, handle)
+		if not look.Melee then
+			Audio.shot(look, handle)
+		end
 		for _, event in look.Cycle.Events do
 			task.delay(event[1], function()
 				if not handle.Parent then
@@ -582,6 +592,10 @@ remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, kind, h
 				end
 			end)
 		end
+	end
+	if look.Melee then
+		task.delay(0.16, Fx.slash, hits[1].P, hits[1].N, hits[1].I, hits[1].F)
+		return
 	end
 	for _, hit in look.Wires and {} or hits do
 		Fx.impact(hit.P, hit.N, hit.I, hit.F, 1 / (item.Pellets or 1) ^ 0.6)

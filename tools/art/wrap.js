@@ -1,5 +1,5 @@
 const P=require('./png.js'),S=Math.sin,R=Math.PI/180;
-const sheet=P.read('C:/Users/Isaac Nunez/City-Of-Devils-LA-/docs/art/redline-containers.png');
+const sheet=P.read(__dirname+'/../../docs/art/redline-containers.png');
 const lerp=(pts,y)=>{for(let i=1;i<pts.length;i++)if(y<=pts[i][0]){const a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0]||1)}return pts[pts.length-1][1]};
 // coordinates below are in zoomed crops: x = ox + px/s
 function view(ox,oy,s){return(px,py)=>P.at(sheet,ox+px/s-.5,oy+py/s-.5)}

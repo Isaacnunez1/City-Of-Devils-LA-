@@ -25,7 +25,7 @@ UIKit.screen(frame)
 
 local who = UIKit.label("", frame, { Size = UDim2.new(1, 0, 0, 16), TextColor3 = UIKit.GREY, TextSize = 14, LayoutOrder = 1 })
 local line = UIKit.label("", frame, {
-	Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18, Font = Enum.Font.BuilderSansMedium, LayoutOrder = 2,
+	Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18, FontFace = UIKit.MEDIUM, LayoutOrder = 2,
 })
 make("Frame", { Size = UDim2.new(1, 0, 0, 4), BackgroundTransparency = 1, LayoutOrder = 3 }, frame)
 
@@ -53,7 +53,7 @@ end
 for index, key in KEYS do
 	local button = UIKit.button("", UIKit.PANEL, frame, {
 		Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 3 + index, TextXAlignment = Enum.TextXAlignment.Left, TextSize = 15,
-		Font = Enum.Font.BuilderSansMedium, BackgroundTransparency = 0.2, Visible = false,
+		FontFace = UIKit.MEDIUM, BackgroundTransparency = 0.2, Visible = false,
 	})
 	make("UIPadding", { PaddingLeft = UDim.new(0, 10) }, button)
 	button.Activated:Connect(function()

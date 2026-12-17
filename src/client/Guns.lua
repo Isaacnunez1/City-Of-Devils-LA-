@@ -79,7 +79,7 @@ local zoom = 9 -- how far back the camera was before you drew
 local function buildView(look, kind)
 	local folder = Instance.new("Folder")
 	folder.Name = "Hands"
-	local made = { folder = folder, parts = {}, hands = { "RightGrip", look.Left, "LeftMagazine" } }
+	local made = { folder = folder, parts = {}, hands = Weapons.hands(look) }
 	local function add(name, from)
 		local part = from[name]:Clone()
 		part.Anchored = true
@@ -95,6 +95,10 @@ local function buildView(look, kind)
 		local hand, sleeve = add(name, models.Hands), add(name .. "Sleeve", models.Hands)
 		-- cuffs up to the wrist, so you can see what you're wearing
 		sleeve.offset += (hand.offset.Position - sleeve.offset.Position).Unit * 0.62
+	end
+	if look.Melee then
+		folder.Parent = camera
+		return made
 	end
 	-- a barrel that's been working keeps smoking
 	local tip = UIKit.make("Attachment", {}, made.parts.Barrel.part)
@@ -196,7 +200,7 @@ local function enter(step, name)
 end
 
 local function reload()
-	if not gun or gun.step or gun.leaving or up < 0.95 or os.clock() - gun.firedAt < gun.look.Cycle.Seconds * 0.8 then
+	if not gun or gun.look.Melee or gun.step or gun.leaving or up < 0.95 or os.clock() - gun.firedAt < gun.look.Cycle.Seconds * 0.8 then
 		return
 	end
 	if gun.mag >= gun.item.Mag or gun.total <= gun.mag then
@@ -251,8 +255,42 @@ local function heatNow(now)
 	return math.max(gun.heat - (now - gun.heatAt) * gun.look.Handling.Spread.Cool, 0)
 end
 
+-- A swing. Where it lands is felt here at once; who it hurts is up to the server.
+local function swing(now)
+	local mine, item = gun, gun.item
+	mine.ready, mine.firedAt, mine.cycled = now + item.Cooldown, now, -1
+	mine.swing = (mine.swing or 0) % #mine.look.Swings + 1
+	mine.cycle = mine.look.Swings[mine.swing]
+	shake.v += V3(0.15, mine.swing == 1 and 0.5 or -0.5, mine.swing == 1 and 0.7 or -0.7) * Settings.get("Shake")
+	Audio.play(mine.look.Sounds.Swing, view.parts.Frame.part)
+	task.delay(item.Strike, function()
+		if gun ~= mine or mine.leaving then
+			return
+		end
+		local eye = cleanCF or camera.CFrame
+		remotes.Shoot:FireServer(eye.Position + eye.LookVector * 10)
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { player.Character, Fx.folder, camera }
+		local hit = workspace:Spherecast(eye.Position, 0.7, eye.LookVector * (item.Range - 0.7), params) or workspace:Raycast(eye.Position, eye.LookVector * item.Range, params)
+		if hit then
+			local model = hit.Instance:FindFirstAncestorOfClass("Model")
+			local flesh = model ~= nil and (model:FindFirstChildOfClass("Humanoid") or model.Parent:FindFirstChildOfClass("Humanoid")) ~= nil
+			Fx.slash(hit.Position, hit.Normal, hit.Instance, flesh)
+			kick.v += V3(0, 0, flesh and 2.4 or 4) -- it stops against something
+			shake.v += V3(-0.5, 0, 0) * Settings.get("Shake")
+		end
+	end)
+	return true
+end
+
 local function fire(now)
-	if not gun or gun.leaving or up < 0.92 or run > 0.35 or wall > 0.6 or mouseFree.Visible then
+	if not gun or gun.leaving or up < 0.92 or mouseFree.Visible then
+		return false
+	end
+	if gun.look.Melee then
+		return now >= gun.ready and swing(now)
+	end
+	if run > 0.35 or wall > 0.6 then
 		return false
 	end
 	if gun.step then
@@ -404,14 +442,14 @@ local function draw(tool)
 	end
 	player.CameraMinZoomDistance = 0.5
 	player.CameraMode = Enum.CameraMode.LockFirstPerson
-	Audio.play("Draw", view.parts.Frame.part)
+	Audio.play(look.Sounds.Draw or "Draw", view.parts.Frame.part)
 	Audio.play("Cloth", view.parts.Frame.part)
 end
 
 local function inHand()
 	local character = player.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
-	return tool and tool:GetAttribute("IsGun") and Weapons[tool:GetAttribute("Kind")] and tool or nil
+	return tool and tool:GetAttribute("IsWeapon") and Weapons[tool:GetAttribute("Kind")] and tool or nil
 end
 
 local function stow() -- it goes back in your waistband; then whatever's next comes out
@@ -495,7 +533,7 @@ local function step(dt)
 	local moving, t = advance(now)
 	local sprinting = character:GetAttribute("Sprinting") == true and speed > 11 and not wantAim
 	local crouched = character:GetAttribute("Crouching") == true
-	local aimed = wantAim and not busy and not sprinting and not moving and not gun.leaving and up > 0.6
+	local aimed = wantAim and not look.Melee and not busy and not sprinting and not moving and not gun.leaving and up > 0.6
 	if aimed ~= Guns.aiming then
 		Guns.aiming = aimed
 		ProximityPromptService.Enabled = not aimed
@@ -586,14 +624,14 @@ local function step(dt)
 	params.FilterDescendantsInstances = { character, camera, Fx.folder }
 	local long = math.max(-look.Muzzle.Z - look.Hip.Z * 1, 2.2) + 0.25
 	local hit = workspace:Raycast(final.Position, final.LookVector * long, params)
-	wall = ease(wall, hit and hit.Instance.CanCollide and clamp((long - hit.Distance) / (long * 0.4), 0, 1) or 0, 11 / weight ^ 0.4, dt)
+	wall = ease(wall, hit and not look.Melee and hit.Instance.CanCollide and clamp((long - hit.Distance) / (long * 0.4), 0, 1) or 0, 11 / weight ^ 0.4, dt)
 
 	-- the gun: it's heavier than your eyes, so it follows them
 	local sw = settle(sway, dt, V3(turn.X, turn.Y, 0), weight)
 	local st = settle(strafe, dt, V3(side / 9, 0, ahead / 9), weight)
 	local lg = settle(lag, dt, V3(0, clamp(velocity.Y, -40, 40) / 40, 0), weight)
 	local k, w = settle(kick, dt, nil, weight ^ 0.6), settle(twist, dt, nil, weight ^ 0.6)
-	local cycle = look.Cycle
+	local cycle = gun.cycle or look.Cycle
 	local since = now - gun.firedAt
 	if gun.cycled < cycle.Seconds then
 		Motion.events(cycle.Events, gun.cycled, since, act)
@@ -608,7 +646,7 @@ local function step(dt)
 	local arc = sin(math.pi * steady) -- it swings up to your eye, it doesn't slide
 	pose = pose * CF(0, -0.035 * arc * weight, 0) * ANG(rad(1.5) * arc, 0, rad(-4) * arc * (aimed and 1 or -0.6))
 	pose = pose:Lerp(look.Wall, wall * (moving and 0.3 or 1))
-	pose = pose:Lerp(look.Run, smooth(run) * (moving and 0 or 1))
+	pose = pose:Lerp(look.Run, smooth(run) * ((moving or cycling and look.Melee) and 0 or 1))
 	local out = 1 - (1 - up) ^ 3
 	pose = look.Low:Lerp(pose, out)
 	pose = CF(reloadPose.Position) * pose * reloadPose.Rotation
@@ -643,11 +681,14 @@ local function step(dt)
 		hidden = hidden or moving and moving.Hide and moving.Hide[name] and Motion.inside(moving.Hide[name], t)
 		place(name, at, hidden)
 	end
-	place("RightGrip", cf)
-	place("RightGripSleeve", cf)
+	place(view.hands[1], cf)
+	place(view.hands[1] .. "Sleeve", cf)
 	local hands = moving and moving.Hands or cycling and cycle.Hands or nil
 	local show = moving and moving.Show
-	for _, name in { look.Left, "LeftMagazine" } do
+	for i, name in view.hands do
+		if i == 1 then
+			continue
+		end
 		local visible = name == look.Left
 		if show then
 			visible = show[name] ~= nil and Motion.inside(show[name], t)
@@ -658,7 +699,9 @@ local function step(dt)
 	end
 
 	gun.smoke = math.max(gun.smoke - dt * 2.2, 0)
-	view.wisp.Rate = since > 0.12 and gun.smoke * 2 * Settings.level().Particles or 0
+	if view.wisp then
+		view.wisp.Rate = since > 0.12 and gun.smoke * 2 * Settings.level().Particles or 0
+	end
 
 	-- your own third-person gun would be in the way
 	for _, part in gun.tool:GetChildren() do
@@ -689,6 +732,7 @@ local function control(name, keys, label, position, pressed, released)
 		local button = UIKit.button(label, UIKit.DARK, touch, {
 			Size = UDim2.fromOffset(64, 64), AnchorPoint = Vector2.new(1, 1), Position = position, BackgroundTransparency = 0.5,
 		})
+		button.Name = name
 		UIKit.round(button, 32)
 		UIKit.make("InputBinding", { UIButton = button }, action)
 	end
@@ -734,6 +778,10 @@ local function onCharacter(character)
 		elseif tool and not gun then
 			draw(tool)
 		end
+		for _, name in { "Reload", "AimTouch" } do
+			touch[name].Visible = tool ~= nil and not Weapons[tool:GetAttribute("Kind")].Melee
+		end
+		touch.Fire.Text = touch.AimTouch.Visible and "Fire" or "Swing"
 		context.Enabled = tool ~= nil
 		touch.Visible = tool ~= nil and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	end

@@ -160,7 +160,6 @@ local function sell(corner, buyer, player)
 	buyer.served = true
 	Inventory.addCash(player, money, "Sold " .. sold .. " cans at " .. corner.address, "crime")
 	Protection.crime(player, "sold Redline", "Redline")
-	Remotes.notify(player, sold .. (sold == 1 and " can" or " cans") .. ", $" .. money .. ".")
 	person:face(player.Character.HumanoidRootPart.Position)
 	if buyer.customer and Orders.meet(player, buyer.customer) then
 		person:say("Take my number.")

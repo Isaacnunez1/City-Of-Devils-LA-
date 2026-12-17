@@ -1,4 +1,4 @@
-const P=require('./png.js'),R=Math.PI/180,D='C:/Users/Isaac Nunez/City-Of-Devils-LA-/docs/art/';
+const P=require('./png.js'),R=Math.PI/180,D=__dirname+'/../../docs/art/';
 const T=P.read(D+'diablo-thorn.png'),M=P.read(D+'production-machines-v1.png'),C=P.read(D+'redline-containers.png');
 const view=(m,ox,oy,s)=>(x,y)=>P.at(m,ox+x/s-.5,oy+y/s-.5);
 const lerp=(pts,y)=>{for(let i=1;i<pts.length;i++)if(y<=pts[i][0]){const a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0]||1)}return pts[pts.length-1][1]};

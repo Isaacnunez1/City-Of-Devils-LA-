@@ -20,8 +20,7 @@ local Pockets = { goods = {} }
 local changed = Instance.new("BindableEvent")
 Pockets.changed = changed.Event -- other modules listen for new contents
 
-local button = UIKit.barButton("Pockets  G", 2)
-button.Size = UDim2.fromOffset(98, 30)
+local button = UIKit.barButton("", 1, "pockets")
 
 local function bar(parent)
 	local back = UIKit.round(UIKit.make("Frame", {
@@ -152,14 +151,14 @@ local function drawStore()
 	if open.guns then
 		for _, where in { player:FindFirstChild("Backpack"), player.Character } do
 			for _, tool in where:GetChildren() do
-				local id = tool:IsA("Tool") and tool:GetAttribute("IsGun") and tool:GetAttribute("WeaponId")
+				local id = tool:IsA("Tool") and tool:GetAttribute("IsWeapon") and tool:GetAttribute("WeaponId")
 				if id and not id:find("^duty%-") then
-					row(mineList, 1, tool.Name .. "  (" .. (tool:GetAttribute("Ammo") or 0) .. " rounds)", "Put", UIKit.BLUE, send("put", "Gun:" .. id))
+					row(mineList, 1, Goods.gun(tool:GetAttribute("Kind"), tool:GetAttribute("Ammo")), "Put", UIKit.BLUE, send("put", "Gun:" .. id))
 				end
 			end
 		end
 		for _, record in open.guns do
-			row(storeList, 1, Items[record.Kind].Name .. "  (" .. record.Ammo .. " rounds)", "Take", UIKit.BLUE, send("take", "Gun:" .. record.Id))
+			row(storeList, 1, Goods.gun(record.Kind, record.Ammo), "Take", UIKit.BLUE, send("take", "Gun:" .. record.Id))
 		end
 	end
 	for i, entry in Pockets.goods do

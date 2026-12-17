@@ -1,6 +1,7 @@
 --[[
-	Hotbar: what's on you, small and dark at the bottom. Press the number to take
-	it out or put it away. The rounds only show while the gun is in your hand.
+	Hotbar: five slots at the bottom. 1 to 3 are weapons (that's all you can carry),
+	4 and 5 are the things you can eat, drink or use. Press the number to take
+	something out, put it away, or use it.
 ]]
 
 local Players = game:GetService("Players")
@@ -8,12 +9,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
+local Items = require(ReplicatedStorage:WaitForChild("Shared").Items)
 local Guns = require(script.Parent.Guns)
+local Icons = require(script.Parent.Icons)
 local UIKit = require(script.Parent.UIKit)
 
 local player = Players.LocalPlayer
 local make = UIKit.make
-local SLOTS = 3
+local useItem = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UseItem")
+local WEAPONS, SLOTS, SIZE, BIG = 3, 5, 72, 82
 
 task.spawn(function()
 	for _ = 1, 20 do
@@ -25,22 +29,23 @@ task.spawn(function()
 end)
 
 local bar = make("Frame", {
-	Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
-	Size = UDim2.fromOffset(400, 46), BackgroundTransparency = 1,
-}, UIKit.gui)
--- On a narrow screen the buttons in the corner need that space.
-local function settle()
-	bar.Position = UDim2.new(0.5, 0, 1, UIKit.gui.AbsoluteSize.X < 1250 and -56 or -16)
-end
-settle()
-UIKit.gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(settle)
+	Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(430, BIG), BackgroundTransparency = 1,
+}, UIKit.stage)
 make("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder,
+	VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
 }, bar)
+
+-- the name of what you just took out
+local name = UIKit.label("", UIKit.stage, {
+	Name = "Holding", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -102), Size = UDim2.fromOffset(300, 22),
+	TextXAlignment = Enum.TextXAlignment.Center, FontFace = UIKit.BOLD, TextSize = 18, TextTransparency = 1,
+})
+local nameEdge = make("UIStroke", { Color = Color3.new(), Transparency = 1 }, name)
 
 local context = make("InputContext", { Name = "Hotbar", Enabled = true }, ReplicatedStorage)
 local order = {} -- the tools, in the order you got them
+local handy = {} -- the two things you can use
 local slots = {}
 
 local function humanoid()
@@ -50,10 +55,18 @@ local function humanoid()
 end
 
 local function use(index)
-	local tool, body = order[index], humanoid()
-	if not body then
+	local body = humanoid()
+	if not body or player:GetAttribute("InCar") then
 		return
 	end
+	if index > WEAPONS then
+		local entry = handy[index - WEAPONS]
+		if entry then
+			useItem:FireServer(entry.K)
+		end
+		return
+	end
+	local tool = order[index]
 	if tool and tool.Parent == player.Character then
 		body:UnequipTools()
 	elseif tool then
@@ -61,18 +74,16 @@ local function use(index)
 	end
 end
 
-local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
+local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
 for index = 1, SLOTS do
-	local button = UIKit.button("", UIKit.DARK, bar, {
-		Size = UDim2.fromOffset(124, 40), LayoutOrder = index, BackgroundTransparency = 0.45, Visible = false, AutoButtonColor = false,
-	})
-	UIKit.edge(button)
-	UIKit.label(tostring(index), button, { Size = UDim2.fromOffset(12, 14), Position = UDim2.fromOffset(6, 3), TextSize = 12, TextColor3 = UIKit.GREY })
-	local name = UIKit.label("", button, {
-		Size = UDim2.new(1, -8, 0, 18), Position = UDim2.fromOffset(4, 5), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.BuilderSansMedium,
-	})
-	local rounds = UIKit.label("", button, {
-		Size = UDim2.new(1, -8, 0, 14), Position = UDim2.fromOffset(4, 22), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 12, TextColor3 = UIKit.GREY,
+	local button = UIKit.round(make("TextButton", {
+		Name = "Slot" .. index, Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(SIZE, SIZE), LayoutOrder = index, BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.2,
+	}, bar), 7)
+	local edge = make("UIStroke", { Color = UIKit.LINE, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
+	local picture = make("Frame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.new(1, -14, 1, -26), Position = UDim2.fromOffset(7, 11) }, button)
+	local number = UIKit.label(tostring(index), button, { Size = UDim2.fromOffset(14, 18), Position = UDim2.fromOffset(6, 2), TextSize = 17, FontFace = UIKit.BOLD, ZIndex = 3 })
+	local count = UIKit.label("", button, {
+		Size = UDim2.new(1, -4, 0, 16), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -2), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, FontFace = UIKit.MEDIUM, TextWrapped = false, ZIndex = 3,
 	})
 	button.Activated:Connect(function()
 		use(index)
@@ -82,10 +93,10 @@ for index = 1, SLOTS do
 	action.Pressed:Connect(function()
 		use(index)
 	end)
-	slots[index] = { button = button, name = name, rounds = rounds }
+	slots[index] = { button = button, picture = picture, number = number, count = count, edge = edge }
 end
 
--- R1 goes to the next thing, then back to empty hands.
+-- R1 goes to the next weapon, then back to empty hands.
 local cycle = make("InputAction", { Name = "Next", Type = Enum.InputActionType.Bool }, context)
 make("InputBinding", { KeyCode = Enum.KeyCode.ButtonR1 }, cycle)
 cycle.Pressed:Connect(function()
@@ -98,6 +109,18 @@ cycle.Pressed:Connect(function()
 	end
 end)
 
+local function show(slot, kind)
+	if slot.kind == kind then
+		return
+	end
+	slot.kind = kind
+	slot.picture:ClearAllChildren()
+	if kind then
+		Icons.show(kind, slot.picture)
+	end
+end
+
+local lastHeld, shownAt = nil, 0
 local function refresh()
 	local found = {}
 	for _, container in { player:FindFirstChildOfClass("Backpack"), player.Character } do
@@ -116,18 +139,45 @@ local function refresh()
 		end
 	end
 	local inHand, mag, total = Guns.current()
-	for index, slot in slots do
-		local tool = order[index]
-		slot.button.Visible = tool ~= nil
-		if tool then
-			local held = tool.Parent == player.Character
-			slot.name.Text = tool.Name
-			slot.name.TextColor3 = held and UIKit.WHITE or UIKit.GREY
-			slot.button.BackgroundTransparency = held and 0.2 or 0.55
-			local now = tool == inHand and mag or tool:GetAttribute("Mag") or 0
-			slot.rounds.Text = tool:GetAttribute("IsGun") and ("%d | %d"):format(now, math.max((tool == inHand and total or tool:GetAttribute("Ammo") or 0) - now, 0)) or ""
-			slot.rounds.Visible = held
+	local holding
+	for index = 1, WEAPONS do
+		local slot, tool = slots[index], order[index]
+		local held = tool ~= nil and tool.Parent == player.Character
+		show(slot, tool and tool:GetAttribute("Kind"))
+		slot.button.Size = held and UDim2.fromOffset(BIG, BIG) or UDim2.fromOffset(SIZE, SIZE)
+		slot.edge.Color, slot.edge.Thickness, slot.edge.Transparency = held and UIKit.HOT or UIKit.LINE, held and 2 or 1, held and 0 or 0.3
+		slot.number.TextColor3 = held and UIKit.HOT or UIKit.WHITE
+		slot.count.Text = ""
+		if held then
+			holding = tool
+			if tool:GetAttribute("IsGun") then
+				local now = tool == inHand and mag or tool:GetAttribute("Mag") or 0
+				local spare = math.max((tool == inHand and total or tool:GetAttribute("Ammo") or 0) - now, 0)
+				slot.count.Text = ("Ammo: %d / %d"):format(now, spare)
+				slot.count.TextColor3 = now == 0 and UIKit.HOT or UIKit.WHITE
+			end
 		end
+	end
+	if holding ~= lastHeld then
+		lastHeld, shownAt = holding, os.clock()
+		if holding then
+			name.Text = holding.Name
+		end
+	end
+	local gone = holding and math.clamp((os.clock() - shownAt - 1.6) / 0.5, 0, 1) or 1
+	name.TextTransparency, nameEdge.Transparency = gone, 0.5 + gone / 2
+
+	table.clear(handy)
+	for _, entry in require(script.Parent.Pockets).goods do
+		local def = Items[entry.K]
+		if def and def.Use and #handy < SLOTS - WEAPONS then
+			table.insert(handy, entry)
+		end
+	end
+	for i = 1, SLOTS - WEAPONS do
+		local slot, entry = slots[WEAPONS + i], handy[i]
+		show(slot, entry and entry.K)
+		slot.count.Text = entry and entry.N > 1 and "x" .. entry.N or ""
 	end
 end
 

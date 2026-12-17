@@ -73,11 +73,11 @@ local function contents(body)
 	local weapons = {}
 	for _, record in body.weapons do
 		local def = Items[record.Kind]
-		table.insert(weapons, { Id = record.Id, Name = def and def.Name or record.Kind, Ammo = record.Ammo })
+		table.insert(weapons, { Id = record.Id, Kind = record.Kind, Name = def and def.Name or record.Kind, Ammo = record.Ammo })
 	end
 	local goods = {}
 	for _, entry in body.goods do
-		table.insert(goods, { Id = Goods.key(entry), Name = Goods.name(entry), Count = entry.N })
+		table.insert(goods, { Id = Goods.key(entry), Kind = entry.K, Name = Goods.name(entry), Count = entry.N })
 	end
 	return { Owner = body.ownerName, Cash = body.cash, Weapons = weapons, Goods = goods, Seconds = math.max(0, math.floor(body.expires - os.clock())) }
 end
@@ -286,7 +286,6 @@ local function take(looter, id, what)
 	local function takeCash()
 		if body.cash > 0 then
 			Inventory.addCash(looter, body.cash, "Looted body of " .. body.ownerName, false)
-			Remotes.notify(looter, "Took $" .. body.cash)
 			body.cash = 0
 			took = true
 		end

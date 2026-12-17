@@ -7,6 +7,7 @@
 	  Hood   = covers hair and hats
 	  Full   = a mask over the whole head: covers hair and hats
 	  Loose  = a hat that long hair hangs out of (Hangs = hair that does)
+	  Plain  = its own picture comes off (a logo on it) and it's plain cloth in this colour
 	  Tint   = dyed this colour (HoodTint = the hood, when it's its own piece)
 	  Closed = zipped or pulled over: no shirt underneath, so it sits close to the body
 	  Own    = our own model in ServerStorage.Wear, on the head (from tools/build_wear.luau)
@@ -112,8 +113,8 @@ local Threads = {
 
 		-- Over the shoulder
 		RedRag = { Slot = "Carry", Name = "Red bandana", Price = 8, Parts = one(78124410843321, "Shoulder") },
-		Crossbody = { Slot = "Carry", Name = "Black crossbody", Price = 70, Parts = one(18961139852, "Front") },
-		Satchel = { Slot = "Carry", Name = "Black satchel", Price = 55, Parts = one(84342432244943, "Front") },
+		Crossbody = { Slot = "Carry", Name = "Black crossbody", Price = 70, Parts = one(18961139852, "Front"), Plain = rgb(38, 37, 38) },
+		Satchel = { Slot = "Carry", Name = "Black satchel", Price = 55, Parts = one(84342432244943, "Front"), Plain = rgb(40, 38, 36) },
 		Backpack = { Slot = "Carry", Name = "Black backpack", Price = 40, Parts = one(76674853264828, "Back") },
 
 		-- Chains

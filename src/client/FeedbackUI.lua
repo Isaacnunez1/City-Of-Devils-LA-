@@ -10,7 +10,7 @@ local UIKit = require(script.Parent.UIKit)
 
 local SendFeedback = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SendFeedback")
 
-local open = UIKit.barButton("Feedback", 2)
+local open = UIKit.barButton("Feedback", 3, "feedback")
 local frame, body = UIKit.window("Suggestions & Bugs", 380, 330)
 
 local kind = "Suggestion"
@@ -27,7 +27,7 @@ local box = UIKit.round(UIKit.make("TextBox", {
 	TextColor3 = UIKit.WHITE,
 	PlaceholderText = "Your idea for the game...",
 	PlaceholderColor3 = UIKit.GREY,
-	Font = Enum.Font.BuilderSans,
+	FontFace = UIKit.REGULAR,
 	TextSize = 14,
 	TextWrapped = true,
 	MultiLine = true,

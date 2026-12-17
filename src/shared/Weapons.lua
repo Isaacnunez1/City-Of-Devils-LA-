@@ -303,6 +303,143 @@ for key, value in {
 	Weapons.Taser[key] = value
 end
 
+local function like(base, changes) -- the same gun underneath, with these things different
+	local made = table.clone(Weapons[base])
+	for key, value in changes do
+		made[key] = value
+	end
+	return made
+end
+
+-- Lil' Deuce: tiny, snappy, not much in it --------------------------------------------------
+local NIP = CF(0, 0, 0.17)
+Weapons.Deuce = like("Pistol", {
+	Parts = { "Frame", "Slide", "Barrel", "Trigger", "Magazine" },
+	Muzzle = cm(0, 0.9, 10.7), Port = cm(1, 1.4, 5.4),
+	Sight = 0.123, AimAt = 1.2, AimFov = 60, Flash = 0.6,
+	Hip = CF(0.34, -0.45, -1.2) * A(1, 2.5, -8),
+	Sounds = { Shot = { "DeuceShot" }, Far = "FarSmall" },
+	Handling = {
+		Weight = 0.75, AimTime = 0.16, DrawTime = 0.32, StowTime = 0.2,
+		Kick = { Back = 4.4, Up = 0.9, Side = 0.6, Flip = 5, Roll = 2.4, Shake = 0.42, Climb = { 0.5, 0.8 }, Drift = 0.32, Settle = 0.6 },
+		Spread = { Hip = 1.8, Aim = 0.42, Move = 0.7, Air = 3, Bloom = 0.42, BloomMax = 2, Cool = 4.5 },
+	},
+	Cycle = { Seconds = 0.09, Parts = { Slide = { { 0, HOME }, { 0.024, NIP }, { 0.08, HOME } } }, Events = { { 0.014, "eject", 1 } } },
+	Empty = { Slide = NIP },
+})
+
+-- Sevens: the money pistol. Long, calm, twenty deep --------------------------------------------
+Weapons.Sevens = like("Pistol", {
+	Muzzle = cm(0, 1.15, 23), Port = cm(1.5, 2.6, 6.4),
+	Sight = 0.19, AimAt = 1.34, AimFov = 56, Flash = 1.05,
+	Hip = CF(0.36, -0.5, -1.34) * A(1, 2.5, -6),
+	Sounds = { Shot = { "SevensShot", "PistolLow" }, Far = "FarSmall" },
+	Handling = {
+		Weight = 1.08, AimTime = 0.19, DrawTime = 0.42, StowTime = 0.26,
+		Kick = { Back = 4.8, Up = 0.6, Side = 0.35, Flip = 2.9, Roll = 1.3, Shake = 0.48, Climb = { 0.5, 0.72 }, Drift = 0.18, Settle = 0.7 },
+		Spread = { Hip = 1.25, Aim = 0.05, Move = 0.65, Air = 2.8, Bloom = 0.2, BloomMax = 1.2, Cool = 6 },
+	},
+})
+
+-- Chopper and K-47: the magazine rocks in, front edge first ------------------------------------
+local LIP = cm(0, -0.8, 15.2)
+local function rock(x, y, z, angle)
+	return CF(x, y, z) * Motion.about(LIP, A(angle, 0, 0))
+end
+local CURVED = table.clone(Weapons.Rifle.Reload)
+CURVED.Seconds, CURVED.LoadAt, CURVED.Release = 2.7, 1.5, 2.12
+CURVED.Gun = { { 0, HOME }, { 0.32, CF(-0.12, 0.3, 0.04) * A(14, 16, -24) }, { 1.05, CF(-0.12, 0.28, 0.04) * A(18, 20, -24) }, { 1.36, CF(-0.11, 0.26, 0.04) * A(13, 17, -26) },
+	{ 1.5, CF(-0.11, 0.35, 0.04) * A(21, 17, -22) }, { 1.9, CF(-0.07, 0.2, 0.02) * A(6, 8, 24) }, { 2.1, CF(-0.07, 0.17, 0.1) * A(8, 8, 26) }, { 2.7, HOME } }
+CURVED.Parts = {
+	Magazine = { { 0, HOME }, { 0.32, HOME }, { 0.44, rock(0, -0.06, -0.04, 34) }, { 0.54, CF(-0.4, -2.6, 0.6) * A(20, 0, 12) },
+		{ 1.08, rock(-0.04, -0.62, -0.1, 40) }, { 1.3, rock(0, -0.05, -0.03, 34) }, { 1.46, HOME } },
+	Bolt = { { 0, HOME }, { 1.94, HOME }, { 2.08, CHARGE }, { 2.15, HOME } },
+}
+CURVED.Hands = {
+	LeftPump = { { 0, HOME }, { 0.06, HOME }, { 0.38, RIFLEAWAY }, { 2.16, RIFLEAWAY }, { 2.55, HOME } },
+	LeftMagazine = { { 0.54, CF(-0.4, -2.6, 0.6) * A(20, 0, 12) * RIFLEMAG }, { 1.08, rock(-0.04, -0.62, -0.1, 40) * RIFLEMAG }, { 1.3, rock(0, -0.05, -0.03, 34) * RIFLEMAG }, { 1.46, RIFLEMAG },
+		{ 1.54, RIFLEMAG }, { 1.76, CF(-0.1, -0.1, -0.5) }, { 1.94, CF(0.28, 0.72, -0.62) }, { 2.08, CF(0.28, 0.72, -0.34) }, { 2.18, CF(-0.1, 0.4, -0.2) }, { 2.36, CF(-0.8, -1.9, 0.3) } },
+}
+CURVED.Show = { LeftPump = { { 0, 0.38 }, { 2.2, 9 } }, LeftMagazine = { { 0.54, 2.36 } } }
+CURVED.Events = { { 0.32, "sound", "MagOut" }, { 0.44, "drop", "Magazine" }, { 0.75, "sound", "Cloth" }, { 1.4, "sound", "MagIn" }, { 1.46, "push", V(0, 1.8, 0), V(1.6, 0, -0.9) },
+	{ 1.98, "sound", "BoltBack" }, { 2.04, "push", V(0, 0, 1.4), V(0.8, 0, 0) }, { 2.12, "sound", "BoltHome" }, { 2.14, "push", V(0, 0, -1.6), V(-1, 0, 0) } }
+CURVED.WhenEmpty = {}
+
+Weapons.Chopper = like("Rifle", {
+	Parts = { "Frame", "Body", "Barrel", "Guard", "Trigger", "Magazine", "Bolt", "Grip" },
+	Muzzle = cm(0, 1.9, 47), Port = cm(2, 2.9, 8),
+	Sight = 0.345, AimAt = 1.42, AimFov = 60, Flash = 2,
+	Hip = CF(0.44, -0.66, -1.46) * A(0.5, 3, -6),
+	Sounds = { Shot = { "ChopperShot", "KLow" }, Far = "FarBig" },
+	Handling = {
+		Weight = 1.75, AimTime = 0.29, DrawTime = 0.6, StowTime = 0.36,
+		Kick = { Back = 8.4, Up = 1.8, Side = 1.5, Flip = 4.4, Roll = 3, Shake = 1, Climb = { 0.95, 1.35 }, Drift = 0.72, Settle = 0.4 },
+		Spread = { Hip = 2.8, Aim = 0.42, Move = 1.2, Air = 4.4, Bloom = 0.26, BloomMax = 2.8, Cool = 6 },
+	},
+	Cycle = { Seconds = 0.09, Parts = { Bolt = { { 0, HOME }, { 0.028, CHARGE }, { 0.08, HOME } } }, Events = { { 0.016, "eject", 1 } } },
+	Empty = {},
+	Reload = CURVED,
+	Body = { Up = CF(0.02, -0.1, -1.14), Low = CF(0.1, -0.46, -1.12) * A(-38, 24, 0) },
+})
+Weapons.K47 = like("Rifle", {
+	Parts = { "Frame", "Body", "Barrel", "Guard", "Trigger", "Magazine", "Bolt", "Grip", "Stock" },
+	Muzzle = cm(0, 1.9, 60), Port = cm(2, 2.9, 8),
+	Sight = 0.345, AimAt = 1.4, AimFov = 52, Flash = 1.5,
+	Hip = CF(0.46, -0.66, -1.44) * A(0.5, 2.5, -4),
+	Sounds = { Shot = { "KShot", "KLow" }, Far = "FarBig" },
+	Handling = {
+		Weight = 2.15, AimTime = 0.33, DrawTime = 0.74, StowTime = 0.44,
+		Kick = { Back = 7.6, Up = 1.2, Side = 0.9, Flip = 2.9, Roll = 2, Shake = 0.8, Climb = { 0.68, 0.96 }, Drift = 0.42, Settle = 0.5 },
+		Spread = { Hip = 2.4, Aim = 0.1, Move = 1.2, Air = 4.2, Bloom = 0.17, BloomMax = 1.7, Cool = 6.5 },
+	},
+	Cycle = Weapons.Chopper.Cycle,
+	Empty = {},
+	Reload = CURVED,
+})
+
+-- Knife: one hand, nothing to aim, nothing to reload ---------------------------------------------
+-- Swings take turns. Each one is the hand's path, across your view and back.
+local SLASH = {
+	Seconds = 0.62, Events = {},
+	Gun = { { 0, HOME }, { 0.1, CF(0.22, 0.3, 0.16) * A(24, -14, -34) }, { 0.2, CF(-0.5, 0.2, -0.62) * A(-30, 26, 44) }, { 0.28, CF(-0.95, -0.06, -0.34) * A(-34, 44, 74) },
+		{ 0.4, CF(-0.7, -0.3, 0) * A(-14, 24, 40) }, { 0.62, HOME } },
+}
+local BACKHAND = {
+	Seconds = 0.6, Events = {},
+	Gun = { { 0, HOME }, { 0.1, CF(-0.5, 0.16, 0.06) * A(8, 34, 58) }, { 0.2, CF(-0.1, 0.24, -0.72) * A(-40, 4, 6) }, { 0.28, CF(0.34, 0.16, -0.5) * A(-34, -26, -32) },
+		{ 0.4, CF(0.24, -0.1, -0.06) * A(-10, -14, -20) }, { 0.6, HOME } },
+}
+Weapons.Knife = {
+	Class = "Blade", Melee = true,
+	Parts = { "Frame", "Blade" },
+	Right = "RightFist", OneHand = true,
+	Muzzle = cm(0, 17, 0), Port = Vector3.zero, Shell = "Casing",
+	Sight = 0, AimAt = 1.3, AimFov = 66,
+	Hip = CF(0.62, -0.62, -1.5) * A(-34, 16, 14),
+	Run = CF(0.7, -0.78, -1.24) * A(-8, 22, 30),
+	Wall = CF(0.6, -0.62, -1.4) * A(-34, 16, 14),
+	Low = CF(0.7, -2, -1.1) * A(-70, 10, 10),
+	Flash = 0,
+	Sounds = { Draw = "KnifeDraw", Swing = "KnifeSwing", Shot = {}, Far = "KnifeSwing", Quiet = true },
+	Handling = {
+		Weight = 0.7, AimTime = 0.2, DrawTime = 0.34, StowTime = 0.22,
+		Kick = { Back = 0, Up = 0, Side = 0, Flip = 0, Roll = 0, Shake = 0, Climb = { 0, 0 }, Drift = 0, Settle = 0.6 },
+		Spread = { Hip = 0, Aim = 0, Move = 0, Air = 0, Bloom = 0, BloomMax = 0, Cool = 4 },
+	},
+	Cycle = SLASH, Swings = { SLASH, BACKHAND },
+	Empty = {},
+	Reload = { Seconds = 0.1, LoadAt = 0 },
+	Body = { Up = CF(0.16, 0.16, -1.12) * A(-34, 0, 0), Low = CF(0.3, -0.36, -0.94) * A(-46, 10, 0) },
+}
+
+-- Every hand a gun needs. The first is the one holding it.
+function Weapons.hands(look)
+	if look.OneHand then
+		return { look.Right }
+	end
+	return { look.Right or "RightGrip", look.Left, "LeftMagazine" }
+end
+
 -- Wrist of the trigger hand, in gun space at the size other people see it.
 Weapons.TOOL_SCALE = 0.74
 Weapons.GRIP = V(0, -0.181, -0.026)

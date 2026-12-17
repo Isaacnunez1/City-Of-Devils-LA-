@@ -107,7 +107,9 @@ local function credit(cop, amount, what)
 	if amount > 0 then
 		Inventory.addCash(cop, amount, "Arrest: " .. what, "job")
 	end
-	Remotes.notify(cop, amount > 0 and "$" .. amount .. " for " .. what .. "." or "You already brought them in today. No pay for that one.")
+	if amount <= 0 then
+		Remotes.notify(cop, "You already brought them in today. No pay for that one.")
+	end
 	cop:SetAttribute("OnDuty", title)
 	if title ~= before then
 		Remotes.big(cop, title .. ".", "Voss put your name in. Don't make him regret it.")

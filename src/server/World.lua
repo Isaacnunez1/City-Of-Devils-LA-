@@ -20,6 +20,7 @@ local Inventory = require(script.Parent.Inventory)
 local Orgs = require(script.Parent.Orgs)
 local Protection = require(script.Parent.Protection)
 local Phone = require(script.Parent.Phone)
+local Guide = require(script.Parent.Guide)
 local Dialog = require(script.Parent.Dialog)
 local Use = require(script.Parent.Use)
 
@@ -58,7 +59,7 @@ local function setupJob()
 
 		player:SetAttribute("CarryingBox", true)
 		pickupTimes[player] = os.clock()
-		Remotes.notify(player, "Take it to Diablo Freight, 7th and Diablo. $" .. Config.JobPay .. " cash.")
+		Guide.did(player, "grab")
 	end)
 
 	onUse(makePrompt(dropoff, "Drop it off", "Diablo Freight"), dropoff, function(player)
@@ -76,7 +77,7 @@ local function setupJob()
 			box:Destroy()
 		end
 		Inventory.addCash(player, Config.JobPay, "Run job", "job")
-		Remotes.notify(player, "$" .. Config.JobPay .. " cash.")
+		Guide.did(player, "drop")
 	end)
 end
 
@@ -86,7 +87,8 @@ local function setupATM()
 	onUse(makePrompt(atm, "Deposit all", "ATM", 1, Enum.KeyCode.E), atm, function(player)
 		local amount = Inventory.deposit(player)
 		if amount > 0 then
-			Remotes.notify(player, "Deposited $" .. amount)
+			Remotes.notify(player, "$" .. amount .. " in the bank. That's safe.")
+			Guide.did(player, "bank")
 		else
 			Remotes.notify(player, "You have no cash to deposit.")
 		end
@@ -141,6 +143,10 @@ local function setupDealer()
 	end
 
 	local LINES = { "Quick. What you need.", "You wasn't followed, right? Look.", "Cash only. Don't point it at me.", "Everything here's clean. Cleaner than you." }
+	local SHOW = { "This is what I got. Pick.", "No serials on none of it.", "You touch it, you bought it." }
+	local function commas(n)
+		return (tostring(n):gsub("^(%d+)(%d%d%d)$", "%1,%2"))
+	end
 	local function cop(player)
 		if player:GetAttribute("OnDuty") then
 			Remotes.Say:FireAllClients(dealer, "I'm waiting on a bus, officer.")
@@ -152,16 +158,23 @@ local function setupDealer()
 		if cop(player) then
 			return
 		end
-		local choices = {}
-		for _, kind in Config.GunsForSale do
-			local gun = Items[kind]
-			table.insert(choices, { kind, gun.Name .. ", $" .. gun.Price .. (gun.Note and "   (" .. gun.Note .. ")" or "") })
+		local asks = {}
+		for i, shelf in Config.GunsForSale do
+			table.insert(asks, { tostring(i), shelf[1] .. "." })
 		end
-		table.insert(choices, { "leave", "I'm good." })
-		Dialog.open(player, dealerPart, "Black Market", LINES[math.random(#LINES)], choices, function(kind)
-			if table.find(Config.GunsForSale, kind) then
-				sell(player, kind)
+		table.insert(asks, { "leave", "I'm good." })
+		Dialog.open(player, dealerPart, "Black Market", LINES[math.random(#LINES)], asks, function(index)
+			local shelf = Config.GunsForSale[tonumber(index)]
+			local choices = {}
+			for i = 2, #shelf do
+				local kind = shelf[i]
+				local gun = Items[kind]
+				table.insert(choices, { kind, gun.Name .. ", $" .. commas(gun.Price) .. "   (" .. gun.Note .. ")" })
 			end
+			table.insert(choices, { "leave", "Not today." })
+			Dialog.open(player, dealerPart, "Black Market", SHOW[math.random(#SHOW)], choices, function(kind)
+				sell(player, kind)
+			end)
 		end)
 	end)
 
@@ -191,6 +204,9 @@ local function setupDealer()
 		local choices = {}
 		for _, record in Inventory.weapons(player) do
 			local gun = Items[record.Kind]
+			if gun.Melee or gun.AmmoPrice <= 0 then
+				continue
+			end
 			table.insert(choices, { tostring(record.Id), ("%s: %d rounds, $%d"):format(gun.Name, gun.AmmoPerBuy, gun.AmmoPrice) })
 		end
 		if #choices == 0 then

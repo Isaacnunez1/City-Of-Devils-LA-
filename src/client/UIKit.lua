@@ -1,18 +1,40 @@
 --[[
-	UIKit: small helpers so every screen looks the same.
+	UIKit: small helpers so every screen looks the same: near-black cards, thin grey
+	edges, orange-red for what matters (docs/art/main-hud-full.png).
+	  * UIKit.stage: the game screen (money, job, hotbar). Design it for 1280 x 720,
+	    it grows and shrinks with the player's screen.
+	  * UIKit.gui: windows that need the mouse.
+	The pictures come from tools/art/ui.
 ]]
 
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 
 local UIKit = {}
 
-UIKit.WHITE = Color3.fromRGB(232, 228, 220)
-UIKit.DARK = Color3.fromRGB(13, 13, 14)
-UIKit.PANEL = Color3.fromRGB(33, 32, 32)
-UIKit.GREY = Color3.fromRGB(168, 163, 154)
-UIKit.RED = Color3.fromRGB(150, 46, 38)
-UIKit.BLUE = Color3.fromRGB(62, 76, 92)
-UIKit.GREEN = Color3.fromRGB(66, 92, 62)
+UIKit.WHITE = Color3.fromRGB(242, 239, 233)
+UIKit.DARK = Color3.fromRGB(15, 15, 17)
+UIKit.PANEL = Color3.fromRGB(34, 35, 38)
+UIKit.GREY = Color3.fromRGB(166, 164, 162)
+UIKit.LINE = Color3.fromRGB(86, 87, 92)
+UIKit.HOT = Color3.fromRGB(255, 78, 48)
+UIKit.RED = Color3.fromRGB(156, 38, 32)
+UIKit.BLUE = Color3.fromRGB(206, 54, 38) -- the main button colour
+UIKit.GREEN = Color3.fromRGB(46, 128, 62)
+UIKit.MONEY = Color3.fromRGB(104, 190, 92)
+
+local FAMILY = "rbxasset://fonts/families/RobotoCondensed.json"
+UIKit.REGULAR = Font.new(FAMILY)
+UIKit.MEDIUM = Font.new(FAMILY, Enum.FontWeight.Medium)
+UIKit.BOLD = Font.new(FAMILY, Enum.FontWeight.Bold)
+UIKit.SLANT = Font.new(FAMILY, Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+
+UIKit.ART = {
+	Icons = "rbxassetid://104658098818690", Gothic = "rbxassetid://118466778048573", Scratch = "rbxassetid://124786837441331", Logo = "rbxassetid://117298422901347", City = "rbxassetid://124302719633784",
+	Sunset = "rbxassetid://70773987399202", Arrow = "rbxassetid://90313861997455", Map = "rbxassetid://81867873323295", Cash = "rbxassetid://131120165172509",
+}
+-- where each icon is on the sheet (column, row)
+local ICONS = { clipboard = { 0,0 }, pin = { 1,0 }, pinline = { 2,0 }, camera = { 3,0 }, heart = { 4,0 }, phone = { 5,0 }, feedback = { 6,0 }, chat = { 7,0 }, bell = { 0,1 }, right = { 1,1 }, chevR = { 2,1 }, chevL = { 3,1 }, target = { 4,1 }, warn = { 5,1 }, bank = { 6,1 }, star = { 7,1 }, starline = { 0,2 }, body = { 1,2 }, box = { 2,2 }, x = { 3,2 }, lock = { 4,2 }, send = { 5,2 }, plus = { 6,2 }, minus = { 7,2 }, center = { 0,3 }, search = { 1,3 }, people = { 2,3 }, person = { 3,3 }, crown = { 4,3 }, gear = { 5,3 }, photo = { 6,3 }, clock = { 7,3 }, stopwatch = { 0,4 }, shield = { 1,4 }, map = { 2,4 }, run = { 3,4 }, up = { 4,4 }, pockets = { 5,4 }, hands = { 6,4 }, crouch = { 7,4 }, eye = { 0,5 }, horns = { 1,5 }, rank1 = { 2,5 }, rank2 = { 3,5 }, rank3 = { 4,5 }, binoculars = { 5,5 }, signal = { 6,5 }, battery = { 7,5 }, ticks = { 0,6 }, car = { 1,6 }, house = { 2,6 }, nav = { 3,6 }, diamond = { 4,6 }, note = { 5,6 }, check = { 6,6 }, badge = { 7,6 }, down = { 0,7 }, music = { 1,7 }, calendar = { 2,7 }, gun = { 3,7 } }
 
 function UIKit.make(className, props, parent)
 	local object = Instance.new(className)
@@ -28,11 +50,28 @@ function UIKit.round(object, radius)
 	return object
 end
 
--- A thin light outline, so dark panels stand out from the city.
+function UIKit.setIcon(image, name)
+	local at = ICONS[name] or ICONS.box
+	image.ImageRectOffset = Vector2.new(at[1] * 64, at[2] * 64)
+end
+
+-- One of our own drawn icons, in any colour.
+function UIKit.icon(name, parent, props)
+	local image = UIKit.make("ImageLabel", {
+		Name = "Icon", BackgroundTransparency = 1, Image = UIKit.ART.Icons, ImageRectSize = Vector2.new(64, 64), ImageColor3 = UIKit.WHITE, Size = UDim2.fromOffset(22, 22),
+	}, parent)
+	UIKit.setIcon(image, name)
+	for key, value in props or {} do
+		image[key] = value
+	end
+	return image
+end
+
+-- A thin outline, so dark panels stand out from the city.
 function UIKit.edge(object)
 	UIKit.make("UIStroke", {
-		Color = UIKit.WHITE,
-		Transparency = 0.9,
+		Color = UIKit.LINE,
+		Transparency = 0.35,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, object)
 	return object
@@ -53,8 +92,8 @@ function UIKit.button(text, color, parent, props)
 		Size = UDim2.fromOffset(120, 36),
 		BackgroundColor3 = color or UIKit.PANEL,
 		TextColor3 = UIKit.WHITE,
-		Font = Enum.Font.BuilderSansBold,
-		TextSize = 14,
+		FontFace = UIKit.BOLD,
+		TextSize = 15,
 		Text = text,
 		AutoButtonColor = true,
 	}, parent)
@@ -69,8 +108,8 @@ function UIKit.label(text, parent, props)
 		Size = UDim2.new(1, 0, 0, 20),
 		BackgroundTransparency = 1,
 		TextColor3 = UIKit.WHITE,
-		Font = Enum.Font.BuilderSans,
-		TextSize = 14,
+		FontFace = UIKit.REGULAR,
+		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
 		Text = text,
@@ -89,27 +128,86 @@ local gui = UIKit.make("ScreenGui", {
 }, Players.LocalPlayer:WaitForChild("PlayerGui"))
 UIKit.gui = gui
 
--- Bottom-right row of buttons (Phone, Feedback, Admin...).
-UIKit.bar = UIKit.make("Frame", {
-	Size = UDim2.fromOffset(500, 40),
-	AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, -16, 1, -16),
-	BackgroundTransparency = 1,
-}, gui)
+-- The game screen: one sheet of 720 tall that fits whatever the player has.
+local hud = UIKit.make("ScreenGui", {
+	Name = "CityInfo", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = -1,
+}, gui.Parent)
+UIKit.hud = hud
+UIKit.stage = UIKit.make("Frame", { Name = "Stage", BackgroundTransparency = 1 }, hud)
+local stageScale = UIKit.make("UIScale", {}, UIKit.stage)
+UIKit.scale = 1
+local function fit()
+	local size = hud.AbsoluteSize
+	if size.X < 50 then
+		return
+	end
+	UIKit.scale = math.clamp(math.min(size.X / 1280, (size.Y + 36) / 720), 0.6, 1.45)
+	stageScale.Scale = UIKit.scale
+	UIKit.stage.Size = UDim2.fromScale(1 / UIKit.scale, 1 / UIKit.scale)
+end
+fit()
+hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+
+function UIKit.touch()
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+-- Runs now, and again whenever they pick up a controller or touch the screen.
+function UIKit.onInput(fn)
+	fn(UIKit.touch())
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		fn(UIKit.touch())
+	end)
+end
+
+-- Keeps a window inside the screen, and a fair size on a big one.
+function UIKit.fitted(frame, width, height)
+	local scale = UIKit.make("UIScale", {}, frame)
+	local function size()
+		local room = gui.AbsoluteSize
+		scale.Scale = math.clamp(math.min((room.X - 24) / width, (room.Y - 20) / height, math.max(room.Y / 720, 1)), 0.4, 1.35)
+	end
+	size()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
+	return frame
+end
+
+-- A near-black card with a thin edge. hot = orange-red edge.
+function UIKit.card(parent, props, hot)
+	local card = UIKit.round(UIKit.make("Frame", { BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.12, BorderSizePixel = 0 }, parent), 7)
+	UIKit.make("UIStroke", { Name = "Edge", Color = hot and UIKit.HOT or UIKit.LINE, Transparency = hot and 0.15 or 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+	for key, value in props or {} do
+		card[key] = value
+	end
+	return card
+end
+
+-- Bottom-right row of buttons (Phone, Feedback...).
+UIKit.bar = UIKit.make("Frame", { Name = "Bar", Size = UDim2.fromOffset(500, 44), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1 }, UIKit.stage)
 UIKit.make("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
 	Padding = UDim.new(0, 8),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, UIKit.bar)
+UIKit.onInput(function(touch) -- thumbs need that corner
+	UIKit.bar.Position = touch and UDim2.new(1, -190, 1, -14) or UDim2.new(1, -18, 1, -16)
+end)
 
-function UIKit.barButton(text, order)
-	local button = UIKit.button(text, UIKit.DARK, UIKit.bar, {
-		Size = UDim2.fromOffset(86, 30),
-		TextSize = 15,
-		LayoutOrder = order,
-		BackgroundTransparency = 0.45,
-	})
+-- text "" = only the icon. On a touch screen it's always only the icon.
+function UIKit.barButton(text, order, icon)
+	local button = UIKit.round(UIKit.make("TextButton", {
+		Name = text ~= "" and text or icon, Size = UDim2.fromOffset(44, 44), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.12,
+		TextColor3 = UIKit.WHITE, FontFace = UIKit.BOLD, TextSize = 18, Text = text, LayoutOrder = order,
+	}, UIKit.bar), 7)
+	UIKit.edge(button)
+	local pad = UIKit.make("UIPadding", {}, button)
+	local image = UIKit.icon(icon or "box", button, { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0, 0.5) })
+	UIKit.onInput(function(touch)
+		local words = text ~= "" and not touch
+		button.Text = words and text or ""
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, words and 46 or 0), UDim.new(0, words and 14 or 0)
+		image.Position = words and UDim2.new(0, -36, 0.5, 0) or UDim2.new(0.5, -13, 0.5, 0)
+	end)
 	return button
 end
 
@@ -136,21 +234,25 @@ function UIKit.window(title, width, height)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundColor3 = UIKit.DARK,
+		BackgroundTransparency = 0.04,
 		Visible = false,
-	}, gui), 5)
+	}, gui), 10)
+	UIKit.fitted(frame, width, height)
 	UIKit.screen(frame)
 	UIKit.edge(frame)
 	local titleLabel = UIKit.label(title, frame, {
 		Size = UDim2.new(1, -60, 0, 40),
 		Position = UDim2.fromOffset(14, 0),
-		Font = Enum.Font.BuilderSansBold,
-		TextSize = 18,
+		FontFace = UIKit.BOLD,
+		TextSize = 21,
 	})
-	local close = UIKit.button("X", UIKit.PANEL, frame, {
+	local close = UIKit.button("", UIKit.DARK, frame, {
 		Size = UDim2.fromOffset(32, 32),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -6, 0, 4),
 	})
+	UIKit.edge(close)
+	UIKit.icon("x", close, { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	close.Activated:Connect(function()
 		frame.Visible = false
 	end)

@@ -85,7 +85,6 @@ local function handOver(player, order)
 	order.want -= sold
 	Inventory.addCash(player, money, "Delivered " .. sold .. " cans to " .. order.who, "crime")
 	Protection.crime(player, "delivered Redline", "Redline")
-	Remotes.notify(player, sold .. (sold == 1 and " can" or " cans") .. ", $" .. money .. ".")
 	if order.want > 0 then
 		person:say("That's only " .. sold .. ". Bring me the rest.")
 		order.prompt.ActionText = "Hand over " .. order.want .. (order.want == 1 and " can" or " cans")

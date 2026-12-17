@@ -193,7 +193,7 @@ local function search(player)
 		Inventory.removeWeapon(player, gun.Id)
 	end
 	if #guns > 0 then
-		table.insert(found, #guns == 1 and "your " .. Items[guns[1].Kind].Name:lower() or #guns .. " guns")
+		table.insert(found, #guns == 1 and "your " .. Items[guns[1].Kind].Name:lower() or #guns .. " weapons")
 	end
 	for _, entry in table.clone(Inventory.goods(player)) do
 		if ILLEGAL[entry.K] then

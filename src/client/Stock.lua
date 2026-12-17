@@ -41,7 +41,7 @@ local function draw()
 		}, list))
 		UIKit.label(def.Name, line, {
 			Size = UDim2.new(1, -100, 0, note and 20 or 40), Position = UDim2.fromOffset(10, note and 5 or 0),
-			Font = Enum.Font.BuilderSansBold, TextSize = 15, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
+			FontFace = UIKit.BOLD, TextSize = 15, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
 		})
 		if note then
 			UIKit.label(note, line, {

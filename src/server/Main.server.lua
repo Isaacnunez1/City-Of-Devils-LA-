@@ -46,6 +46,7 @@ local Suspicion = require(script.Parent.Suspicion)
 local Raids = require(script.Parent.Raids)
 local Holdup = require(script.Parent.Holdup)
 local Cars = require(script.Parent.Cars)
+local Guide = require(script.Parent.Guide)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -89,6 +90,7 @@ Raids.init()
 Badge.init()
 Holdup.init()
 Cars.init()
+Guide.init()
 Death.onDeath(Wanted.drop)
 
 local function onPlayerAdded(player)
@@ -140,6 +142,7 @@ local function onPlayerAdded(player)
 	Orgs.setup(player)
 	Wanted.setup(player)
 	Cars.setup(player)
+	Guide.setup(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)

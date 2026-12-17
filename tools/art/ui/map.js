@@ -1,0 +1,17 @@
+// The neighborhood from above, 1 pixel = 1 stud, the middle of the city in the middle of a 1024 px square.
+// flats.json = [x, z, wide, deep, turned] for every building; ask Studio for a fresh one after rebuilding the city.
+const fs = require('fs')
+const B = JSON.parse(fs.readFileSync(__dirname + '/flats.json')), ROADS = [-210, -70, 70, 210]
+let seed = 11; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647 }
+let s = `<rect x="-512" y="-512" width="1024" height="1024" fill="#1b1d21"/>`
+for (let x = -4; x < 4; x++) for (let z = -4; z < 4; z++) { // the rest of the city, dimmer
+  if (x >= -1 - 1 && x <= 1 && z >= -2 && z <= 1) {} // ours is drawn below
+  const cx = x * 140, cz = z * 140; if (Math.abs(cx) <= 140 && Math.abs(cz) <= 140) continue
+  for (let k = 0; k < 9; k++) { const w = rnd(16, 34), h = rnd(16, 34); s += `<rect x="${cx + rnd(-50, 50 - w)}" y="${cz + rnd(-50, 50 - h)}" width="${w}" height="${h}" fill="#25282d"/>` }
+}
+for (const x of [-140, 0, 140]) for (const z of [-140, 0, 140]) s += `<rect x="${x - 52}" y="${z - 52}" width="104" height="104" fill="#23262b"/>`
+const road = (w, c, r) => { for (const a of r) s += `<path d="M${a} -512V512M-512 ${a}H512" stroke="${c}" stroke-width="${w}"/>` }
+road(26, '#111316', [...ROADS, -350, 350, -490, 490]); road(20, '#3a3e45', [-350, 350, -490, 490]); road(22, '#555a62', ROADS)
+for (const a of ROADS) s += `<path d="M${a} -512V512M-512 ${a}H512" stroke="#6d727a" stroke-width="1.200" stroke-dasharray="10 9"/>`
+for (const [x, z, w, d, r] of B) s += `<rect x="${x - w / 2}" y="${z - d / 2}" width="${w}" height="${d}" transform="rotate(${-r} ${x} ${z})" fill="#3a3e46" stroke="#4d525b" stroke-width="1.500"/>`
+fs.writeFileSync(__dirname + '/map.html', `<body style="margin:0;overflow:hidden"><svg width="1024" height="1024" viewBox="-512 -512 1024 1024" style="display:block">${s}</svg></body>`)

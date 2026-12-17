@@ -196,6 +196,58 @@ local function spreadOf(player, character, root, look, now)
 	})
 end
 
+-- A blade. The device only says which way it swung: the server finds who was really
+-- there, how far away, and that nothing was in between.
+local function swing(player, record, character, head, aim)
+	local def = Items[record.Kind]
+	local origin, unit = head.Position, aim.Unit
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local best, bestAway, bestAt
+	local tried = {}
+	for _, part in workspace:GetPartBoundsInRadius(origin, def.Range + 1.5, params) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		while model and not model:FindFirstChildOfClass("Humanoid") do
+			model = model:FindFirstAncestorOfClass("Model")
+		end
+		if model and not tried[model] then
+			tried[model] = true
+			local chest = model:FindFirstChild("UpperTorso") or model:FindFirstChild("HumanoidRootPart")
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			local to = chest and chest.Position - origin
+			-- a running player was a little closer on the other screen
+			local reach = def.Range + (Players:GetPlayerFromCharacter(model) and math.min(player:GetNetworkPing() * 12, 1) or 0)
+			if to and humanoid.Health > 0 and to.Magnitude <= reach + 0.5 and to.Unit:Dot(unit) > def.Wide and (not best or to.Magnitude < bestAway) then
+				local clear = ignoring(character)
+				clear:AddToFilter(model)
+				local wall = workspace:Raycast(origin, to, clear)
+				local other = wall and wall.Instance:FindFirstAncestorOfClass("Model")
+				if not wall or not wall.Instance.CanCollide or other and other:FindFirstChildOfClass("Humanoid") then
+					best, bestAway, bestAt = model, to.Magnitude, chest.Position - to.Unit * 0.7
+				end
+			end
+		end
+	end
+	local result = not best and workspace:Raycast(origin, unit * def.Range, ignoring(character)) or nil
+	local hits = { { P = bestAt or result and result.Position or origin + unit * def.Range, N = result and result.Normal or -unit, I = result and result.Instance or nil, F = best ~= nil } }
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			Remotes.ShotFx:FireClient(other, character, record.Kind, hits)
+		end
+	end
+	if not best then
+		return
+	end
+	local victim = Players:GetPlayerFromCharacter(best)
+	if victim then
+		hurt(player, victim, def.Damage, "stabbed ", victim:GetAttribute("OnDuty") and "Cop" or "Stabbing")
+	elseif People.hit(best, def.Damage, player) then
+		Protection.crime(player, "stabbed somebody", People.isCop(best) and "Cop" or "Stabbing")
+		People.danger(origin, Config.KnifeRange)
+	end
+end
+
 local function shoot(player, target)
 	local record, _, character = held(player)
 	local head = character and character:FindFirstChild("Head")
@@ -217,6 +269,12 @@ local function shoot(player, target)
 		return
 	end
 	nextShot[player] = math.max(ready, now - 0.15) + def.Cooldown * 0.95
+	if def.Melee then
+		if (target - head.Position).Magnitude > 0.1 then
+			swing(player, record, character, head, target - head.Position)
+		end
+		return
+	end
 	local seed = record.Ammo -- both sides know this, so both draw the same pattern
 	if not Inventory.useRound(player, record.Id) then
 		return

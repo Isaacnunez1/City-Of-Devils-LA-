@@ -8,7 +8,12 @@ return {
 	JobPay = 50,
 	MinDeliverySeconds = 5, -- a box delivered faster than this is refused
 	WithdrawAmount = 100,
-	GunsForSale = { "Pistol", "Revolver", "Shotgun", "SMG" }, -- what the dealer carries
+	GunsForSale = { -- what the dealer carries: what you ask for, then what he has
+		{ "Something cheap", "Knife", "Deuce", "Pistol" },
+		{ "Something that hits hard", "Revolver", "Shotgun", "Sevens" },
+		{ "Something heavy", "SMG", "Chopper", "K47" },
+	},
+	KnifeRange = 26, -- how far away people notice a stabbing (a gunshot is GunshotRange)
 	PromptDistance = 10,
 
 	-- Day cycle and the Black Market dealer

@@ -28,7 +28,7 @@ local why = UIKit.label("", button, {
 	Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 6), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextColor3 = UIKit.GREY,
 })
 local what = UIKit.label("", button, {
-	Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 23), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 18, Font = Enum.Font.BuilderSansBold,
+	Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 23), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 18, FontFace = UIKit.BOLD,
 })
 
 local function up()

@@ -114,7 +114,6 @@ local function trash(model, hold)
 		local count = rng:NextInteger(found[3][1], found[3][2])
 		if what == "Cash" then
 			Inventory.addCash(player, count, "Found in the trash")
-			Remotes.notify(player, "$" .. count .. ", a little wet.")
 		else
 			count = math.min(count, Inventory.room(player, what))
 			if count < 1 then

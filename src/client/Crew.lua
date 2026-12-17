@@ -60,7 +60,7 @@ end
 local function line(left, right)
 	local row = make("Frame", { Size = UDim2.new(1, -8, 0, 20), BackgroundTransparency = 1, LayoutOrder = nextOrder() }, list)
 	UIKit.label(left, row, { TextColor3 = UIKit.GREY, TextSize = 15 })
-	UIKit.label(right, row, { TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.BuilderSansBold, TextSize = 15 })
+	UIKit.label(right, row, { TextXAlignment = Enum.TextXAlignment.Right, FontFace = UIKit.BOLD, TextSize = 15 })
 end
 
 local function button(text, fn, color)
@@ -139,7 +139,7 @@ local function outside()
 	small("You're on your own. Get with somebody, or start something and put people to work.")
 	local box = UIKit.round(make("TextBox", {
 		Size = UDim2.new(1, -8, 0, 36), BackgroundColor3 = UIKit.PANEL, TextColor3 = UIKit.WHITE,
-		PlaceholderText = "Name it", PlaceholderColor3 = UIKit.GREY, Font = Enum.Font.BuilderSansMedium,
+		PlaceholderText = "Name it", PlaceholderColor3 = UIKit.GREY, FontFace = UIKit.MEDIUM,
 		TextSize = 16, ClearTextOnFocus = false, Text = typed, LayoutOrder = nextOrder(),
 	}, list))
 	box:GetPropertyChangedSignal("Text"):Connect(function()
@@ -154,7 +154,34 @@ local function outside()
 end
 
 function pages.home()
-	app.title(view.name)
+	app.title("Crew")
+	-- the banner: who you are, and who's on
+	local on = 0
+	for _, person in view.people do
+		on += person.here and 1 or 0
+	end
+	local banner = UIKit.round(make("Frame", { Size = UDim2.new(1, -8, 0, 78), BackgroundColor3 = Color3.fromRGB(30, 31, 34), LayoutOrder = nextOrder() }, list), 10)
+	UIKit.edge(banner)
+	UIKit.round(make("ImageLabel", { Size = UDim2.fromOffset(78, 62), Position = UDim2.fromOffset(8, 8), Image = UIKit.ART.City, ScaleType = Enum.ScaleType.Crop, BackgroundTransparency = 1 }, banner), 7)
+	UIKit.label(view.name, banner, { Size = UDim2.new(1, -104, 0, 28), Position = UDim2.fromOffset(96, 12), FontFace = UIKit.BOLD, TextSize = 21, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	UIKit.label(('<font color="#62C05A">●</font> Here now: %d / %d'):format(on, #view.people), banner, { Size = UDim2.new(1, -104, 0, 20), Position = UDim2.fromOffset(96, 42), TextSize = 15, RichText = true })
+	if view.vault then
+		local vault = UIKit.round(make("Frame", { Size = UDim2.new(1, -8, 0, 44), BackgroundColor3 = Color3.fromRGB(30, 31, 34), LayoutOrder = nextOrder() }, list), 10)
+		UIKit.edge(vault)
+		UIKit.icon("bank", vault, { Size = UDim2.fromOffset(22, 22), Position = UDim2.fromOffset(12, 11) })
+		UIKit.label("Vault Balance", vault, { Size = UDim2.new(0.5, 0, 1, 0), Position = UDim2.fromOffset(44, 0), TextSize = 16 })
+		UIKit.label(money(view.vault), vault, { Size = UDim2.new(1, -12, 1, 0), FontFace = UIKit.BOLD, TextSize = 21, TextColor3 = UIKit.MONEY, TextXAlignment = Enum.TextXAlignment.Right })
+	end
+	-- the ladder, yours picked out
+	local ladder = UIKit.round(make("Frame", { Size = UDim2.new(1, -8, 0, 40 + #RANKS * 23), BackgroundColor3 = Color3.fromRGB(24, 25, 28), LayoutOrder = nextOrder() }, list), 10)
+	UIKit.edge(ladder)
+	UIKit.label("Crew Ranks", ladder, { Position = UDim2.fromOffset(12, 8), FontFace = UIKit.BOLD, TextSize = 18 })
+	local SIGNS = { "person", "binoculars", "rank1", "rank2", "rank3", "star", "crown" }
+	for rank, name in RANKS do
+		local row = UIKit.round(make("Frame", { Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 34 + (#RANKS - rank) * 23), BackgroundColor3 = rank == view.rank and UIKit.RED or Color3.fromRGB(34, 35, 39) }, ladder), 4)
+		UIKit.icon(SIGNS[rank], row, { Size = UDim2.fromOffset(17, 17), Position = UDim2.fromOffset(16, 2), ImageColor3 = rank == 7 and Color3.fromRGB(240, 186, 70) or UIKit.WHITE })
+		UIKit.label(name, row, { Size = UDim2.new(1, -60, 1, 0), Position = UDim2.fromOffset(52, 0), TextSize = 15 })
+	end
 	line(RANKS[view.rank], view.cut .. "% goes up")
 	line("On the street", view.street or "Nobody")
 	line("Running things here", view.boss and "You" or view.acting or "Nobody")
@@ -162,9 +189,6 @@ function pages.home()
 		line("Brought in", money(view.since) .. " of " .. money(view.target))
 	else
 		line("Brought in", money(view.made))
-	end
-	if view.vault then
-		line("Vault", money(view.vault))
 	end
 	if view.fund then
 		line("Street Fund here", money(view.fund))
@@ -360,7 +384,7 @@ function draw()
 	list.CanvasPosition = at
 end
 
-app = Phone.app("Crew", function()
+app = Phone.app("Crew", { "people", Color3.fromRGB(164, 40, 38), 6 }, function()
 	screen = "home"
 	act("look")
 	draw()
@@ -369,7 +393,7 @@ list = UIKit.list(app.page, { ScrollBarThickness = 3 })
 
 local function badge()
 	local waiting = #view.invites + (view.requests and #view.requests or 0)
-	app.button.Text = waiting > 0 and "Crew (" .. waiting .. ")" or "Crew"
+	app.badge(waiting)
 end
 
 -- Your own people have their name over their head, close up.
@@ -396,7 +420,7 @@ local function tagPeople()
 			}, UIKit.gui.Parent)
 			make("UIStroke", { Color = Color3.new(), Thickness = 1, Transparency = 0.5 }, UIKit.label(person.n, gui, {
 				Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 13, TextColor3 = Color3.fromRGB(176, 190, 168),
-				Font = Enum.Font.BuilderSansBold,
+				FontFace = UIKit.BOLD,
 			}))
 			tags[player] = gui
 		end

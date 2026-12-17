@@ -25,7 +25,7 @@ end
 
 local function build()
 	built = true
-	local open = UIKit.barButton("Admin", 3)
+	local open = UIKit.barButton("", 0, "shield")
 	local frame, body, _, title = UIKit.window("Admin panel", 640, 480)
 
 	local tabs = {}
@@ -74,7 +74,7 @@ local function build()
 		TextColor3 = UIKit.WHITE,
 		PlaceholderText = "User ID to unban",
 		PlaceholderColor3 = UIKit.GREY,
-		Font = Enum.Font.BuilderSans,
+		FontFace = UIKit.REGULAR,
 		TextSize = 14,
 		Text = "",
 	}, pages.Players))

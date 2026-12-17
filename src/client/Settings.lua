@@ -55,7 +55,7 @@ local redraw = {}
 
 local function row(order, text)
 	local line = make("Frame", { Size = UDim2.new(1, -8, 0, 46), BackgroundTransparency = 1, LayoutOrder = order }, rows)
-	UIKit.label(text, line, { Size = UDim2.new(0.42, 0, 1, 0), TextSize = 15, Font = Enum.Font.BuilderSansMedium })
+	UIKit.label(text, line, { Size = UDim2.new(0.42, 0, 1, 0), TextSize = 15, FontFace = UIKit.MEDIUM })
 	return line
 end
 
@@ -145,8 +145,8 @@ remote.OnClientEvent:Connect(function(saved)
 	end
 end)
 
-UIKit.barButton("Settings", 90).Activated:Connect(function()
-	frame.Visible = not frame.Visible
-end)
+function Settings.open() -- from the phone
+	frame.Visible = true
+end
 
 return Settings

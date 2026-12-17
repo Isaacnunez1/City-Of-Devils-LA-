@@ -12,7 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local UIKit = require(script.Parent.UIKit)
 local make = UIKit.make
 
-local WIDTH, HEIGHT = 250, 40
+local WIDTH, HEIGHT = 340, 42
 local PAD = {
 	[Enum.KeyCode.ButtonX] = "X", [Enum.KeyCode.ButtonY] = "Y",
 	[Enum.KeyCode.ButtonA] = "A", [Enum.KeyCode.ButtonB] = "B",
@@ -34,10 +34,11 @@ ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 	if prompt.Style == Enum.ProximityPromptStyle.Default then
 		return
 	end
+	local touch = inputType == Enum.ProximityPromptInputType.Touch
 	local gui = make("BillboardGui", {
 		Adornee = prompt.Parent,
 		AlwaysOnTop = true,
-		Active = true,
+		Active = touch, -- with a mouse it must never swallow a shot
 		LightInfluence = 0,
 		Size = UDim2.fromOffset(WIDTH, HEIGHT),
 		SizeOffset = Vector2.new(prompt.UIOffset.X / WIDTH, prompt.UIOffset.Y / HEIGHT),
@@ -48,50 +49,67 @@ ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
 		AutoButtonColor = false,
+		Interactable = touch,
 		BackgroundColor3 = UIKit.DARK,
-		BackgroundTransparency = 0.3,
+		BackgroundTransparency = 0.14,
 		Text = "",
-	}, gui), 4)
-	make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12) }, panel)
+	}, gui), 7)
+	UIKit.edge(panel)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 13) }, panel)
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, panel)
-	local key = UIKit.round(UIKit.label(keyName(prompt, inputType), panel, {
-		Size = UDim2.fromOffset(28, 28),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = UIKit.WHITE,
-		TextColor3 = UIKit.DARK,
-		Font = Enum.Font.BuilderSansBold,
-		TextSize = 18,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ClipsDescendants = true,
-	}), 3)
-	-- fills up while you hold the key
-	local fill = make("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.fromScale(1, 0),
-		BackgroundColor3 = UIKit.RED,
-		BackgroundTransparency = 0.35,
-		BorderSizePixel = 0,
-	}, key)
+	-- A hold shows a ring that fills up; a tap shows the key.
+	local key, half = nil, {}
+	local function build()
+		if key then
+			key:Destroy()
+		end
+		table.clear(half)
+		local hold = prompt.HoldDuration > 0.2
+		key = make("Frame", { Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1 }, panel)
+		if hold then
+			local back = UIKit.round(make("Frame", { Size = UDim2.new(1, -6, 1, -6), Position = UDim2.fromOffset(3, 3), BackgroundTransparency = 1 }, key), 13)
+			make("UIStroke", { Color = UIKit.WHITE, Thickness = 3, Transparency = 0.72 }, back)
+			for side = 0, 1 do -- two halves, each uncovered as it turns
+				local clip = make("Frame", { Size = UDim2.new(0.5, 3, 1, 6), Position = side == 0 and UDim2.new(0.5, 0, 0, -3) or UDim2.new(0, -3, 0, -3), BackgroundTransparency = 1, ClipsDescendants = true }, key)
+				local ring = UIKit.round(make("Frame", { Size = UDim2.fromOffset(20, 20), Position = side == 0 and UDim2.fromOffset(-10, 6) or UDim2.fromOffset(6, 6), BackgroundTransparency = 1 }, clip), 13)
+				local stroke = make("UIStroke", { Color = UIKit.HOT, Thickness = 3 }, ring)
+				half[side + 1] = make("UIGradient", {
+					Rotation = side * 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.499, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0) }),
+				}, stroke)
+			end
+		else
+			local cap = UIKit.round(UIKit.label(keyName(prompt, inputType), key, {
+				Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = UIKit.WHITE, TextColor3 = UIKit.DARK, FontFace = UIKit.BOLD, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center,
+			}), 5)
+			cap.Name = "Key"
+		end
+	end
+	-- 0 to 1: how much of the ring is red
+	local function turn(share)
+		if half[1] then
+			half[1].Rotation = 180 + math.clamp(share * 2, 0, 1) * 180
+			half[2].Rotation = 0 + math.clamp(share * 2 - 1, 0, 1) * 180
+		end
+	end
+	build()
+	turn(0)
 	local words = make("Frame", {
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 	}, panel)
-	local hasObject = prompt.ObjectText ~= ""
 	local action = UIKit.label("", words, {
 		Size = UDim2.new(0, 0, 0, 18),
-		Position = UDim2.fromOffset(0, hasObject and 4 or 11),
 		AutomaticSize = Enum.AutomaticSize.X,
 		TextWrapped = false,
-		Font = Enum.Font.BuilderSansBold,
-		TextSize = 16,
+		FontFace = UIKit.MEDIUM,
+		TextSize = 17,
 	})
 	local object = UIKit.label("", words, {
 		Size = UDim2.new(0, 0, 0, 14),
@@ -99,19 +117,31 @@ ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 		AutomaticSize = Enum.AutomaticSize.X,
 		TextWrapped = false,
 		TextColor3 = UIKit.GREY,
-		TextSize = 13,
+		TextSize = 14,
 	})
+	local was = prompt.HoldDuration > 0.2
 	local function write()
-		action.Text, object.Text = prompt.ActionText, prompt.ObjectText
+		local hold = prompt.HoldDuration > 0.2
+		if hold ~= was then
+			was = hold
+			build()
+			turn(0)
+		end
+		local name = keyName(prompt, inputType)
+		action.Text = hold and (name ~= "•" and "[" .. name .. "] " or "") .. "Hold – " .. prompt.ActionText or prompt.ActionText
+		object.Text = prompt.ObjectText
+		action.Position = UDim2.fromOffset(0, prompt.ObjectText ~= "" and 3 or 11)
 	end
 	write()
 
+	local amount = make("NumberValue", {}, gui)
+	amount.Changed:Connect(turn)
 	local tween
 	local function grow(size, seconds)
 		if tween then
 			tween:Cancel()
 		end
-		tween = TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, size) })
+		tween = TweenService:Create(amount, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Value = size })
 		tween:Play()
 	end
 	local connections = {

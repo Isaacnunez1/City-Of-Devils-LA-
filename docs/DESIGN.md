@@ -113,8 +113,22 @@ One big map that mixes Los Angeles, the LA port and the border towns, spread out
   - It takes one of the 3 weapon slots and is lost on death like everything else (lootable).
   - Using it on a player counts as a crime and ends new-player protection.
   - Moderate rating: no blood or gore, just a hit effect.
+- **Weapons (built 2026-12-17, numbers waiting for the owner's approval).** Everybody has 100 health. Names are made up and nothing carries a brand, logo or marking. He sells them on three shelves: something cheap (Knife, Lil' Deuce, Block 9), something that hits hard (Six-Shot, Pump 12, Sevens) and something heavy (Buzzer, Chopper, K-47).
+
+  | Weapon | Price | Damage (body / head / limb) | Rounds | Seconds between shots | Ammo | Pounds |
+  |---|---|---|---|---|---|---|
+  | Knife | $40 | 35 | none | 0.95 | none | 0.5 |
+  | Lil' Deuce (tiny pocket pistol) | $120 | 21 / 60 / 13 | 7 | 0.15 | $15 for 14 | 1 |
+  | Block 9 (the old Unmarked Pistol) | $250 | 34 / 100 / 19 | 12 | 0.13 | $30 for 12 | 2 |
+  | Six-Shot (revolver) | $480 | 56 / 130 / 32 | 6 | 0.36 | $45 for 12 | 3 |
+  | Pump 12 (shotgun) | $900 | 8 pellets: 13 / 22 / 8 each | 5 | 0.78 | $50 for 10 | 8 |
+  | Buzzer (SMG) | $1,600 | 19 / 42 / 11 | 30 | 0.078 | $70 for 30 | 6 |
+  | Sevens (high-end pistol) | $2,200 | 37 / 112 / 21 | 20 | 0.12 | $60 for 20 | 2.5 |
+  | Chopper (short, no stock) | $4,200 | 36 / 100 / 23, drops fast past 60 studs | 30 | 0.10 | $85 for 30 | 7 |
+  | K-47 (top rifle) | $8,500 | 43 / 130 / 27 | 30 | 0.108 | $110 for 30 | 10 |
+
+  The Patrol Rifle stays with the raid team and can't be bought. The numbers are in `Shared.Items`.
 - **Already in the test map:**
-  - Unmarked pistol ($250, 12 rounds) and ammo ($30 for 12 rounds)
   - The phone contact, the "Where you stay at?" text, the address reply and the waypoint
   - Moving every 2 in-game days (one in-game day is 10 real minutes, with day and night)
 

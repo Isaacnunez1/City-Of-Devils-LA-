@@ -220,7 +220,7 @@ local dash = UIKit.make("Frame", {
 	Name = "Dash", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -58), Size = UDim2.fromOffset(150, 54),
 	BackgroundTransparency = 1, Visible = false,
 }, UIKit.gui)
-local number = UIKit.label("0", dash, { Size = UDim2.new(1, 0, 0, 36), TextSize = 34, Font = Enum.Font.BuilderSansBold, TextXAlignment = Enum.TextXAlignment.Center })
+local number = UIKit.label("0", dash, { Size = UDim2.new(1, 0, 0, 36), TextSize = 34, FontFace = UIKit.BOLD, TextXAlignment = Enum.TextXAlignment.Center })
 local under = UIKit.label("mph", dash, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 34), TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Center })
 for _, item in { number, under } do
 	UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, item)

@@ -400,7 +400,6 @@ local function collect(shop, org, player)
 	if not Inventory.addCash(player, amount, "Envelope from " .. shop.name, "crime") then
 		return
 	end
-	Remotes.notify(player, "$" .. amount .. " from " .. shop.name .. ".")
 	Reputation.add(player, 1)
 	Orgs.nudge(org, "Shops", shop.name, "L", 2)
 	Territory.feel(org, shop.hood, 0, 1)

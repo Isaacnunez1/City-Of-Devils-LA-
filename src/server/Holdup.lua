@@ -103,7 +103,7 @@ local function show(viewer)
 		table.insert(rows, { "cash", view.give and "All your cash: $" .. cash or "Cash: $" .. cash })
 	end
 	for _, record in guns(from) do
-		table.insert(rows, { record.Id, Items[record.Kind].Name .. "  (" .. record.Ammo .. " rounds)" })
+		table.insert(rows, { record.Id, Goods.gun(record.Kind, record.Ammo) })
 	end
 	for _, entry in Inventory.goods(from) do
 		table.insert(rows, { Goods.key(entry), entry.N .. "x  " .. Goods.name(entry), view.give and bunch(entry.N) > 1 and "Give " .. bunch(entry.N) or nil })
@@ -317,7 +317,6 @@ local function stickUp(person, player)
 			purse.robbedOn = day
 			local cash = rng:NextInteger(Stickup.Cash[1], Stickup.Cash[2])
 			Inventory.addCash(robber, cash, "Robbed somebody on the street", "crime")
-			Remotes.notify(robber, "$" .. cash .. ".")
 			Remotes.WorldSound:FireAllClients("Rummage", person.root.Position)
 			person:say(pick(Stickup.Gave))
 		end

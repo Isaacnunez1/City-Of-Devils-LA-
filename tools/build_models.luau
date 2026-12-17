@@ -199,41 +199,149 @@ for _, s in SURFACES do
 	MaterialService:SetBaseMaterialOverride(variant.BaseMaterial, s[1])
 end
 
--- The gun, the hands that hold it, a shell and a bullet hole: name, mesh, size, place relative to the gun
+-- The guns, the hands that hold them, shells and bullet holes: which folder, part, mesh, size, place relative to the gun, metal
 local GUN = {
-	{ "Frame", 76871263218815, V(0.2028, 0.7614, 1.2762), V(-0.0018, -0.2673, -0.4281) },
-	{ "Dots", 139258208759816, V(0.0900, 0.0148, 0.9276), V(0.0000, 0.1788, -0.4800) },
-	{ "Magazine", 78542473851267, V(0.1944, 0.6318, 0.3840), V(0.0000, -0.3951, 0.0300) },
-	{ "Trigger", 75544782396785, V(0.0432, 0.1470, 0.0630), V(0.0000, -0.1755, -0.3585) },
-	{ "Slide", 111450117487434, V(0.1572, 0.1908, 1.0800), V(0.0000, 0.0966, -0.4980) },
-	{ "Casing", 113007011710583, V(0.0588, 0.0588, 0.1152), V(0.0000, 0.0000, -0.0006) },
-	{ "RightGrip", 95051418625538, V(0.8946, 1.0746, 2.5320), V(0.2426, -0.5726, 0.8039) },
-	{ "RightGripSleeve", 96329936515671, V(0.7667, 0.8221, 1.2752), V(0.3861, -0.7760, 1.3307) },
-	{ "LeftMagazine", 83137525950854, V(1.3909, 1.5340, 2.0638), V(-0.5343, -1.0628, 0.7980) },
-	{ "LeftMagazineSleeve", 83973266600092, V(1.0252, 1.0439, 1.2316), V(-0.7574, -1.3308, 1.1908) },
-	{ "LeftSupport", 113844271416383, V(1.4826, 1.1924, 2.3752), V(-0.4885, -0.6936, 0.7623) },
-	{ "LeftSupportSleeve", 132107320224557, V(1.0283, 0.9108, 1.3226), V(-0.7595, -0.8821, 1.2429) },
-	{ "Hole", 75891117826246, V(0.3461, 0.3020, 0.0030), V(-0.0288, -0.0036, -0.0015) },
-	{ "ChainLink", 70807496320209, V(8.0311, 8.0311, 0.0200) },
+	-- Taser
+	{ "Taser", "Dots", 117076432688694, V(0.0156, 0.0148, 0.0036), V(0, 0.21, -0.6354) },
+	{ "Taser", "Magazine", 120731875484566, V(0.18, 0.534, 0.354), V(0, -0.447, 0.039) },
+	{ "Taser", "Slide", 112844606139672, V(0.1848, 0.234, 0.882), V(0, 0.111, -0.327) },
+	{ "Taser", "Trigger", 128683395041432, V(0.0432, 0.147, 0.063), V(0, -0.1755, -0.3585) },
+	{ "Taser", "Frame", 125134027890549, V(0.192, 0.648, 0.93), V(0, -0.324, -0.255) },
+	{ "Taser", "Barrel", 124300565251987, V(0.192, 0.204, 0.2196), V(0, 0.072, -0.8778) },
+	-- Rifle
+	{ "Rifle", "Bolt", 101953408210928, V(0.012, 0.072, 0.324), V(0.0912, 0.12, -0.462), true },
+	{ "Rifle", "Guard", 131786533272124, V(0.2621, 0.4066, 1.116), V(0, 0.0337, -1.602) },
+	{ "Rifle", "Magazine", 99233243567999, V(0.1188, 0.9192, 0.48), V(0, -0.4884, -0.852), true },
+	{ "Rifle", "Trigger", 79294672111736, V(0.0408, 0.147, 0.063), V(0, -0.1755, -0.3585), true },
+	{ "Rifle", "Frame", 110473584960548, V(0.1992, 0.702, 1.188), V(0, -0.297, -0.342), true },
+	{ "Rifle", "Stock", 91136356061652, V(0.162, 0.51, 0.612), V(0, -0.081, 0.552) },
+	{ "Rifle", "Barrel", 93572226975593, V(0.1344, 0.3408, 0.9012), V(0, 0.2196, -2.6106), true },
+	{ "Rifle", "Body", 112952019923873, V(0.219, 0.327, 1.296), V(0.0165, 0.2145, -0.396), true },
+	-- Bits
+	{ "Bits", "HoleGlass", 125496441143636, V(0.6718, 0.7264, 0.0018), V(0.0338, 0.0137, -0.0021) },
+	{ "Bits", "HoleWood", 119262510298555, V(0.3929, 0.1094, 0.0018), V(-0.0037, -0.001, -0.0021) },
+	{ "Bits", "HoleMetal", 109719125394994, V(0.1208, 0.1135, 0.0022), V(0.002, -0.0006, -0.0025) },
+	{ "Bits", "Hole", 107043723235937, V(0.3461, 0.302, 0.003), V(-0.0288, -0.0036, -0.0015) },
+	{ "Bits", "Hull", 87544900098490, V(0.12, 0.117, 0.3804), V(0, 0, -0.0042) },
+	{ "Bits", "Casing", 106795992671407, V(0.0588, 0.0588, 0.1152), V(0, 0, -0.0006), true },
+	-- Hands
+	{ "Hands", "LeftPumpSleeve", 81244728112509, V(0.9548, 0.9944, 1.4174), V(-0.6039, -0.7685, -0.1236) },
+	{ "Hands", "LeftPumpFar", 134455610360449, V(1.2682, 1.2761, 2.4263), V(-0.3851, -0.5612, -0.5832) },
+	{ "Hands", "LeftPump", 71478749504505, V(1.2708, 1.2785, 2.4295), V(-0.3845, -0.5607, -0.5848) },
+	{ "Hands", "LeftMagazineSleeve", 83470384964436, V(1.0252, 1.0439, 1.2316), V(-0.7574, -1.3308, 1.1908) },
+	{ "Hands", "LeftMagazineFar", 109538762471242, V(1.3851, 1.5354, 2.0519), V(-0.5372, -1.0621, 0.804) },
+	{ "Hands", "LeftMagazine", 103312175619896, V(1.3909, 1.534, 2.0638), V(-0.5343, -1.0628, 0.798) },
+	{ "Hands", "LeftSupportSleeve", 90181454798222, V(1.0283, 0.9108, 1.3226), V(-0.7595, -0.8821, 1.2429) },
+	{ "Hands", "LeftSupportFar", 77493461701273, V(1.4819, 1.1874, 2.3692), V(-0.4881, -0.6954, 0.7654) },
+	{ "Hands", "LeftSupport", 86321402803574, V(1.4826, 1.1924, 2.3752), V(-0.4885, -0.6936, 0.7623) },
+	{ "Hands", "RightGripSleeve", 111674722120849, V(0.7667, 0.8221, 1.2752), V(0.3861, -0.776, 1.3307) },
+	{ "Hands", "RightGripFar", 88446573387572, V(0.8886, 1.0679, 2.5321), V(0.2444, -0.5742, 0.8039) },
+	{ "Hands", "RightGrip", 123943810472780, V(0.8946, 1.0746, 2.532), V(0.2426, -0.5726, 0.8039) },
+	{ "Hands", "RightFist", 104481739432075, V(0.9175, 1.938, 1.5782), V(0.2312, -1.041, 0.5609) },
+	{ "Hands", "RightFistFar", 121715114053417, V(0.9152, 1.935, 1.5772), V(0.232, -1.0416, 0.5609) },
+	{ "Hands", "RightFistSleeve", 127615968082154, V(0.7546, 1.2092, 1.0622), V(0.3905, -1.3666, 0.8591) },
+	-- Pistol
+	{ "Pistol", "Dots", 125963305549021, V(0.09, 0.0148, 0.9276), V(0, 0.1788, -0.48) },
+	{ "Pistol", "Magazine", 137361639426248, V(0.1944, 0.6318, 0.384), V(0, -0.3951, 0.03), true },
+	{ "Pistol", "Slide", 113070425351788, V(0.1572, 0.1908, 1.08), V(0, 0.0966, -0.498), true },
+	{ "Pistol", "Trigger", 138185622224421, V(0.0432, 0.147, 0.063), V(0, -0.1755, -0.3585) },
+	{ "Pistol", "Frame", 83682855489096, V(0.2028, 0.6456, 1.224), V(-0.0018, -0.3252, -0.402) },
+	{ "Pistol", "Barrel", 90265027586235, V(0.0888, 0.168, 0.1662), V(0, 0.0294, -0.9831), true },
+	-- Revolver
+	{ "Revolver", "Grip", 121427045414185, V(0.2016, 0.54, 0.42), V(0, -0.396, 0.012) },
+	{ "Revolver", "Hammer", 88574841069887, V(0.0408, 0.147, 0.156), V(0, 0.1275, 0.024), true },
+	{ "Revolver", "Frame", 140248924936382, V(0.1398, 0.504, 0.726), V(-0.0105, -0.057, -0.231), true },
+	{ "Revolver", "Trigger", 99656905115452, V(0.0408, 0.147, 0.063), V(0, -0.1755, -0.3585), true },
+	{ "Revolver", "Loader", 81421227092133, V(0.228, 0.228, 0.348), V(0, 0, 0.114) },
+	{ "Revolver", "Barrel", 100924467610385, V(0.1104, 0.219, 0.6192), V(0, 0.0855, -0.8916), true },
+	{ "Revolver", "Cylinder", 116270081540446, V(0.234, 0.234, 0.3018), V(0, 0.009, -0.3573), true },
+	-- SMG
+	{ "SMG", "Bolt", 131435648192301, V(0.0408, 0.12, 0.348), V(0.0924, 0.123, -0.39), true },
+	{ "SMG", "Frame", 75447490561341, V(0.2256, 0.645, 1.47), V(0, -0.3255, -0.141), true },
+	{ "SMG", "Magazine", 96534357068895, V(0.168, 1.1148, 0.432), V(0, -0.6366, 0.066), true },
+	{ "SMG", "Trigger", 113843554217486, V(0.0432, 0.147, 0.063), V(0, -0.1755, -0.3585), true },
+	{ "SMG", "Handle", 73998460761086, V(0.09, 0.3052, 0.648), V(0, 0.1474, -0.324), true },
+	{ "SMG", "Body", 92902710053056, V(0.2328, 0.336, 1.488), V(0, 0.162, -0.18), true },
+	{ "SMG", "Barrel", 130362652718460, V(0.15, 0.15, 0.2232), V(0, 0.114, -1.0236), true },
+	-- Shotgun
+	{ "Shotgun", "Grip", 126845775053239, V(0.2016, 0.576, 0.4626), V(0, -0.36, -0.0147) },
+	{ "Shotgun", "Shell", 126350264178164, V(0.12, 0.1182, 0.3672), V(0, 0, 0.0024) },
+	{ "Shotgun", "Frame", 132818601296458, V(0.132, 0.243, 0.792), V(0, -0.1875, -0.264) },
+	{ "Shotgun", "Trigger", 88874049825782, V(0.0432, 0.147, 0.063), V(0, -0.1755, -0.3585), true },
+	{ "Shotgun", "Pump", 89890412644215, V(0.267, 0.2111, 1.236), V(0, -0.0667, -1.362) },
+	{ "Shotgun", "Body", 114936281919476, V(0.2028, 0.2964, 1.05), V(0.009, 0.0726, -0.327), true },
+	{ "Shotgun", "Barrel", 119438540242232, V(0.174, 0.3655, 2.1612), V(0, 0.0741, -1.9206), true },
+	-- Deuce
+	{ "Deuce", "Barrel", 106623578107836, V(0.0552, 0.0552, 0.1152), V(0, 0.054, -0.5736), true },
+	{ "Deuce", "Trigger", 77250966773239, V(0.036, 0.147, 0.063), V(0, -0.1755, -0.3585), true },
+	{ "Deuce", "Slide", 110019682790573, V(0.1176, 0.1278, 0.672), V(0, 0.0651, -0.264), true },
+	{ "Deuce", "Frame", 104078461517775, V(0.1848, 0.5256, 0.777), V(0, -0.2652, -0.1995), true },
+	{ "Deuce", "Magazine", 98198904306530, V(0.138, 0.4803, 0.36), V(0, -0.3299, 0), true },
+	-- Sevens
+	{ "Sevens", "Barrel", 126982668167599, V(0.1224, 0.1242, 0.3972), V(0, 0.0699, -1.1586), true },
+	{ "Sevens", "Frame", 90652059288853, V(0.2046, 0.6456, 1.344), V(-0.0021, -0.3252, -0.462) },
+	{ "Sevens", "Trigger", 129037003433986, V(0.0432, 0.147, 0.063), V(0, -0.1755, -0.3585) },
+	{ "Sevens", "Slide", 86040364416467, V(0.1632, 0.1998, 1.236), V(0, 0.1011, -0.546), true },
+	{ "Sevens", "Magazine", 107652229408064, V(0.18, 0.7452, 0.414), V(0, -0.4554, 0.045), true },
+	{ "Sevens", "Dots", 132129647387281, V(0.0936, 0.016, 1.0596), V(0, 0.186, -0.54) },
+	-- Chopper
+	{ "Chopper", "Body", 106111503161687, V(0.1932, 0.459, 1.56), V(0.003, 0.1275, -0.384), true },
+	{ "Chopper", "Barrel", 79425999984072, V(0.1944, 0.504, 1.0104), V(0, 0.114, -2.3052), true },
+	{ "Chopper", "Bolt", 121847037894145, V(0.126, 0.078, 0.324), V(0.135, 0.171, -0.51), true },
+	{ "Chopper", "Frame", 109232472273478, V(0.144, 0.258, 0.924), V(0, -0.18, -0.15), true },
+	{ "Chopper", "Trigger", 113297926412091, V(0.0408, 0.147, 0.063), V(0, -0.1755, -0.3585), true },
+	{ "Chopper", "Magazine", 123820103229351, V(0.1284, 1.1244, 0.696), V(0, -0.5658, -0.984), true },
+	{ "Chopper", "Guard", 108954513453382, V(0.2436, 0.438, 0.864), V(0, 0.054, -1.548) },
+	{ "Chopper", "Grip", 110186694905595, V(0.2004, 0.576, 0.4626), V(0, -0.36, -0.0147) },
+	-- K47
+	{ "K47", "Stock", 79440158691124, V(0.168, 0.54, 0.852), V(0, -0.114, 0.738) },
+	{ "K47", "Trigger", 105992596053883, V(0.0408, 0.147, 0.063), V(0, -0.1755, -0.3585), true },
+	{ "K47", "Magazine", 97293886317418, V(0.1284, 1.1244, 0.696), V(0, -0.5658, -0.984) },
+	{ "K47", "Body", 102032241421969, V(0.1932, 0.459, 1.488), V(0.003, 0.1275, -0.42), true },
+	{ "K47", "Barrel", 108052778414742, V(0.18, 0.504, 1.8), V(0, 0.114, -2.7), true },
+	{ "K47", "Grip", 84942471486367, V(0.192, 0.576, 0.456), V(0, -0.36, -0.018) },
+	{ "K47", "Frame", 71816846392994, V(0.144, 0.258, 0.924), V(0, -0.18, -0.15), true },
+	{ "K47", "Guard", 121641435525477, V(0.2436, 0.438, 0.864), V(0, 0.054, -1.548) },
+	{ "K47", "Bolt", 118237226906732, V(0.126, 0.078, 0.324), V(0.135, 0.171, -0.51), true },
+	-- Knife
+	{ "Knife", "Blade", 118570084456418, V(0.096, 1.077, 0.27), V(0, 0.5175, -0.015), true },
+	{ "Knife", "Frame", 133868211337691, V(0.12, 0.672, 0.216), V(0, -0.348, 0.006) },
 }
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local gunModels = ReplicatedStorage:FindFirstChild("GunModels") or Instance.new("Folder")
-gunModels.Name = "GunModels"
-gunModels.Parent = ReplicatedStorage
-for _, g in GUN do
-	local home = g[1] == "ChainLink" and ServerStorage.CityAssets or gunModels
-	local old = home:FindFirstChild(g[1])
+local function folder(parent, name)
+	local found = parent:FindFirstChild(name) or Instance.new("Folder")
+	found.Name, found.Parent = name, parent
+	return found
+end
+local gunModels = folder(ReplicatedStorage, "GunModels")
+local function rebuild(home, name, id, size)
+	local old = home:FindFirstChild(name)
 	if old then
 		old:Destroy()
 	end
-	local part = AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. string.format("%d", g[2])), { CollisionFidelity = Enum.CollisionFidelity.Box })
-	part.Name, part.Size = g[1], g[3]
-	part:SetAttribute("Offset", g[4])
-	part.Color = g[1] == "Dots" and rgb(64, 190, 84) or rgb(255, 255, 255)
-	part.Material = g[1] == "Dots" and Enum.Material.Neon or g[1] == "Hole" and Enum.Material.Concrete or Enum.Material.SmoothPlastic
+	local part = AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. string.format("%d", id)), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	part.Name, part.Size = name, size
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-	part.DoubleSided = g[1] == "ChainLink"
+	part.Material = Enum.Material.SmoothPlastic
 	part.Parent = home
+	return part
+end
+for _, g in GUN do
+	local part = rebuild(folder(gunModels, g[1]), g[2], g[3], g[4])
+	part:SetAttribute("Offset", g[5])
+	part.Material = g[6] and Enum.Material.Metal or Enum.Material.SmoothPlastic
+end
+rebuild(ServerStorage.CityAssets, "ChainLink", 70807496320209, V(8.0311, 8.0311, 0.0200)).DoubleSided = true
+
+-- What Client.Icons draws in your hotbar and the loot window: the same models, named by item.
+local itemModels = folder(ReplicatedStorage, "ItemModels")
+local SAME = { Raw = "JerryCan", Blend = "JerryCan", Boxes = "MachineCrate", EmptyCan = "Can", Pods = "Pod" }
+for _, kind in { "Raw", "Blend", "Boxes", "EmptyCan", "Pods", "Can", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Filter", "Foam", "Shelf", "Speaker", "Shoes1", "Shoes2", "Shoes3" } do
+	local from = ServerStorage.CityAssets:FindFirstChild(SAME[kind] or kind, true)
+	if from and not itemModels:FindFirstChild(kind) then
+		local copy = from:Clone()
+		copy.Name, copy.Parent = kind, itemModels
+	end
 end
 
 return "models and surfaces rebuilt"
