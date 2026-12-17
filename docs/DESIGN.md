@@ -1,6 +1,6 @@
 # City Of Devils (LA): design notes
 
-Last updated: 2026-12-16. Items marked **(proposed)** are waiting for the owner's approval.
+Last updated: 2026-12-17. Items marked **(proposed)** are waiting for the owner's approval.
 
 **Decided:** the game is called **City Of Devils (LA)**, the city is **Los Diablos** (a made-up city based on Los Angeles), and the product is **Redline**.
 **Rejected:** drugs (Roblox bans them, including made-up drugs). Bootleg sneakers (too close to "Shanghai Plug Simulator"). Counterfeit cash (Roblox already has *Counterfeit Tycoon*). Bootleg alcohol (on Roblox, alcohol pushes a game into the 18+ Restricted rating).
@@ -64,7 +64,7 @@ Freeways connect every district.
 - **Missed rent** means eviction. Your stations go to an impound lot, and you pay to get them back.
 - **Risk:** police raids get more likely as your property draws more power and traffic. Rival players can break in and steal finished cans. This keeps the paranoia of hood games alive.
 
-**The hard part, decided now (proposed):** every server is its own copy of the city, so the same house can't belong to two people in two servers.
+**The hard part (proposed):** every server is its own copy of the city, so the same house can't belong to two people in two servers.
 - **Your setup belongs to you, not to the address.** Your layout and stock are saved to your account. When you join a server, you claim any free property of the same size (your favourite one, if it's free), and your setup loads into it.
 - This is how most big Roblox roleplay games handle housing, and it avoids conflicts entirely.
 
@@ -90,47 +90,176 @@ Freeways connect every district.
   - The phone contact, the "Where you stay at?" text, the address reply and the waypoint
   - Moving every 2 in-game days (one in-game day is 10 real minutes, with day and night)
 
-## 4. Progression
+## 4. Production stations (approved)
 
-Broke → Hustler → Block Boss → Kingpin → War
+Like TB3: you buy machines and place them yourself.
+- Machines come as **crates** from a shady supplier NPC.
+- **Placing:** a see-through preview, green where it fits and red where it doesn't. R rotates, click places, and you can pick machines up again.
+- **Where:**
+  - **Owned or rented property:** placements are saved.
+  - **Anywhere else on the map:** allowed, but it only lasts that session, and cops and rivals can find it.
+- **One step per machine:** pods → press → still → mixing drum → canning bench. You carry things between machines yourself at first, and hired NPC workers do it later.
+- **Version 1** has only 3 machines: planter, press and canning bench.
+- **Nothing is produced while you're offline.** Things only happen while you're online.
 
-| Stage | Unlocks |
-|---|---|
-| Broke | Box runs for the NPC boss, Black Market pistol, renting a garage |
-| Hustler | Diablo Thorn seeds, a house grow, phone orders |
-| Block Boss | Claim a block, rent a warehouse, hire 1–2 players |
-| Kingpin | Crew, port contracts, drones and trucks, better Black Market stock |
-| War | Crew-against-crew turf wars during scheduled windows |
+## 5. Selling on the block: shoes on the wire (approved)
 
-## 5. Core rules
+- On your block, buy a pair of shoes, tie the laces and hang them on the power line to **open shop**. You get a notification that buyers are coming.
+- **Smart NPC buyers** walk up one or two at a time, wait their turn, flee shootouts and avoid the block for a while after a raid. **Better shoes** bring more or richer buyers.
+- **The shoes cut both ways:** rivals and cops can see them. Rivals can cut them down, or hang their own over yours to take the block.
+- **Lookouts** (NPC or player) warn you about cops. Tiers: one who shouts → a phone alert with a direction → one who spots unmarked cop cars.
 
-- **Carried cash** drops when you die, so anyone can take it. **Banked cash** is safe. The tension of the game comes from this.
-- Spawn protection lasts about 3 seconds.
-- Wars run only in scheduled windows, so nobody loses everything while offline.
-- Light blood only, and no gambling. Any paid random item must show numeric odds.
-- **The server decides** money, damage and purchases from day one, and the client only sends requests. This won't stop every cheat, but it stops "give me money" and "god mode" cheats, the main reasons players quit.
-- Later: an in-game **Suggestions / Bugs** button, and a regular "you asked, we fixed" changelog.
+## 6. Organizations (approved)
 
-## 6. Version 1 scope
+**Ranks:** Kingpin → Underboss → Captain (runs a district) → Crew Chief (runs one operation) → Soldier (dealer, enforcer, hitman, smuggler, collector) → Lookout → Associate (works with the organization, not a member). Laundering and all money matters belong to the Kingpin and Underboss.
 
-- The Flats: about 30 rentable homes and 2 warehouses
-- Placing grow and refinery stations
-- One Redline tier
-- A Black Market dealer, two or three guns, and robbing
-- NPC box runs and phone deliveries
-- One block to claim
-- Saving, and the feedback button
+**Staff:**
+- **Real players** are free to recruit and can do any job. **Smart NPCs** cost wages, are predictable, and fill every role, so the game works with small servers.
+- You start as a one-man army and delegate as you grow ("the CEO doesn't clean the toilets").
+- NPCs run on normal game AI (pathfinding, behavior states). Real AI (a language model) is used only for special conversations, like negotiating or a report from your capo, because it costs money.
 
-Full crews, smuggling, wars and more districts come later.
+**Across servers:**
+- The organization exists in every server. The Kingpin can be in one server and a soldier in another, and money still flows up.
+- **The cut:** every job sends a cut up the chain, with each level taking a slice. The Kingpin sets the cut within a capped range (for example 10–30%).
+- Members can ask the boss for money, or ask higher-ups for help growing their income.
+- **Protection is real:** members can call NPC or player backup, and robbing a big organization's member brings revenge.
+- Rules for leaving and betrayal, including flipping to a rival with secrets or stock (details later).
 
-## 7. Roblox rules (checked Dec 2026, check again before publishing)
+**Promotions:** based on how much money you make for the organization (hits, smuggling, selling Redline, the chop shop and other rackets). Hitting the target makes you eligible, and the Kingpin approves by hand through a phone notification with **Approve** and **Deny** buttons.
+
+**Chain of command in each server:**
+- The highest-ranking member online in a server runs the organization's operations there. If the Kingpin disconnects, the next highest rank takes over. Even a Soldier can get things started, and a higher rank automatically takes over when they join.
+- **The Vault** is the main bank. Only the Kingpin and Underboss can use it, and every server's cut goes into it.
+- **The Street Fund** is each server's operating money. It's spendable only on organization costs (wages, supplies, machines, ammo, bail, bribes) and can never be withdrawn as personal cash.
+- The Kingpin sets a **standing budget** that moves from the Vault automatically when an acting boss takes charge, and can adjust any server's fund by hand while there. Leftovers return to the Vault when the server shuts down.
+- **Earnings split automatically:** the worker's share, the acting boss's share, the cut to the Vault, and part refilling the Street Fund.
+- **Oversight:** a spending log, a trust list (block or trust members), and a live alert to the Kingpin when someone becomes acting boss.
+- **Kingpin and Underboss only:** the Vault, changing the cut, promotions, peace and alliances, organization-wide war, and selling organization property. Acting bosses can do everything else.
+
+**Management** happens on both the phone and a laptop: members and ranks, NPC payroll, the Vault, the territory map, war, and promotion approvals.
+
+## 7. Jobs by rank (approved)
+
+Higher ranks unlock more kinds of illegal jobs.
+
+**Associates:**
+- Buy Redline wholesale from an organization (organizations compete on price and octane) and sell it themselves through the underground phone app.
+- Pay a cut when selling on an organization's turf. Paying is optional, but lookouts may spot it and the organization can send a soldier.
+- Take one-off **gigs** organizations post on the phone app (drive a car to the port, hold a package, watch a corner).
+- Sell **information** to organizations (rival shoe spots, grow houses).
+- **Trial period:** money made with an organization is tracked, and hitting a target triggers a recruitment offer the Kingpin approves.
+
+**Soldiers:**
+- Hit jobs, dealing at the shoes, and deliveries.
+- **Smuggling:** Redline materials must be smuggled into the city, and Redline can be smuggled out at wholesale price. Whoever controls the routes (Port Diablo, La Línea) holds power.
+- **Car theft:** stolen cars are tracked for a short time, so you race to the organization's chop spot. Chop spots in your own territory are safer.
+- **Gun running:** buy guns in bulk outside the city and sell retail to NPCs or players. Player gun runners can undercut the Black Market dealer, but only in bulk and at their own risk.
+
+**Other rackets:** protection money from shops, a street tax on non-members selling in your territory, cargo theft at the port, loans, and laundering through front businesses.
+- **Dirty and clean money:** crime pays in dirty cash, which only buys illegal things. Laundering it through a front business turns it into clean money for houses, cars and warehouses.
+- **Not included:** gambling (banned by Roblox). "Carding" (credit card fraud) is on hold until Roblox's rules on real-world fraud are checked.
+
+## 8. Territory, shops and the street (approved)
+
+**Live territory:**
+- A hood can only be claimed while players are online. Hang your shoes at the corner and hold the area for 3–5 minutes with no enemy members inside. The bar pauses when enemies enter.
+- Members in that server and your lookouts get a phone alert when someone starts claiming your hood.
+- A hood stays yours while any member is in that server, plus a grace period of about 5 minutes after the last one leaves. Then it's open to anyone.
+- **Home turf advantage:** shop loyalty, fear and respect, and reputation are saved per organization, so you reclaim your usual hoods faster and rivals find them harder to hold.
+
+**Shop extortion:**
+- Shops everywhere, mom-and-pop and chains, all with **made-up names** (no real brands).
+- **Mom-and-pop shops** pay little and scare easily. **Chains** pay more but have guards and call the cops faster.
+- They pay weekly. A collector picks up the envelope, and rivals can rob the collector.
+- Protection must be real: if you don't respond when a shop you protect gets hit, the owner stops paying. Rivals can flip shops. A map shows each district colored by who controls it.
+- **Every owner has a personality.** Some give in after one broken window. Others stay tough after you beat their guard, break the window and wreck the shop. Then you beat the owner, and as a last resort you can kill them.
+- A dead owner is replaced after 3–7 days by someone new, with a new name and a **random personality**. Killing is a hassle that costs you income, so players learn to protect cooperative owners.
+- **Owners remember:** one you've protected fairly gets loyal and may tip you off when rivals come asking. A stubborn owner can go to a rival organization for protection.
+
+**Fear and respect:**
+- Every district tracks hidden **Fear** and **Respect**.
+- **Fear** rises fast through brutality and gets obedience now. Fear without respect becomes **resentment**: people feel like hostages, snitch to cops, point rivals to you, switch shops to rivals, and won't hide you.
+- **Respect** rises slowly through fair protection. Locals act as free lookouts, owners refuse rivals, and shops are harder to flip.
+
+**Asking around:**
+- Rival members can enter your hood and ask locals about "the people in charge". What they learn depends on fear, respect and resentment, in tiers: who runs the block, shoe spots, which shops pay, collector timing, grow house locations, the captain.
+- Rivals can pay locals or threaten them. Threats raise fear and resentment.
+- Loyal locals tip you off with a description of the people asking. **With lookouts posted there, the tip-off reaches the Kingpin and the chain immediately and reliably.**
+
+**Personal street reputation:** notorious players become targets for ruthless players in other organizations trying to prove themselves.
+
+## 9. War (approved)
+
+- Wars are declared by hand, mostly over routes and hoods. Members get notified when their organization and another one are killing each other, which can heat up into a war.
+- **An acting boss can declare war if attacked**, but that war only applies in their server.
+- **Only the Kingpin or Underboss** can declare war across the whole organization.
+- **KOS (kill on sight):** the Kingpin can order every active member in every server to war against a named organization.
+  - Every member gets an instant alert, and the target's members are visibly marked.
+  - The target organization is warned.
+  - Starting a KOS costs something (a cooldown or a price from the Vault), so it stays rare.
+  - Only the Kingpin can end it, by calling it off or through a peace deal.
+- **Peace deals** can split routes and territory. **Alliances** are a must.
+
+## 10. Police, jail and raids (approved)
+
+- Smart **NPC cops** plus **player cops**.
+- **Wanted levels:** if a camera catches your crime, you go on the wanted list, and cops hunt you for an arrest reward.
+- **Corrupt cops:** when an NPC cop catches you, you can try to bribe them. Each cop has a personality.
+- **Jail:** 15 minutes to 2 hours, depending on the crime. **The prison yard** is gameplay: make connections and run things from inside.
+- **Raids:**
+  - Each production property has a **suspicion meter**. It rises from smoke, noise, traffic, shootings nearby, power use, rats and bodies left nearby, and falls slowly when things are quiet. Vents and filters, soundproofing, a front business and spreading production all lower it.
+  - **Warning signs** come first: an unmarked car down the street, lookout warnings, a corrupt cop's tip-off.
+  - **The raid:** NPC SWAT breaches and clears the building, and player cops can join for a reward. You can run, fight (top wanted level), hide stock, or bribe a corrupt captain.
+  - Raids only happen while an organization member is online in that server.
+  - **Losses:** machines, Redline and cash inside are seized, except what's in a **hidden stash** (a buyable upgrade). Anyone inside goes to jail. The property is sealed for a few in-game days.
+  - **Afterwards:** the property gets a cooldown. Cops must gather evidence again and get a new warrant before the next raid.
+  - Player cops gather evidence (photos, asking around, car searches) to request warrants.
+  - Arrested NPC workers don't snitch (not for now).
+
+## 11. Death, looting and new players (approved)
+
+- **When you die, you lose everything on you:** weapons, ammo, cash and Redline. Players have to bank, launder, and keep stash houses.
+- **Your body stays** for a couple of minutes. Anyone can hold E for a few seconds to open your inventory, then take items one by one or "Take all", up to a carry limit. Your crew gets a phone alert with the location. Player cops can search bodies and confiscate Redline and guns for a reward.
+- **Respawn** at a random spot anywhere on the map. **No revenge rule:** you can go straight back.
+- **Leaving mid-fight** kills you on the spot, and you leave your body and items behind.
+- **New players are protected** until their first crime. Then a warning appears: *"You've chosen this life. Now deal with the consequences."*
+
+## 12. Security and anti-cheat (approved)
+
+1. **Server authority:** the server owns money, inventory, damage, health, purchases, ranks, territory and the Vault. Every request from a player's device is checked for ownership, ammo, distance, fire rate, line of sight and rate limits.
+2. **Detection:**
+   - Server-side movement checks (speed, teleport, fly, noclip) snap players back first and build a suspicion score.
+   - Combat checks: shooting through walls, impossible accuracy or kill speed.
+   - Trap remotes that no legitimate player ever fires.
+   - Flags for impossible earnings.
+3. **Anti-dupe:** session locking on saved data, transfers that complete fully or not at all, a ledger of every money movement, and versioned data for rollbacks.
+4. **Admin tools:** an admin panel (kick, ban, freeze, spectate, ledger lookup, rollback), Roblox's ban API including alt accounts, a report button that attaches evidence, a kill log, and Discord alerts.
+5. **Hygiene:** no free models with scripts, no sketchy plugins, and a security review of every update.
+
+**Bans:**
+- **Instant auto-ban** only for proof lag can't cause: trap remotes, impossible values, money from nowhere.
+- **Lag-like signs** only kick and watch. Only a high suspicion score over time leads to a ban.
+- **First ban:** 1 week. Returning accounts stay flagged, and any new alarm means a permanent ban.
+- **Moderators:** friends and moderators with limited powers, and hired staff later.
+
+## 13. Also planned (approved)
+
+- **Suggestions/Bugs tool** in the game, with player priority, constant fixes and updates.
+- **Cars:** owning, a garage, customization, insurance, and the Redline boost.
+- **Character identity:** clothes, tattoos, and made-up organization colors and logos.
+- **City events:** police crackdowns, shipments at the port, blackouts.
+- **Proximity voice chat** (Roblox requires age verification for it).
+- **Monetization:** undecided. Prefer passes that make the game easier and more worth it over looks-only items, without selling raw power.
+
+## 14. Roblox rules (checked Dec 2026, check again before publishing)
 
 - **Drugs:** banned, including made-up drugs that look or act like real ones.
 - **Violence:** "Moderate" allows moderate violence and light realistic blood (ages 9+). "Restricted" (verified 18+) allows strong violence and heavy realistic blood. Extreme violence is not allowed. **Target: Moderate.**
 - **Organized crime:** a rule covers "association with organized crime". It is unclear how this applies to made-up crews. Use made-up names, no real gang signs or colors, and don't glorify real crime groups.
 - **Gambling:** both simulated and real gambling are banned.
 - **Publishing:** ages 16+ needs an account in good standing that is at least 2 days old, plus an age check. All ages also needs 2-factor verification, plus either Premium for 2 months or a refundable fee of 1,000 Robux.
-- Still to check: how robbing and killing players affects the rating, and the Help Center pages on Content Maturity Labels and Restricted Content (open them in a browser).
+- **Fallback if needed:** killed shop owners are shown as knocked out and "leaving town" instead.
+- Still to check: how robbing, killing players, extortion and killing shop owners affect the rating, and the Help Center pages on Content Maturity Labels and Restricted Content (open them in a browser).
 
 Sources:
 - https://create.roblox.com/docs/en-us/production/promotion/content-ratings.md
@@ -138,6 +267,6 @@ Sources:
 - Alcohol is listed among the Restricted (18+) descriptors: https://en.help.roblox.com/hc/articles/8862768451604
 - Counterfeit cash is already a Roblox game (Counterfeit Tycoon): https://www.destructoid.com/counterfeit-tycoon-codes/
 
-## 8. Leaving Roblox later
+## 15. Leaving Roblox later
 
 The design, the art direction and the fans can move to a new platform. The code is Luau and the maps are Roblox places, so most of the game would have to be rebuilt in another engine, such as Unity, Unreal or Godot. Keep this design document up to date so that rebuild is faster.

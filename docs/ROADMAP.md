@@ -1,0 +1,78 @@
+# City Of Devils (LA): roadmap
+
+Last updated: 2026-12-17. The full design is in [DESIGN.md](DESIGN.md).
+
+**How we work:** one phase at a time. I build it. You test it in Studio and tell me what's fun, what's broken and what's missing. We only move on once the phase plays well. Each phase adds to the same game; nothing is thrown away.
+
+**Roles:** you handle design, ideas and testing. I handle code, building and as much of the 3D work as I can, and I'll ask for your modeling help only where it really matters.
+
+## Phase 0: test loop (built, waiting on your test)
+Earn cash, get robbed, bank it, find the Black Market dealer, buy a gun. Its job is to check that the basics feel right in Studio.
+- [x] Box runs, ATM, dealer with gun and ammo, phone contact, waypoint, moving dealer, saving
+- [ ] Your solo test and 2-player robbery test (see [TEST-MAP.md](TEST-MAP.md))
+
+## Phase 1: foundations
+Everything later depends on these, so they come first, done properly.
+- A server-owned **inventory** (weapons, ammo, cash, Redline)
+- **Saving with session locking** (no duplication) and a **money ledger**
+- **Death rules:** lose everything on you, a **lootable body** for a couple of minutes, **random respawn**, death on leaving mid-fight
+- **New-player protection** until the first crime, with the warning message
+- **Security base:** request checks on everything, trap remotes, movement checks with snap-back and a suspicion score, ban rules (instant only on hard proof, 1 week first, permanent second)
+- **Admin panel v1:** kick, ban, freeze, look up a player's ledger
+- **Suggestions/Bugs button**, delivered somewhere you can read it
+
+## Phase 2: Redline v1
+- A **rentable house**, with rent
+- A **supplier NPC** who sells machine crates
+- **Placement:** green/red preview, rotate, pick up, saved in your property
+- **3 machines:** planter → press → canning bench, with octane quality
+- **Hidden stash** upgrade
+
+## Phase 3: selling, and the first smart NPCs
+- **Shoes on the wire** to open shop
+- **Smart NPC buyers** who walk up, queue and flee danger. This is our first real test of how far NPC AI can go on Roblox.
+- **Phone orders** with deliveries
+- **NPC lookouts**, tier 1
+
+**Milestone: first friends-only playtest.** It's worth getting real players in at this point.
+
+## Phase 4: organizations
+- Create an organization, invite members, ranks
+- **The cut** flowing up the chain, the **Vault** and the **Street Fund**
+- **Acting boss** rules in each server
+- Promotions with **Approve/Deny** on the phone
+- Works **across servers**
+- Management on the phone (laptop later)
+
+## Phase 5: territory and the street
+- **Live hood claiming** with the grace period
+- **Shops** with owner personalities, weekly collection, replacement owners
+- **Fear, respect and resentment**, and **asking around**
+- **Street reputation**
+
+## Phase 6: police
+- **Wanted levels** and cameras
+- **NPC cops** with personalities and bribes
+- **Jail** (15 min to 2 hours)
+- **Player cops**
+
+## Phase 7: raids
+- **Suspicion meter**, warning signs, SWAT raids, seizures, cooldowns, warrants from player-cop evidence
+
+## Phase 8: cars
+- Owning cars, a garage, the **Redline boost**
+- **Car theft** and the **chop shop**
+
+## Phase 9: smuggling and expansion
+- **Port Diablo** and **La Línea** districts
+- Smuggling Redline materials in and Redline out
+- **Gun running**
+- **Warehouses** and **NPC production workers**
+
+## Phase 10: war
+- War declarations, server wars, **KOS**, **alliances**, **peace deals**
+
+**Milestone: public launch.** Publishing settings, the age rating questionnaire, and a final rules check.
+
+## Later
+Prison yard gameplay, more districts (Downtown, The Industrial Belt, The Hills), city events, proximity voice chat, character identity (clothes, tattoos, organization logos), the laptop, AI conversations with NPCs, and monetization.

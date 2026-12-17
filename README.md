@@ -7,6 +7,7 @@ An open-world Roblox crime game set in **Los Diablos**, a made-up city based on 
 | File | What it is |
 |---|---|
 | [docs/DESIGN.md](docs/DESIGN.md) | Decisions, game design and Roblox rules |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | What we build, in what order |
 | [docs/TEST-MAP.md](docs/TEST-MAP.md) | What the first test map includes and how to judge it |
 | [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) | Step-by-step guide to building it in Roblox Studio as a beginner |
 | [place/CityOfDevilsLA-Test.rbxlx](place/CityOfDevilsLA-Test.rbxlx) | **Ready-made test map. Open it in Roblox Studio.** ([top-down map](docs/test-map.svg)) |
