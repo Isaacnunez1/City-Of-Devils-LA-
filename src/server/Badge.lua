@@ -26,6 +26,11 @@ local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
 local Use = require(script.Parent.Use)
 local Wanted = require(script.Parent.Wanted)
+local Property = require(script.Parent.Property)
+local Raid = require(ReplicatedStorage.Shared.Raid)
+local Raids = require(script.Parent.Raids)
+local Street = require(script.Parent.Street)
+local Suspicion = require(script.Parent.Suspicion)
 
 local Badge = {}
 
@@ -157,6 +162,84 @@ local function suspend(player, why)
 	Remotes.big(player, "You're suspended.", "Somebody saw that. Now they're looking for you.")
 end
 
+-- Making a case: what a neighbor says and pictures of the door are enough for a warrant --------
+local asked = {} -- [cop id .. hood] = when
+
+local function proof(cop, place, kind, what)
+	local home = place.home
+	home.Proof = home.Proof or {}
+	if home.Proof[kind] then
+		Remotes.notify(cop, "You've already got that on " .. place.address .. ".")
+		return
+	end
+	home.Proof[kind] = true
+	Suspicion.add(place, Raid.Proof.Adds)
+	Inventory.addCash(cop, Raid.Proof.Pay, "Evidence on " .. place.address, "job")
+	Remotes.notify(cop, what .. " $" .. Raid.Proof.Pay .. ". " .. (home.Proof.Word and home.Proof.Photo and "That's enough for a judge. Talk to Voss."
+		or kind == "Word" and "Now get pictures of the door." or "Now find a neighbor who'll say it out loud."))
+end
+
+local function worthIt(cop, place)
+	return place.owner and place.owner ~= cop and place.home and not place.home.Sealed and (place.home.Cool or 0) <= 0 and Suspicion.of(place) >= Raid.Proof.Seen
+end
+
+local function neighbor(person, cop)
+	local hood = Hoods.at(person.root.Position)
+	local key = cop.UserId .. hood
+	if os.clock() - (asked[key] or -999) < Raid.Proof.AskEvery then
+		person:say(pick(Raid.Silent))
+		return true
+	end
+	asked[key] = os.clock()
+	local hottest
+	for _, place in Property.all() do
+		if worthIt(cop, place) and Hoods.at(place.door.Position) == hood and (not hottest or Suspicion.of(place) > Suspicion.of(hottest)) then
+			hottest = place
+		end
+	end
+	if not hottest then
+		person:say(pick(Raid.Nothing))
+		return true
+	end
+	local data = Data.get(hottest.owner)
+	local known = person.life and data and data.Known and data.Known[person.life.id] -- they don't tell on people they like, or are scared of
+	local chance = 0.6 - (known and ((known.L or 0) + (known.F or 0)) / 120 or 0)
+	if rng:NextNumber() > chance then
+		person:say(pick(Raid.Silent))
+		return true
+	end
+	person:say(pick(Raid.Neighbor):format(hottest.address))
+	Remotes.Waypoint:FireClient(cop, hottest.door.Position, hottest.address, 90)
+	proof(cop, hottest, "Word", "Somebody talked.")
+	return true
+end
+
+local function camera(place)
+	local prompt = Use.prompt(place.door, "Take pictures", "", 4, Enum.KeyCode.R)
+	prompt.Name = "PhotoPrompt"
+	CollectionService:AddTag(prompt, "CopPrompt")
+	Use.on(prompt, place.door, function(cop)
+		if not on(cop) then
+			return
+		elseif worthIt(cop, place) then
+			proof(cop, place, "Photo", "Foil on the windows, hoses, fans going.")
+		else
+			Remotes.notify(cop, "Looks like anybody's front door.")
+		end
+	end)
+end
+
+local function ready(cop) -- the best case anybody's made
+	local best
+	for _, place in Property.all() do
+		local made = worthIt(cop, place) and place.home.Proof
+		if made and made.Word and made.Photo and Suspicion.of(place) >= Raid.Proof.Needs and (not best or Suspicion.of(place) > Suspicion.of(best)) then
+			best = place
+		end
+	end
+	return best
+end
+
 local ILLEGAL = Police.ILLEGAL
 local function dirty(player)
 	if #Inventory.weapons(player) > 0 then
@@ -219,11 +302,16 @@ local function desk(spot)
 	prompt.MaxActivationDistance = 8
 	Use.on(prompt, root, function(player)
 		if on(player) then
-			Dialog.open(player, root, who.Name, pick(who.Again), {
-				{ "rounds", "I need rounds" }, { "off", "Clock out" }, { "leave", "Nothing" },
-			}, function(key)
+			local case = ready(player)
+			local choices = { { "rounds", "I need rounds" }, { "off", "Clock out" }, { "leave", "Nothing" } }
+			if case then
+				table.insert(choices, 1, { "warrant", "I need a warrant for " .. case.address })
+			end
+			Dialog.open(player, root, who.Name, pick(who.Again), choices, function(key)
 				if not on(player) then
 					return
+				elseif key == "warrant" then
+					sergeant:say(case == ready(player) and Raids.start(case, name(player) .. "'s case") and who.Signed or who.Unsigned)
 				elseif key == "rounds" then
 					arm(player)
 					sergeant:say("Sign for them. Every one.")
@@ -259,7 +347,7 @@ end
 
 local function cuff(cop, player)
 	local root, mine = rootOf(player), rootOf(cop)
-	if not root or not mine or player == cop or not on(cop) or Wanted.level(player) == 0 or player:GetAttribute("Inside")
+	if not root or not mine or player == cop or not on(cop) or Wanted.level(player) == 0 or player:GetAttribute("Inside") ~= cop:GetAttribute("Inside")
 		or (root.Position - mine.Position).Magnitude > 10 or cop:GetAttribute("Cuffed") then
 		return
 	end
@@ -595,6 +683,16 @@ function Badge.init()
 			end
 		end
 	end)
+	Street.police = neighbor
+	for _, place in Property.all() do
+		camera(place)
+	end
+	Raids.radio = function(text, position)
+		radio(text .. ".", position, 120)
+	end
+	Raids.reward = function(cop)
+		credit(cop, Raid.CopPay, "the raid")
+	end
 	Death.ILLEGAL = ILLEGAL
 	Death.seized = function(cop, guns, goods)
 		local worth = guns * Beat.Seized.Gun + goods * Beat.Seized.Goods

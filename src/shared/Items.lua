@@ -127,5 +127,7 @@ return {
 	CanningBench = { Kind = "Machine", Name = "Canning bench", Price = 350, Weight = 20, W = 6, D = 3, Power = 1, Note = "Resin and empty cans in, Redline out" },
 	Shelf = { Kind = "Machine", Name = "Metal shelf", Price = 90, Weight = 12, W = 4, D = 2, Power = 0, Holds = 60, Note = "Storage anybody can see" },
 	Stash = { Kind = "Machine", Name = "Floor stash", Price = 600, Weight = 10, W = 3, D = 3, Power = 0, Holds = 40, Hidden = true, Note = "Hidden under the boards. Holds cash too" },
+	Filter = { Kind = "Machine", Name = "Carbon filter", Price = 450, Weight = 14, W = 2, D = 2, Power = 1, Note = "Eats most of the smell. Neighbors stop asking" },
+	Foam = { Kind = "Machine", Name = "Moving blanket", Price = 140, Weight = 10, W = 4, D = 1, Power = 0, Note = "Hang it up and the press gets quiet" },
 	Boxes = { Kind = "Fixture", Name = "Your boxes", W = 3, D = 3, Power = 0, Holds = 0 },
 }

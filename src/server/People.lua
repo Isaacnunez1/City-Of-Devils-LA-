@@ -91,6 +91,8 @@ function People.make(position, who, calm)
 	local humanoid, root = model:FindFirstChildOfClass("Humanoid"), model.HumanoidRootPart
 	humanoid.BreakJointsOnDeath = false
 	humanoid.WalkSpeed = 7
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false) -- a curb never lays them out
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.CollisionGroup = "People"
@@ -214,10 +216,25 @@ function Person:go(goal, speed)
 			local started = os.clock()
 			local far = (point.Position - self.root.Position).Magnitude
 			self.humanoid:MoveTo(point.Position)
+			local last, lastAt, tries = self.root.Position, started, 0
 			while self.trip == trip and self:alive() do
 				local offset = (point.Position - self.root.Position) * Vector3.new(1, 0, 1)
 				if offset.Magnitude < (i == #points and 1.6 or 2.2) then
 					break
+				end
+				if os.clock() - lastAt > 0.7 then
+					if (self.root.Position - last).Magnitude < 0.6 and tries < 5 then -- snagged on a corner: step around it
+						tries += 1
+						local side = offset.Unit:Cross(Vector3.yAxis) * (tries % 2 == 0 and 1 or -1) * (2 + tries * 0.4)
+						self.humanoid:MoveTo(self.root.Position + side)
+						task.wait(0.4)
+						if self.trip ~= trip or not self:alive() then
+							return false
+						end
+						started += 1.1
+						self.humanoid:MoveTo(point.Position)
+					end
+					last, lastAt = self.root.Position, os.clock()
 				end
 				local spent = os.clock() - started
 				if spent > far / self.humanoid.WalkSpeed * 1.6 + 2 then
@@ -339,6 +356,9 @@ function People.onDanger(fn)
 end
 
 function People.danger(position, range)
+	if position.Y < -60 then
+		return -- inside somebody's home
+	end
 	for _, self in everyone do
 		local offset = self:alive() and (self.root.Position - position) * Vector3.new(1, 0, 1)
 		if offset and offset.Magnitude < range and not self.brave and not self.leaving then

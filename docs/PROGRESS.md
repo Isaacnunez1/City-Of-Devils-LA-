@@ -9,8 +9,45 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Phase 7: raids
-2. Phase 8: cars, then the rest of [ROADMAP.md](ROADMAP.md)
+1. Phase 8: cars
+2. The rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 18 (Dec 17, 2026): raids
+
+### What's in
+- **Your neighbors notice what you do at home.** Planters and the canning bench smell, the press is loud, and people coming and going, gunshots or getting caught with Redline all make it worse. It dies down when you stop for a while.
+- **There's no meter on the screen.** You find out from the street: Lenny texts you, then a man in a leather jacket starts standing by a parked car down the block, then Lenny tells you a cop asked for your lease. You can also ask Lenny what people are saying.
+- **The man is Det. Moss.** Talk to him and you can offer him money. Most of the time he takes it and goes away. If he doesn't, you just made it worse.
+- **Two new things from Chuy:** a carbon filter for the smell ($450) and a moving blanket for the noise ($140).
+- **The raid:** a black van pulls up, five officers line up at your door, shout, and knock it in with a ram. You have a few seconds. They arrest whoever's inside, carry out the machines and the goods, and put police tape on the door for two in-game days. **The floor stash is never found.**
+- **You can run or fight.** Running out the front is about a coin flip. If you have a gun out they shout first, then spread out and shoot. Beat all five and they pull back, but the block stays hot.
+- **You can cut the tape** and go in anyway. That's a crime.
+- **A cop you once paid off** becomes a contact, "Somebody Downtown", who sometimes warns you before the van leaves.
+- **Player cops can make the case:** take pictures of the door, find a neighbor who'll talk, then ask Voss for the warrant. Being there for the raid pays $140.
+
+### How to test it
+1. Rent a place, set up planters, a press and a canning bench, and keep them running. Without the filter and blanket it takes a bit under an hour to get raided.
+2. After Lenny's second text, go look for the man by the parked car and talk to him.
+3. Keep something in the floor stash, then let them raid you.
+4. With a friend: one of you runs a house and the other signs on as a cop and builds the case.
+
+### What I checked
+- **Alone:** the smell and noise with the filter and blanket, Lenny's first two warnings, the detective and paying him off, and raids with me outside, inside, running out, armed and killed, with nothing in the house, and with the whole team beaten (I removed them with a command, I didn't win a real gunfight). Also the tape, cutting it, and getting the place back.
+- **With two players:** signing on, the photos, a neighbor who refused and one who talked, the warrant from Voss, the raid, the owner going to jail and the cop's pay.
+- No script errors.
+
+I fixed these along the way: officers froze at the door when a machine blocked their view of an armed player, they got snagged on the yard gate on the way out, and two of them fell over on the porch. **Everybody on the street now steps around corners they get caught on,** not just the police.
+
+**Not checked:** playing a full hour to get raided naturally (I set the score by hand), the warning from "Somebody Downtown", quitting in the middle of a raid, apartments (I only used a house), and how the knocking and the door sound.
+
+### Choices I made
+- **One raid at a time in each city,** at least 8 minutes apart, and the same house can't be hit again for 30 minutes of playing.
+- **New players under protection can't be raided.**
+- **No rent while the tape is up.** You can't use the place, so Lenny doesn't charge you.
+- **If you quit while the van is outside, they still take everything.** Otherwise everyone would just leave.
+- All the numbers and lines are in `Shared.Raid`.
 
 ---
 

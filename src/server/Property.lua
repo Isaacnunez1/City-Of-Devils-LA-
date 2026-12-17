@@ -48,9 +48,42 @@ local function say(player, text)
 	Phone.text(player, "Landlord", text)
 end
 
+-- Police tape across the door.
+local function tape(door, on)
+	local old = door:FindFirstChild("Tape")
+	if on == (old ~= nil) then
+		return
+	elseif old then
+		old:Destroy()
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "Tape"
+	for i, tilt in { 0.5, -0.42, 0.06 } do
+		local strip = Instance.new("Part")
+		strip.Size = Vector3.new(i == 3 and 5 or 5.8, 0.42, 0.04)
+		strip.Color, strip.Material = Color3.fromRGB(176, 146, 34), Enum.Material.SmoothPlastic
+		strip.Anchored, strip.CanCollide, strip.CanQuery, strip.CanTouch = true, false, false, false
+		strip.CFrame = door.CFrame * CFrame.new(0, i == 3 and -0.9 or 0.2, -0.62 - i * 0.04) * CFrame.Angles(0, 0, tilt)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face, gui.SizingMode, gui.PixelsPerStud = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 60
+		gui.LightInfluence = 1
+		local label = Instance.new("TextLabel")
+		label.Size, label.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+		label.Text, label.Font, label.TextScaled, label.TextColor3 = "POLICE LINE   DO NOT CROSS   POLICE LINE", Enum.Font.GothamBold, true, Color3.fromRGB(24, 22, 18)
+		label.Parent = gui
+		gui.Parent = strip
+		strip.Parent = model
+	end
+	model.Parent = door
+end
+
 local function showDoor(place)
+	local sealed = place.home ~= nil and place.home.Sealed ~= nil
 	place.door:SetAttribute("OwnerId", place.owner and place.owner.UserId or 0)
 	place.door:SetAttribute("Broken", place.openUntil ~= nil)
+	place.door:SetAttribute("Sealed", sealed or nil)
+	tape(place.door, sealed)
 	local sign = place.door:FindFirstChild("ForRent")
 	if sign then
 		sign.Transparency = place.owner and 1 or 0
@@ -75,9 +108,20 @@ local function move(player, cf)
 	end
 end
 
-local function goIn(player, place)
+local enterHooks, leaveHooks = {}, {}
+function Property.onEnter(fn) -- fn(player, place, kicked)
+	table.insert(enterHooks, fn)
+end
+function Property.onLeave(fn) -- fn(player, place) once they're standing outside
+	table.insert(leaveHooks, fn)
+end
+
+local function goIn(player, place, kicked)
 	if not place.room then
 		return
+	end
+	for _, fn in enterHooks do
+		task.spawn(fn, player, place, kicked)
 	end
 	insideOf[player] = place
 	place.people[player] = true
@@ -95,6 +139,18 @@ local function goOut(player)
 	place.people[player] = nil
 	player:SetAttribute("Inside", nil)
 	move(player, place.door.CFrame * CFrame.new(0, 3.2 - place.door.Size.Y / 2, -2.6))
+	for _, fn in leaveHooks do
+		task.spawn(fn, player, place)
+	end
+end
+
+-- They're being taken somewhere else (Server.Jail moves them).
+function Property.release(player)
+	local place = insideOf[player]
+	if place then
+		insideOf[player] = nil
+		place.people[player] = nil
+	end
 end
 
 -- Moving in -------------------------------------------------------------------------
@@ -236,6 +292,12 @@ end
 local function onDoor(player, place, heldFor)
 	if place.owner == nil then
 		rent(player, place)
+	elseif place.home.Sealed then -- cutting the tape is a crime, even on your own door
+		if heldFor >= Config.BreakInSeconds * 0.85 then
+			Protection.crime(player, "cut police tape at " .. place.address, "BreakIn")
+			Moderation.log("Property", player.Name .. " cut the tape at " .. place.address, player)
+			goIn(player, place)
+		end
 	elseif place.owner == player or place.openUntil then
 		if place.owner == player and place.openUntil then
 			place.openUntil = nil -- you put the door back on its hinges
@@ -255,7 +317,7 @@ local function onDoor(player, place, heldFor)
 		place.openUntil = os.clock() + Config.BrokenDoorSeconds
 		showDoor(place)
 		say(place.owner, "Neighbors say somebody just kicked your door in. " .. place.address .. ".")
-		goIn(player, place)
+		goIn(player, place, true)
 	end
 end
 
@@ -396,6 +458,8 @@ local function landlordAnswers(player, index)
 		else
 			say(player, "$" .. Config.StorageFee .. " for storage. Call me when you have it.")
 		end
+	elseif index == 4 then
+		say(player, Property.talk(player) or "You don't rent from me right now.")
 	elseif index == 3 then
 		if not home then
 			say(player, "You don't rent from me right now.")
@@ -411,6 +475,29 @@ local function landlordAnswers(player, index)
 end
 
 -- Players ------------------------------------------------------------------------------------
+Property.talk = function() end -- (player) what people are saying about their place (Server.Suspicion)
+
+function Property.all()
+	return ordered
+end
+
+-- The raid team takes the door off.
+function Property.breach(place, seconds)
+	place.openUntil = os.clock() + seconds
+	showDoor(place)
+end
+
+-- Everybody out, and tape on the door if it's sealed.
+function Property.seal(place)
+	for person in table.clone(place.people) do
+		if not person:GetAttribute("Cuffed") then
+			goOut(person)
+		end
+	end
+	place.openUntil = nil
+	showDoor(place)
+end
+
 function Property.placeOf(player)
 	return placeOf[player]
 end
@@ -511,6 +598,15 @@ function Property.init()
 			for _, place in ordered do
 				local owner, home = place.owner, place.home
 				if owner and Data.get(owner) then
+					if home.Sealed then -- no rent while the police have it
+						home.Sealed -= 1
+						if home.Sealed <= 0 then
+							home.Sealed = nil
+							showDoor(place)
+							say(owner, "Tape's down. " .. place.address .. " is yours again. What's left of it.")
+						end
+						continue
+					end
 					home.Left -= 1
 					if home.Left <= 0 then
 						rentDue(owner, place)

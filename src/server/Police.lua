@@ -80,7 +80,7 @@ end
 -- Guns -------------------------------------------------------------------------------
 local function draw(unit, on)
 	if on and not unit.gun then
-		unit.gun = Inventory.prop("Pistol")
+		unit.gun = Inventory.prop(unit.weapon or "Pistol")
 		unit.gun.Parent = unit.person.model
 		unit.person.model:SetAttribute("Aiming", true)
 		Remotes.WorldSound:FireAllClients("Draw", unit.person.root.Position)
@@ -105,13 +105,15 @@ local function fire(unit, root, humanoid)
 	local result = workspace:Raycast(from, (aim - from).Unit * 260, shotParams)
 	local struck = result and root.Parent and result.Instance:IsDescendantOf(root.Parent)
 	if hit and struck then
-		humanoid:TakeDamage(rng:NextNumber(10, 17))
+		humanoid:TakeDamage(unit.damage and rng:NextNumber(unit.damage[1], unit.damage[2]) or rng:NextNumber(10, 17))
 	end
 	local place = result and result.Position or from + (aim - from).Unit * 260
 	local flesh = result ~= nil and result.Instance:FindFirstAncestorOfClass("Model") ~= nil and result.Instance:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid") ~= nil
-	Remotes.ShotFx:FireAllClients(unit.person.model, "Pistol", { { P = place, N = result and result.Normal or Vector3.yAxis, I = result and not flesh and result.Instance or nil, F = flesh } })
+	Remotes.ShotFx:FireAllClients(unit.person.model, unit.weapon or "Pistol", { { P = place, N = result and result.Normal or Vector3.yAxis, I = result and not flesh and result.Instance or nil, F = flesh } })
 	People.danger(from, 60)
 end
+
+Police.draw, Police.fire = draw, fire
 
 -- Getting caught -----------------------------------------------------------------------
 local function free(player)
@@ -148,6 +150,7 @@ local function search(player)
 	return found
 end
 
+Police.bribed = function() end -- (player, who) when one of them takes the money
 Police.marked = function() end -- (player, level, why) the second they're caught for good
 
 -- Server.Jail takes over what happens after this.
@@ -185,8 +188,9 @@ end
 
 -- Hands behind their back. by = a unit, or { who = { Name }, paid } when a player has them.
 local function hold(player, by)
-	local root, humanoid = bodyOf(player)
-	if held[player] or not root then
+	local character = player.Character -- inside a home counts too, unlike bodyOf
+	local root, humanoid = character and character:FindFirstChild("HumanoidRootPart"), character and character:FindFirstChildOfClass("Humanoid")
+	if held[player] or not root or not humanoid or humanoid.Health <= 0 then
 		return nil
 	end
 	held[player] = by
@@ -250,6 +254,7 @@ local function caught(unit, player)
 						Inventory.takeCash(player, price, "Paid off " .. unit.who.Name)
 						unit.person:say(unit.who.Yes)
 						unit.blind[player] = os.clock() + 150
+						Police.bribed(player, unit.who)
 						unit.target = nil
 						Wanted.drop(player)
 						free(player)

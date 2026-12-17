@@ -19,6 +19,7 @@ local Orgs = require(script.Parent.Orgs)
 local People = require(script.Parent.People)
 local Phone = require(script.Parent.Phone)
 local Police = require(script.Parent.Police)
+local Property = require(script.Parent.Property)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Use = require(script.Parent.Use)
@@ -538,6 +539,7 @@ function Jail.init()
 
 	Police.marked = Jail.mark
 	Police.booked = function(player)
+		Property.release(player)
 		enter(player)
 		greet(player)
 	end

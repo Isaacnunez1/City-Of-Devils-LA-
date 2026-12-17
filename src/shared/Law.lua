@@ -12,6 +12,7 @@ Law.Crimes = {
 	Camera = { Name = "breaking a camera", Heat = 12 },
 	Window = { Name = "breaking a window", Heat = 18, Loud = 70 },
 	Wreck = { Name = "wrecking a shop", Heat = 30, Loud = 90 },
+	Making = { Name = "making Redline", Heat = 60 },
 	Extortion = { Name = "leaning on a shop", Heat = 24 },
 	Assault = { Name = "assault", Heat = 34 },
 	Redline = { Name = "dealing Redline", Heat = 30 },

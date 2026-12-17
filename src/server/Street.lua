@@ -24,6 +24,8 @@ local Use = require(script.Parent.Use)
 
 local Street = {}
 
+Street.police = function() end -- (person, player) -> true if they answered a cop (Server.Badge)
+
 local rng = Random.new()
 local quiet = {} -- [org id .. hood] = don't warn them again before this
 
@@ -115,6 +117,10 @@ local function talk(person, player, line, told)
 	local org = Territory.owner(hood)
 	local mine = Orgs.of(player)
 	local life = person.life -- nil = not from around here
+	if player:GetAttribute("OnDuty") and Street.police(person, player) then
+		task.delay(2.5, person.hold, person, false)
+		return
+	end
 	told = told or { n = 0 }
 	local function done()
 		task.delay(1.5, person.hold, person, false)

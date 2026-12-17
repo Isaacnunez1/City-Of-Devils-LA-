@@ -271,6 +271,24 @@ KINDS.CanningBench = worker({
 	end,
 })
 
+-- Carbon filter and blanket: they just stand there and help (Server.Suspicion) --------
+Machines.check = function() end -- (player, live) tells them how well it's working
+local function quietGear(action, title)
+	return {
+		look = function(live)
+			write(live.use, action, title)
+		end,
+		use = function(player, live)
+			Machines.check(player, live)
+		end,
+		empty = function()
+			return true
+		end,
+	}
+end
+KINDS.Filter = quietGear("Check the air", "Carbon filter")
+KINDS.Foam = quietGear("Listen", "Moving blanket")
+
 -- Shelf, stash and the boxes you get back after an eviction -----------------------
 -- S = { Items = goods, Cash }
 local function showStore(player, live)
@@ -512,6 +530,60 @@ function Machines.pack(records, into)
 		end
 		into.Cash += s.Cash or 0
 	end
+end
+
+-- For the police ---------------------------------------------------------------------
+local ILLEGAL = { Pods = true, Resin = true, Can = true, Drum = true, Seeds = true }
+local GEAR = { Planter = true, Press = true, CanningBench = true, Filter = true }
+
+function Machines.working(live)
+	local s, kind = live.record.S, live.record.K
+	return kind == "Planter" and s.Seed == true and s.G < Config.GrowSeconds or kind == "Press" and (s.In or 0) >= Config.PodsPerResin or kind == "CanningBench" and (s.In or 0) >= 1
+end
+
+-- How much there is to find. Nobody looks under the floor.
+function Machines.evidence(site)
+	local count = 0
+	for _, live in site.live do
+		if not live.def.Hidden then
+			count += GEAR[live.record.K] and live.record.K ~= "Filter" and 1 or 0
+			for _, entry in live.record.S.Items or {} do
+				count += ILLEGAL[entry.K] and entry.N or 0
+			end
+		end
+	end
+	return count
+end
+
+-- Takes one machine, or what's on one shelf. Returns true if there was anything.
+function Machines.seize(live, into)
+	local s, items = live.record.S, live.record.S.Items
+	if live.gone or live.def.Hidden then
+		return false
+	elseif GEAR[live.record.K] then
+		Machines.pack({ live.record }, into)
+		local index = table.find(live.site.records, live.record)
+		if index then
+			table.remove(live.site.records, index)
+		end
+		Machines.remove(live)
+		return true
+	end
+	local any = false
+	for _, entry in items and table.clone(items) or {} do
+		if ILLEGAL[entry.K] then
+			any = true
+			local count, octane = Goods.take(items, Goods.key(entry), entry.N)
+			Goods.add(into.Items, entry.K, count, octane)
+		end
+	end
+	if any then
+		refreshStore(live)
+		if live.def.Kind == "Fixture" and #s.Items == 0 then
+			Machines.remove(live)
+		end
+	end
+	return any
 end
 
 function Machines.cleanup(player)

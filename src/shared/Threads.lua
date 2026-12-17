@@ -91,6 +91,9 @@ local Threads = {
 		DutyBelt = { Slot = "Carry", Name = "Duty belt", Price = 0, Parts = one(101157713887362, "Waist"), Duty = true },
 		DutyCap = { Slot = "Hat", Name = "Duty cap", Price = 0, Parts = one(10715773961, "Hat"), Duty = true },
 
+		SwatVest = { Slot = "Layer", Name = "Tactical vest", Price = 0, Parts = one(122231500272137, "Jacket"), Sleeve = rgb(18, 20, 22), Duty = true },
+		SwatHelmet = { Slot = "Hat", Name = "Tactical helmet", Price = 0, Parts = one(85900570982103, "Hat"), Duty = true },
+
 		-- Hats
 		Durag = { Slot = "Hat", Name = "Black durag", Price = 12, Parts = one(12805077075, "Hat") },
 		Beanie = { Slot = "Hat", Name = "Worn black beanie", Price = 12, Parts = one(12092086350, "Hat") },

@@ -60,8 +60,8 @@ Everything later depends on these, so they come first, done properly.
 - [x] **Jail** (15 min to 2 hours) (Round 16)
 - [x] **Player cops** (Round 17)
 
-## Phase 7: raids
-- **Suspicion meter**, warning signs, SWAT raids, seizures, cooldowns, warrants from player-cop evidence
+## Phase 7: raids (built, waiting for your test)
+- [x] **Suspicion meter**, warning signs, SWAT raids, seizures, cooldowns, warrants from player-cop evidence (Round 18)
 
 ## Phase 8: cars
 - Owning cars, a garage, the **Redline boost**

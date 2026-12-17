@@ -77,14 +77,15 @@ return {
 	CareOctane = 10, -- extra octane for a plant that never went dry
 
 	-- The supplier
-	SupplierStock = { "Planter", "Press", "CanningBench", "Shelf", "Stash", "Seeds", "Soil", "RichSoil", "EmptyCan", "Shoes1", "Shoes2", "Shoes3" },
+	SupplierStock = { "Planter", "Press", "CanningBench", "Shelf", "Stash", "Filter", "Foam", "Seeds", "Soil", "RichSoil", "EmptyCan", "Shoes1", "Shoes2", "Shoes3" },
 	WholesalePrice = 30, -- per can at 90 octane
 	OctaneBonus = 0.03, -- +3% price per octane point above 90
 
 	-- People in your phone, and what you can text them
 	Contacts = {
 		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
-		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out." } },
+		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?" } },
+		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
 		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },
 		Tino = { Name = "Tino", Asks = { "You need anything?" } },

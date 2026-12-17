@@ -17,6 +17,8 @@ local function describe(door, prompt)
 	local action, object, hold
 	if owner == 0 then
 		action, object, hold = "Rent this place", address .. "  $" .. (door:GetAttribute("Rent") or 0) .. " a day", 1
+	elseif door:GetAttribute("Sealed") then
+		action, object, hold = "Cut the tape", "Sealed by the police", Config.BreakInSeconds
 	elseif owner == player.UserId then
 		action, object, hold = "Go in", address, 0.15
 	elseif door:GetAttribute("Broken") then
@@ -41,7 +43,7 @@ local function watch(door)
 		return
 	end
 	watched[door] = true
-	for _, name in { "OwnerId", "Broken", "Rent" } do
+	for _, name in { "OwnerId", "Broken", "Rent", "Sealed" } do
 		door:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

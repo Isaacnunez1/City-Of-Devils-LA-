@@ -32,6 +32,8 @@ return {
 		Wanted = "You've got some nerve walking in here.",
 		Suspended = "You're suspended. Go home and think about it.",
 		Again = { "What do you need?", "You're supposed to be outside." },
+		Signed = "Judge owes me one. Team rolls in a minute. Be there when the door goes.",
+		Unsigned = "Judge won't sign another one this soon. Keep an eye on it.",
 		Bye = "Leave the pistol. See you tomorrow, or don't.",
 	},
 	Partner = { "Quiet tonight. I hate quiet.", "You take the north side, I'll take the taco truck.", "Watch your back out here.", "Voss still yelling?" },
