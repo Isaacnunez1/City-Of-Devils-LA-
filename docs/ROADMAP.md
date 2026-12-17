@@ -71,6 +71,8 @@ Everything later depends on these, so they come first, done properly.
 ## Phase 9: smuggling and expansion
 - **Port Diablo** and **La Línea** districts
 - Smuggling Redline materials in and Redline out
+- **Drone runs** from Fence Row homes by the border fence: street cans only, battery, spotlights and sensors, wind, and a drone that can be shot down
+- **Truck runs** with 55-gallon drums across the desert: Hwy 66 and the checkpoint, or the back roads with patrols, dust, ambushes and breakdowns
 - **Gun running**
 - [x] **Warehouses** to rent
 - **NPC production workers**

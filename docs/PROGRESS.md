@@ -4,14 +4,15 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Needs you
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
+- **Look at the map plan:** [MAP.md](MAP.md), with the picture in `docs/art/map-plan.png`. No new district or street gets built until you say yes.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
-1. The building kit, the starter corner, and golden hour and night lighting
-2. The Black Market dealer and his five hidden spots
+1. Golden hour and night lighting, the four building kit models, and the Black Market dealer
+2. After you OK the map plan: the starter corner, the dealer's hidden spots and the rest of The Flats
 3. Then the rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, traffic and car damage
 4. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
 
