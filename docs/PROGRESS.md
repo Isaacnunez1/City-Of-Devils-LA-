@@ -11,7 +11,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
-   - [ ] Step 2: the ground, coast, river and freeways for the whole map: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40); next the roads you can drive and opening the map edges
+   - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
    - [ ] Step 5: The Industrial Belt
@@ -24,7 +24,44 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
-## Round 40 (Dec 17, 2026): the ground under the whole map
+## Round 41 (Dec 17, 2026): the freeways, and the map is open
+
+### Pictures
+- docs/shots/r41-tunnel.jpg: the Diablo Fwy going into its tunnel under the hills behind The Flats
+- docs/shots/r41-hills-from-sereno.jpg: the hills and the sign from Sereno St, with only the Downtown towers behind the ridge showing
+- docs/shots/r41-river-bridge.jpg: the Diablo Fwy crossing the concrete river
+- docs/shots/r41-canyon-fwy.jpg: the Canyon Fwy cut through the desert rocks
+- docs/shots/r41-b6-ramp.jpg: the new ramp up to the Border Fwy, west of Kingsdale Ave
+- docs/shots/r41-phone.jpg: driving out of the tunnel on an emulated budget phone
+
+### What I built
+- **The invisible walls around The Flats are gone.** You can now walk or drive anywhere on the whole map; the walls are at the edge of the map now.
+- **Five freeways from the map plan**, 6 lanes with a wall down the middle:
+  - **River Fwy (R7)** goes on north from The Flats, through a tunnel under the hills, up to where The Hills start.
+  - **Diablo Fwy (D1)** comes from the coast in the north-west, crosses the river, and runs east to R7. A branch goes south through its own tunnel under the hills, then along the foot of the hills just north of Sereno St, and climbs up to join R7.
+  - **Port Fwy (P4)** branches off D1 and runs down the coast past where the Industrial Belt will be. Then it crosses the river on a low bridge and climbs up to become the Border Fwy at the west edge of The Flats.
+  - **Canyon Fwy (C3)** leaves R7 eastward and cuts through the desert rocks with concrete walls, to the edge of the map.
+- **The roads follow the land.** In open country they're at ground level, so you can drive on and off anywhere. Over low ground and the river they stand on bridges. Over small dips they sit on a bank of earth with barriers. Through rises they run in cuts with concrete walls. Through the big hills they go in lit tunnels (like the old tunnels north of downtown LA).
+- **Three ways out of The Flats:**
+  - two short roads from Sereno St up to the Diablo Fwy, through new gaps in the fence;
+  - a ramp up to the Border Fwy, just west of Kingsdale Ave.
+- **Where a road isn't finished, it ends** in concrete blocks and a ROAD CLOSED sign.
+
+### A fix to last round
+- **Last round's ground was too high inside The Flats.** Dirt covered the streets and lots by about 1.5 studs (smooth terrain always shows a little higher than it's told to). Now there's no terrain at all under The Flats (its ground was always parts), and the open land sits just under street level. The old sand ground under The Flats now only covers The Flats.
+
+### How to test
+- Drive north from Sereno St through one of the two gaps in the fence. Turn left for the tunnel and the river, or right for the climb up to the River Fwy.
+- Drive west past Kingsdale Ave and take the ramp up to the Border Fwy, then follow it over the river and north up the coast.
+- **Judge the distances.** That's what this step is for: tell me if anything feels too far or too close while it's still easy to move.
+
+### Choices I made (change any)
+- **Barriers only where the road is raised.** Out in the open the freeways are flat on the ground with no barriers, so you can get on and off anywhere. Proper on- and off-ramps come when the districts around them are built.
+- **The Border Fwy west of The Flats is now the start of the Port Fwy.** The plan draws them as two roads meeting at the river, so I built them as one road that comes down from the bridge height.
+- **The River Fwy stops where The Hills start.** The winding roads up there come in step 9. **Its south end and the east end of the Border Fwy are closed** until La Línea (step 3) joins them to Hwy 66.
+- **The hills behind The Flats are in the plan's Downtown area.** I left them (they're the backdrop with the sign) and only took out the far Downtown towers that stuck out of their front slope. When Downtown is built (step 8), the hills there get cut back.
+- **The fake freeway traffic** still only runs on the old raised parts of R7 and B6. The new freeways are empty for now.
+, 2026): the ground under the whole map
 
 ### Pictures
 - docs/shots/r40-river.jpg: the concrete river channel looking north, with the port cranes on the left and The Hills behind

@@ -25,6 +25,10 @@ W.RIVER = { X = -980, Wide = 140, North = -1900, South = 640 } -- the concrete c
 W.FENCE = { Z = 500, West = -910, East = 2136, Gap = { 1938, 1962 } } -- the border, and the gap the back road uses
 local CHUNK = 128
 local KEEP = { -904, 704, -864, -416 } -- CityBuilder.hills: x from / to, z from / to (left as it is)
+local FLATS = { -381, 472, -381, 508 } -- The Flats: its ground is parts (streets, lots), so no terrain comes up there
+-- Smooth terrain shows its top about 2 studs over the height it's written at, so open ground is
+-- written at -2.4 and shows at about -0.4: under the streets (0) and the sidewalks (0.6).
+local SHOWS = 2
 -- Where there is a town (docs/MAP.md districts, plus room around them): flat ground.
 local TOWNS = {
 	{ -350, 350, -350, 500 }, { -910, -350, -350, 210 }, { -490, 350, -1050, -490 }, { -630, 350, -1610, -1190 },
@@ -82,7 +86,7 @@ end
 -- How high the ground is, and what it's made of.
 function W.height(x, z)
 	local open = inTown(x, z, 0) and 0 or (inTown(x, z, 90) and 0.4 or 1)
-	local h = -0.5 + (math.noise(x / 180, z / 180, 1.3) * 3.2 + math.noise(x / 52, z / 52, 4.4) * 0.9) * open
+	local h = -2.4 + (math.noise(x / 180, z / 180, 1.3) * 3.2 + math.noise(x / 52, z / 52, 4.4) * 0.9) * open
 	local kind = "dirt"
 	-- The Hills
 	local hills = smooth((-1640 - z) / 280) * smooth((560 - x) / 160)
@@ -120,6 +124,10 @@ function W.height(x, z)
 	if math.abs(x - r.X) < r.Wide / 2 and z > r.North - 40 and z < r.South + 40 then
 		h = -16
 		kind = "river"
+	end
+	if x > FLATS[1] and x < FLATS[2] and z > FLATS[3] and z < FLATS[4] then
+		h = -8
+		kind = "flats"
 	end
 	return h, kind
 end
@@ -183,10 +191,11 @@ function W.ground(first, last)
 						local m, o = M.Air, 0
 						if fill > 0 then
 							m, o = mat, fill
-						elseif y < W.SEA_LEVEL and kinds[i][k] ~= "river" then
+						elseif y < W.SEA_LEVEL and kinds[i][k] ~= "river" and kinds[i][k] ~= "flats" then
 							m, o = M.Water, math.clamp((W.SEA_LEVEL - y) / 4, 0, 1)
 						end
-						if keep and oldO[i][j][k] > 0 and oldM[i][j][k] ~= M.Air then
+						local vx, vz = cx + i * 4 - 2, cz + k * 4 - 2
+						if keep and vx > KEEP[1] and vx < KEEP[2] and vz > KEEP[3] and vz < KEEP[4] and oldO[i][j][k] > 0 and oldM[i][j][k] ~= M.Air then
 							m, o = oldM[i][j][k], oldO[i][j][k]
 						end
 						mats[i][j][k], occ[i][j][k] = m, o
@@ -196,6 +205,11 @@ function W.ground(first, last)
 			terrain:WriteVoxels(region, 4, mats, occ)
 			task.wait()
 		end
+	end
+	local desert = workspace.City.Roads:FindFirstChild("Desert") -- the old sand slab: only under The Flats now, terrain is the rest
+	if desert then
+		desert.Size = V(FLATS[2] - FLATS[1], desert.Size.Y, FLATS[4] - FLATS[3])
+		desert.Position = V((FLATS[1] + FLATS[2]) / 2, desert.Position.Y, (FLATS[3] + FLATS[4]) / 2)
 	end
 	terrain:SetMaterialColor(M.Sand, rgb(148, 130, 104))
 	terrain:SetMaterialColor(M.Rock, rgb(96, 92, 86))
@@ -277,12 +291,555 @@ function W.fence()
 end
 
 
+-- Freeways (docs/MAP.md) -------------------------------------------------------------------
+-- Each road is a line of points. The road follows the land: bridges over low ground, the river
+-- and the coast, a bank of earth over small dips, cuts with concrete walls through rises and
+-- tunnels through the hills. fixed = heights it has to meet: { x, z, y } or { x, z, "R7" }
+-- (the height of that road there: where two roads join, they meet at the same height).
+-- closed = { start, finish }: a road that stops there gets barriers and a sign.
+W.ROADS = {
+	{ name = "R7", points = { { 420, -350 }, { 420, -1660 } }, fixed = { { 420, -350, 27 }, { 420, -420, 27 } }, closed = { false, true } },
+	{ name = "D1", points = { { -1700, -1700 }, { -1190, -1640 }, { -900, -1480 }, { -700, -1240 }, { -560, -1120 }, { 420, -1120 } }, fixed = { { 420, -1120, "R7" } }, closed = { true, false } },
+	{ name = "D1 South", points = { { -560, -1120 }, { -560, -500 }, { -480, -420 }, { 420, -420 } }, fixed = { { -560, -1120, "D1" }, { 420, -420, 27 } } },
+	{ name = "P4", points = { { -1190, -1640 }, { -1500, -1420 }, { -1680, -1180 }, { -1680, -560 }, { -1600, -455 }, { -1180, -455 }, { -1085, -380 }, { -1085, 280 }, { -420, 280 } }, fixed = { { -1190, -1640, "D1" }, { -420, 280, 40 } } },
+	{ name = "C3", points = { { 420, -1540 }, { 900, -1500 }, { 1250, -1390 }, { 2120, -1350 } }, fixed = { { 420, -1540, "R7" } }, closed = { false, true }, cap = 22, open = true }, -- open: a canyon cut through the rocks, never a tunnel
+	-- ways on from The Flats: two short ones off Sereno St, and a ramp up to B6 past Kingsdale Ave
+	{ name = "B6 Ramp", wide = 18, grade = 0.085, points = { { -380, 236 }, { -690, 236 }, { -760, 254 }, { -800, 280 } }, fixed = { { -380, 236, 0.6 }, { -800, 280, "P4" } }, gate = "W_KingsdaleAve" },
+	{ name = "Sereno West", wide = 18, grade = 0.085, points = { { -280, -378 }, { -280, -420 } }, fixed = { { -280, -378, 0.6 }, { -280, -420, "D1 South" } }, gate = "N_SerenoSt" },
+	{ name = "Sereno East", wide = 18, grade = 0.085, points = { { -100, -378 }, { -100, -420 } }, fixed = { { -100, -378, 0.6 }, { -100, -420, "D1 South" } }, gate = "N_SerenoSt" },
+}
+local CollectionService = game:GetService("CollectionService")
+local ghost = T.ghost
+local STEP, RADIUS = 8, 210
+local ASPHALT, CONC, LINE, YELLOW = rgb(118, 116, 112), rgb(170, 162, 148), rgb(214, 210, 198), rgb(196, 160, 72)
+
+-- How high the land is (without anything built on it), so building the roads twice gives the same roads.
+local function land(x, z)
+	local h, kind = W.height(x, z)
+	if x > KEEP[1] and x < KEEP[2] and z > KEEP[3] and z < KEEP[4] then -- CityBuilder.hills
+		local t = smooth((-430 - z) / 260)
+		local ridge = 1 - math.abs(math.noise(x / 210, z / 210, 3.3)) * 1.7
+		local bumps = math.noise(x / 60, z / 60, 8.1) * 22 + math.noise(x / 24, z / 24, 1.7) * 7
+		h = math.max(h, t * (95 + ridge * 110 + bumps) - 6)
+	end
+	return h + SHOWS, kind
+end
+
+local function rounded(points) -- the line with its corners turned into curves, a point every STEP studs
+	local pts = {}
+	for i, p in points do
+		pts[i] = Vector2.new(p[1], p[2])
+	end
+	local line = { pts[1] }
+	for i = 2, #pts - 1 do
+		local a, b, c = pts[i - 1], pts[i], pts[i + 1]
+		local d1, d2 = (b - a).Unit, (c - b).Unit
+		local bend = math.acos(math.clamp(d1:Dot(d2), -1, 1))
+		if bend < 0.01 then
+			table.insert(line, b)
+			continue
+		end
+		local t = math.min(RADIUS * math.tan(bend / 2), (b - a).Magnitude * 0.45, (c - b).Magnitude * 0.45)
+		local r = t / math.tan(bend / 2)
+		local p1 = b - d1 * t
+		local side = (d1.X * d2.Y - d1.Y * d2.X) > 0 and 1 or -1
+		local center = p1 + Vector2.new(-d1.Y, d1.X) * side * r
+		local a0 = math.atan2(p1.Y - center.Y, p1.X - center.X)
+		local n = math.max(2, math.ceil(bend / math.rad(4)))
+		for k = 0, n do
+			local ang = a0 + side * bend * k / n
+			table.insert(line, center + Vector2.new(math.cos(ang), math.sin(ang)) * r)
+		end
+	end
+	table.insert(line, pts[#pts])
+	local out, carry = { line[1] }, 0
+	for i = 1, #line - 1 do
+		local a, b = line[i], line[i + 1]
+		local len = (b - a).Magnitude
+		local d = STEP - carry
+		while d <= len do
+			table.insert(out, a + (b - a) * (d / len))
+			d += STEP
+		end
+		carry = len - (d - STEP)
+	end
+	if (out[#out] - line[#line]).Magnitude > 1 then
+		table.insert(out, line[#line])
+	end
+	return out
+end
+
+local built = {} -- name -> { road, xz, y, real, mode }
+local carves = {} -- air over every road, made after all the banks so no earth ends up on one
+local function nearest(r, x, z)
+	local best, bi = math.huge, 1
+	for i, p in r.xz do
+		local d = (p.X - x) ^ 2 + (p.Y - z) ^ 2
+		if d < best then
+			best, bi = d, i
+		end
+	end
+	return bi
+end
+
+local function plan(road)
+	local xz = rounded(road.points)
+	local n, cap, G = #xz, road.cap or 12, (road.grade or 0.06) * STEP
+	local real, target = {}, {}
+	for i, p in xz do
+		local h, kind = land(p.X, p.Y)
+		if kind == "river" then
+			real[i], target[i] = -14, 0.6
+		elseif kind == "flats" then -- the streets
+			real[i], target[i] = 0, 0.6
+		else
+			real[i], target[i] = h, math.clamp(h, 0.5, cap) + 0.4
+		end
+	end
+	local y = {}
+	for i = 1, n do -- smoothed over about 200 studs
+		local sum, c = 0, 0
+		for k = math.max(1, i - 12), math.min(n, i + 12) do
+			sum += target[k]
+			c += 1
+		end
+		y[i] = sum / c
+	end
+	local fixes = {}
+	for _, f in road.fixed or {} do
+		local h = f[3]
+		if type(h) == "string" then
+			local other = built[h]
+			h = other.y[nearest(other, f[1], f[2])]
+		end
+		local best, bi = math.huge, 1
+		for i, p in xz do
+			local d = (p.X - f[1]) ^ 2 + (p.Y - f[2]) ^ 2
+			if d < best then
+				best, bi = d, i
+			end
+		end
+		table.insert(fixes, { bi, h, type(f[3]) == "string" })
+	end
+	for i = 1, n do
+		local lo, hi = -math.huge, math.huge
+		for _, f in fixes do
+			lo = math.max(lo, f[2] - G * math.abs(i - f[1]))
+			hi = math.min(hi, f[2] + G * math.abs(i - f[1]))
+		end
+		y[i] = math.clamp(y[i], lo, hi)
+	end
+	for i = 2, n do
+		y[i] = math.clamp(y[i], y[i - 1] - G, y[i - 1] + G)
+	end
+	for i = n - 1, 1, -1 do
+		y[i] = math.clamp(y[i], y[i + 1] - G, y[i + 1] + G)
+	end
+	local mode = {}
+	for i = 1, n do
+		local d = y[i] - real[i]
+		mode[i] = d > 11 and "bridge" or d > 1.5 and "bank" or d < -26 and not road.open and "tunnel" or d < -2.5 and "cut" or "grade"
+	end
+	for i = 2, n - 1 do -- no runs shorter than 3 points
+		if mode[i] ~= mode[i - 1] and mode[i] ~= mode[i + 1] then
+			mode[i] = mode[i - 1]
+		end
+	end
+	-- where it joins another road, that road decides the barriers
+	local ends = {}
+	for _, f in fixes do
+		if f[3] then
+			ends[f[1]] = true
+		end
+	end
+	local box = { math.huge, -math.huge, math.huge, -math.huge }
+	for _, p in xz do
+		box = { math.min(box[1], p.X - 40), math.max(box[2], p.X + 40), math.min(box[3], p.Y - 40), math.max(box[4], p.Y + 40) }
+	end
+	local r = { box = box, road = road, xz = xz, y = y, real = real, mode = mode, wide = road.wide or 58, ends = ends }
+	built[road.name] = r
+	return r
+end
+
+local function inside(self, p, y, middle) -- is this spot on another road (at about the same height)?
+	for name, r in built do
+		if r == self or p.X < r.box[1] or p.X > r.box[2] or p.Y < r.box[3] or p.Y > r.box[4] then
+			continue
+		end
+		local reach = r.wide / 2 + 1.5
+		local n = #r.xz
+		if middle then -- the wall down the middle opens where a road ends on this one, so you can turn both ways
+			for e in r.ends do
+				if (r.xz[e] - p).Magnitude < r.wide / 2 + 8 and math.abs(r.y[e] - y) < 5 then
+					return true
+				end
+			end
+		end
+		for i, q in r.xz do
+			local skip = false
+			for e in r.ends do
+				local other = (e == 1 or e == n) and math.abs(i - e) * STEP < 27
+				if other then
+					skip = true
+				end
+			end
+			if not skip and math.abs(q.X - p.X) < reach and math.abs(q.Y - p.Y) < reach and (q - p).Magnitude < reach and math.abs(r.y[i] - y) < 5 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function barricade(f, cf, wide) -- the end of the road: concrete blocks, a sign
+	local count = math.ceil(wide / 12)
+	for i = 0, count - 1 do
+		local k = (i - (count - 1) / 2) * 12
+		solid(f, V(11.4, 3.6, 2), cf * at(k, 1.8, 0), rgb(176, 172, 164), M.Concrete)
+		deco(f, V(11.4, 0.9, 2.1), cf * at(k, 2.6, 0), i % 2 == 0 and rgb(214, 92, 34) or rgb(226, 222, 214), M.SmoothPlastic)
+	end
+	local s = deco(f, V(9, 4, 0.3), cf * at(0, 6.4, -1), rgb(224, 120, 36), M.Metal)
+	T.words(s, "ROAD\nCLOSED", rgb(38, 38, 42), nil, Enum.NormalId.Back)
+	for _, x in { -3.5, 3.5 } do
+		deco(f, V(0.3, 5, 0.3), cf * at(x, 2.5, -1.2), rgb(90, 90, 94), M.Metal)
+	end
+end
+
+local function build(f, r)
+	local road, xz, y, real, mode, wide = r.road, r.xz, r.y, r.real, r.mode, r.wide
+	local n, big = #xz, wide > 30
+	local terrain = workspace.Terrain
+	local function P(i)
+		return V(xz[i].X, y[i], xz[i].Y)
+	end
+	local function dir(i)
+		local a, b = xz[math.max(1, i - 1)], xz[math.min(n, i + 1)]
+		return (b - a).Unit
+	end
+	local s, travelled, nextPier, nextLamp, pieces = 1, 0, 35, 105, 0
+	while s < n do
+		local e = s + 1
+		while e < n and e - s < 16 and mode[e] == mode[s] do
+			local d0, d1 = dir(s + 1), dir(e + 1)
+			if math.acos(math.clamp(d0:Dot(d1), -1, 1)) > math.rad(4.5) then
+				break
+			end
+			local ok = true
+			for k = s + 1, e do -- still a straight line up and down?
+				local t = (k - s) / (e + 1 - s)
+				if math.abs(y[k] - (y[s] + (y[e + 1] - y[s]) * t)) > 0.2 then
+					ok = false
+					break
+				end
+			end
+			if not ok then
+				break
+			end
+			e += 1
+		end
+		local A, B = P(s), P(e)
+		local mid, len = (A + B) / 2, (B - A).Magnitude
+		local cf = CFrame.lookAt(mid, B)
+		local flat = CFrame.lookAt(V(mid.X, mid.Y, mid.Z), V(B.X, mid.Y, B.Z))
+		local m = model(f, "Span")
+		local kind = mode[s]
+		local L = len + 3.2
+		local low, high = math.huge, -math.huge
+		for k = s, e do
+			low, high = math.min(low, real[k]), math.max(high, real[k] - y[k])
+		end
+		-- the ground under it
+		if kind == "cut" or kind == "tunnel" or kind == "grade" then
+			local top = kind == "tunnel" and 25 or kind == "cut" and math.min(high + 8, 60) or 10
+			-- from under the deck: smooth terrain bulges a stud or two over where it was told to stop
+			table.insert(carves, { cf * CFrame.new(0, (top - 3.2) / 2, 0), V(wide + (kind == "grade" and 0 or 6), top + 3.2, L) })
+		else
+			table.insert(carves, { cf * CFrame.new(0, 3.4, 0), V(wide, 13.2, L) })
+		end
+		if kind == "bank" then -- the earth stops short of the deck: terrain always comes out a little higher
+			local h = math.max(A.Y, B.Y) - 2.5 - (low - 3)
+			terrain:FillBlock(cf * CFrame.new(0, -2.5 - h / 2, 0), V(wide + 2, h, L), M.Ground)
+			for _, side in { -1, 1 } do
+				local w = h * 1.7 + 1
+				terrain:FillWedge(cf * CFrame.new(side * (wide / 2 + 1 + w / 2), -2.5 - h / 2, 0) * CFrame.Angles(0, -side * pi / 2, 0), V(L, h, w), M.Ground)
+			end
+		end
+		local deck = solid(m, V(wide, 2, L), cf * at(0, -1, 0), ASPHALT, M.Asphalt)
+		deck.Name = "Deck"
+		picture(deck, "GroundGrime", Enum.NormalId.Top, 47, 47, 0.2)
+		if big then
+			for _, x in { -18.4, -9.6, 9.6, 18.4 } do
+				deco(m, V(0.35, 0.05, len), cf * at(x, 0.03, 0), LINE, M.Concrete).Transparency = 0.45
+			end
+			for _, x in { -25, 25 } do
+				deco(m, V(0.4, 0.05, len), cf * at(x, 0.03, 0), x < 0 and YELLOW or LINE, M.Concrete).Transparency = 0.35
+			end
+		else
+			deco(m, V(0.35, 0.05, len), cf * at(-0.3, 0.03, 0), YELLOW, M.Concrete).Transparency = 0.35
+			deco(m, V(0.35, 0.05, len), cf * at(0.3, 0.03, 0), YELLOW, M.Concrete).Transparency = 0.35
+		end
+		-- barriers and the middle wall, except where another road joins
+		local function run(x, size, color, need)
+			if not need then
+				return
+			end
+			local from
+			for k = s, e do
+				local here = P(k) + cf.RightVector * x
+				local open = inside(r, Vector2.new(here.X, here.Z), y[k], x == 0)
+				local along = (P(k) - mid):Dot(cf.LookVector)
+				if not open and not from then
+					from = k == s and -L / 2 or along - STEP / 2
+				end
+				if (open or k == e) and from then
+					local to = (k == e and not open) and L / 2 or along - STEP / 2
+					if to - from > 1 then
+						local b = solid(m, V(size.X, size.Y, to - from), cf * at(x, size.Y / 2, -(from + to) / 2), color, M.Concrete)
+						b.Name = "Side"
+					end
+					from = nil
+				end
+			end
+		end
+		local walled = kind == "bridge" or kind == "bank"
+		run(-wide / 2 + 0.6, V(1.2, 3.4), CONC, walled)
+		run(wide / 2 - 0.6, V(1.2, 3.4), CONC, walled)
+		run(0, V(1.4, 3), CONC, big)
+		if kind == "cut" or kind == "tunnel" then
+			for _, side in { -1, 1 } do
+				local edge = -math.huge -- how much land stands at this side: a wall only where there's something to hold back
+				for k = s, e do
+					local q = P(k) + cf.RightVector * side * (wide / 2 + 5)
+					edge = math.max(edge, land(q.X, q.Z) - y[k])
+				end
+				local tall = kind == "tunnel" and 27 or math.clamp(edge + 3, 4, 34)
+				if kind ~= "tunnel" and edge < 1 then
+					continue
+				end
+				local wall = solid(m, V(3, tall, L), cf * at(side * (wide / 2 + 1.5), tall / 2 - 1, 0), CONC:Lerp(rgb(120, 116, 108), 0.3), M.Concrete)
+				picture(wall, "WallGrime", side < 0 and Enum.NormalId.Right or Enum.NormalId.Left, 34, tall, 0)
+			end
+			if kind == "tunnel" then
+				local roof = solid(m, V(wide + 6, 3, L), cf * at(0, 26.5, 0), rgb(92, 88, 82), M.Concrete)
+				roof.Name = "Roof"
+				for _, x in { -14, 14 } do
+					local lamp = deco(m, V(1.4, 0.4, 3), cf * at(x, 24.8, 0), rgb(255, 196, 120), M.Neon)
+					local light = Instance.new("PointLight")
+					light.Range, light.Brightness, light.Color, light.Shadows, light.Parent = 34, 1.2, rgb(255, 170, 90), false, lamp
+				end
+				if mode[math.max(1, s - 1)] ~= "tunnel" or mode[math.min(n, e + 1)] ~= "tunnel" then -- the face of the hill around the opening
+					local front = mode[math.max(1, s - 1)] ~= "tunnel"
+					local face = solid(m, V(wide + 30, 26, 4), cf * at(0, 38, front and -L / 2 or L / 2), CONC:Lerp(rgb(120, 116, 108), 0.4), M.Concrete)
+					picture(face, "WallGrime", Enum.NormalId.Front, 34, 26, 0)
+					picture(face, "WallGrime", Enum.NormalId.Back, 34, 26, 0)
+					T.scrawl(m, cf * at(0, 25.6, front and -L / 2 - 2.1 or L / 2 + 2.1) * (front and turn(0) or turn(pi)), 40, 2)
+				end
+			end
+		end
+		-- what holds it up
+		if kind == "bridge" then
+			local belly = solid(m, V(wide - 5, 3.6, L), cf * at(0, -3.8, 0), rgb(142, 134, 122), M.Concrete)
+			picture(belly, "WallGrime", Enum.NormalId.Left, 34, 3.6, 0)
+			picture(belly, "WallGrime", Enum.NormalId.Right, 34, 3.6, 0)
+		end
+		for k = s, e - 1 do
+			travelled += STEP
+			if travelled >= nextPier then
+				nextPier += 70
+				if mode[k] == "bridge" and y[k] - real[k] > 9 then
+					local c = flat.Rotation + V(xz[k].X, y[k], xz[k].Y)
+					solid(m, V(wide - 7, 4, 6), c * at(0, -7.4, 0), CONC, M.Concrete)
+					for _, x in (big and { -18, 18 } or { 0 }) do
+						local tall = y[k] - 9.4 - real[k] + 2
+						T.cyl(m, tall, big and 5.4 or 3.6, c * at(x, -9.4 - tall / 2, 0) * CFrame.Angles(0, 0, 0), CONC, M.Concrete)
+					end
+				end
+			end
+			if travelled >= nextLamp then
+				nextLamp += 210
+				if big and mode[k] ~= "tunnel" then
+					local c = flat.Rotation + V(xz[k].X, y[k], xz[k].Y)
+					ghost(T.cyl(m, 20, 0.6, c * at(0, 12, 0), rgb(98, 102, 106), M.Metal))
+					deco(m, V(13, 0.35, 0.35), c * at(0, 22, 0), rgb(98, 102, 106), M.Metal)
+					for _, x in { -6.6, 6.6 } do
+						local head = deco(m, V(2.6, 0.4, 1), c * at(x, 21.8, 0), rgb(214, 206, 186), M.Metal)
+						local light = Instance.new("SpotLight")
+						light.Face, light.Angle, light.Range, light.Brightness, light.Color, light.Enabled, light.Parent = Enum.NormalId.Bottom, 120, 46, 2, rgb(255, 168, 84), false, head
+						if rng01() < 0.7 then
+							CollectionService:AddTag(head, "StreetLamp")
+						end
+					end
+				end
+			end
+		end
+		pieces += 1
+		s = e
+		if pieces % 20 == 0 then
+			task.wait()
+		end
+	end
+	for i, closed in road.closed or {} do
+		if closed then
+			local k = i == 1 and 1 or n
+			local c = CFrame.lookAt(P(k), P(k) + V(dir(k).X, 0, dir(k).Y) * (i == 1 and -1 or 1))
+			barricade(f, c * at(0, 0, 4), wide)
+		end
+	end
+	return pieces
+end
+
+-- Where a way on starts at a street: a gap in the fence along it, and no parked car in the way.
+local function gate(road, folder)
+	local wide = (road.wide or 58) + 4
+	local a, b = road.points[1], road.points[2]
+	local box = CFrame.lookAt(V(a[1], 5, a[2]), V(b[1], 5, b[2]))
+	local cut = 0
+	for _, p in folder:GetDescendants() do
+		if not p:IsA("BasePart") or not p.Parent then
+			continue
+		end
+		local loc = box:PointToObjectSpace(p.Position)
+		local long = math.max(p.Size.X, p.Size.Y, p.Size.Z)
+		if p.Name == "ParkedCar" or (p.Parent and p.Parent.Name == "ParkedCar") then
+			if math.abs(loc.X) < wide / 2 + 6 and math.abs(loc.Z) < 30 then
+				p:Destroy()
+				cut += 1
+			end
+		elseif long > 20 and math.abs(loc.Z) < 15 and math.abs(loc.Y) < 12 then -- a rail or a panel: split it around the gap
+			local axis = p.Size.X == long and p.CFrame.RightVector or p.Size.Y == long and p.CFrame.UpVector or p.CFrame:VectorToWorldSpace(V(0, 0, 1))
+			local t0 = (V(a[1], p.Position.Y, a[2]) - p.Position):Dot(axis)
+			if math.abs(t0) < long / 2 + wide / 2 then
+				local function piece(from, to)
+					if to - from < 0.5 then
+						return
+					end
+					local c = p:Clone()
+					c:ClearAllChildren()
+					local size = p.Size.X == long and V(to - from, p.Size.Y, p.Size.Z) or p.Size.Y == long and V(p.Size.X, to - from, p.Size.Z) or V(p.Size.X, p.Size.Y, to - from)
+					c.Size = size
+					c.Position = p.Position + axis * (from + to) / 2
+					c.Parent = p.Parent
+				end
+				piece(-long / 2, t0 - wide / 2)
+				piece(t0 + wide / 2, long / 2)
+				for _, child in p:GetChildren() do -- what hangs off it stays where it is
+					child.Parent = p.Parent
+				end
+				p:Destroy()
+				cut += 1
+			end
+		elseif long <= 20 and math.abs(loc.X) < wide / 2 and math.abs(loc.Z) < 6 and math.abs(loc.Y) < 12 then -- posts and wire in the gap
+			p:Destroy()
+			cut += 1
+		end
+	end
+	return cut
+end
+
+-- Clears the old freeway ends and the far shapes out of the way, then builds every road.
+function W.roads()
+	local city = workspace.City
+	for _, sp in city.RiverFwy:GetChildren() do -- R7 north of Sereno St: these roads take over
+		if sp.Name == "Span" and sp:GetBoundingBox().Position.Z < -384 then
+			sp:Destroy()
+		end
+	end
+	for _, sp in city.B6_BorderFwy:GetChildren() do -- B6 west of The Flats: it's the start of P4 now
+		if sp.Name == "Span" and sp:GetBoundingBox().Position.X < -454 then
+			sp:Destroy()
+		end
+	end
+	local gaps = 0
+	for _, road in W.ROADS do
+		if road.gate and city:FindFirstChild(road.gate) then
+			gaps += gate(road, city[road.gate])
+		end
+	end
+	table.clear(built)
+	table.clear(carves)
+	local plans = {}
+	for _, road in W.ROADS do
+		table.insert(plans, plan(road))
+	end
+	local count = {}
+	local a = stage("World_Roads", function(f)
+		for _, r in plans do
+			table.insert(count, r.road.name .. " " .. build(f, r) .. " pieces")
+		end
+		-- the two old freeways stop where the next districts will join them (step 3)
+		barricade(f, CFrame.lookAt(V(420, 27, 416), V(420, 27, 430)), 58)
+		barricade(f, CFrame.lookAt(V(976, 40, 280), V(990, 40, 280)), 58)
+	end)
+	for i, c in carves do
+		workspace.Terrain:FillBlock(c[1], c[2], M.Air)
+		if i % 40 == 0 then
+			task.wait()
+		end
+	end
+	-- far shapes standing where a road goes now
+	local sky = city:FindFirstChild("FarCity") and city.FarCity:FindFirstChild("Skyline")
+	local gone = 0
+	if sky then
+		for _, p in sky:GetDescendants() do
+			if p:IsA("BasePart") and p.Parent and p.Position.X > KEEP[1] and p.Position.X < KEEP[2] and p.Position.Z > -700 and p.Position.Z < KEEP[4] then
+				p:Destroy() -- far towers on the front of the hills behind The Flats: only the ones past the top show
+				gone += 1
+			elseif p:IsA("BasePart") and p.Parent then
+				for _, r in plans do
+					local hit = false
+					for i = 1, #r.xz, 3 do
+						local q = V(r.xz[i].X, r.y[i], r.xz[i].Y)
+						local loc = p.CFrame:PointToObjectSpace(q)
+						local half = p.Size / 2 + V(r.wide / 2, 0, r.wide / 2)
+						if math.abs(loc.X) < half.X and math.abs(loc.Y) < half.Y + 6 and math.abs(loc.Z) < half.Z then
+							hit = true
+							break
+						end
+					end
+					if hit then
+						p:Destroy()
+						gone += 1
+						break
+					end
+				end
+			end
+		end
+	end
+	return tostring(a) .. " | " .. table.concat(count, ", ") .. " | far shapes moved out of the way: " .. gone .. " | fence and cars cleared at the ways on: " .. gaps
+end
+
+-- The edge of the map: the whole map now, not just The Flats.
+function W.edges()
+	local far = workspace.City.Edge.Far
+	for _, p in far:GetChildren() do
+		if p.Name == "MapEdge" then
+			p:Destroy()
+		end
+	end
+	local e = W.EDGES
+	local function wall(a, b, z, alongX)
+		local x = a
+		while x < b do
+			local len = math.min(2000, b - x)
+			local p = solid(far, alongX and V(len, 700, 4) or V(4, 700, len), alongX and at(x + len / 2, 300, z) or at(z, 300, x + len / 2), rgb(255, 255, 255))
+			p.Transparency, p.CastShadow, p.CanQuery, p.Name = 1, false, false, "MapEdge"
+			x += len
+		end
+	end
+	wall(e.West, e.East, e.North, true)
+	wall(e.West, e.East, e.South, true)
+	wall(e.North, e.South, e.West, false)
+	wall(e.North, e.South, e.East, false)
+	return "map edge: x " .. e.West .. " to " .. e.East .. ", z " .. e.North .. " to " .. e.South
+end
 
 function W.all()
 	local out = {}
 	table.insert(out, W.ground())
 	table.insert(out, W.river())
 	table.insert(out, W.fence())
+	table.insert(out, W.roads())
+	table.insert(out, W.edges())
 	return table.concat(out, "\n")
 end
 
