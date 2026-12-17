@@ -261,6 +261,7 @@ local function finish(character, wear, face)
 		character.ChildAdded:Connect(hang) -- new clothes can land a moment later
 		character.ChildAdded:Connect(paint)
 	end
+	character.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- nobody loads in one leg at a time
 	character:SetAttribute("Sleeve", layer and layer.Sleeve)
 end
 

@@ -8,7 +8,6 @@
 	they climb. Also draws other people's gunshots.
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Motion = require(ReplicatedStorage.Shared.Motion)
+local Folks = require(script.Parent.Folks)
 local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Audio = require(script.Parent.Audio)
 local Fx = require(script.Parent.Fx)
@@ -251,27 +251,16 @@ local function add(character)
 		person.shin = hip.Y - knee0.Y + knee1.Y - ankle.Y -- hip to ankle, joint to joint
 	end
 	people[character] = person
-	character.AncestryChanged:Connect(function()
-		if not character:IsDescendantOf(workspace) then
+	local gone
+	gone = root.AncestryChanged:Connect(function()
+		if not root:IsDescendantOf(workspace) then
 			people[character] = nil
+			gone:Disconnect()
 		end
 	end)
 end
 
-local function watch(player)
-	player.CharacterAdded:Connect(add)
-	if player.Character then
-		task.spawn(add, player.Character)
-	end
-end
-for _, player in Players:GetPlayers() do
-	watch(player)
-end
-Players.PlayerAdded:Connect(watch)
-for _, npc in CollectionService:GetTagged("Person") do -- people who aren't players
-	task.spawn(add, npc)
-end
-CollectionService:GetInstanceAddedSignal("Person"):Connect(add)
+Folks.watch(add)
 
 -- The gun in somebody else's hands: the slide, the pump, the magazine, and the hand
 -- doing it. Returns how the whole gun tips, and where the left hand has moved to.

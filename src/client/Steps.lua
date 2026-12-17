@@ -4,11 +4,11 @@
 	you're carrying move too.
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Audio = require(script.Parent.Audio)
+local Folks = require(script.Parent.Folks)
 
 local RANGE = 48 -- past this you wouldn't hear it anyway
 
@@ -39,20 +39,7 @@ local function add(character)
 	root.DescendantAdded:Connect(hush)
 end
 
-local function watch(player)
-	player.CharacterAdded:Connect(add)
-	if player.Character then
-		task.spawn(add, player.Character)
-	end
-end
-for _, player in Players:GetPlayers() do
-	watch(player)
-end
-Players.PlayerAdded:Connect(watch)
-for _, npc in CollectionService:GetTagged("Person") do
-	task.spawn(add, npc)
-end
-CollectionService:GetInstanceAddedSignal("Person"):Connect(add)
+Folks.watch(add)
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -83,7 +70,7 @@ end
 RunService.Heartbeat:Connect(function(dt)
 	local ear = workspace.CurrentCamera.CFrame.Position
 	for character, walker in walkers do
-		if not character.Parent then
+		if not walker.root:IsDescendantOf(workspace) then
 			walkers[character] = nil
 			continue
 		end

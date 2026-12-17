@@ -67,6 +67,7 @@ function Interiors.build(address, sizeName, origin)
 	local trim = look.wall:Lerp(rgb(60, 54, 46), 0.55)
 
 	local room = Instance.new("Model")
+	room.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the whole home loads at once
 	room.Name = "Inside " .. address
 
 	local floor = part(room, V(w + 2, 1, d + 2), origin * at(0, -0.5, 0), look.floor, look.wood)

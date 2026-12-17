@@ -15,10 +15,22 @@ local V3, N = Vector3.new, NumberRange.new
 -- Trees
 local KINDS = { FanPalm = 1, FanPalmTall = 1.25, FeatherPalm = 0.9, Laurel = 0.4 } -- how bendy
 local trees, near = {}, {}
-for _, part in workspace:WaitForChild("City"):GetDescendants() do
-	if part:IsA("MeshPart") and KINDS[part.Name] then
-		table.insert(trees, { part = part, rest = part.CFrame, foot = part.CFrame:PointToObjectSpace(part.Position - V3(0, part.Size.Y / 2, 0)), bend = KINDS[part.Name], phase = math.random() * 6 })
+local function add(part)
+	if part:IsA("MeshPart") and KINDS[part.Name] and not trees[part] then
+		trees[part] = { part = part, rest = part.CFrame, foot = part.CFrame:PointToObjectSpace(part.Position - V3(0, part.Size.Y / 2, 0)), bend = KINDS[part.Name], phase = math.random() * 6 }
 	end
+end
+local city = workspace:WaitForChild("City")
+city.DescendantAdded:Connect(add) -- the city loads in pieces
+city.DescendantRemoving:Connect(function(part)
+	if trees[part] then
+		part.CFrame = trees[part].rest
+		trees[part].gone = true
+		trees[part] = nil
+	end
+end)
+for _, part in city:GetDescendants() do
+	add(part)
 end
 
 local parts, frames = {}, {}
@@ -31,6 +43,9 @@ local function sway()
 	table.clear(parts)
 	table.clear(frames)
 	for _, tree in near do
+		if tree.gone then
+			continue
+		end
 		local gust = math.noise(t * 0.35 + tree.rest.X * 0.02, tree.rest.Z * 0.02) + 0.5
 		local lean = (power * 0.022 * (0.6 + gust) + math.sin(t * 1.5 + tree.phase) * (0.0025 + power * 0.011)) * tree.bend
 		local cross = math.sin(t * 1.1 + tree.phase * 2) * (0.002 + power * 0.006) * tree.bend

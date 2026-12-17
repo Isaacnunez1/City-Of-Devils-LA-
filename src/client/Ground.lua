@@ -4,57 +4,57 @@
 	with a roof over them stay dry. How wet it is comes from the server.
 ]]
 
-local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 
 local ENDS = { [0] = "", "Damp", "Wet" }
 local SHADE = { [0] = 1, 0.72, 0.6 } -- how dark each one's picture already is
 local NAMES = { [Enum.Material.Asphalt] = "CityAsphalt", [Enum.Material.Concrete] = "CityConcrete" }
 
-local open = {} -- parts with nothing over them: { part, name }
-local big = {} -- the road and the blocks, which darken little by little: { part, color }
+local open = {} -- [part with nothing over it] = its own color. The server tags them (Server.Weather).
+local big = {} -- the road and the blocks, which darken little by little
 local stage = 0
 
-local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Include
-params.FilterDescendantsInstances = { workspace:WaitForChild("City"), workspace:WaitForChild("Shops") }
+local function wet(part)
+	part.MaterialVariant = stage > 0 and NAMES[part.Material] .. ENDS[stage] or ""
+	part:SetAttribute("Wet", stage > 0 or nil)
+end
 
-local function find()
-	local count = 0
-	for _, part in workspace.City:GetDescendants() do
-		local name = part:IsA("Part") and NAMES[part.Material]
-		if name and part.MaterialVariant == "" and part.Transparency < 0.5 then
-			local s, up = part.Size, part.CFrame.UpVector
-			local tall = math.abs(up.Y) > 0.9 and s.Y or math.abs(part.CFrame.RightVector.Y) > 0.9 and s.X or s.Z
-			local area = s.X * s.Y * s.Z / tall
-			if area > 5 and tall < 8 then
-				if area > 3000 then
-					table.insert(open, { part, name })
-					table.insert(big, { part, part.Color })
-				else
-					local top = part.Position + Vector3.yAxis * (tall / 2 + 0.1)
-					if not workspace:Raycast(top, Vector3.yAxis * 120, params) then
-						table.insert(open, { part, name })
-					end
-				end
-				count += 1
-				if count % 150 == 0 then
-					task.wait()
-				end
-			end
+local function add(part)
+	if not open[part] and NAMES[part.Material] then
+		open[part] = part.Color
+		big[part] = part.Size.X * part.Size.Y * part.Size.Z / math.min(part.Size.X, part.Size.Y, part.Size.Z) > 3000 or nil
+		if stage > 0 then
+			wet(part)
 		end
 	end
 end
+CollectionService:GetInstanceAddedSignal("Outside"):Connect(add)
+for _, part in CollectionService:GetTagged("Outside") do
+	add(part)
+end
+CollectionService:GetInstanceRemovedSignal("Outside"):Connect(function(part) -- too far away now: leave it how it was
+	if open[part] then
+		part.Color, part.MaterialVariant = open[part], ""
+		part:SetAttribute("Wet", nil)
+		open[part], big[part] = nil, nil
+	end
+end)
 
 local busy = false
 local function soak(to)
 	busy, stage = true, to
 	local eye = workspace.CurrentCamera.CFrame.Position
-	table.sort(open, function(a, b) -- close to you first
-		return (a[1].Position - eye).Magnitude < (b[1].Position - eye).Magnitude
+	local order = {}
+	for part in open do
+		table.insert(order, part)
+	end
+	table.sort(order, function(a, b) -- close to you first
+		return (a.Position - eye).Magnitude < (b.Position - eye).Magnitude
 	end)
-	for i, it in open do
-		it[1].MaterialVariant = to > 0 and it[2] .. ENDS[to] or ""
-		it[1]:SetAttribute("Wet", to > 0 or nil)
+	for i, part in order do
+		if open[part] then
+			wet(part)
+		end
 		if i % 120 == 0 then
 			task.wait()
 		end
@@ -64,14 +64,14 @@ end
 
 local function shade(wet)
 	local dark = 1 - 0.4 * math.min(wet / 0.5, 1)
-	for _, it in big do
-		local by = math.min(dark / SHADE[stage], 1.12)
-		it[1].Color = Color3.new(it[2].R * by, it[2].G * by, it[2].B * by)
+	local by = math.min(dark / SHADE[stage], 1.12)
+	for part in big do
+		local color = open[part]
+		part.Color = Color3.new(color.R * by, color.G * by, color.B * by)
 	end
 end
 
 task.spawn(function()
-	find()
 	while true do
 		local wet = workspace:GetAttribute("Wet") or 0
 		local to = stage

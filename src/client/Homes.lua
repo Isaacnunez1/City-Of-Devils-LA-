@@ -27,6 +27,7 @@ local function describe(door, prompt)
 	prompt.ActionText, prompt.ObjectText, prompt.HoldDuration = action, object, hold
 end
 
+local watched = {} -- a door can load in more than once
 local function watch(door)
 	local prompt = door:WaitForChild("DoorPrompt", 30)
 	if not prompt then
@@ -35,6 +36,11 @@ local function watch(door)
 	local function refresh()
 		describe(door, prompt)
 	end
+	if watched[door] then
+		refresh()
+		return
+	end
+	watched[door] = true
 	for _, name in { "OwnerId", "Broken", "Rent" } do
 		door:GetAttributeChangedSignal(name):Connect(refresh)
 	end
@@ -43,39 +49,37 @@ end
 
 task.spawn(function()
 	local homes = workspace:WaitForChild("Homes", 30)
-	for _, door in homes and homes:GetChildren() or {} do
+	if not homes then
+		return
+	end
+	homes.ChildAdded:Connect(watch)
+	for _, door in homes:GetChildren() do
 		task.spawn(watch, door)
 	end
 end)
 
 -- Only the owner can pick machines up or see what's under the floor.
-local function machine(model)
-	if not model:IsA("Model") or not model:GetAttribute("OwnerId") or model:GetAttribute("OwnerId") == player.UserId then
+local function hide(prompt)
+	if not prompt:IsA("ProximityPrompt") then
 		return
 	end
-	local body = model:WaitForChild("Body", 10)
-	if not body then
-		return
+	local model = prompt:FindFirstAncestorOfClass("Model")
+	while model and not model:GetAttribute("OwnerId") do
+		model = model:FindFirstAncestorOfClass("Model")
 	end
-	local function hide(item)
-		if item:IsA("ProximityPrompt") and (item.Name == "PickUp" or model:GetAttribute("Hidden")) then
-			item.Enabled = false
-		end
+	if model and model:GetAttribute("OwnerId") ~= player.UserId and (prompt.Name == "PickUp" or model:GetAttribute("Hidden")) then
+		prompt.Enabled = false
 	end
-	for _, item in body:GetChildren() do
-		hide(item)
-	end
-	body.ChildAdded:Connect(hide)
 end
 for _, name in { "Interiors", "StreetMachines" } do
 	task.spawn(function()
 		local folder = workspace:WaitForChild(name, 30)
 		if folder then
 			folder.DescendantAdded:Connect(function(item)
-				task.defer(machine, item)
+				task.defer(hide, item)
 			end)
 			for _, item in folder:GetDescendants() do
-				task.spawn(machine, item)
+				hide(item)
 			end
 		end
 	end)

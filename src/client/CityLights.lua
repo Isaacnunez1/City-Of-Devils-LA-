@@ -109,6 +109,37 @@ end)
 
 -- The power goes out on a whole block: lamps, windows, signs, and the lights inside the shops.
 local dead = {} -- [light or bright part] = what it was like
+local function kill(thing)
+	local parent = thing.Parent
+	local at = thing:IsA("Light") and thing.Enabled and (parent:IsA("Attachment") and parent.WorldPosition or parent:IsA("BasePart") and parent.Position)
+		or thing:IsA("SurfaceGui") and thing.LightInfluence < 1 and parent:IsA("BasePart") and parent.Position
+		or thing:IsA("BasePart") and thing.Material == Enum.Material.Neon and thing.Position
+	if not at or dead[thing] or Hoods.at(at) ~= out then
+		return
+	end
+	if thing:IsA("Light") then
+		dead[thing] = true
+		thing.Enabled = false
+	elseif thing:IsA("SurfaceGui") then
+		dead[thing] = thing.LightInfluence
+		thing.LightInfluence = 1
+	else
+		dead[thing] = { thing.Material, thing.Color }
+		thing.Material, thing.Color = Enum.Material.SmoothPlastic, thing.Color:Lerp(Color3.new(), 0.75)
+	end
+end
+local roots = { workspace:WaitForChild("Shops"), workspace:WaitForChild("City") }
+for _, root in roots do
+	root.DescendantAdded:Connect(function(thing) -- loaded in while the power's out
+		if out then
+			task.defer(function()
+				if out and thing.Parent then
+					kill(thing)
+				end
+			end)
+		end
+	end)
+end
 workspace:GetAttributeChangedSignal("Blackout"):Connect(function()
 	local before = out
 	out = workspace:GetAttribute("Blackout")
@@ -132,23 +163,9 @@ workspace:GetAttributeChangedSignal("Blackout"):Connect(function()
 	if not out then
 		return
 	end
-	for _, root in { workspace:WaitForChild("Shops"), workspace:WaitForChild("City") } do
+	for _, root in roots do
 		for _, thing in root:GetDescendants() do
-			local at = thing:IsA("Light") and thing.Enabled and (thing.Parent:IsA("Attachment") and thing.Parent.WorldPosition or thing.Parent:IsA("BasePart") and thing.Parent.Position)
-				or thing:IsA("SurfaceGui") and thing.LightInfluence < 1 and thing.Parent:IsA("BasePart") and thing.Parent.Position
-				or thing:IsA("BasePart") and thing.Material == Enum.Material.Neon and thing.Position
-			if at and Hoods.at(at) == out then
-				if thing:IsA("Light") then
-					dead[thing] = true
-					thing.Enabled = false
-				elseif thing:IsA("SurfaceGui") then
-					dead[thing] = thing.LightInfluence
-					thing.LightInfluence = 1
-				else
-					dead[thing] = { thing.Material, thing.Color }
-					thing.Material, thing.Color = Enum.Material.SmoothPlastic, thing.Color:Lerp(Color3.new(), 0.75)
-				end
-			end
+			kill(thing)
 		end
 	end
 end)

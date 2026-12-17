@@ -4,6 +4,7 @@
 	Other systems can ask Weather.raining() or Weather.kind().
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -54,7 +55,31 @@ local function pick()
 	return "Smog"
 end
 
+-- Finds every piece of road, sidewalk and roof with nothing over it and tags it
+-- "Outside". Players' devices only have part of the city, so they can't tell.
+local function findOutside()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.City, workspace.Shops }
+	local count = 0
+	for _, part in workspace.City:GetDescendants() do
+		if part:IsA("Part") and (part.Material == Enum.Material.Asphalt or part.Material == Enum.Material.Concrete) and part.MaterialVariant == "" and part.Transparency < 0.5 then
+			local s = part.Size
+			local tall = math.abs(part.CFrame.UpVector.Y) > 0.9 and s.Y or math.abs(part.CFrame.RightVector.Y) > 0.9 and s.X or s.Z
+			local area = s.X * s.Y * s.Z / tall
+			if area > 5 and tall < 8 and (area > 3000 or not workspace:Raycast(part.Position + Vector3.yAxis * (tall / 2 + 0.1), Vector3.yAxis * 120, params)) then
+				CollectionService:AddTag(part, "Outside")
+			end
+			count += 1
+			if count % 300 == 0 then
+				task.wait()
+			end
+		end
+	end
+end
+
 function Weather.init()
+	task.spawn(findOutside)
 	start(now)
 	if RunService:IsStudio() then -- for testing: set this on the server to change the sky
 		workspace:GetAttributeChangedSignal("ForceWeather"):Connect(function()

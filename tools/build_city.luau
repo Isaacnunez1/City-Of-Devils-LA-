@@ -2201,4 +2201,50 @@ function B.grime()
 	return count .. " parts dirtied"
 end
 
+-- The city loads in pieces around each player. What you see from far away (the shells of
+-- the towers, the skyline, the sign in the hills, the map's edge) stays loaded for everybody.
+function B.streaming()
+	workspace.StreamingEnabled = true
+	workspace.StreamingMinRadius = 64
+	workspace.StreamingTargetRadius = 1024
+	workspace.StreamingIntegrityMode = Enum.StreamingIntegrityMode.PauseOutsideLoadedArea
+	workspace.StreamOutBehavior = Enum.StreamOutBehavior.Opportunistic
+	workspace.PredictiveStreamingMode = Enum.PredictiveStreamingMode.Enabled
+	local count = 0
+	local function keep(parent, parts)
+		local far = parent:FindFirstChild("Far")
+		if not far then
+			far = model(parent, "Far")
+			far.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		end
+		for _, part in parts do
+			part.Parent = far
+			count += 1
+		end
+	end
+	local edge, skyline = workspace.City.Edge, {}
+	for _, thing in edge:GetChildren() do
+		if thing.Name == "Tower" then
+			local shell = {}
+			for _, part in thing:GetChildren() do
+				if part:IsA("BasePart") and math.min(part.Size.X, part.Size.Z) > 15 then
+					table.insert(shell, part)
+				end
+			end
+			keep(thing, shell)
+		elseif thing:IsA("BasePart") and (thing.Name == "MapEdge" or thing.Size.Y > 30) then
+			table.insert(skyline, thing)
+		end
+	end
+	keep(edge, skyline)
+	local sign = {}
+	for _, part in workspace.City.HillSign:GetChildren() do
+		if part:IsA("BasePart") then
+			table.insert(sign, part)
+		end
+	end
+	keep(workspace.City.HillSign, sign)
+	return count .. " far parts always loaded"
+end
+
 return B

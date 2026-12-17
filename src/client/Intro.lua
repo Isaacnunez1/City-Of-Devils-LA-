@@ -3,6 +3,7 @@
 	the city, then it fades in. It goes black again when you die.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
@@ -27,11 +28,36 @@ local function fade(transparency, seconds)
 	TweenService:Create(black, TweenInfo.new(seconds, Enum.EasingStyle.Sine), { BackgroundTransparency = transparency }):Play()
 end
 
+-- Waits until there's a street (or a floor) under your feet.
+local function settled(longest)
+	local params = RaycastParams.new()
+	local give = os.clock() + longest
+	while os.clock() < give do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		params.FilterDescendantsInstances = { player.Character }
+		if root and not player.GameplayPaused and workspace:Raycast(root.Position, Vector3.yAxis * -12, params) then
+			return
+		end
+		task.wait(0.1)
+	end
+end
+
+-- You got somewhere before it loaded: go dark for a moment instead of the stock "paused" box.
+pcall(GuiService.SetGameplayPausedNotificationEnabled, GuiService, false)
+player:GetPropertyChangedSignal("GameplayPaused"):Connect(function()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if first or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	fade(player.GameplayPaused and 0 or 1, 0.3)
+end)
+
 local function onCharacter(character)
 	black.BackgroundTransparency = 0
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	character:WaitForChild("HumanoidRootPart", 10)
 	task.wait(first and 1.6 or 0.6) -- the server moves you to a random block; let it load in
+	settled(12)
 	fade(1, first and 3 or 1.2)
 	first = false
 	if humanoid then
@@ -69,6 +95,7 @@ function Intro.blink()
 	end
 	black.BackgroundTransparency = 0
 	task.wait(0.35)
+	settled(6)
 	fade(1, 0.5)
 end
 

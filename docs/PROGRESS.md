@@ -9,8 +9,37 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. The last piece of Stage F: loading the city in pieces (streaming) so weaker phones can run it
-2. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+1. Phase 6: police (wanted levels and cameras, cops on the street, jail, then player cops)
+2. The rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 14 (Dec 17, 2026): the city loads in pieces
+
+### What's in
+- **The city loads around you instead of all at once.** You get into the game sooner, and a phone that runs low on memory can drop the far side of the map instead of crashing.
+- **The view stays.** The towers, the skyline, the hills and the sign are always loaded, so nothing big pops in on the horizon.
+- **No stock "gameplay paused" box.** If you get somewhere before it loads, the screen goes dark for a moment.
+- **Going through a door or respawning** waits until there's a floor under you before the screen comes back.
+
+### How to test it
+1. Play like normal. It should look exactly the same as before.
+2. If you can, join from a phone and walk from one end of the map to the other.
+
+### What I checked
+I turned the loading distance far down (128 studs instead of 1024) to force the problem, then:
+- Jumped between all 8 spawn spots twice: I never fell through the ground.
+- In a storm, streets that loaded in late were wet like the rest.
+- Rented a home, went in and came back out.
+- Cut the power on a block, left and came back: it was still dark.
+- With two players, one left the other's range and came back, and respawned far away and came back. They still moved properly both times.
+
+Back at the normal distance: no script errors, 60 frames a second on this PC.
+
+**Not checked:** a real phone, how much sooner you get in on a slow connection, and machines inside a home loading in for a visitor.
+
+### Choices I made
+- **Loading distance is Roblox's recommended 1024 studs,** which covers almost the whole map, so good devices see everything. Weak ones drop what's far away when they need to.
 
 ---
 

@@ -415,6 +415,7 @@ function Machines.build(site, record)
 		record.S.Items = {}
 	end
 	local model = Instance.new("Model")
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Name = record.K
 	local body = assetCopy(record.K)
 	if not body then

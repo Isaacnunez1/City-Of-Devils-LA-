@@ -31,8 +31,31 @@ local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
 params.FilterDescendantsInstances = { workspace:WaitForChild("City"), workspace:WaitForChild("Shops"), workspace:FindFirstChild("Supplier"), workspace:FindFirstChild("BlackMarket") }
 
--- The highest thing under this square. The city doesn't move, so ask once.
+-- The highest thing under this square. The city doesn't move, so ask once,
+-- and again if a new piece of it loads in over that square.
 local floors = {}
+local function arrived(part)
+	if next(floors) == nil or not part:IsA("BasePart") or part:IsA("MeshPart") and part.Size.X <= 24 then
+		return
+	end
+	local cf, half = part.CFrame, part.Size / 2
+	local x = math.abs(cf.RightVector.X) * half.X + math.abs(cf.UpVector.X) * half.Y + math.abs(cf.LookVector.X) * half.Z
+	local z = math.abs(cf.RightVector.Z) * half.X + math.abs(cf.UpVector.Z) * half.Y + math.abs(cf.LookVector.Z) * half.Z
+	if math.max(x, z) > SIZE * 12 then
+		table.clear(floors)
+		return
+	elseif math.min(x, z) < 1 then
+		return
+	end
+	for gx = math.floor((cf.X - x) / SIZE), math.ceil((cf.X + x) / SIZE) do
+		for gz = math.floor((cf.Z - z) / SIZE), math.ceil((cf.Z + z) / SIZE) do
+			floors[gx * 100003 + gz] = nil
+		end
+	end
+end
+workspace.City.DescendantAdded:Connect(arrived)
+workspace.Shops.DescendantAdded:Connect(arrived)
+
 local function floorAt(gx, gz)
 	local key = gx * 100003 + gz
 	local y = floors[key]
