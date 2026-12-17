@@ -1,0 +1,1 @@
+const h=require('http'),fs=require('fs'),p=require('path');h.createServer((q,r)=>{const f=p.join(__dirname,'serve',p.basename(q.url.split('?')[0]));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':'image/png'});fs.createReadStream(f).pipe(r)}).listen(8377,'127.0.0.1')

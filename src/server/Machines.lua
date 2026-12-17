@@ -1,5 +1,6 @@
 --[[
-	Machines: planters, presses, canning benches, shelves and stashes: the models
+	Machines: pots and beds, presses, the refinery, the mixing drum, canning
+	benches, shelves and stashes: the models
 	you see, the prompts on them, and the work they do. Nothing runs while the
 	owner is offline, because a machine only exists while its owner is here.
 
@@ -68,121 +69,232 @@ local function give(player, kind, count, octane)
 	return got
 end
 
--- Planter ---------------------------------------------------------------------
+-- Small things that stand on a machine: they're only there to look at.
+local function extra(live, part, cf)
+	part.CFrame = live.parts.Body.CFrame * cf
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Parent = live.model
+	return part
+end
+
+local function slab(live, name, size, cf, color, material, shape)
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Color, p.Material = name, size, color, material
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Shape = shape or Enum.PartType.Block
+	p.CastShadow = material ~= Enum.Material.Neon
+	return extra(live, p, cf)
+end
+
+local function lamp(part, color, range, brightness)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = color, range, brightness
+	light.Parent = part
+	return light
+end
+
+-- Growing: a clay pot, a raised bed and a hydro rack ---------------------------------
 -- S = { Soil = harvests left, Add = octane from the soil, Seed, G = seconds grown, W = water 0-1, Wet = seconds watered }
-KINDS.Planter = {
-	look = function(live)
-		local s = live.record.S
-		local soil, grown = s.Soil or 0, (s.G or 0) / Config.GrowSeconds
-		if soil <= 0 then
-			write(live.use, "Fill with soil", "Planter box")
-		elseif not s.Seed then
-			write(live.use, "Plant seeds", "Planter box")
-		elseif grown >= 1 then
-			write(live.use, "Harvest", "Diablo Thorn", 0.6)
-		elseif (s.W or 0) < 0.6 then
-			write(live.use, "Water it", (s.W or 0) <= 0 and "Bone dry" or "Getting dry, " .. percent(grown) .. " grown", 0.6)
-		else
-			write(live.use, percent(grown) .. " grown", "Diablo Thorn")
-		end
-		local dirt = live.parts.Dirt
-		dirt.Material = soil > 0 and Enum.Material.Ground or Enum.Material.WoodPlanks -- bare boards until it's filled
-		dirt.Color = soil <= 0 and Color3.fromRGB(92, 76, 58) or (s.W or 0) > 0.25 and Color3.fromRGB(40, 30, 24) or Color3.fromRGB(86, 70, 54)
-		local plant = live.parts.Plant
-		local step = s.Seed and math.floor(math.clamp(grown, 0, 1) * 12) or -1
-		if plant and step ~= live.step then
-			live.step = step
-			plant.Transparency = step < 0 and 1 or 0
-			local size = live.plantSize * (0.14 + 0.86 * math.max(step, 0) / 12)
-			plant.Size = size
-			plant.CFrame = live.top * CFrame.new(0, size.Y / 2 - 0.1, 0)
-		end
+-- Items.Grow = { Plants, Speed, Octane, Auto = waters itself and needs no soil, Scale = how big the plants get }
+local AGES = { { 0.2, "Thorn1" }, { 0.52, "Thorn2" }, { 0.999, "Thorn3" }, { math.huge, "Thorn4" } }
+
+-- Where the plants stand, from the middle of the machine. Second list = the soil under them.
+local BEDS = {
+	Pot = function(size)
+		return { CFrame.new(0, size.Y / 2 - 0.16, 0) }, { { Vector3.new(0.12, 1.3, 1.3), CFrame.new(0, size.Y / 2 - 0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder } }
 	end,
-	use = function(player, live)
-		local s = live.record.S
-		if (s.Soil or 0) <= 0 then
-			local kind = Goods.count(Inventory.goods(player), "RichSoil") > 0 and "RichSoil" or "Soil"
-			if Inventory.takeGoods(player, kind, 1) == 0 then
-				Remotes.notify(player, "You need potting soil.")
-				return
+	Planter = function(size)
+		local y = size.Y / 2 - 0.26
+		return { CFrame.new(-1.7, y, 0), CFrame.new(0, y, 0.06) * CFrame.Angles(0, 2, 0), CFrame.new(1.7, y, -0.05) * CFrame.Angles(0, 4, 0) },
+			{ { Vector3.new(size.X - 0.5, 0.2, size.Z - 0.5), CFrame.new(0, y - 0.06, 0) } }
+	end,
+	HydroRack = function(size)
+		local spots, soil = {}, {}
+		for i, y in { 0.62, 3.05 } do
+			for _, x in { -0.85, 1.5 } do
+				table.insert(spots, CFrame.new(x, y + 0.06 - size.Y / 2, 0) * CFrame.Angles(0, x + i, 0))
 			end
-			s.Soil, s.Add = Config.SoilHarvests, Items[kind].Octane
-		elseif not s.Seed then
-			if Inventory.takeGoods(player, "Seeds", 1) == 0 then
-				Remotes.notify(player, "You need thorn seeds.")
-				return
-			end
-			s.Seed, s.G, s.W, s.Wet = true, 0, 0, 0
-		elseif s.G >= Config.GrowSeconds then
-			local care = math.clamp((s.Wet or 0) / Config.GrowSeconds, 0, 1)
-			local octane = Config.BaseOctane + (s.Add or 0) + Config.CareOctane * care + math.random(0, 2)
-			local got = math.min(Config.PodsPerPlant, Inventory.room(player, "Pods"))
-			if got < Config.PodsPerPlant then
-				Remotes.notify(player, "You can't carry any more.")
-				return
-			end
-			Inventory.addGoods(player, "Pods", got, octane)
-			s.Seed, s.G = nil, 0
-			s.Soil -= 1
-			Remotes.notify(player, got .. " thorn pods, " .. math.floor(octane + 0.5) .. " octane.")
-			took(player, live)
-		elseif (s.W or 0) < 0.6 then
-			s.W = 1
+			table.insert(soil, { Vector3.new(4.7, 0.16, 1.9), CFrame.new(0.325, y - size.Y / 2, 0) })
 		end
-	end,
-	tick = function(live, dt)
-		local s = live.record.S
-		if s.Seed and s.G < Config.GrowSeconds and (s.W or 0) > 0 then
-			s.G = math.min(Config.GrowSeconds, s.G + dt)
-			s.Wet = (s.Wet or 0) + dt
-			s.W = math.max(0, s.W - dt / Config.WaterSeconds)
-		elseif s.Seed and s.G < Config.GrowSeconds then
-			s.G += dt * 0.25 -- it's a desert plant: it survives dry, but slowly and badly
-		end
-	end,
-	empty = function(live)
-		return not live.record.S.Seed
-	end,
-	dress = function(live)
-		local body = live.parts.Body
-		live.top = body.CFrame * CFrame.new(0, body.Size.Y / 2 - 0.28, 0)
-		local dirt = Instance.new("Part")
-		dirt.Name = "Dirt"
-		dirt.Size = Vector3.new(body.Size.X * 0.86, 0.2, body.Size.Z * 0.86)
-		dirt.CFrame = live.top
-		dirt.Material = Enum.Material.Ground
-		dirt.Anchored, dirt.CanCollide, dirt.CanQuery, dirt.CanTouch = true, false, false, false
-		dirt.Parent = live.model
-		live.parts.Dirt = dirt
-		local plant = assetCopy("Thorn")
-		if plant then
-			plant.Name = "Plant"
-			plant.CanCollide, plant.CanQuery, plant.CanTouch = false, false, false
-			live.plantSize = plant.Size
-			plant.CFrame = live.top
-			plant.Parent = live.model
-			live.parts.Plant = plant
-		end
+		return spots, soil
 	end,
 }
 
--- Press and canning bench -------------------------------------------------------
--- Both: things in (In, at InQ octane), slowly turned into things out (Out, OutQ).
-local function worker(info)
-	local function outputOctane(s)
-		return s.OutQ and math.floor(s.OutQ + 0.5)
-	end
+local function grower(kind)
+	local grow = Items[kind].Grow
+	local title = Items[kind].Name
+	local pods = grow.Plants * Config.PodsPerPlant
 	return {
 		look = function(live)
 			local s = live.record.S
-			local waiting, done = s.In or 0, s.Out or 0
-			if done > 0 and waiting < info.per then
-				write(live.use, "Take " .. done .. " " .. info.outWord(done), outputOctane(s) .. " octane", 0.4)
-			elseif waiting >= info.per then
-				write(live.use, done > 0 and "Take " .. done .. " " .. info.outWord(done) or info.busy,
-					info.title .. ", " .. math.floor(waiting / info.per) .. " to go", done > 0 and 0.4 or 0)
+			local soil, grown = grow.Auto and 1 or s.Soil or 0, (s.G or 0) / Config.GrowSeconds
+			if soil <= 0 then
+				write(live.use, "Fill with soil", title)
+			elseif not s.Seed then
+				write(live.use, grow.Plants > 1 and "Plant " .. grow.Plants .. " seeds" or "Plant a seed", title)
+			elseif grown >= 1 then
+				write(live.use, "Harvest", "Diablo Thorn", 0.6)
+			elseif not grow.Auto and (s.W or 0) < 0.6 then
+				write(live.use, "Water it", (s.W or 0) <= 0 and "Bone dry" or "Getting dry, " .. percent(grown) .. " grown", 0.6)
 			else
-				write(live.use, info.load, info.title)
+				write(live.use, percent(grown) .. " grown", "Diablo Thorn")
+			end
+			for _, dirt in live.dirt do
+				dirt.Transparency = soil > 0 and 0 or 1
+				dirt.Color = (grow.Auto or (s.W or 0) > 0.25) and Color3.fromRGB(40, 30, 24) or Color3.fromRGB(86, 70, 54)
+			end
+			local step = s.Seed and math.floor(math.clamp(grown, 0, 1) * 16) or -1
+			if step == live.step then
+				return
+			end
+			live.step = step
+			local from, name = 0, nil
+			for _, age in step >= 0 and AGES or {} do
+				if step / 16 < age[1] then
+					name = age[2]
+					local into = math.clamp((step / 16 - from) / (math.min(age[1], 1) - from), 0, 1)
+					live.grownTo = grow.Scale * (name == "Thorn4" and 1 or 0.78 + 0.22 * into)
+					break
+				end
+				from = age[1]
+			end
+			if name ~= live.age then
+				live.age = name
+				for i, old in live.plants do
+					old:Destroy()
+					live.plants[i] = nil
+				end
+				for _, spot in name and live.spots or {} do
+					local plant = assetCopy(name)
+					if plant then
+						plant.Name = "Plant"
+						plant:SetAttribute("Full", plant.Size)
+						table.insert(live.plants, extra(live, plant, spot))
+					end
+				end
+			end
+			for i, plant in live.plants do
+				local size = plant:GetAttribute("Full") * live.grownTo
+				plant.Size = size
+				plant.CFrame = live.parts.Body.CFrame * live.spots[i] * CFrame.new(0, size.Y / 2 - 0.1, 0)
+			end
+		end,
+		use = function(player, live)
+			local s = live.record.S
+			if not grow.Auto and (s.Soil or 0) <= 0 then
+				local kind = Goods.count(Inventory.goods(player), "RichSoil") > 0 and "RichSoil" or "Soil"
+				if Inventory.takeGoods(player, kind, 1) == 0 then
+					Remotes.notify(player, "You need potting soil.")
+					return
+				end
+				s.Soil, s.Add = Config.SoilHarvests, Items[kind].Octane
+			elseif not s.Seed then
+				if Goods.count(Inventory.goods(player), "Seeds") < grow.Plants then
+					Remotes.notify(player, grow.Plants > 1 and "You need " .. grow.Plants .. " thorn seeds." or "You need a thorn seed.")
+					return
+				end
+				Inventory.takeGoods(player, "Seeds", grow.Plants)
+				s.Seed, s.G, s.W, s.Wet = true, 0, grow.Auto and 1 or 0, 0
+			elseif s.G >= Config.GrowSeconds then
+				local care = math.clamp((s.Wet or 0) / Config.GrowSeconds, 0, 1)
+				local octane = Config.BaseOctane + (grow.Octane or 0) + (s.Add or 0) + Config.CareOctane * care + math.random(0, 2)
+				if Inventory.room(player, "Pods") < pods then
+					Remotes.notify(player, "You can't carry any more.")
+					return
+				end
+				Inventory.addGoods(player, "Pods", pods, octane)
+				s.Seed, s.G = nil, 0
+				if not grow.Auto then
+					s.Soil -= 1
+				end
+				Remotes.notify(player, pods .. " thorn pods, " .. math.floor(octane + 0.5) .. " octane.")
+				took(player, live)
+			elseif not grow.Auto and (s.W or 0) < 0.6 then
+				s.W = 1
+			end
+		end,
+		tick = function(live, dt)
+			local s = live.record.S
+			dt *= grow.Speed or 1
+			if s.Seed and s.G < Config.GrowSeconds and (grow.Auto or (s.W or 0) > 0) then
+				s.G = math.min(Config.GrowSeconds, s.G + dt)
+				s.Wet = (s.Wet or 0) + dt
+				s.W = grow.Auto and 1 or math.max(0, s.W - dt / Config.WaterSeconds)
+			elseif s.Seed and s.G < Config.GrowSeconds then
+				s.G += dt * 0.25 -- it's a desert plant: it survives dry, but slowly and badly
+			end
+		end,
+		empty = function(live)
+			return not live.record.S.Seed
+		end,
+		dress = function(live)
+			local size = live.parts.Body.Size
+			local spots, soil = BEDS[kind](size)
+			live.spots, live.plants, live.dirt = spots, {}, {}
+			for _, d in soil do
+				table.insert(live.dirt, slab(live, "Dirt", d[1], d[2], Color3.fromRGB(86, 70, 54), Enum.Material.Ground, d[3]))
+			end
+			if kind ~= "HydroRack" then
+				return
+			end
+			for _, y in { 2.52, 5.2 } do -- the grow lights
+				for _, z in { -0.36, 0.36 } do
+					slab(live, "Tube", Vector3.new(4.5, 0.07, 0.16), CFrame.new(0.325, y - size.Y / 2, z), Color3.fromRGB(236, 120, 255), Enum.Material.Neon)
+				end
+				lamp(slab(live, "Glow", Vector3.new(0.2, 0.05, 0.2), CFrame.new(0.325, y - size.Y / 2 - 0.2, 0), Color3.fromRGB(236, 120, 255), Enum.Material.Neon), Color3.fromRGB(214, 70, 255), 7, 1.6)
+			end
+			local tank = assetCopy("WaterTank")
+			if tank then
+				extra(live, tank, CFrame.new(-3.2, tank.Size.Y / 2 - size.Y / 2, 0) * CFrame.Angles(0, math.pi / 2, 0))
+			end
+		end,
+	}
+end
+for _, kind in { "Pot", "Planter", "HydroRack" } do
+	KINDS[kind] = grower(kind)
+end
+
+-- Everything that turns one thing into another -----------------------------------------
+-- S = { In = how many, InQ = their octane, InK = what they are, T, Out, OutQ }. info.from = what
+-- it takes, best first. One kind at a time, so good fuel never gets poured in with bad.
+local function worker(info)
+	local def = Items[info.kind]
+	local tier = def.Work or {}
+	local seconds, holds, title = tier.Seconds or info.seconds, tier.Holds or info.holds, def.Name
+	local function outputOctane(s)
+		return s.OutQ and math.floor(s.OutQ + 0.5)
+	end
+	local function loading(player, s) -- what they've got that could go in
+		for _, kind in info.from do
+			if Goods.count(Inventory.goods(player), kind) > 0 and ((s.In or 0) == 0 or (s.InK or info.from[#info.from]) == kind) then
+				return kind
+			end
+		end
+	end
+	return {
+		per = info.per, from = info.from, out = info.out,
+		look = function(live)
+			local s = live.record.S
+			local waiting, done = s.In or 0, s.Out or 0
+			local busy = waiting >= info.per
+			if done > 0 and not busy then
+				write(live.use, "Take " .. done .. " " .. info.outWord(done), outputOctane(s) .. " octane", 0.4)
+			elseif busy then
+				write(live.use, done > 0 and "Take " .. done .. " " .. info.outWord(done) or info.busy,
+					title .. ", " .. math.floor(waiting / info.per) .. " to go", done > 0 and 0.4 or 0)
+			else
+				write(live.use, info.load, title)
+			end
+			if live.busy ~= busy then
+				live.busy = busy
+				live.model:SetAttribute("Busy", busy)
+				if info.busyLook then
+					info.busyLook(live, busy)
+				end
+			end
+			if info.show and live.shown ~= done then
+				live.shown = done
+				info.show(live, done)
 			end
 		end,
 		use = function(player, live)
@@ -198,7 +310,30 @@ local function worker(info)
 				end
 				return
 			end
-			info.fill(player, s)
+			local space = holds - (s.In or 0)
+			local kind = loading(player, s)
+			if not kind then
+				if (s.In or 0) < info.per then
+					Remotes.notify(player, info.need)
+				end
+				return
+			elseif space < info.per then
+				return
+			end
+			local count = math.min(space, Goods.count(Inventory.goods(player), kind))
+			if info.also then -- something that has to come along, one for one
+				count = math.min(count, Goods.count(Inventory.goods(player), info.also[1]))
+				if count == 0 then
+					Remotes.notify(player, info.also[2])
+					return
+				end
+				Inventory.takeGoods(player, info.also[1], count)
+			end
+			local taken, octane = Inventory.takeGoods(player, kind, count)
+			octane = (octane or Config.BaseOctane) + (tier.Octane or 0) + (info.extras and info.extras(player, taken) or 0)
+			local had = s.In or 0
+			s.InQ = ((s.InQ or 0) * had + octane * taken) / (had + taken)
+			s.In, s.InK = had + taken, kind
 		end,
 		tick = function(live, dt)
 			local s = live.record.S
@@ -207,8 +342,8 @@ local function worker(info)
 				return
 			end
 			s.T = (s.T or 0) + dt
-			if s.T >= info.seconds then
-				s.T = 0
+			while s.T >= seconds and s.In >= info.per do
+				s.T -= seconds
 				s.In -= info.per
 				local made = s.Out or 0
 				s.OutQ = ((s.OutQ or 0) * made + s.InQ) / (made + 1)
@@ -219,55 +354,113 @@ local function worker(info)
 			local s = live.record.S
 			return (s.In or 0) == 0 and (s.Out or 0) == 0
 		end,
+		dress = info.dress,
 	}
 end
 
-local function mixIn(s, count, octane)
-	local had = s.In or 0
-	s.InQ = ((s.InQ or 0) * had + octane * count) / (had + count)
-	s.In = had + count
+local function same(word)
+	return function()
+		return word
+	end
 end
 
 KINDS.Press = worker({
-	title = "Resin press", load = "Load pods", busy = "Pressing", out = "Resin",
-	outWord = function()
-		return "resin"
+	kind = "Press", from = { "Pods" }, out = "Resin", per = Config.PodsPerResin, seconds = Config.PressSeconds, holds = Config.PressHolds,
+	load = "Load pods", busy = "Pressing", need = "You need thorn pods.", outWord = same("resin"),
+	dress = function(live)
+		local size = live.parts.Body.Size
+		live.parts.Bucket = slab(live, "Bucket", Vector3.new(0.95, 1.15, 1.15), CFrame.new(0, 0.6 - size.Y / 2, -0.3) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(128, 126, 122), Enum.Material.CorrodedMetal, Enum.PartType.Cylinder)
+		live.parts.Resin = slab(live, "Resin", Vector3.new(0.04, 1, 1), CFrame.new(0, 1.1 - size.Y / 2, -0.3) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(34, 26, 24), Enum.Material.Glass, Enum.PartType.Cylinder)
 	end,
-	per = Config.PodsPerResin, seconds = Config.PressSeconds,
-	fill = function(player, s)
-		local space = Config.PressHolds - (s.In or 0)
-		if space < Config.PodsPerResin then
-			return
+	busyLook = function(live, busy)
+		for _, pod in live.pods or {} do
+			pod:Destroy()
 		end
-		local count, octane = Inventory.takeGoods(player, "Pods", space)
-		if count == 0 then
-			if (s.In or 0) < Config.PodsPerResin then
-				Remotes.notify(player, "You need thorn pods.")
+		live.pods = {}
+		for i = 1, busy and 3 or 0 do
+			local pod = assetCopy("Pod")
+			if pod then
+				table.insert(live.pods, extra(live, pod, CFrame.new((i - 2) * 0.42, 0.22, -0.35 + (i % 2) * 0.12) * CFrame.Angles(0, i * 2, 0.15 * (i - 2))))
 			end
-			return
 		end
-		mixIn(s, count, octane)
+	end,
+	show = function(live, done)
+		live.parts.Resin.Color = done > 0 and Color3.fromRGB(150, 26, 16) or Color3.fromRGB(34, 26, 24)
+	end,
+})
+
+-- The refinery: resin in, raw Redline out. The better the machine, the faster and the higher the octane.
+local function refinery(kind, dress, busyLook)
+	return worker({
+		kind = kind, from = { "Resin" }, out = "Raw", per = 1, load = "Load resin", busy = "Refining", need = "You need thorn resin.",
+		outWord = same("raw"), dress = dress, busyLook = busyLook,
+	})
+end
+KINDS.BoilerStill = refinery("BoilerStill", function(live)
+	local size = live.parts.Body.Size
+	local flame = slab(live, "Flame", Vector3.new(0.1, 0.62, 0.62), CFrame.new(0.83, 1.5 - size.Y / 2, -0.05) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(70, 130, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
+	live.parts.Flame = flame
+	live.light = lamp(flame, Color3.fromRGB(80, 140, 255), 5, 1.4)
+end, function(live, busy)
+	live.parts.Flame.Transparency = busy and 0.25 or 1
+	live.light.Enabled = busy
+end)
+local function heat(x, y, range)
+	return function(live)
+		live.light = lamp(slab(live, "Heat", Vector3.new(0.1, 0.1, 0.1), CFrame.new(x, y, -live.parts.Body.Size.Z / 2 - 0.1), Color3.fromRGB(255, 120, 40), Enum.Material.Neon), Color3.fromRGB(255, 110, 40), range, 1.2)
+		live.light.Parent.Transparency = 1
+	end, function(live, busy)
+		live.light.Brightness = busy and 1.8 or 0.5
+	end
+end
+KINDS.ColumnRefinery = refinery("ColumnRefinery", heat(-0.3, 0.3, 8))
+KINDS.Cracker = refinery("Cracker", heat(-2.2, -1.6, 14))
+
+-- The mixing drum: raw in, a blend out. Jugs in your pockets go in with it: one of each covers 12.
+local dressMixer, mixerLook = heat(-0.5, 0, 7)
+KINDS.MixingDrum = worker({
+	kind = "MixingDrum", from = { "Raw" }, out = "Blend", per = 1, load = "Load raw Redline", busy = "Mixing", need = "You need raw Redline.",
+	outWord = same("blend"), dress = dressMixer, busyLook = mixerLook,
+	extras = function(player, count)
+		local octane, names = 0, {}
+		for _, kind in { "Additive", "Booster", "Stabilizer" } do
+			local needed = math.ceil(count / Config.JugCovers)
+			local used = Inventory.takeGoods(player, kind, needed)
+			if used > 0 then
+				octane += Items[kind].Boost * used / needed
+				table.insert(names, Items[kind].Name:lower())
+			end
+		end
+		Remotes.notify(player, #names > 0 and "Mixed in: " .. table.concat(names, ", ") .. "." or "Nothing in it but fuel. Jugs would bring the octane up.")
+		return octane
 	end,
 })
 
 KINDS.CanningBench = worker({
-	title = "Canning bench", load = "Load resin and cans", busy = "Filling cans", out = "Can",
+	kind = "CanningBench", from = { "Blend", "Raw", "Resin" }, out = "Can", per = 1, seconds = Config.CanSeconds, holds = Config.BenchHolds,
+	load = "Fill cans", busy = "Filling cans", need = "You need a blend, raw Redline or thorn resin.", also = { "EmptyCan", "You need empty cans." },
 	outWord = function(n)
 		return n == 1 and "can" or "cans"
 	end,
-	per = 1, seconds = Config.CanSeconds,
-	fill = function(player, s)
-		local mine = Inventory.goods(player)
-		local count = math.min(Goods.count(mine, "Resin"), Goods.count(mine, "EmptyCan"), Config.BenchHolds - (s.In or 0))
-		if count <= 0 then
-			if (s.In or 0) == 0 then
-				Remotes.notify(player, Goods.count(mine, "Resin") == 0 and "You need thorn resin." or "You need empty cans.")
-			end
-			return
+	dress = function(live)
+		local top = 0.17
+		slab(live, "Tray", Vector3.new(1.9, 0.06, 1.95), CFrame.new(-1.98, top, -0.12), Color3.fromRGB(92, 90, 88), Enum.Material.CorrodedMetal)
+		slab(live, "Tray", Vector3.new(1.5, 0.05, 0.8), CFrame.new(0.95, top - 0.01, -0.62), Color3.fromRGB(84, 80, 76), Enum.Material.CorrodedMetal)
+		live.cans = {}
+	end,
+	show = function(live, done) -- the cans you made stand on the tray
+		for i = #live.cans, math.min(done, 12) + 1, -1 do
+			live.cans[i]:Destroy()
+			live.cans[i] = nil
 		end
-		Inventory.takeGoods(player, "EmptyCan", count)
-		local taken, octane = Inventory.takeGoods(player, "Resin", count)
-		mixIn(s, taken, octane)
+		for i = #live.cans + 1, math.min(done, 12) do
+			local can = assetCopy("Can")
+			if not can then
+				return
+			end
+			local column, row = (i - 1) % 4, math.floor((i - 1) / 4)
+			live.cans[i] = extra(live, can, CFrame.new(-1.4 - column * 0.4, 0.62, -0.5 + row * 0.36) * CFrame.Angles(0, (i * 7 % 5 - 2) * 0.12, 0))
+		end
 	end,
 })
 
@@ -585,14 +778,15 @@ function Machines.pack(records, into)
 		if Items[record.K] and Items[record.K].Kind == "Machine" then
 			Goods.add(into.Items, record.K, 1)
 		end
-		if record.K == "Press" and (s.In or 0) > 0 then
-			Goods.add(into.Items, "Pods", s.In, s.InQ)
-		elseif record.K == "CanningBench" and (s.In or 0) > 0 then
-			Goods.add(into.Items, "Resin", s.In, s.InQ)
-			Goods.add(into.Items, "EmptyCan", s.In)
-		end
-		if (s.Out or 0) > 0 then
-			Goods.add(into.Items, record.K == "Press" and "Resin" or "Can", s.Out, s.OutQ)
+		local kind = KINDS[record.K]
+		if kind and kind.out then
+			if (s.In or 0) > 0 then
+				Goods.add(into.Items, s.InK or kind.from[#kind.from], s.In, s.InQ)
+				if record.K == "CanningBench" then
+					Goods.add(into.Items, "EmptyCan", s.In)
+				end
+			end
+			Goods.add(into.Items, kind.out, s.Out or 0, s.OutQ)
 		end
 		for _, entry in s.Items or {} do
 			Goods.add(into.Items, entry.K, entry.N, entry.Q)
@@ -602,12 +796,16 @@ function Machines.pack(records, into)
 end
 
 -- For the police ---------------------------------------------------------------------
-local ILLEGAL = { Pods = true, Resin = true, Can = true, Drum = true, Seeds = true }
-local GEAR = { Planter = true, Press = true, CanningBench = true, Filter = true }
+local ILLEGAL = { Pods = true, Resin = true, Raw = true, Blend = true, Can = true, JerryCan = true, Drum = true, Seeds = true }
+local GEAR = { Pot = true, Planter = true, HydroRack = true, Press = true, BoilerStill = true, ColumnRefinery = true, Cracker = true, MixingDrum = true, CanningBench = true, Filter = true }
 
 function Machines.working(live)
 	local s, kind = live.record.S, live.record.K
-	return kind == "Planter" and s.Seed == true and s.G < Config.GrowSeconds or kind == "Press" and (s.In or 0) >= Config.PodsPerResin or kind == "CanningBench" and (s.In or 0) >= 1
+	if Items[kind] and Items[kind].Grow then
+		return s.Seed == true and s.G < Config.GrowSeconds
+	end
+	local per = KINDS[kind] and KINDS[kind].per
+	return per ~= nil and (s.In or 0) >= per
 end
 
 -- How much there is to find. Nobody looks under the floor.

@@ -14,6 +14,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local V, rgb = Vector3.new, Color3.fromRGB
 
 -- name, mesh, texture, size, paint tint (optional), true = exact collisions (porches, doorways)
+local WHITE = rgb(255, 255, 255)
 local MODELS = {
 	{ "MotorSedan", 133943543681579, 108385382210453, V(7, 4.447, 13.652) },
 	{ "MotorSedanWheel", 92164315181169, 118313097350850, V(1.02, 2.21, 2.21) },
@@ -69,18 +70,34 @@ local MODELS = {
 	{ "Shoes2", 110099215111641, 85472494002205, V(0.6, 0.69, 1.45) },
 	{ "Shoes3", 113475291849169, 111263852442049, V(0.71, 1.26, 1.47), rgb(150, 135, 130) },
 	{ "AptDoor", 101724937161789, 102620026619260, V(4.6, 7.8, 0.9), rgb(96, 92, 90) },
-	{ "Thorn", 122425788097139, 123234736188921, V(3.2, 4.4, 3.2) },
-	{ "Planter", 130147771365485, 113364070868696, V(3.8, 1.9, 3.8) },
-	{ "Press", 130515036783730, 93848644623290, V(3.8, 6, 2.7) },
 	{ "Shelf", 137497983422382, 98672660900878, V(3.8, 6, 1.8), rgb(128, 120, 112) },
-	{ "CanningBench", 75602439339256, 140291177282312, V(5.8, 4.6, 2.8) },
 	{ "Kitchenette", 87300608605049, 114161767200448, V(9.5, 7.6, 2.8), rgb(122, 116, 112) },
-	{ "RedCan", 82275750122513, 124940030025951, V(0.81, 1.3, 0.47) },
-	{ "MachineCrate", 112636748651341, 91537717451432, V(2.21, 1.48, 2.2) },
 	{ "Boxes", 112636748651341, 91537717451432, V(2.8, 2, 2.6) },
 	{ "Mattress", 100925042854894, 118556846705832, V(4.32, 1.5, 7.01) },
 	{ "Couch", 89839045858517, 106463279814459, V(7.14, 3.17, 3.4) },
 	{ "BlindWindow", 108961674010072, 132479574404983, V(4.4, 5, 0.6) },
+	-- Redline: containers, plants and machines from docs/art (shapes and paint made by build_redline.luau).
+	-- The last two are the glow map and how strong it is
+{ "Can", 138200735677885, 87219175892783, V(0.2274, 0.84, 0.2274), WHITE, false, 113552576026884, 2.5 },
+	{ "Drum", 95219629427351, 120713529215408, V(1.823, 3.217, 1.823), WHITE, false, 96949404189184, 2.5 },
+	{ "JerryCan", 86393006679029, 108257333141523, V(1.004, 1.61, 0.5408), WHITE, false, nil, 2.5 },
+	{ "Thorn1", 140135783392487, 116666560686076, V(1.173, 0.5551, 1.204), WHITE, false, 98971815854631, 4 },
+	{ "Thorn2", 118299447119389, 116666560686076, V(2.267, 1.212, 2.202), WHITE, false, 98971815854631, 4 },
+	{ "Thorn3", 104027809413323, 116666560686076, V(3.883, 1.89, 3.689), WHITE, false, 98971815854631, 4 },
+	{ "Thorn4", 119326902011307, 116666560686076, V(3.883, 3.45, 3.689), WHITE, false, 98971815854631, 4 },
+	{ "Pod", 98427907149000, 116666560686076, V(0.486, 0.6993, 0.486), WHITE, false, 98971815854631, 4 },
+	{ "Pot", 131904223625549, 97856280569703, V(1.48, 1.116, 1.48), WHITE },
+	{ "Planter", 133935474307476, 97856280569703, V(5.5, 1.5, 2.5), WHITE },
+	{ "HydroRack", 127928058753100, 97856280569703, V(6.45, 5.62, 2.4), WHITE },
+	{ "AgCrate", 96275025730860, 97856280569703, V(3.66, 1.925, 2), WHITE },
+	{ "ColumnRefinery", 139509036750675, 72054062340819, V(3.7, 6.593, 2.336), WHITE, false, 85924677485871, 2.5 },
+	{ "MixingDrum", 73517599087618, 134261319270230, V(5.4, 5.714, 3.837), WHITE, false, 72691488570041, 2.5 },
+	{ "Press", 73813610726643, 107421556438536, V(3.201, 3.522, 2.2), WHITE },
+	{ "BoilerStill", 99362051551705, 134610693757759, V(3.6, 4.129, 1.744), WHITE },
+	{ "Cracker", 105334107026366, 112720179719304, V(11.36, 10.5, 6.719), WHITE, false, 108429543470225, 2.5 },
+	{ "CanningBench", 85041261893462, 73665419207543, V(6, 3.678, 2.294), WHITE },
+	{ "AdditiveShelf", 87473362381771, 80762425782727, V(3.715, 4.4, 2.318), WHITE },
+	{ "WaterTank", 82280880500549, 138428136739973, V(1.5, 2.207, 1.489), WHITE },
 	-- inside the shops
 	{ "Register", 76932357015133, 78037970767280, V(1.18, 1.15, 1.5), rgb(120, 114, 102) },
 	{ "BakeryCase", 78880678342033, 114683051727949, V(4.06, 4, 2.39), rgb(168, 150, 130) },
@@ -151,6 +168,12 @@ for _, m in MODELS do
 	local paint = Instance.new("SurfaceAppearance")
 	paint.ColorMap = asset(m[3])
 	paint.Color = m[5] or rgb(176, 168, 158) -- fades the factory-fresh paint
+	if m[7] then
+		paint.EmissiveMaskContent = Content.fromUri(asset(m[7]))
+		paint.EmissiveStrength = m[8]
+		paint.EmissiveTint = rgb(255, 92, 18)
+	end
+	part.DoubleSided = string.find(m[1], "Thorn") ~= nil
 	paint.Parent = part
 	if m[1] == "Laurel" then
 		part.CanCollide = false

@@ -70,18 +70,20 @@ return {
 	-- Making Redline
 	GrowSeconds = 240, -- seed to harvest, with enough water
 	WaterSeconds = 130, -- a full watering lasts this long
-	PodsPerPlant = 6,
+	PodsPerPlant = 4,
 	SoilHarvests = 3,
 	PressSeconds = 12, -- per resin
 	PodsPerResin = 2,
 	PressHolds = 24, -- pods
 	CanSeconds = 8, -- per can
 	BenchHolds = 12, -- resin
+	JugCovers = 12, -- raw Redline one jug is good for
+	Blends = { { 118, "Hellfire" }, { 108, "Nightrunner" }, { 98, "Burnout" }, { 0, "Street" } }, -- what people call it, by octane
 	BaseOctane = 86,
 	CareOctane = 10, -- extra octane for a plant that never went dry
 
 	-- The supplier
-	SupplierStock = { "Planter", "Press", "CanningBench", "Shelf", "Stash", "Filter", "Foam", "Seeds", "Soil", "RichSoil", "EmptyCan", "Shoes1", "Shoes2", "Shoes3" },
+	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3" },
 	WholesalePrice = 30, -- per can at 90 octane
 	OctaneBonus = 0.03, -- +3% price per octane point above 90
 

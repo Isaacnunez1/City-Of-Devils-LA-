@@ -127,7 +127,12 @@ Like TB3: you buy machines and place them yourself.
   - **Owned or rented property:** placements are saved.
   - **Anywhere else on the map:** allowed, but it only lasts that session, and cops and rivals can find it.
 - **One step per machine:** pods → press → still → mixing drum → canning bench. You carry things between machines yourself at first, and hired NPC workers do it later.
-- **Version 1** has only 3 machines: planter, press and canning bench.
+- **Version 1** had only 3 machines: planter, press and canning bench.
+- **Now (Round 22), from the approved sheets:**
+  - Growing: Pot (1 plant), Raised bed (3), Hydro rack (4, faster, waters itself)
+  - Press, then a refinery: Boiler Still (tier 1), Column Refinery (tier 2), Cracker (tier 3, warehouse only)
+  - Mixing drum with additive, booster or stabilizer, then the canning bench
+  - Refining and mixing can be skipped, at lower octane
 - **Nothing is produced while you're offline.** Things only happen while you're online.
 
 ## 5. Selling on the block: shoes on the wire (approved)

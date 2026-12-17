@@ -117,7 +117,7 @@ return {
 	},
 
 	-- Supplies
-	Seeds = { Kind = "Good", Name = "Thorn seeds", Price = 12, Weight = 0.2, Note = "One planter each" },
+	Seeds = { Kind = "Good", Name = "Thorn seeds", Price = 12, Weight = 0.2, Note = "One plant each" },
 	Soil = { Kind = "Good", Name = "Potting soil", Price = 10, Weight = 3, Octane = 0, Note = "Good for 3 harvests" },
 	RichSoil = { Kind = "Good", Name = "Black compost", Price = 28, Weight = 3, Octane = 6, Note = "Good for 3 harvests, better octane" },
 	EmptyCan = { Kind = "Good", Name = "Empty can", Price = 3, Weight = 0.4, Note = "For the canning bench", Shelf = 60 },
@@ -158,12 +158,25 @@ return {
 	-- What you make
 	Pods = { Kind = "Good", Name = "Thorn pods", Weight = 0.4 },
 	Resin = { Kind = "Good", Name = "Thorn resin", Weight = 0.8 },
+	Raw = { Kind = "Good", Name = "Raw Redline", Weight = 0.8 },
+	Blend = { Kind = "Good", Name = "Redline blend", Weight = 0.8 },
 	Can = { Kind = "Good", Name = "Redline can", Weight = 1 },
 
+	-- Jugs for the mixing drum. Boost = octane, one jug covers Config.JugCovers of raw
+	Additive = { Kind = "Good", Name = "Fuel additive", Price = 35, Weight = 1.5, Boost = 3, Note = "Mixing drum: +3 octane for 12" },
+	Booster = { Kind = "Good", Name = "Octane booster", Price = 95, Weight = 1.5, Boost = 7, Note = "Mixing drum: +7 octane for 12" },
+	Stabilizer = { Kind = "Good", Name = "Stabilizer", Price = 55, Weight = 1.5, Boost = 4, Note = "Mixing drum: +4 octane for 12" },
+
 	-- Machines
-	Planter = { Kind = "Machine", Name = "Planter box", Price = 120, Weight = 12, W = 4, D = 4, Power = 1, Note = "Grows Diablo Thorn" },
+	Pot = { Kind = "Machine", Name = "Clay pot", Price = 40, Weight = 5, W = 2, D = 2, Power = 0, Grow = { Plants = 1, Speed = 1, Octane = 0, Scale = 0.5 }, Note = "One Diablo Thorn" },
+	Planter = { Kind = "Machine", Name = "Raised bed", Price = 160, Weight = 12, W = 6, D = 3, Power = 1, Grow = { Plants = 3, Speed = 1, Octane = 1, Scale = 0.56 }, Note = "Three Diablo Thorn" },
+	HydroRack = { Kind = "Machine", Name = "Hydro rack", Price = 1450, Weight = 26, W = 8, D = 3, Power = 4, Grow = { Plants = 4, Speed = 1.5, Octane = 4, Auto = true, Scale = 0.52 }, Note = "Four plants. No soil, waters itself, faster" },
+	BoilerStill = { Kind = "Machine", Name = "Boiler Still", Price = 750, Weight = 22, W = 4, D = 2, Power = 2, Work = { Seconds = 10, Holds = 12, Octane = 5 }, Note = "Resin in, raw Redline out. +5 octane" },
+	ColumnRefinery = { Kind = "Machine", Name = "Column Refinery", Price = 2800, Weight = 26, W = 4, D = 3, Power = 5, Work = { Seconds = 5, Holds = 24, Octane = 10 }, Note = "Twice as fast. +10 octane" },
+	Cracker = { Kind = "Machine", Name = "Industrial Cracker", Price = 12500, Weight = 27, W = 12, D = 7, Power = 18, Work = { Seconds = 2, Holds = 60, Octane = 16 }, Note = "Warehouse only. Fast. +16 octane" },
+	MixingDrum = { Kind = "Machine", Name = "Mixing drum", Price = 900, Weight = 24, W = 6, D = 4, Power = 2, Work = { Seconds = 4, Holds = 24, Octane = 1 }, Note = "Raw and jugs in, a blend out" },
 	Press = { Kind = "Machine", Name = "Resin press", Price = 400, Weight = 20, W = 4, D = 3, Power = 2, Note = "Pods in, resin out" },
-	CanningBench = { Kind = "Machine", Name = "Canning bench", Price = 350, Weight = 20, W = 6, D = 3, Power = 1, Note = "Resin and empty cans in, Redline out" },
+	CanningBench = { Kind = "Machine", Name = "Canning bench", Price = 350, Weight = 20, W = 6, D = 3, Power = 1, Note = "Fills empty cans with blend, raw or resin" },
 	Shelf = { Kind = "Machine", Name = "Metal shelf", Price = 90, Weight = 12, W = 4, D = 2, Power = 0, Holds = 60, Note = "Storage anybody can see" },
 	Stash = { Kind = "Machine", Name = "Floor stash", Price = 600, Weight = 10, W = 3, D = 3, Power = 0, Holds = 40, Hidden = true, Note = "Hidden under the boards. Holds cash too" },
 	Filter = { Kind = "Machine", Name = "Carbon filter", Price = 450, Weight = 14, W = 2, D = 2, Power = 1, Note = "Eats most of the smell. Neighbors stop asking" },

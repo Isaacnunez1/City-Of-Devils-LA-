@@ -8,11 +8,61 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
-Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. The rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, other people driving around, and car damage
-2. Match the reference pictures in `docs/art` (added Dec 17): the phone, the HUD and loot window, the Black Market dealer, the machines, the Thorn, the cans and drums, and the buildings. Add the knife from DESIGN.md.
-   - **One thing doesn't fit:** the HUD picture has a "Current job" card and arrows on the road, but you said no tutorial and no objective card. I'll take its style and leave those two out unless you tell me otherwise.
-3. The rest of [ROADMAP.md](ROADMAP.md)
+You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
+1. Weapons: eight guns and the knife, with numbers for you to approve
+2. The main screen (HUD), the loot window and the LD OS phone
+3. The building kit, the starter corner, and golden hour and night lighting
+4. The Black Market dealer and his five hidden spots
+5. Then the rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, traffic and car damage
+6. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+
+---
+
+## Round 22 (Dec 17, 2026): Redline containers, the Thorn and the machines
+
+### What's in
+Everything below was made to match your sheets: `redline-containers.png`, `diablo-thorn.png`, `production-machines-v1.png` and `production-machines-v2.png`.
+
+- **Street can, jerry can and drum**, in your sizes and with the REDLINE logo. The can's window and the drum's glow.
+- **Diablo Thorn** in four growth stages, with glowing red-orange veins and pods.
+- **Three ways to grow:**
+
+| | Price | Plants | What it does |
+|---|---|---|---|
+| Pot | $40 | 1 | The cheapest start |
+| Raised bed | $160 | 3 | +1 octane |
+| Hydro rack | $1,450 | 4 | Grows 1.5 times as fast, waters itself, +4 octane, purple lights |
+
+- **Refining**, between the press and the bench. You can skip it, but the octane stays low.
+
+| | Price | Octane | Speed |
+|---|---|---|---|
+| Boiler Still (tier 1) | $750 | +5 | 10 seconds each |
+| Column Refinery (tier 2) | $2,800 | +10 | 5 seconds each |
+| Cracker (tier 3, only fits in a warehouse) | $12,500 | +16 | 2 seconds each |
+
+- **Mixing drum** ($900). Pour in an additive (+3), octane booster (+7) or stabilizer (+4). One jug covers 12.
+- **Names by octane:** Street, then Burnout (98), Nightrunner (108) and Hellfire (118).
+- **The canning bench** fills the tall street can. Finished cans stand on its tray.
+- **Chuy's yard** is stacked with "Diablo Valley Ag Supply" crates, and a machine you carry is in one too.
+
+### How to test it
+1. Find Chuy's yard. Buy a pot, a press, a canning bench, seeds and empty cans.
+2. Set them up at home: grow, press, can.
+3. With more money, rent a warehouse bay and try the hydro rack, a refinery and the mixing drum.
+
+### What I checked
+- In a rented warehouse I placed nine machines and made a batch from seed to can. Octane went from 100 to 118, and the cans came out on the tray.
+- Plants grew through their stages and the hydro rack gave 16 pods. I placed the Cracker too.
+
+I fixed one thing on the way: ripe plants used to float above the soil.
+
+**Not checked:** ripe plants in play after that fix, running the Cracker, buying the new machines from Chuy's menu, the see-through preview and the carried crate with the new shapes, a raid on the new machines, and the phone layout.
+
+### Choices I made
+- The shapes were generated from your pictures, then repainted so the lettering is readable. You can swap any of them for your own models.
+- Jerry cans and drums are only scenery for now. Selling in bulk comes with smuggling (Phase 9).
+- Prices, speeds and octane numbers are mine. They're in `Config` and `Items`, so tell me what to change.
 
 ---
 

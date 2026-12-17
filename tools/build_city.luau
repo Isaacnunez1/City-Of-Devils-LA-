@@ -1720,12 +1720,17 @@ function B.supplier()
 	npc.Parent = workspace
 	local f = Instance.new("Folder")
 	f.Name = "SupplierSpot"
-	prop(f, "MachineCrate", spot * at(1.4, 0, 3.6) * turn(0.2), 1.3, true)
-	prop(f, "MachineCrate", spot * at(1.3, 2.55, 3.7) * turn(-0.15), 1, true)
-	prop(f, "MachineCrate", spot * at(1.2, 0, 6.6) * turn(-0.3), 1.2, true)
-	prop(f, "Press", spot * at(0.6, 0, 10.5) * turn(0.5), nil, true)
-	prop(f, "Planter", spot * at(1, 0, 15) * turn(0.1), nil, true)
-	prop(f, "Planter", spot * at(1.1, 1.75, 15.2) * turn(-0.2), nil, true)
+	prop(f, "AgCrate", spot * at(1.2, 0, 4) * turn(pi / 2 + 0.1), nil, true)
+	prop(f, "AgCrate", spot * at(1.15, 1.93, 4.15) * turn(pi / 2 - 0.12), 0.95, true)
+	prop(f, "AgCrate", spot * at(1.25, 0, 8.1) * turn(pi / 2 - 0.15), nil, true)
+	prop(f, "Press", spot * at(0.9, 0, 11.6) * turn(pi / 2 + 0.3), nil, true)
+	prop(f, "BoilerStill", spot * at(1.1, 0, 15.4) * turn(pi / 2), nil, true)
+	prop(f, "AdditiveShelf", spot * at(1.2, 0, 19.6) * turn(pi / 2), nil, true)
+	prop(f, "Drum", spot * at(1.3, 0, -6.8) * turn(2), nil, true)
+	prop(f, "JerryCan", spot * at(0.2, 0, -5.4) * turn(1.2), nil, true)
+	for i = 0, 2 do
+		prop(f, "Pot", spot * at(-0.4, 0.28 * i, 13.6) * turn(i), nil, true) -- empties, one inside the other
+	end
 	prop(f, "Junk", spot * at(1.4, 0, -4.4) * turn(0.6), 0.8, true)
 	wallLamp(f, spot * at(2.6, 9, 1))
 	f.Parent = workspace

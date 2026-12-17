@@ -15,6 +15,14 @@ end
 function Goods.name(entry)
 	local def = Items[entry.K]
 	local name = def and def.Name or entry.K
+	if entry.Q and (entry.K == "Can" or entry.K == "Blend") then
+		for _, blend in Config.Blends do
+			if entry.Q >= blend[1] then
+				name = blend[2] .. (entry.K == "Can" and " can" or " blend")
+				break
+			end
+		end
+	end
 	return entry.Q and (name .. ", " .. entry.Q .. " octane") or name
 end
 

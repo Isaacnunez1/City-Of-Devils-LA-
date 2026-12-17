@@ -172,10 +172,10 @@ function Inventory.showCrate(player)
 		crate:Destroy()
 	elseif wanted and not crate then
 		local assets = ServerStorage:FindFirstChild("CityAssets")
-		local looks = assets and assets:FindFirstChild("MachineCrate")
+		local looks = assets and assets:FindFirstChild("AgCrate")
 		crate = looks and looks:Clone() or Instance.new("Part")
 		crate.Name = "CarriedCrate"
-		crate.Size = Vector3.new(2.4, 1.7, 1.8)
+		crate.Size = Vector3.new(2.75, 1.45, 1.5)
 		crate.Anchored = false
 		crate.CanCollide, crate.CanQuery, crate.CanTouch = false, false, false
 		crate.Massless = true
