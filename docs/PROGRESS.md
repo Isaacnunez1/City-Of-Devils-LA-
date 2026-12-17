@@ -11,7 +11,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
-   - [ ] Step 2: the ground, coast, river and freeways for the whole map
+   - [ ] Step 2: the ground, coast, river and freeways for the whole map: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40); next the roads you can drive and opening the map edges
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
    - [ ] Step 5: The Industrial Belt
@@ -23,6 +23,34 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 40 (Dec 17, 2026): the ground under the whole map
+
+### Pictures
+- docs/shots/r40-river.jpg: the concrete river channel looking north, with the port cranes on the left and The Hills behind
+- docs/shots/r40-coast.jpg: the coast and the ocean
+- docs/shots/r40-desert.jpg: the desert east of the city, toward La Línea
+- docs/shots/r40-fence-row-west.jpg: from Fence Row looking west at golden hour
+
+### What I built
+- **The land for all of Los Diablos** (map step 2, first half), from the plan you approved: the whole map is now real ground, about 4,100 by 3,100 studs. Districts don't exist yet, but the land they'll sit on does.
+  - **Flat ground** wherever a district will go, with some room around it, so building them later is easy.
+  - **Rough, dry ground** between them, with low bumps.
+  - **The Hills** rise north-west, with grass and rock on the slopes.
+  - **The desert** east of the city, with sand, dunes and flat-topped rocks.
+  - **The coast** follows the shape on the map: a beach going down into a dark, murky ocean.
+- **The river** is a concrete channel 140 studs wide on the west side (like the LA river): sloped walls, moss, scrawls and a thin trickle of dirty water in the middle. The old desert road now stops at its bank.
+- **The border fence** now runs the whole way, from the river to the east edge of the map, with a gap where the back road will go.
+- The far city shapes from Round 38 now stand on this ground instead of on flat tiles.
+
+### How to test
+- Fly around in Studio (not Play) to see the whole map. In Play you can't reach it yet: the invisible walls around The Flats are still up.
+- From Fence Row or the top of B6, look west and north: The Hills and the cranes should sit on real land.
+
+### Choices I made (change any)
+- **The map edges stay closed for now.** There are no roads out there yet. Next round I build the freeways and roads, then open the edges so you can drive the whole map and judge the distances.
+- **The far hills and desert ridges are still simple shapes** as well as terrain, because far-away terrain doesn't load on players' devices, but those shapes always do.
+- **The border checkpoint is still just fence.** It comes in step 3 with La Línea.
 
 ## Round 39 (Dec 17, 2026): drone runs over the border
 

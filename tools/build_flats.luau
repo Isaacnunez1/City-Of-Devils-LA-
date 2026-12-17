@@ -1719,12 +1719,7 @@ function F.farCity()
 		local function palm(x, z, h)
 			T.palm(m, at(x, 0, z), h)
 		end
-		-- ground under all of it, a little below The Flats' own
-		for gx = -1, 1 do
-			for gz = -1, 0 do
-				box(V(2048, 1, 1600), at(88 + gx * 2048, -1, -709 + (gz + 0.5) * 1600), rgb(118, 108, 92), M.Ground)
-			end
-		end
+		-- (the ground under it is WorldBuilder's terrain)
 		local STUCCO = { rgb(176, 158, 136), rgb(160, 140, 118), rgb(188, 170, 146), rgb(150, 128, 108), rgb(170, 122, 96), rgb(140, 146, 132), rgb(196, 186, 164) }
 		local TOWER = { rgb(92, 96, 102), rgb(120, 116, 108), rgb(70, 78, 88), rgb(140, 132, 120), rgb(60, 66, 74), rgb(104, 110, 116) }
 		for _, d in FAR do
