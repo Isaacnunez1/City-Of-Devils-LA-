@@ -38,6 +38,7 @@ local ordered = {} -- the same places in a fixed order
 local placeOf = {} -- [player] = the place they rent
 local insideOf = {} -- [player] = the place they're standing in
 local street = {} -- [player] = site for machines left outside
+local watching = {} -- [player] = { [stranger] = seconds they've been outside }
 local leaving = {} -- [player] = time they texted "I'm moving out"
 
 local roomsFolder = Instance.new("Folder")
@@ -266,7 +267,7 @@ local function rent(player, place)
 		return
 	end
 	if data.Home then
-		Remotes.notify(player, "You already got a place.")
+		Remotes.notify(player, "You already got a place. Text Lenny if you want to move out of it.")
 		return
 	end
 	local price = Rooms.Sizes[place.size].Rent
@@ -289,6 +290,7 @@ local function rent(player, place)
 	end
 end
 
+local kicking
 local function onDoor(player, place, heldFor)
 	if place.owner == nil then
 		rent(player, place)
@@ -429,6 +431,81 @@ local function onPlace(player, kind, position, r)
 	end
 end
 
+-- Moving out ---------------------------------------------------------------------------------
+Property.busy = function() end -- (place) -> true while the police are on their way in (Server.Raids)
+
+local function plural(name, n)
+	return n .. " " .. name:lower() .. (n > 1 and (name:find("ch$") and "es" or not name:find("s$") and "s" or "") or "")
+end
+
+-- What's still in there, in words. Nothing = nil.
+local function leftBehind(home)
+	local counts, order, loose = {}, {}, #home.Boxes > 0
+	for _, record in home.Machines do
+		if not counts[record.K] then
+			counts[record.K] = 0
+			table.insert(order, record.K)
+		end
+		counts[record.K] += 1
+		local inside = record.S or {}
+		loose = loose or inside.Items and #inside.Items > 0 or (inside.Cash or 0) > 0
+	end
+	local list = {}
+	for _, kind in order do
+		table.insert(list, plural(Items[kind].Name, counts[kind]))
+	end
+	if loose then
+		table.insert(list, "some boxes")
+	end
+	return #list > 0 and table.concat(list, ", ") or nil
+end
+
+local function vacancies() -- one line for each kind of place, with a couple of addresses
+	local found, order = {}, {}
+	for _, place in ordered do
+		if not place.owner then
+			if not found[place.size] then
+				found[place.size] = {}
+				table.insert(order, place.size)
+			end
+			table.insert(found[place.size], place.address)
+		end
+	end
+	table.sort(order, function(a, b)
+		return Rooms.Sizes[a].Rent < Rooms.Sizes[b].Rent
+	end)
+	local lines = {}
+	for _, size in order do
+		local at = found[size]
+		table.insert(lines, ("$%d a day: %s%s"):format(Rooms.Sizes[size].Rent, table.concat(at, ", ", 1, math.min(#at, 2)), #at > 2 and ", couple more" or ""))
+	end
+	return #lines > 0 and table.concat(lines, ". ") .. "." or "Nothing. I'm full. Try me tomorrow."
+end
+
+local function movingOut(player, home)
+	local place = placeOf[player]
+	local sure = leaving[player] and os.clock() - leaving[player] < 180
+	if place and Property.busy(place) then
+		say(player, "There's cops all over the front of it. I'm not touching that lease right now.")
+	elseif not sure then
+		leaving[player] = os.clock()
+		local left = leftBehind(home)
+		say(player, left and ("You still got %s in there. Pack it up and take it with you, or it goes in my storage and it's $%d to get it back. Text me again when you're ready."):format(left, Config.StorageFee)
+			or "Place is empty? Good. Text me that again and I'll rent it to somebody else.")
+	else
+		leaving[player] = nil
+		local left, address = leftBehind(home), home.Address
+		local back = home.Late and 0 or math.floor(Rooms.Sizes[home.Size].Rent * math.clamp(home.Left / DAY, 0, 1) * 0.8 / 5) * 5
+		endLease(player, "Moved out of " .. address)
+		if back > 0 then
+			Inventory.addBank(player, back, "Rent back from " .. address)
+		end
+		say(player, "Alright, you're out of " .. address .. "." .. (back > 0 and " $" .. back .. " back for the rest of the day." or "") .. (left and " What you left is in my storage." or "")
+			.. " Nobody's getting the new address from me.")
+		task.delay(5, say, player, "What I got open: " .. vacancies())
+	end
+end
+
 -- The landlord's phone ---------------------------------------------------------------------
 local function landlordAnswers(player, index)
 	local data = Data.get(player)
@@ -463,14 +540,11 @@ local function landlordAnswers(player, index)
 	elseif index == 3 then
 		if not home then
 			say(player, "You don't rent from me right now.")
-		elseif leaving[player] and os.clock() - leaving[player] < 60 then
-			leaving[player] = nil
-			endLease(player, "Moved out of " .. home.Address)
-			say(player, "Keys under the mat. Anything you left is in my storage.")
 		else
-			leaving[player] = os.clock()
-			say(player, "You sure? Text me that again and I rent it to somebody else.")
+			movingOut(player, home)
 		end
+	elseif index == 5 then
+		say(player, (home and "You already got a place, but sure. " or "") .. vacancies())
 	end
 end
 
@@ -541,7 +615,55 @@ function Property.leaving(player)
 	if placeOf[player] then
 		vacate(placeOf[player])
 	end
-	leaving[player] = nil
+	leaving[player], watching[player] = nil, nil
+end
+
+-- Every kick can be heard, on both sides of the door.
+function kicking(player, place, began)
+	local started, warned = began[player], false
+	while began[player] == started and place.owner and not place.openUntil and Use.alive(player) do
+		task.wait(0.9)
+		if began[player] ~= started or not place.owner then
+			break
+		end
+		player.Character:SetAttribute("Act", "Push")
+		Remotes.WorldSound:FireAllClients("Pound", place.door.Position)
+		if place.exit then
+			Remotes.WorldSound:FireAllClients("Pound", place.exit.Position)
+		end
+		if not warned and os.clock() - started > 1.5 then
+			warned = true
+			if place.people[place.owner] then
+				Remotes.big(place.owner, "Somebody's at your door.", "They're trying to break it down.")
+			end
+		end
+		task.wait(0.4)
+		if player.Character and player.Character:GetAttribute("Act") == "Push" then
+			player.Character:SetAttribute("Act", nil)
+		end
+	end
+end
+
+-- Somebody who isn't yours, standing around outside. Lenny hears everything.
+local function strangers(place)
+	local owner = place.owner
+	local seen = watching[owner] or {}
+	watching[owner] = seen
+	for _, player in Players:GetPlayers() do
+		local root = player ~= owner and not player:GetAttribute("OnDuty") and not Property.friends(player, owner) and not insideOf[player] and Use.alive(player) and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - place.door.Position).Magnitude < Config.WatchedRange then
+			seen[player] = (seen[player] or 0) + 1
+			local tool = player.Character:FindFirstChildOfClass("Tool")
+			if seen[player] == Config.WatchedSeconds then
+				say(owner, ("Somebody's been standing outside your place.%s You expecting company?"):format(tool and tool:GetAttribute("IsGun") and " With a gun out." or ""))
+			end
+		elseif seen[player] then
+			seen[player] = seen[player] > Config.WatchedSeconds and Config.WatchedSeconds + 1 or nil -- one text about each of them
+		end
+	end
+end
+Property.friends = function() -- (a, b) same organization (Server.Orgs)
+	return false
 end
 
 function Property.init()
@@ -571,10 +693,20 @@ function Property.init()
 		local began = {}
 		prompt.PromptButtonHoldBegan:Connect(function(player)
 			began[player] = os.clock()
+			if place.owner and place.owner ~= player and not place.openUntil and not place.home.Sealed and not Protection.isProtected(place.owner) and Use.alive(player) then
+				task.spawn(kicking, player, place, began)
+			end
+		end)
+		prompt.PromptButtonHoldEnded:Connect(function(player)
+			local at = began[player]
+			task.delay(0.3, function() -- the door finds out first
+				if began[player] == at then
+					began[player] = nil
+				end
+			end)
 		end)
 		Use.on(prompt, place.door, function(player)
 			local heldFor = began[player] and os.clock() - began[player] or 0
-			began[player] = nil
 			onDoor(player, place, heldFor)
 		end)
 	end
@@ -615,6 +747,9 @@ function Property.init()
 						home.Warned = true
 						say(owner, "Rent's due in a minute. I don't see it in the bank.")
 					end
+				end
+				if owner and place.owner == owner then
+					strangers(place)
 				end
 				if place.openUntil and os.clock() > place.openUntil then
 					place.openUntil = nil

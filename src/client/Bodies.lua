@@ -115,6 +115,7 @@ local ACTS = {
 	Phone = { V3(0.28, 0.12, -1.3), nil, rad(-28) },
 	Push = { V3(0.5, -0.5, -1.35), V3(-0.5, -0.5, -1.35) },
 	Cuffed = { V3(0.2, -0.95, 0.92), V3(-0.2, -0.95, 0.92), rad(-14) },
+	HandsUp = { V3(1.02, 1.95, -0.28), V3(-1.02, 1.95, -0.28) },
 	Carry = { V3(0.82, -0.28, -1.35), V3(-0.82, -0.28, -1.35) },
 }
 
@@ -387,6 +388,10 @@ RunService.PreSimulation:Connect(function(dt)
 
 			local tuck = rad(14) * person.crouch + rad(26) * person.climb + rad(16) * person.squash + rad(7) * person.limp
 			local dip = person.squash * 0.75 + math.abs(math.sin(person.stride * 0.5)) * 0.12 * person.limp * clamp(speed / 5, 0, 1)
+			if character:GetAttribute("Shock") then -- every muscle at once
+				tuck += math.noise(now * 31, person.phase) * rad(9)
+				person.bank += math.noise(person.phase, now * 29) * rad(5)
+			end
 			if person.waist then
 				local peek = character:GetAttribute("Lean") or 0
 				local wince = math.sin(person.stride * 0.5) * rad(7) * person.limp * clamp(speed / 5, 0, 1)
@@ -501,7 +506,11 @@ remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, kind, h
 		end
 		local middle = CF(-models[kind].Frame:GetAttribute("Offset") * TOOL_SCALE)
 		muzzle = handle.CFrame * middle * CF(look.Muzzle * TOOL_SCALE)
-		Fx.muzzle(muzzle, look.Flash * 0.85)
+		if look.Wires then
+			Fx.wires(muzzle.Position, hits[1].P, hits[1].F)
+		else
+			Fx.muzzle(muzzle, look.Flash * 0.85)
+		end
 		Audio.shot(look, handle)
 		for _, event in look.Cycle.Events do
 			task.delay(event[1], function()
@@ -515,7 +524,7 @@ remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, kind, h
 			end)
 		end
 	end
-	for _, hit in hits do
+	for _, hit in look.Wires and {} or hits do
 		Fx.impact(hit.P, hit.N, hit.I, hit.F, 1 / (item.Pellets or 1) ^ 0.6)
 	end
 	if muzzle and hits[1] then

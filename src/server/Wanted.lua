@@ -118,7 +118,7 @@ function Wanted.add(player, kind, scale, masked)
 	local r, crime = record(player), Law.Crimes[kind]
 	local past = lately[player] or {}
 	lately[player] = past
-	if not r or not crime or os.clock() - (past[kind] or -99) < 5 then
+	if not r or not crime or os.clock() - (past[kind] or -999) < (crime.Every or 5) then
 		return false
 	end
 	past[kind] = os.clock()
@@ -141,7 +141,7 @@ function Wanted.drop(player)
 	if data then
 		data.Wanted = nil
 	end
-	seen[player] = nil
+	seen[player], lately[player] = nil, nil
 	player:SetAttribute("Wanted", 0)
 	player:SetAttribute("WantedFor", nil)
 	player:SetAttribute("Spotted", nil)

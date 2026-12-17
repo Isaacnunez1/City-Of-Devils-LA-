@@ -256,6 +256,7 @@ end
 local function arm(player)
 	disarm(player)
 	Inventory.addWeapon(player, "Pistol", Beat.Rounds, Inventory.DUTY .. player.UserId)
+	Inventory.addWeapon(player, "Taser", 4, Inventory.DUTY .. "taser" .. player.UserId)
 end
 
 local function start(player)
@@ -284,7 +285,7 @@ local function start(player)
 	humanoid.MaxHealth, humanoid.Health = Beat.Vest, Beat.Vest
 	task.spawn(Looks.change, player)
 	sergeant:say(who.Yes)
-	Remotes.notify(player, "Dispatch will call you. Hold E on somebody to cuff them.")
+	Remotes.notify(player, "Dispatch will call you. Hold E on somebody to cuff them. If they run, use the taser.")
 	nextCall[player] = os.clock() + 9
 	Moderation.log("Police", "Went on duty", player)
 end

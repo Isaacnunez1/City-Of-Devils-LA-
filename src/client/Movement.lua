@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Audio = require(script.Parent.Audio)
 local Climb = require(script.Parent.Climb)
+local Stickup = require(game:GetService("ReplicatedStorage").Shared.Stickup)
 local Guns = require(script.Parent.Guns)
 local UIKit = require(script.Parent.UIKit)
 
@@ -153,7 +154,7 @@ RunService.Heartbeat:Connect(function(dt)
 		winded = false
 	end
 	local ahead = not Guns.current() or wish:Dot(workspace.CurrentCamera.CFrame.LookVector) > 0.25 -- nobody sprints backwards
-	local running = wantRun and moving and ahead and not winded and not Guns.aiming
+	local running = wantRun and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp")
 	if running and crouching then
 		crouch(false) -- you can't run like that
 		running = not crouching
@@ -177,6 +178,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local goal = running and Config.SprintSpeed or crouching and Config.CrouchSpeed or Guns.aiming and Config.AimWalkSpeed or Config.WalkSpeed
 	local hurt = humanoid.Health / humanoid.MaxHealth < Config.LimpBelow
 	stumble = math.max(stumble - dt * 1.8, 0)
+	if player:GetAttribute("HandsUp") then
+		goal = math.min(goal, Stickup.Walk)
+	end
 	goal *= (hurt and Config.LimpSpeed or 1) * (1 - stumble * 0.65)
 	if climbed ~= Climb.climbed then
 		climbed = Climb.climbed

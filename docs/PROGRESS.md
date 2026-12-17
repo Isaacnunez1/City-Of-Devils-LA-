@@ -9,8 +9,45 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Phase 8: cars
+1. Phase 8: cars. You asked for a sedan, SUV, van and box truck with trunks, tighter pockets, and warehouses to rent
 2. The rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 19 (Dec 17, 2026): hands up
+
+### What's in
+- **Move out of your place by text.** Text Lenny "I'm moving out". He tells you what's still inside, and texting him again ends the lease. You get back most of the unused rent, and he tells you what else is open. Anything you leave goes to his storage for $150. You can also ask him what's for rent at any time.
+- **People can find out where you live and wait for you.** If somebody who isn't in your crew hangs around outside, Lenny texts you. Breaking your door down takes 8 seconds, it's loud, and you get a big warning if you're home. Whoever goes through your pockets also sees your address on your keys.
+- **Put your hands up: H**, D-pad down, or a button on phones. You can do it any time. If somebody points a gun at you up close, the game asks you right there.
+- **Robbing players.** Once their hands are up, hold E to go through their pockets: cash, guns and goods, one at a time or everything.
+- **Handing things over.** Walk up to anyone and press R to give them cash, guns or goods.
+- **Robbing people on the street.** Aim at them up close. Some put their hands up, some run. They carry very little, they remember you, and some of them call the police.
+- **Police say "Put your hands up!" first.** They stand back with the order for about 3 seconds. Hands up gets you cuffed. Refusing gets you tased and then cuffed. Keeping a gun in your hand, or shooting, gets you shot.
+- **SWAT carries rifles.** They give the same order. If you drop one of them you can take the rifle, but nobody sells it or its ammo.
+- **Player cops carry a taser too.**
+
+### How to test it
+1. Rent a place, put a machine in it, then text Lenny twice that you're moving out.
+2. Aim at somebody on the sidewalk from a couple of steps away.
+3. Take a gun out in front of a cop and press H. Do it again and don't press it.
+4. With a friend, both unprotected: hold them up, take everything, then hand some of it back with R.
+
+### What I checked
+- **Alone:** moving out (the warning, the refund, the storage, what's open), robbing a neighbor, the police call, and all three ways it goes with a cop: cuffed, tased then cuffed, shot dead. A raid where I did nothing: ordered, tased and cuffed.
+- **With two players:** the held-up player's hands, taking the cash, taking the rest, giving $100 back, a protected player who can't be robbed, and kicking in the door with the warning to the owner.
+- No script errors.
+
+I fixed these along the way: cops cuffed you before you could react, the tased body sank into the street, and **holding a gun near a cop counted as a new crime every 5 seconds**, so robbing one person could cost you 2 hours in jail.
+
+**Not checked:** taking the rifle off a raid officer, reloading the rifle in first person, the player cop's taser, the text about strangers outside your home, and how the taser sounds.
+
+### Choices I made
+- **Giving up is worth something:** raise your hands and your sentence drops one level.
+- **Nobody can force your hands up.** If you refuse, they have to shoot you, and then they can search your body like before.
+- **Your bank is safe.** A robbery only gets what you're carrying.
+- **Each neighbor can be robbed once a day** for a few dollars, so it's never a good way to make money.
+- Numbers and lines are in `Shared.Stickup` and `Shared.Law`.
 
 ---
 

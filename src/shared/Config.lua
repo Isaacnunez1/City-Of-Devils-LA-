@@ -60,6 +60,8 @@ return {
 	RentGraceSeconds = 300, -- missed rent: this long to get the money before you're out
 	StorageFee = 150, -- what the landlord wants for keeping your stuff after an eviction
 	BreakInSeconds = 8,
+	WatchedSeconds = 35, -- somebody hanging around outside your door this long and you hear about it
+	WatchedRange = 42,
 	BrokenDoorSeconds = 120, -- how long a kicked-in door stays open
 	StreetMachines = 4, -- machines you can leave outside (gone to storage when you leave)
 
@@ -84,7 +86,7 @@ return {
 	-- People in your phone, and what you can text them
 	Contacts = {
 		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
-		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?" } },
+		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },
 		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
 		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },

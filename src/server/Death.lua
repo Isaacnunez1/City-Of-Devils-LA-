@@ -53,6 +53,7 @@ end
 
 Death.ILLEGAL = {} -- Server.Badge fills these two in
 Death.seized = function() end -- (cop, guns, goods)
+Death.pockets = function() end -- (looter, id, what) somebody who's still standing (Server.Holdup)
 Death.held = function() end -- (player) -> CFrame: Server.Jail says where they have to be
 
 function Death.spawn(player)
@@ -271,7 +272,11 @@ end
 
 local function take(looter, id, what)
 	local body = bodies[id]
-	if not body or not lootRange(looter, body) then
+	if not body then
+		Death.pockets(looter, id, what)
+		return
+	end
+	if not lootRange(looter, body) then
 		return
 	end
 	local isOwn = looter.UserId == body.ownerId
@@ -495,6 +500,8 @@ function Death.init()
 		local body = bodies[id]
 		if body then
 			body.viewers[player] = nil
+		else
+			Death.pockets(player, id)
 		end
 	end)
 end

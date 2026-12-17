@@ -339,6 +339,112 @@ function Art.smg()
 	return { Frame = frame, Body = body, Bolt = bolt, Barrel = barrel, Trigger = trigger, Magazine = mag, Handle = handle }
 end
 
+-- What the raid team carries: black, short stock, a curved magazine, sights on posts.
+function Art.rifle()
+	local frame, body, barrel, guard, trigger, mag, bolt, stock = solid(), solid(), solid(), solid(), solid(), solid(), solid(), solid()
+	local ALLOY, DARK = rgb(64, 65, 68), rgb(34, 34, 36)
+	-- lower half: the well the magazine goes in, the grip, the guard
+	extrude(frame, { { -4.2, 0.9 }, { 15.6, 0.9 }, { 15.6, -3.4 }, { 10.2, -2.9 }, { 9.6, -1.8 }, { -1.6, -1.8 }, { -4.2, -0.6 } }, side, -1.25, 1.25, 0.2, ALLOY, WORN)
+	extrude(frame, GRIP, side, -1.6, 1.6, 0.66, POLYMER)
+	for i = 0, 14 do
+		local y = -4 - i * 0.4
+		local z = 0.7 + (y + 4) * 0.22
+		extrude(frame, { { z - 1.5, y }, { z + 1.5, y - 0.04 }, { z + 1.5, y + 0.16 }, { z - 1.5, y + 0.2 } }, side, -1.66, 1.66, 0.05, rgb(22, 22, 23))
+	end
+	extrude(frame, GUARD, side, -0.5, 0.5, 0.12, ALLOY, WORN)
+	for _, at in { { -2.6, 0.1 }, { 14.6, 0.1 }, { 2.2, -0.5 } } do -- pins
+		for _, x in { -1.3, 1.25 } do
+			local pin = {}
+			for i = 1, 10 do
+				local a = i / 10 * math.pi * 2
+				pin[i] = { at[1] + math.cos(a) * 0.32, at[2] + math.sin(a) * 0.32 }
+			end
+			extrude(frame, pin, side, x, x + 0.05, 0, rgb(98, 96, 92))
+		end
+	end
+	box(frame, 1.2, 1.5, -1, -0.4, 8, 9, rgb(52, 52, 54), 0.08) -- magazine button
+	-- upper half, with the rail along the top
+	extrude(body, { { -1.5, 0.85 }, { 1.5, 0.85 }, { 1.55, 2.7 }, { 1.05, 3.5 }, { -1.05, 3.5 }, { -1.55, 2.7 } }, front, -4.2, 17.4, 0.16, ALLOY, WORN)
+	for i = 0, 17 do
+		box(body, -1, 1, 3.45, 3.95, -3.6 + i * 1.16, -2.95 + i * 1.16, DARK, 0.06)
+	end
+	box(body, 1.5, 1.6, 1.3, 2.7, 4.6, 10.8, rgb(10, 10, 10), 0) -- the port
+	extrude(body, { { 3.2, 1.2 }, { 4.3, 1.2 }, { 4.3, 2.6 }, { 3.2, 2.1 } }, side, 1.4, 2.1, 0.12, ALLOY, WORN) -- what throws the brass clear of your face
+	for _, x in { -0.95, 0.55 } do -- rear sight, folded up
+		box(body, x, x + 0.4, 3.9, 6.3, -1.9, -1.2, DARK, 0.07)
+	end
+	box(body, -0.95, 0.95, 3.9, 4.7, -2.2, -0.9, DARK, 0.08)
+	box(bolt, 1.42, 1.62, 1.4, 2.6, 5, 10.4, rgb(158, 156, 150), 0.04)
+	-- handguard: ribs all the way down, holes along the sides
+	local ring = {}
+	for i = 0, 23 do
+		local a = i / 24 * math.pi * 2
+		ring[i + 1] = { math.cos(a) * 2.1, 0.45 + math.sin(a) * (a < math.pi and 2.75 or 3.15) }
+	end
+	extrude(guard, ring, front, 17.4, 36, 0.3, rgb(44, 44, 46), rgb(70, 70, 72))
+	for i = 0, 9 do
+		local rib = {}
+		for k, p in ring do
+			rib[k] = { p[1] * 1.04, (p[2] - 0.45) * 1.04 + 0.45 }
+		end
+		extrude(guard, rib, front, 18.6 + i * 1.7, 19.5 + i * 1.7, 0.14, rgb(36, 36, 38), rgb(60, 60, 62))
+	end
+	for i = 0, 14 do
+		box(guard, -0.95, 0.95, 3.1, 3.95, 18 + i * 1.18, 18.65 + i * 1.18, DARK, 0.06)
+	end
+	tube(barrel, 0, 1.9, 0.78, 0.36, 36, 47, rgb(58, 58, 60), 20)
+	tube(barrel, 0, 1.9, 1.08, 0.52, 46, 51, rgb(40, 40, 42), 20) -- flash hider
+	for i = 0, 3 do
+		box(barrel, -1.12, 1.12, 1.75, 2.05, 47 + i * 0.95, 47.5 + i * 0.95, rgb(8, 8, 8), 0)
+	end
+	extrude(barrel, { { 37.2, 1 }, { 39.6, 1 }, { 39, 5.2 }, { 37.8, 5.2 } }, side, -0.5, 0.5, 0.12, DARK, WORN) -- front sight
+	box(barrel, -0.13, 0.13, 5.1, 6.15, 38.2, 38.6, DARK, 0.03)
+	for _, x in { -0.75, 0.5 } do
+		extrude(barrel, { { 37.6, 4.9 }, { 39.2, 4.9 }, { 39, 6.5 }, { 37.8, 6.5 } }, side, x, x + 0.25, 0.05, DARK)
+	end
+	-- short stock, pushed all the way in
+	round(stock, 0, 1.6, 1.05, -9, -4.1, rgb(48, 48, 50), 20, 0.1)
+	extrude(stock, { { -5.4, 2.9 }, { -13, 2.9 }, { -13.6, 2.5 }, { -13.6, -5.4 }, { -12.4, -5.6 }, { -10.6, -1.4 }, { -5.4, 0.2 } }, side, -1.3, 1.3, 0.34, POLYMER, rgb(70, 70, 72))
+	box(stock, -1.35, 1.35, -5.4, 2.7, -14.3, -13.5, rgb(24, 24, 25), 0.2)
+	extrude(trigger, TRIGGER, side, -0.34, 0.34, 0.1, rgb(38, 38, 40))
+	extrude(mag, { { 10.2, -1 }, { 15.2, -1 }, { 15.6, -6 }, { 16.8, -10.6 }, { 18.2, -14.4 }, { 13.2, -15.8 }, { 11.5, -11.4 }, { 10.5, -6.4 } }, side, -0.95, 0.95, 0.2, rgb(70, 71, 74), WORN)
+	for _, x in { -0.99, 0.95 } do -- ribs pressed into it
+		for i = 0, 1 do
+			extrude(mag, { { 11.6 + i * 1.8, -3 }, { 12.1 + i * 1.8, -3 }, { 12.6 + i * 1.8, -7.6 }, { 14.6 + i * 1.8, -13.6 }, { 14 + i * 1.8, -13.7 }, { 12 + i * 1.8, -7.6 } }, side, x, x + 0.04, 0, rgb(44, 45, 48))
+		end
+	end
+	round(mag, 0, -0.9, 0.42, 10.6, 13.2, BRASS, 12, 0.08)
+	round(mag, 0, -0.9, 0.3, 13.1, 14.7, rgb(150, 92, 62), 12, 0.2)
+	return { Frame = frame, Body = body, Barrel = barrel, Guard = guard, Trigger = trigger, Magazine = mag, Bolt = bolt, Stock = stock }
+end
+
+-- Two wires and fifty thousand volts. Yellow, so everybody knows it isn't the other one.
+function Art.taser()
+	local slide, frame, trigger, mag, dots, barrel = solid(), solid(), solid(), solid(), solid(), solid()
+	local YELLOW, DARK = rgb(186, 152, 34), rgb(38, 38, 40)
+	extrude(slide, { { -1.8, -0.1 }, { 12.8, -0.1 }, { 12.8, 2.9 }, { 11, 3.2 }, { 0.6, 3.2 }, { -1.9, 2.2 } }, side, -1.5, 1.5, 0.34, YELLOW, rgb(206, 180, 90))
+	for _, x in { -1.54, 1.5 } do
+		for i = 0, 3 do
+			box(slide, x, x + 0.04, 0.6, 2.3, 1 + i * 0.8, 1.3 + i * 0.8, DARK, 0)
+		end
+		box(slide, x, x + 0.04, 0.8, 2.2, 6, 10.4, DARK, 0)
+	end
+	box(slide, -0.8, 0.8, 3.1, 3.8, 0.4, 1.2, DARK, 0.06)
+	box(slide, -0.2, 0.2, 3.1, 3.8, 10.6, 11.2, DARK, 0.04)
+	extrude(frame, { { -1.8, 0 }, { 12, 0 }, { 12, -1.4 }, { 9.4, -1.95 }, { 4, -1.95 }, { -1.9, -1.75 } }, side, -1.3, 1.3, 0.2, DARK)
+	extrude(frame, GRIP, side, -1.6, 1.6, 0.72, DARK)
+	extrude(frame, GUARD, side, -0.6, 0.6, 0.14, DARK)
+	extrude(trigger, TRIGGER, side, -0.36, 0.36, 0.1, rgb(140, 110, 30))
+	extrude(barrel, { { -1.6, -0.5 }, { 1.6, -0.5 }, { 1.6, 2.9 }, { -1.6, 2.9 } }, front, 12.8, 16.4, 0.3, rgb(52, 52, 54))
+	for _, y in { 0.4, 2 } do -- where the two probes sit
+		round(barrel, 0, y, 0.5, 16.36, 16.46, rgb(8, 8, 8), 14, 0)
+	end
+	extrude(mag, { { -3.6, -10.35 }, { 2.1, -10.95 }, { 2, -11.9 }, { -3.6, -11.2 } }, side, -1.5, 1.5, 0.22, YELLOW)
+	extrude(mag, { { -1.3, -3 }, { 2.3, -3 }, { 1.3, -10.9 }, { -3, -10.4 } }, side, -0.95, 0.95, 0.2, DARK)
+	round(dots, 0, 3.5, 0.13, 10.56, 10.62, rgb(120, 220, 120), 10, 0)
+	return { Slide = slide, Frame = frame, Trigger = trigger, Magazine = mag, Dots = dots, Barrel = barrel }
+end
+
 -- Short pump, taped grip, no stock.
 function Art.shotgun()
 	local frame, body, barrel, pump, trigger, shell, grip = solid(), solid(), solid(), solid(), solid(), solid(), solid()
@@ -830,9 +936,11 @@ local SKINS = {
 	Pistol = { Slide = STEELY, Barrel = STEELY, Magazine = STEELY, Frame = PLASTIC, Trigger = PLASTIC },
 	Revolver = { Frame = STEELY, Barrel = STEELY, Cylinder = STEELY, Hammer = STEELY, Trigger = STEELY, Grip = WOODEN, Loader = PLASTIC },
 	SMG = { Frame = STEELY, Body = STEELY, Bolt = STEELY, Barrel = STEELY, Trigger = STEELY, Handle = STEELY, Magazine = STEELY },
+	Rifle = { Frame = STEELY, Body = STEELY, Barrel = STEELY, Bolt = STEELY, Trigger = STEELY, Magazine = STEELY, Guard = PLASTIC, Stock = PLASTIC },
+	Taser = { Slide = PLASTIC, Frame = PLASTIC, Barrel = PLASTIC, Trigger = PLASTIC, Magazine = PLASTIC },
 	Shotgun = { Body = STEELY, Barrel = STEELY, Trigger = STEELY, Frame = PLASTIC, Grip = PLASTIC, Pump = WOODEN },
 }
-local MAKE = { Pistol = Art.gun, Revolver = Art.revolver, SMG = Art.smg, Shotgun = Art.shotgun }
+local MAKE = { Pistol = Art.gun, Revolver = Art.revolver, SMG = Art.smg, Rifle = Art.rifle, Taser = Art.taser, Shotgun = Art.shotgun }
 Art.SKINS, Art.MAKE = SKINS, MAKE
 Art.POSES = { "RightGrip", "LeftSupport", "LeftMagazine", "LeftPump" }
 Art.FAR = 0.85 -- how coarse the hands are on other people

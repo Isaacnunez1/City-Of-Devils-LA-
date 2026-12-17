@@ -45,6 +45,8 @@ function Combat.onBullet(fn) -- fn(player, part, position) for every bullet that
 	table.insert(bulletHooks, fn)
 end
 
+Combat.onStun = function() end -- (player, who, seconds): who is a player or a model (Server.Police)
+
 local fireHooks = {}
 function Combat.onFire(fn) -- fn(player) for every trigger pull
 	table.insert(fireHooks, fn)
@@ -66,7 +68,7 @@ end
 local function held(player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
+	if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Stunned") or player:GetAttribute("Cuffed") then
 		return nil
 	end
 	local tool = character:FindFirstChildOfClass("Tool")
@@ -263,6 +265,15 @@ local function shoot(player, target)
 		if other ~= player then
 			Remotes.ShotFx:FireClient(other, character, record.Kind, hits)
 		end
+	end
+	if def.Stun then
+		for who in hurtPlayers do
+			Combat.onStun(player, who, def.Stun)
+		end
+		for who in hurtPeople do
+			Combat.onStun(player, who, def.Stun)
+		end
+		return
 	end
 	for victim, amount in hurtPlayers do
 		hurt(player, victim, amount)

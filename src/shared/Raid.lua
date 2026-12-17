@@ -64,8 +64,10 @@ return {
 	After = 60, -- suspicion if you fought them off
 	CopPay = 140, CopRange = 50,
 	Shout = { "POLICE! SEARCH WARRANT!", "POLICE! OPEN THE DOOR!" },
-	Enter = { "POLICE! GET DOWN!", "ON THE GROUND! NOW!", "HANDS! SHOW ME YOUR HANDS!" },
-	Drop = { "DROP THE GUN!", "DROP IT!" },
+	Enter = { "POLICE! GET DOWN!", "ON THE GROUND! NOW!", "PUT YOUR HANDS UP!" },
+	Drop = { "DROP THE GUN! HANDS UP!", "DROP IT! HANDS UP!" },
+	Hands = { "PUT YOUR HANDS UP!", "HANDS UP! NOW!", "HANDS UP OR YOU'RE GETTING TASED!" },
+	Rifle = 24, -- rounds left in the one you take off them
 	Clear = { "Clear!", "Kitchen's clear!", "Room's clear!" },
 	Found = { "Look at this setup.", "Take all of it. The machines too.", "Smells like a gas station in here." },
 	Empty = "There's nothing here. Who signed this?",

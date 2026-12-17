@@ -312,6 +312,44 @@ function Fx.impact(position, normal, on, flesh, amount)
 	end
 end
 
+-- Two thin wires, and sparks where they land. They sag and drop after a moment.
+function Fx.wires(from, to, live)
+	local pieces = {}
+	local COUNT = 6
+	for side = -1, 1, 2 do
+		local last = from + V3(0, side * 0.04, 0)
+		for i = 1, COUNT do
+			local t = i / COUNT
+			local at = from:Lerp(to, t) + V3(0, side * 0.04 + side * 0.22 * t - math.sin(t * math.pi) * 0.3, 0)
+			local wire = Instance.new("Part")
+			wire.Anchored, wire.CanCollide, wire.CanQuery, wire.CanTouch, wire.CastShadow = true, false, false, false, false
+			wire.Size = V3(0.02, 0.02, (at - last).Magnitude)
+			wire.Color, wire.Material = Color3.fromRGB(150, 148, 140), Enum.Material.Metal
+			wire.CFrame = CFrame.lookAt((at + last) / 2, at)
+			wire.Parent = folder
+			table.insert(pieces, wire)
+			last = at
+		end
+	end
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(150, 190, 255), 9, 0
+	light.Parent = pieces[COUNT]
+	task.spawn(function()
+		for _ = 1, live and 16 or 3 do
+			light.Brightness = live and rng:NextNumber(0, 3.5) or 0
+			task.wait(0.06)
+		end
+		for _, wire in pieces do
+			wire.Anchored = false
+		end
+		light.Enabled = false
+		task.wait(1.2)
+		for _, wire in pieces do
+			wire:Destroy()
+		end
+	end)
+end
+
 -- The flash at the end of the barrel lights up the whole street for a blink.
 function Fx.muzzle(cf, scale)
 	Fx.burst("Muzzle", cf, scale)

@@ -239,6 +239,70 @@ Weapons.Shotgun = {
 	Body = { Up = CF(0.1, -0.12, -1), Low = CF(0.1, -0.5, -1.05) * A(-34, 32, 0) },
 }
 
+-- Rifle ------------------------------------------------------------------------------
+local CHARGE = CF(0, 0, 0.3)
+local RIFLEMAG = CF(0, -0.2, -0.86) -- where the hand goes: this magazine sits way out front
+local RIFLEAWAY = CF(-0.5, -1.8, 0.9) * A(-10, 0, 20)
+Weapons.Rifle = {
+	Class = "Rifle", Auto = true,
+	Parts = { "Frame", "Body", "Barrel", "Guard", "Trigger", "Magazine", "Bolt", "Stock" },
+	Left = "LeftPump", LeftBody = cm(1.3, 2.7, 24.8),
+	Muzzle = cm(0, 1.9, 51), Port = cm(2, 2, 7.6), Shell = "Casing",
+	Sight = 0.363, AimAt = 1.34, AimFov = 54,
+	Hip = CF(0.46, -0.66, -1.42) * A(0.5, 2.5, -4),
+	Run = CF(0.36, -0.86, -1) * A(22, 44, 18),
+	Wall = CF(0.36, -0.95, -0.7) * A(56, 16, -4),
+	Low = CF(0.55, -2.3, -0.9) * A(-42, 16, 0),
+	Flash = 1.35,
+	Sounds = { Shot = { "RifleShot", "RifleLow" }, Far = "FarBig" },
+	Handling = {
+		Weight = 1.95, AimTime = 0.3, DrawTime = 0.68, StowTime = 0.4,
+		Kick = { Back = 6.4, Up = 0.9, Side = 0.8, Flip = 2.2, Roll = 1.9, Shake = 0.6, Climb = { 0.5, 0.74 }, Drift = 0.36, Settle = 0.5 },
+		Spread = { Hip = 2.2, Aim = 0.08, Move = 1.1, Air = 4, Bloom = 0.15, BloomMax = 1.5, Cool = 7 },
+	},
+	Cycle = {
+		Seconds = 0.08,
+		Parts = { Bolt = { { 0, HOME }, { 0.024, CHARGE }, { 0.07, HOME } } },
+		Events = { { 0.014, "eject", 1 } },
+	},
+	Empty = { Bolt = CHARGE },
+	Reload = {
+		Seconds = 2.4, Release = 1.86, LoadAt = 1.36,
+		Gun = { { 0, HOME }, { 0.3, CF(-0.12, 0.3, 0.04) * A(16, 16, -22) }, { 0.95, CF(-0.12, 0.28, 0.04) * A(19, 20, -20) }, { 1.28, CF(-0.11, 0.26, 0.04) * A(14, 17, -23) },
+			{ 1.4, CF(-0.11, 0.34, 0.04) * A(20, 17, -21) }, { 1.82, CF(-0.06, 0.16, 0.04) * A(8, 10, 8) }, { 2.4, HOME } },
+		Parts = {
+			Magazine = { { 0, HOME }, { 0.36, HOME }, { 0.44, CF(0, -0.34, 0.02) }, { 0.54, CF(-0.4, -2.6, 0.6) * A(20, 0, 12) },
+				{ 1.02, CF(-0.04, -0.95, 0.04) * A(8, 0, 3) }, { 1.2, CF(0, -0.6, 0.02) }, { 1.35, HOME } },
+		},
+		Hide = { Magazine = { { 0.44, 0.54 } } },
+		Hands = {
+			LeftPump = { { 0, HOME }, { 0.06, HOME }, { 0.38, RIFLEAWAY }, { 1.94, RIFLEAWAY }, { 2.3, HOME } },
+			LeftMagazine = { { 0.54, CF(-0.4, -2.6, 0.6) * A(20, 0, 12) * RIFLEMAG }, { 1.02, CF(-0.04, -0.95, 0.04) * A(8, 0, 3) * RIFLEMAG }, { 1.2, CF(0, -0.6, 0.02) * RIFLEMAG }, { 1.35, RIFLEMAG },
+				{ 1.44, RIFLEMAG }, { 1.66, CF(-0.4, 0.26, -0.5) }, { 1.84, CF(-0.16, 0.3, -0.5) }, { 2.06, CF(-0.8, -1.9, 0.3) } },
+		},
+		Show = { LeftPump = { { 0, 0.38 }, { 1.98, 9 } }, LeftMagazine = { { 0.54, 2.06 } } },
+		Events = { { 0.34, "sound", "MagOut" }, { 0.44, "drop", "Magazine" }, { 0.7, "sound", "Cloth" }, { 1.3, "sound", "MagIn" }, { 1.35, "push", V(0, 1.7, 0), V(1.4, 0, -0.9) } },
+		WhenEmpty = { { 1.84, "sound", "BoltHome" }, { 1.86, "push", V(0, 0, -1.5), V(-1, 0, 0) } },
+	},
+	Body = { Up = CF(0.08, -0.1, -1.02), Low = CF(0.1, -0.46, -1.1) * A(-36, 28, 0) },
+}
+
+-- Taser: a pistol that only has one thing to say ------------------------------------------
+Weapons.Taser = table.clone(Weapons.Pistol)
+for key, value in {
+	Class = "Taser", Muzzle = cm(0, 1.2, 16.5), Sight = 0.216, Flash = 0, Wires = true,
+	Sounds = { Shot = { "TaserPop", "TaserArc" }, Far = "TaserPop", Quiet = true },
+	Handling = {
+		Weight = 0.8, AimTime = 0.2, DrawTime = 0.4, StowTime = 0.26,
+		Kick = { Back = 2, Up = 0.2, Side = 0.2, Flip = 1, Roll = 0.6, Shake = 0.2, Climb = { 0.1, 0.2 }, Drift = 0.1, Settle = 0.6 },
+		Spread = { Hip = 1.2, Aim = 0.2, Move = 0.6, Air = 3, Bloom = 0, BloomMax = 0, Cool = 4.5 },
+	},
+	Cycle = { Seconds = 0.1, Parts = {}, Events = {} },
+	Empty = {},
+} do
+	Weapons.Taser[key] = value
+end
+
 -- Wrist of the trigger hand, in gun space at the size other people see it.
 Weapons.TOOL_SCALE = 0.55
 Weapons.GRIP = V(0, -0.181, -0.026)

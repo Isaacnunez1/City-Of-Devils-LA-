@@ -2,13 +2,14 @@
 	Law: what the police care about, and what kind of people they are. Data only:
 	Server.Wanted keeps track of you, Server.Police runs the cops.
 	  Heat = how badly they want you for it (they add up)
+	  Every = seconds before doing the same thing again counts as another one (5 if it's not there)
 	  Loud = cops this far away come to look, even if nobody saw you
 ]]
 
 local Law = {}
 
 Law.Crimes = {
-	Gun = { Name = "carrying a gun", Heat = 22 },
+	Gun = { Name = "carrying a gun", Heat = 22, Every = 120 }, -- walking around with it is one crime, not one every second
 	Camera = { Name = "breaking a camera", Heat = 12 },
 	Window = { Name = "breaking a window", Heat = 18, Loud = 70 },
 	Wreck = { Name = "wrecking a shop", Heat = 30, Loud = 90 },
@@ -16,7 +17,8 @@ Law.Crimes = {
 	Extortion = { Name = "leaning on a shop", Heat = 24 },
 	Assault = { Name = "assault", Heat = 34 },
 	Redline = { Name = "dealing Redline", Heat = 30 },
-	Corner = { Name = "running a corner", Heat = 12 },
+	Corner = { Name = "running a corner", Heat = 12, Every = 60 },
+	Robbery = { Name = "armed robbery", Heat = 46, Every = 40 },
 	Looting = { Name = "robbing a body", Heat = 26 },
 	BreakIn = { Name = "breaking and entering", Heat = 34, Loud = 45 },
 	Theft = { Name = "theft", Heat = 24 },
@@ -70,9 +72,15 @@ Law.Cops = {
 		Stop = { "Police! Stop running!", "Suspect's running!" }, Caught = "You're under arrest. Don't move.", No = "That's going in the report.", Yes = "..." },
 }
 
-Law.Ground = { "Hands! Let me see your hands!", "Don't move! Don't you move!", "Stay right there!" } -- when they'd shoot you, but you're empty-handed
-Law.GiveUp = 1.6 -- stand still that long with nothing in your hands and they'll cuff you instead
-Law.Drop = { "Drop the gun!", "Drop it! Drop it now!", "Gun! Put it down!" }
+-- What they do about it. Hands up: cuffs. Anything else: the taser. A gun out, or shots fired: they shoot to kill.
+Law.Hands = { "Put your hands up!", "Hands up! Put your hands up!", "Put your hands up! Now!", "Hands! Let me see your hands!" }
+Law.Stay = { "Don't move.", "Keep 'em up. Right there.", "Slow. Keep those hands up.", "Nobody move." } -- once they're up
+Law.Warn = { "Last chance! Hands up!", "I will tase you! Hands up!", "Taser! Taser!" }
+Law.GiveUp = 6 -- standing still that long with nothing in your hands counts too
+Law.Grace = 3.2 -- from the first "hands up" to the taser
+Law.Taser = { Reach = 17, Every = 4.5, Seconds = 3.4 }
+Law.Hot = 14 -- shoot at them, and for this long they shoot back even if you put it away
+Law.Drop = { "Drop the gun! Put your hands up!", "Drop it! Hands up!", "Gun! Put it down, hands up!" }
 Law.Lost = { "Lost 'em.", "Where'd they go?", "Check the alley.", "They can't be far." }
 Law.Look = { "Somebody called about shots.", "What happened here?", "Anybody see anything?", "Figures. Nobody saw nothing." }
 Law.Down = { "Officer down!", "Officer down! Officer down!" }

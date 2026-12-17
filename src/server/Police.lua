@@ -1,7 +1,8 @@
 --[[
 	Police: cops on foot. A couple of them always walk the neighborhood. They come
 	and look when there's shooting, stop you if you have a gun out, chase you if
-	you're wanted, and shoot if it gets that far. Get caught and you can go
+	you're wanted. "Put your hands up": do it and you get cuffed, don't and you get
+	tased, and a gun or shots fired means they shoot to kill. Get caught and you can go
 	quietly, try money, or try to break loose. Who they are is in Shared.Law.
 ]]
 
@@ -35,6 +36,8 @@ local units = {} -- { person, who, beat, target, spot, blind = { [player] = unti
 local templates = {} -- [index in Law.Cops] = model to copy
 local held = {} -- [player] = the unit that has them
 local still = {} -- [player] = since when they've stood there with empty hands
+local told = {} -- [player] = when the first "hands up" was
+local hot = {} -- [player] = until when they shoot back no matter what
 local lastCall = -99
 
 local function pick(list)
@@ -78,9 +81,14 @@ local function sees(unit, player, root, character)
 end
 
 -- Guns -------------------------------------------------------------------------------
-local function draw(unit, on)
+local function draw(unit, on, kind)
+	kind = kind or unit.weapon or "Pistol"
+	if on and unit.gun and unit.gun:GetAttribute("Kind") ~= kind then
+		unit.gun:Destroy()
+		unit.gun = nil
+	end
 	if on and not unit.gun then
-		unit.gun = Inventory.prop(unit.weapon or "Pistol")
+		unit.gun = Inventory.prop(kind)
 		unit.gun.Parent = unit.person.model
 		unit.person.model:SetAttribute("Aiming", true)
 		Remotes.WorldSound:FireAllClients("Draw", unit.person.root.Position)
@@ -115,7 +123,52 @@ end
 
 Police.draw, Police.fire = draw, fire
 
+-- Down, stiff as a board. Their own device lets go of their legs (Client.Hands).
+function Police.stun(player, seconds)
+	local root, humanoid = bodyOf(player)
+	local character = player.Character
+	root, humanoid = root or character and character:FindFirstChild("HumanoidRootPart"), humanoid or character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health <= 0 or held[player] or player:GetAttribute("Stunned") then
+		return false
+	end
+	humanoid:UnequipTools()
+	player:SetAttribute("Stunned", true)
+	character:SetAttribute("Shock", true)
+	task.delay(seconds, function()
+		player:SetAttribute("Stunned", nil)
+		character:SetAttribute("Shock", nil)
+	end)
+	return true
+end
+
+Police.ordered = {} -- [player] = until when, for orders given inside
+
+-- Hands up, on the ground, or standing dead still: that's giving up.
+local function surrendered(player)
+	return player:GetAttribute("HandsUp") == true or player:GetAttribute("Stunned") == true or still[player] ~= nil and os.clock() - math.max(still[player], told[player] or os.clock()) > Law.GiveUp
+end
+
+-- Server.Raids uses these too, for people who are inside.
+function Police.tase(unit, player, root)
+	local now = os.clock()
+	if now < (unit.taseAt or 0) then
+		return
+	end
+	unit.taseAt = now + Law.Taser.Every
+	draw(unit, true, "Taser")
+	local from = unit.person.model.Head.Position
+	local away = (root.Position - from).Magnitude
+	local hit = rng:NextNumber() < math.clamp(0.95 - away / 45 - (root.AssemblyLinearVelocity * FLAT).Magnitude / 70, 0.2, 0.9)
+	local to = root.Position + Vector3.yAxis * 0.5 + (hit and Vector3.zero or root.CFrame.RightVector * 2.4)
+	Remotes.ShotFx:FireAllClients(unit.person.model, "Taser", { { P = to, N = Vector3.yAxis, F = hit } })
+	if hit then
+		Police.stun(player, Law.Taser.Seconds)
+	end
+end
+
 -- Getting caught -----------------------------------------------------------------------
+local gaveUp = {} -- [player] = true if they put their hands up on their own
+
 local function free(player)
 	held[player] = nil
 	player:SetAttribute("Cuffed", nil)
@@ -144,7 +197,8 @@ local function search(player)
 		if ILLEGAL[entry.K] then
 			local count = entry.N
 			Inventory.takeGoods(player, Goods.key(entry), count)
-			table.insert(found, count .. " " .. Items[entry.K].Name:lower())
+			local name = Items[entry.K].Name:lower()
+			table.insert(found, count .. " " .. name .. (count > 1 and (entry.K == "Can" or entry.K == "Drum") and "s" or ""))
 		end
 	end
 	return found
@@ -164,8 +218,10 @@ Police.booked = function(player, level)
 end
 
 local function book(player, unit)
-	local level = math.max(Wanted.level(player), 1)
+	local easy = gaveUp[player] and Wanted.level(player) > 1 -- giving up is worth something
+	local level = math.max(Wanted.level(player) - (easy and 1 or 0), 1)
 	local why = player:GetAttribute("WantedFor") or "nothing"
+	gaveUp[player] = nil
 	Police.marked(player, level, why)
 	player:SetAttribute("Booked", true) -- the screen goes dark
 	task.wait(1.2)
@@ -176,7 +232,7 @@ local function book(player, unit)
 		task.spawn(unit.paid, level, why)
 	end
 	Wanted.drop(player)
-	Remotes.big(player, "Booked for " .. why .. ".", (#found > 0 and "They took " .. table.concat(found, ", ") .. ". " or "") .. (fine > 0 and "$" .. fine .. " fine." or "You had nothing to pay the fine with."))
+	Remotes.big(player, "Booked for " .. why .. ".", (#found > 0 and "They took " .. table.concat(found, ", ") .. ". " or "") .. (fine > 0 and "$" .. fine .. " fine." or "You had nothing to pay the fine with.") .. (easy and " You gave up, so they went easy on you." or ""))
 	Moderation.log("Police", "Arrested for " .. why .. " by " .. unit.who.Name, player)
 	task.wait(3)
 	if player.Parent then
@@ -194,9 +250,22 @@ local function hold(player, by)
 		return nil
 	end
 	held[player] = by
+	gaveUp[player] = player:GetAttribute("HandsUp") == true and not hot[player] or nil
 	player:SetAttribute("Cuffed", true)
 	player.Character:SetAttribute("Act", "Cuffed")
 	humanoid:UnequipTools()
+	player:SetAttribute("HandsUp", nil)
+	player:SetAttribute("Stunned", nil)
+	character:SetAttribute("Shock", nil)
+	told[player], hot[player] = nil, nil
+	local look = root.CFrame.LookVector * FLAT
+	local under = RaycastParams.new()
+	under.FilterDescendantsInstances = { character }
+	local floor = workspace:Raycast(root.Position + Vector3.yAxis, Vector3.yAxis * -9, under)
+	local tall = character:GetAttribute("StandHeight") or humanoid.HipHeight + root.Size.Y / 2
+	if root.CFrame.UpVector.Y < 0.8 or floor and root.Position.Y - floor.Position.Y < tall - 1.2 then -- picked up off the ground
+		root.CFrame = CFrame.lookAlong(Vector3.new(root.Position.X, (floor and floor.Position.Y or root.Position.Y - 1) + tall, root.Position.Z), look.Magnitude > 0.1 and look.Unit or Vector3.zAxis)
+	end
 	root.Anchored = true
 	for _, other in units do -- everybody else stands down
 		if other ~= by and other.target == player then
@@ -268,6 +337,7 @@ local function caught(unit, player)
 				if rng:NextNumber() < 0.3 + (1 - unit.who.Nerve) * 0.3 then
 					finish(function()
 						Wanted.add(player, "Running")
+						gaveUp[player] = nil
 						free(player)
 						unit.person:knock(1.7)
 						unit.slow = os.clock() + 2.6
@@ -350,10 +420,14 @@ end
 
 local function fight(unit, player, root, humanoid, away)
 	local person = unit.person
-	if not unit.gun then
+	if not unit.gun or unit.gun:GetAttribute("Kind") == "Taser" then
 		draw(unit, true)
-		shout(unit, gunOut(player) and Law.Drop or Law.Ground, 3)
+		shout(unit, gunOut(player) and Law.Drop or Law.Hands, 3)
 		unit.fireAt = os.clock() + 3.2 - unit.who.Nerve -- a chance to drop it
+	end
+	draw(unit, true)
+	if hot[player] then -- they started it
+		unit.fireAt = math.min(unit.fireAt or 0, os.clock() + 0.5)
 	end
 	person.trip += 1
 	local aside = room(unit)
@@ -372,7 +446,7 @@ local function fight(unit, player, root, humanoid, away)
 		unit.fireAt = os.clock() + rng:NextNumber(0.45, 1.1) * (1.4 - unit.who.Nerve * 0.5)
 		fire(unit, root, humanoid)
 	else
-		shout(unit, gunOut(player) and Law.Drop or Law.Ground, 3)
+		shout(unit, gunOut(player) and Law.Drop or Law.Hands, 3)
 	end
 	task.wait(0.12)
 end
@@ -424,12 +498,35 @@ local function drive(unit)
 				local level = Wanted.level(player)
 				local away = ((root.Position - person.root.Position) * FLAT).Magnitude
 				Combat.tag(player)
-				if gunOut(player) or level >= Law.ShootFrom and not (still[player] and os.clock() - still[player] > Law.GiveUp) then
+				local done = surrendered(player)
+				told[player] = told[player] or os.clock()
+				if not done and (gunOut(player) or hot[player]) then
 					fight(unit, player, root, humanoid, away)
 				else
-					draw(unit, false)
-					shout(unit, unit.who.Stop, 5)
-					if away < 5.2 and math.abs(root.Position.Y - person.root.Position.Y) < 5 then
+					local waited = os.clock() - told[player]
+					if done then
+						if level >= 2 then
+							draw(unit, true)
+						end
+						shout(unit, Law.Stay, 5)
+					else
+						if waited > Law.Grace * 0.5 then
+							draw(unit, true, level >= Law.ShootFrom and unit.index % 2 == 0 and "Pistol" or "Taser")
+						end
+						shout(unit, waited > Law.Grace * 0.6 and rng:NextNumber() < 0.5 and Law.Warn or rng:NextNumber() < 0.3 and unit.who.Stop or Law.Hands, 3)
+						if waited > Law.Grace and away < Law.Taser.Reach and away > 4 then
+							Police.tase(unit, player, root)
+						end
+					end
+					-- a few steps back with the order first; they only close in once you give up, or run, or won't listen
+					local standoff = not done and waited < Law.Grace and away < 13 and (root.AssemblyLinearVelocity * FLAT).Magnitude < 9
+					if standoff then
+						unit.grab = nil
+						person.trip += 1
+						person.humanoid:MoveTo(person.root.Position)
+						person:face(root.Position)
+						task.wait(0.15)
+					elseif away < 5.2 and math.abs(root.Position.Y - person.root.Position.Y) < 7 then
 						unit.grab = (unit.grab or os.clock())
 						if os.clock() - unit.grab > 0.45 then
 							unit.grab = nil
@@ -438,7 +535,7 @@ local function drive(unit)
 					elseif away > 7 then
 						unit.grab = nil
 					end
-					if held[player] ~= unit then
+					if held[player] ~= unit and not standoff then
 						local lead = root.Position + root.AssemblyLinearVelocity * FLAT * 0.22
 						local way = (person.root.Position - lead) * FLAT
 						if away < 4 then -- got a hand on them
@@ -512,6 +609,7 @@ local function hire(position, beat, target)
 	local unit = { person = person, who = who, index = index, beat = beat, target = target, blind = {} }
 	table.insert(units, unit)
 	person.onHit = function(player)
+		hot[player] = os.clock() + Law.Hot
 		Wanted.add(player, "Cop", 1, Looks.masked(player))
 		Wanted.saw(player)
 		unit.target, unit.seeing = player, true
@@ -601,6 +699,9 @@ local function look() -- everything the cops can see right now
 	for _, player in Players:GetPlayers() do
 		local root, _, character = bodyOf(player)
 		local spotted = false
+		if hot[player] and (not root or os.clock() > hot[player]) then
+			hot[player] = nil
+		end
 		if not root or gunOut(player) or root.AssemblyLinearVelocity.Magnitude > 2 then
 			still[player] = nil
 		else
@@ -634,6 +735,16 @@ local function look() -- everything the cops can see right now
 		end
 		if root and player:GetAttribute("OnDuty") then
 			Corner.police(root.Position)
+		end
+		if not spotted and told[player] and os.clock() - told[player] > 8 then
+			local _, ago = Wanted.last(player)
+			if ago > 8 then
+				told[player] = nil
+			end
+		end
+		local ordered = (spotted and told[player] ~= nil or os.clock() < (Police.ordered[player] or 0)) and not held[player]
+		if (player:GetAttribute("Ordered") or false) ~= ordered then
+			player:SetAttribute("Ordered", ordered or nil)
 		end
 		if (player:GetAttribute("Spotted") or false) ~= spotted then
 			player:SetAttribute("Spotted", spotted or nil)
@@ -686,7 +797,8 @@ function Police.leaving(player)
 		Police.marked(player, math.max(Wanted.level(player), 1), player:GetAttribute("WantedFor") or "running from the police")
 		Wanted.drop(player)
 	end
-	held[player], still[player] = nil, nil
+	Police.ordered[player] = nil
+	held[player], still[player], told[player], hot[player], gaveUp[player] = nil, nil, nil, nil, nil
 	for _, unit in units do
 		if unit.target == player then
 			unit.target = nil
@@ -696,6 +808,26 @@ function Police.leaving(player)
 end
 
 function Police.init()
+	Combat.onFire(function(player) -- shooting with a cop this close is shooting at a cop
+		local root = bodyOf(player)
+		for _, unit in root and not player:GetAttribute("OnDuty") and units or {} do
+			if unit.person:alive() and (unit.person.root.Position - root.Position).Magnitude < 70 and (unit.target == player or sees(unit, player, root, player.Character)) then
+				hot[player] = os.clock() + Law.Hot
+				return
+			end
+		end
+	end)
+	Combat.onStun = function(cop, what, seconds) -- a player cop's taser
+		if typeof(what) == "Instance" and what:IsA("Player") then
+			if Wanted.level(what) == 0 then
+				Remotes.notify(cop, "They're not wanted for anything.")
+			else
+				Police.stun(what, seconds)
+			end
+		else
+			People.stun(what, seconds)
+		end
+	end
 	People.onDanger(function(position, range)
 		if range >= Config.GunshotRange then
 			Wanted.call(position)

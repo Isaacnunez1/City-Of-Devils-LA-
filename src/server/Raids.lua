@@ -30,6 +30,7 @@ local Property = require(script.Parent.Property)
 local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
 local Suspicion = require(script.Parent.Suspicion)
+local Use = require(script.Parent.Use)
 local Wanted = require(script.Parent.Wanted)
 
 local Raids = {}
@@ -143,13 +144,25 @@ local function hire(raid, position, index)
 	local person = People.make(position, templates[(index - 1) % #templates + 1])
 	person.brave, person.cop = true, { Name = "the raid team", Nerve = 0.8 }
 	person.humanoid.MaxHealth, person.humanoid.Health = Raid.Health, Raid.Health
-	local unit = { person = person, who = person.cop, index = index, weapon = "SMG", damage = Raid.Damage }
+	local unit = { person = person, who = person.cop, index = index, weapon = "Rifle", damage = Raid.Damage }
 	person.onHit = function(player)
 		Wanted.add(player, "Cop", 1, Looks.masked(player))
 	end
 	person.onFall = function(player)
 		if unit.gun then
 			unit.gun:Destroy()
+			local prompt = Use.prompt(person.root, "Take the rifle", "", 1.2) -- nobody sells these
+			Use.on(prompt, person.root, function(taker)
+				if taker:GetAttribute("OnDuty") then
+					return
+				elseif Inventory.addWeapon(taker, "Rifle", Raid.Rifle) then
+					prompt:Destroy()
+					Protection.crime(taker, "took a police rifle", "Theft")
+					Moderation.log("Police", "Took a raid team rifle", taker)
+				else
+					Remotes.notify(taker, "You can't carry another gun.")
+				end
+			end)
 		end
 		if player then
 			Wanted.add(player, "CopDown", 1, Looks.masked(player))
@@ -253,6 +266,9 @@ local function clearRoom(raid, unit)
 			Combat.tag(target)
 			Wanted.saw(target)
 			local armed = gunOut(target)
+			local given = target:GetAttribute("HandsUp") or target:GetAttribute("Stunned")
+			raid.told = raid.told or {}
+			local waited = raid.told[target] and os.clock() - raid.told[target] or 0
 			if armed then
 				Police.draw(unit, true)
 				if not warned[target] then
@@ -281,15 +297,37 @@ local function clearRoom(raid, unit)
 					end
 				end
 				task.wait(0.12)
-			elseif away < 5 then
+			elseif away < 5 and (target:GetAttribute("HandsUp") or waited > 3.4) then
 				person.humanoid.AutoRotate = true
 				take(raid, unit, target)
 				task.wait(0.5)
 			else
+				if given then
+					person.humanoid.WalkSpeed = 9 -- nice and calm
+				else
+					raid.told[target] = raid.told[target] or os.clock()
+					Police.ordered[target] = os.clock() + 1.5
+					if not warned.hands or os.clock() > warned.hands then
+						warned.hands = os.clock() + 3
+						person:say(pick(Raid.Hands))
+					end
+					if waited > 2.2 and away < 16 and sees(raid, unit, root) then
+						Police.tase(unit, target, root)
+						task.delay(1, Police.draw, unit, true)
+					end
+					person.humanoid.WalkSpeed = 15
+				end
 				person.trip += 1
-				person.humanoid.AutoRotate = true
-				person.humanoid.WalkSpeed = 15
-				person.humanoid:MoveTo(root.Position)
+				if not given and waited < 2.2 and away < 11 then -- guns on you, waiting for your hands
+					person.humanoid.AutoRotate = false
+					local side = (unit.index % 2 == 0 and 1 or -1) * math.ceil((unit.index - 1) / 2) * 3 -- shoulder to shoulder, not in one spot
+					local post = place.origin * Vector3.new(math.clamp(size.DoorX + side, -size.Width / 2 + 2.5, size.Width / 2 - 2.5), 0, -size.Depth / 2 + 4)
+					person.humanoid:MoveTo(away < 6 and person.root.Position or post)
+					square(person, root.Position)
+				else
+					person.humanoid.AutoRotate = true
+					person.humanoid:MoveTo(root.Position)
+				end
 				task.wait(0.15)
 			end
 		else
@@ -586,6 +624,10 @@ function Raids.leaving(player)
 end
 
 function Raids.init()
+	Property.busy = function(place)
+		return now ~= nil and now.place == place and now.phase ~= "signed"
+	end
+	Property.friends = Orgs.same
 	Suspicion.full = function(place)
 		Raids.start(place, "the neighbors")
 	end

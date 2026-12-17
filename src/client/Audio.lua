@@ -137,6 +137,9 @@ function Audio.shot(weapon, at, mine)
 	if far > 60 then
 		Audio.play(weapon.Sounds.Far, position, { Vol = 1 - near * 0.8, Delay = delay, Cut = wall and 1200 or 20000 })
 	end
+	if weapon.Sounds.Quiet then
+		return
+	end
 	if mine or far < 40 then
 		Audio.play("TailRoom", position, { Vol = inside })
 	end

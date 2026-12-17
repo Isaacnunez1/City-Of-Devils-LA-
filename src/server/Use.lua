@@ -44,7 +44,7 @@ end
 -- When a prompt fires: only for living players standing next to it.
 function Use.on(prompt, part, handler)
 	prompt.Triggered:Connect(function(player)
-		if Use.alive(player) and not player:GetAttribute("Cuffed") and Use.near(player, part, prompt.MaxActivationDistance) then
+		if Use.alive(player) and not player:GetAttribute("Cuffed") and not player:GetAttribute("HandsUp") and not player:GetAttribute("Stunned") and Use.near(player, part, prompt.MaxActivationDistance) then
 			handler(player)
 		end
 	end)

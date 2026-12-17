@@ -309,12 +309,17 @@ local function fire(now)
 	local _, target = cast(eye.LookVector)
 	remotes.Shoot:FireServer(target)
 
-	Fx.muzzle(gun.cf * CF(gun.look.Muzzle), gun.look.Flash)
+	if not gun.look.Wires then
+		Fx.muzzle(gun.cf * CF(gun.look.Muzzle), gun.look.Flash)
+	end
 	Audio.shot(gun.look, view.parts.Frame.part, true)
 	local pellets = Ballistics.pellets(item, spread, seed)
 	for _, pellet in pellets do
 		local result, position = cast(Ballistics.turn(eye.LookVector, pellet))
-		if result then
+		if gun.look.Wires then
+			local model = result and result.Instance:FindFirstAncestorOfClass("Model")
+			Fx.wires((gun.cf * CF(gun.look.Muzzle)).Position, position, model ~= nil and model:FindFirstChildOfClass("Humanoid") ~= nil)
+		elseif result then
 			local model = result.Instance:FindFirstAncestorOfClass("Model")
 			local flesh = model ~= nil and (model:FindFirstChildOfClass("Humanoid") or model.Parent:FindFirstChildOfClass("Humanoid")) ~= nil
 			Fx.impact(position, result.Normal, result.Instance, flesh, 1 / (#pellets) ^ 0.6)

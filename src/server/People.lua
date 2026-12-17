@@ -347,6 +347,39 @@ function Person:leave(speed)
 	end)
 end
 
+function People.each() -- [model] = person
+	return everyone
+end
+
+-- Runs the other way and is gone.
+function Person:flee(position)
+	if self.leaving then
+		return
+	end
+	if self.onScare then
+		self.onScare()
+	end
+	local offset = (self.root.Position - position) * Vector3.new(1, 0, 1)
+	local away
+	for _, corner in CORNERS do -- the corner most directly away from the noise
+		local way = corner - self.root.Position
+		if way.Magnitude > 60 and way.Magnitude < 190 then
+			local score = offset.Magnitude > 0.5 and way.Unit:Dot(offset.Unit) or rng:NextNumber()
+			if not away or score > away[1] then
+				away = { score, corner }
+			end
+		end
+	end
+	self.leaving = true
+	task.spawn(function()
+		task.wait(rng:NextNumber(0.05, 0.5)) -- nobody reacts in the same instant
+		self:go(away and away[2] or CORNERS[1], rng:NextNumber(17, 20))
+		if self:alive() then
+			self:remove()
+		end
+	end)
+end
+
 local SCARED = { "Oh my God!", "They shooting!", "Nah, I'm out.", "Run!", "Get down!" }
 
 -- Something bad happened here: everybody close runs the other way.
@@ -365,27 +398,7 @@ function People.danger(position, range)
 			if rng:NextNumber() < 0.35 then
 				self:say(SCARED[rng:NextInteger(1, #SCARED)])
 			end
-			if self.onScare then
-				self.onScare()
-			end
-			local away
-			for _, corner in CORNERS do -- the corner most directly away from the noise
-				local way = corner - self.root.Position
-				if way.Magnitude > 60 and way.Magnitude < 190 then
-					local score = offset.Magnitude > 0.5 and way.Unit:Dot(offset.Unit) or rng:NextNumber()
-					if not away or score > away[1] then
-						away = { score, corner }
-					end
-				end
-			end
-			self.leaving = true
-			task.spawn(function()
-				task.wait(rng:NextNumber(0.05, 0.5)) -- nobody reacts in the same instant
-				self:go(away and away[2] or CORNERS[1], rng:NextNumber(17, 20))
-				if self:alive() then
-					self:remove()
-				end
-			end)
+			self:flee(position)
 		end
 	end
 	for _, fn in listeners do
@@ -410,6 +423,20 @@ function People.hit(model, amount, player)
 	end
 	self.humanoid:TakeDamage(amount)
 	return true
+end
+
+-- The taser: down, and back up when it lets go.
+function People.stun(model, seconds)
+	local self = everyone[model]
+	if not self or self.safe or self.cop then
+		return nil
+	end
+	self.model:SetAttribute("Shock", true)
+	self:knock(seconds)
+	task.delay(seconds, function()
+		self.model:SetAttribute("Shock", nil)
+	end)
+	return self
 end
 
 function People.init()
