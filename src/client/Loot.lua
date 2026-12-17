@@ -30,6 +30,11 @@ local function close()
 end
 
 closeButton.Activated:Connect(close)
+frame:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not frame.Visible then
+		close() -- another screen took its place
+	end
+end)
 takeAll.Activated:Connect(function()
 	if openId then
 		LootTake:FireServer(openId, "all")

@@ -6,6 +6,7 @@
 
 local modules = {
 	"UIKit", "Messages", "Guns", "Phone", "Loot", "FeedbackUI", "AdminUI",
+	"Guide", "CityLights", "HUD",
 }
 
 for _, name in modules do

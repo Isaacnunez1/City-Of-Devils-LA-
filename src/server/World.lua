@@ -46,6 +46,9 @@ local function makePrompt(part, actionText, objectText, holdSeconds, key)
 	prompt.RequiresLineOfSight = false
 	if key then
 		prompt.KeyboardKeyCode = key
+		if key == Enum.KeyCode.R then
+			prompt.GamepadKeyCode = Enum.KeyCode.ButtonY -- so both choices work on a controller
+		end
 	end
 	prompt.Parent = part
 	return prompt
@@ -58,6 +61,14 @@ local function onUse(prompt, part, handler)
 			handler(player)
 		end
 	end)
+end
+
+-- Remembers a first-time step for the objective guide.
+local function markStep(player, step)
+	local data = Data.get(player)
+	if data then
+		data.Guide[step] = true
+	end
 end
 
 -- Run job ---------------------------------------------------------------------
@@ -107,6 +118,7 @@ local function setupJob()
 			box:Destroy()
 		end
 		Inventory.addCash(player, Config.JobPay, "Run job", true)
+		markStep(player, "Delivered")
 		Remotes.notify(player, "+$" .. Config.JobPay .. " (carried, not safe yet)")
 	end)
 end
@@ -117,7 +129,10 @@ local function setupATM()
 	onUse(makePrompt(atm, "Deposit all", "ATM", 1, Enum.KeyCode.E), atm, function(player)
 		local amount = Inventory.deposit(player)
 		if amount > 0 then
+			markStep(player, "Banked")
 			Remotes.notify(player, "Deposited $" .. amount)
+		else
+			Remotes.notify(player, "You have no cash to deposit.")
 		end
 	end)
 	onUse(makePrompt(atm, "Withdraw $" .. Config.WithdrawAmount, "ATM", 1, Enum.KeyCode.R), atm, function(player)
@@ -235,6 +250,14 @@ local function setupDealer()
 
 	moveDealer()
 
+	-- A street tip for the objective guide: the area, never the exact spot.
+	function World.dealerHint()
+		return {
+			Text = currentSpot and currentSpot:GetAttribute("Hint") or "somewhere in the back alleys",
+			Area = currentSpot and currentSpot:GetAttribute("Area") or dealerPart.Position,
+		}
+	end
+
 	-- Day clock
 	local clockStart = os.clock()
 	local currentDay = 1
@@ -277,6 +300,7 @@ local function setupDealer()
 			dealerText(player, "Same spot as always.")
 		end
 		Remotes.Waypoint:FireClient(player, dealerPart.Position, "Black Market")
+		markStep(player, "Texted")
 	end)
 end
 

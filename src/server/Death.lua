@@ -226,6 +226,21 @@ local function createBody(player, character, carried, lastPosition)
 	task.delay(Config.BodySeconds, removeBody, id)
 end
 
+-- Your newest body that still has something on it (used by the objective guide).
+function Death.ownBody(player)
+	local best
+	for _, body in bodies do
+		if body.ownerId == player.UserId and (body.cash > 0 or #body.weapons > 0)
+			and (not best or body.expires > best.expires) then
+			best = body
+		end
+	end
+	return best and {
+		Position = best.part.Position,
+		Seconds = math.max(0, best.expires - os.clock()),
+	}
+end
+
 local function take(looter, id, what)
 	local body = bodies[id]
 	if not body or not lootRange(looter, body) then

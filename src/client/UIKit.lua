@@ -28,6 +28,16 @@ function UIKit.round(object, radius)
 	return object
 end
 
+-- A thin light outline, so dark panels stand out from the city.
+function UIKit.edge(object)
+	UIKit.make("UIStroke", {
+		Color = UIKit.WHITE,
+		Transparency = 0.84,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, object)
+	return object
+end
+
 function UIKit.pad(object, pixels)
 	UIKit.make("UIPadding", {
 		PaddingTop = UDim.new(0, pixels),
@@ -94,11 +104,40 @@ UIKit.make("UIListLayout", {
 }, UIKit.bar)
 
 function UIKit.barButton(text, order)
-	return UIKit.button(text, UIKit.DARK, UIKit.bar, {
-		Size = UDim2.fromOffset(130, 40),
-		TextSize = 15,
+	local button = UIKit.button(text, UIKit.DARK, UIKit.bar, {
+		Size = UDim2.fromOffset(112, 36),
+		TextSize = 14,
 		LayoutOrder = order,
+		BackgroundTransparency = 0.25,
 	})
+	UIKit.edge(button)
+	return button
+end
+
+-- Only one of these screens is open at a time: opening one closes the others.
+local screens = {}
+function UIKit.screen(frame)
+	table.insert(screens, frame)
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if frame.Visible then
+			for _, other in screens do
+				if other ~= frame then
+					other.Visible = false
+				end
+			end
+		end
+	end)
+	return frame
+end
+
+-- True when an open screen reaches up into the top of the display.
+function UIKit.topCovered(pixels)
+	for _, frame in screens do
+		if frame.Visible and frame.AbsolutePosition.Y < pixels then
+			return true
+		end
+	end
+	return false
 end
 
 -- A centered window with a title and a close button. Returns frame, body, close button, title label.
@@ -110,6 +149,8 @@ function UIKit.window(title, width, height)
 		BackgroundColor3 = UIKit.DARK,
 		Visible = false,
 	}, gui), 10)
+	UIKit.screen(frame)
+	UIKit.edge(frame)
 	local titleLabel = UIKit.label(title, frame, {
 		Size = UDim2.new(1, -60, 0, 40),
 		Position = UDim2.fromOffset(14, 0),

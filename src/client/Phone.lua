@@ -25,6 +25,8 @@ local phone = round(make("Frame", {
 	BackgroundColor3 = UIKit.DARK,
 	Visible = false,
 }, UIKit.gui))
+UIKit.screen(phone)
+UIKit.edge(phone)
 
 local title = UIKit.label("Contacts", phone, {
 	Size = UDim2.new(1, 0, 0, 40),

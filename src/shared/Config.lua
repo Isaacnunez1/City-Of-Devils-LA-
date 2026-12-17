@@ -11,6 +11,7 @@ return {
 	AmmoPrice = 30,
 	AmmoPerBuy = 12,
 	PromptDistance = 10,
+	GuideBankAt = 200, -- the guide tells you to bank once you carry this much
 
 	-- Day cycle and the Black Market dealer
 	DayLengthMinutes = 10,

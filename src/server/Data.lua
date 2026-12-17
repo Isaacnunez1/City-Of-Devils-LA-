@@ -29,6 +29,7 @@ local function defaults()
 		Weapons = {}, -- { { Id, Kind, Ammo } }
 		Protected = true, -- new-player protection until the first crime
 		Contacts = {},
+		Guide = {}, -- which first-time steps are done
 		Ledger = {},
 	}
 end

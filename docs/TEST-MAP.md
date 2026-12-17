@@ -1,5 +1,7 @@
 # First test map
 
+> **Update:** the grey-box layout below has been replaced in Studio by a full city (see `tools/build_city.luau`). The goal and the things to judge are the same.
+
 **Goal:** prove the core loop is fun with 2–4 friends. This tests the money-and-fighting loop only. The Redline grow and the house rentals get their own test map next before building anything else.
 
 > Earn cash → carry it (risky) → bank it (safe) → buy a Black Market gun → rob or get robbed.
