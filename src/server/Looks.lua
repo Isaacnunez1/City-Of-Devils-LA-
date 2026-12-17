@@ -21,9 +21,15 @@ local MAN = {
 }
 local WOMAN = table.clone(MAN)
 WOMAN.WidthScale, WOMAN.DepthScale = 0.85, 0.9
-local FACES = { 71095911697165, 77236221140497, 122775567666476, 129167281893942 }
-local GRILLS = { 78070183557532, 90371192893423 }
-local WOMEN_FACES = { 89240294630952, 10725626210, 116306994154128 }
+-- Everyone shares one blank head with a face drawn on it (ServerStorage.CityArt draws them).
+local BLANK = 94191288988769
+local FACES = {
+	Neutral = 103859338760011, Serious = 106607730410667, Angry = 74674774384113, Squint = 76886933487351,
+	Tired = 115996032455196, Goatee = 120241202603477, Scar = 123655659493621, FaceTattoo = 138523012814453,
+	TearTattoo = 87563142876414, BrowCut = 84687560151436, Bruised = 90915270942321, OldTear = 104198936417306,
+	HerCalm = 118922562344072, HerHard = 96108918638302, HerTired = 88826392272497,
+}
+local PLAYER_FACES = { "Neutral", "Serious", "Angry", "Squint", "Tired", "Goatee", "Scar", "TearTattoo", "BrowCut" }
 local MOVES = {
 	IdleAnimation = 2510235063, WalkAnimation = 2510242378, RunAnimation = 2510238627,
 	JumpAnimation = 2510236649, FallAnimation = 2510233257, ClimbAnimation = 2510230574, SwimAnimation = 2510240941,
@@ -34,38 +40,98 @@ local SKIN = {
 	Color3.fromRGB(150, 104, 74), Color3.fromRGB(176, 128, 96), Color3.fromRGB(194, 148, 116),
 }
 local LAYERED = { LeftShoe = true, RightShoe = true, Pants = true, Shorts = true, TShirt = true, Shirt = true, Jacket = true, Sweater = true }
-local WOMEN_HAIR = { "LongBraids", "Straight", "Fringe", "Fluffy", "Cornrows" }
+local WOMEN_HAIR = { "LongBraids", "Straight", "Fluffy", "Cornrows" }
 
 -- The people who run things.
 local CAST = {
-	Dealer = { skin = 1, face = 77236221140497, wear = { Shoes = "BlackKicks", Bottom = "BlackSweats", Top = "BlackTee", Layer = "HoodUp", Chain = "CrossChain" } },
-	Supplier = { skin = 5, face = 122775567666476, wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "DirtyTank", Layer = "PlaidShirt", Hat = "Beanie" } },
+	Dealer = { skin = 1, face = "Serious", wear = { Shoes = "BlackKicks", Bottom = "RipGrey", Top = "BlackTee", Layer = "PufferHood", Mask = "HalfMask", Chain = "CrossChain" } },
+	Supplier = { skin = 5, face = "OldTear", wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "DirtyTank", Layer = "WorkJacket", Hat = "Beanie" } },
 }
+
+-- The kinds of people you see, from the owner's sheet. Every slot is a list to pick from;
+-- false = nothing there. odds = how common they are. calm = could be standing behind a counter.
+local HAIR = { "Buzz", "Waves", "Taper", "Curls", "Freeforms", "Cornrows", "ShortDreads", "FadeDreads" }
+local KINDS = {
+	{ name = "Block", odds = 13, face = { "Neutral", "Serious", "Squint" }, wear = {
+		Shoes = { "BlackKicks", "CanvasHighs" }, Bottom = { "RipGrey", "RipDark", "SagBlack" }, Top = { "BlackTee" }, Layer = { "PufferHood", "PufferHood", "HoodUp" },
+		Mask = { "HalfMask", "HalfMask", "ClothMask" }, Chain = { false, false, "SilverChain" } } },
+	{ name = "Tank", odds = 17, face = { "Tired", "Squint", "TearTattoo", "FaceTattoo", "BrowCut" }, wear = {
+		Shoes = { "WhiteLows", "WhiteHighs", "RedBlacks" }, Bottom = { "RipBlue", "SagBlue", "RipGrey", "BlackSweats" }, Top = { "WhiteTank", "WhiteTank", "WhiteTee", "DirtyTank" },
+		Hat = { false, false, "FrontCap", "Durag" }, Carry = { "RedRag", false, false }, Chain = { "GoldCross", "CrossChain", "SilverChain", false },
+		Hair = { "ShortDreads", "ShortDreads", "FadeDreads", "Cornrows" } } },
+	{ name = "Hustler", odds = 14, face = { "Serious", "Neutral", "Squint" }, wear = {
+		Shoes = { "WhiteLows", "WhiteSocks", "OldSneakers" }, Bottom = { "GreySweats", "GreySweats", "BlackSweats" }, Top = { "GreyTee" }, Layer = { "GreyHoodUp" },
+		Mask = { "ClothMask", "HalfMask", false }, Carry = { "Backpack", "Backpack", "Satchel", false } } },
+	{ name = "Drill", odds = 13, face = { "Angry", "Serious", "BrowCut" }, wear = {
+		Shoes = { "RedBlacks", "BlackKicks" }, Bottom = { "RipDark", "RipGrey", "BlackSweats" }, Top = { "BlackTee" }, Layer = { "HoodUp" },
+		Mask = { "Shiesty", "HalfMask" }, Carry = { false, false, "Crossbody" } } },
+	{ name = "Local", odds = 14, calm = true, face = { "Neutral", "Scar", "Tired", "Goatee" }, wear = {
+		Shoes = { "BlackKicks", "OldSneakers" }, Bottom = { "GreyJeans", "RipDark", "SagBlue" }, Top = { "WhiteTank", "DirtyTank", "GreyTee" }, Layer = { "WorkJacket", "WorkJacket", "PlaidShirt", "Denim" },
+		Hat = { "Beanie", "Beanie", "FrontCap", false }, Hair = HAIR } },
+	{ name = "Vet", odds = 9, calm = true, face = { "OldTear", "Goatee" }, wear = {
+		Shoes = { "BlackKicks", "CanvasHighs" }, Bottom = { "SagBlack", "StainJeans", "GreyJeans" }, Top = { "DirtyTank", "WhiteTank", "BlackTank" }, Layer = { false, false, "PlaidShirt" },
+		Hat = { "Beanie", "Beanie", "Durag", false }, Chain = { "GoldCross", "CrossChain", false }, Hair = { "Bald", "Buzz" } } },
+	{ name = "Crew", odds = 7, face = { "Squint", "Angry", "TearTattoo" }, wear = {
+		Shoes = { "WhiteLows", "RedBlacks" }, Bottom = { "RedSweats", "RedSweats", "RipGrey" }, Top = { "WhiteTank" }, Layer = { "RedHoodUp" }, Mask = { "HalfMask", "HalfMask", false } } },
+	{ name = "Casual", odds = 13, calm = true, face = { "Tired", "Neutral", "Goatee", "Bruised" }, wear = {
+		Shoes = { "OldSneakers", "BlackKicks", "Slides" }, Bottom = { "StainJeans", "GreyJeans", "GreySweats", "BlueJorts", "RipBlue" }, Top = { "GreyTee", "BlackTee", "WhiteTee", "DirtyTank" },
+		Layer = { false, false, false, "GreyHoodie", "ZipHoodie" }, Hat = { "Beanie", "FrontCap", "BackCap", false }, Carry = { false, false, "Crossbody", "Satchel" }, Hair = HAIR } },
+}
+local WOMAN_KIND = { name = "Woman", face = { "HerCalm", "HerHard", "HerTired" }, wear = {
+	Shoes = { "WhiteLows", "CanvasHighs", "Slides", "OldSneakers" }, Bottom = { "GreySweats", "BlackSweats", "RipBlue", "SagBlue", "BlackJorts" }, Top = { "WhiteTank", "BlackTank", "GreyTee", "BlackTee" },
+	Layer = { false, false, "GreyHoodie", "ZipHoodie", "BlackHoodie", "Denim", "Puffer" }, Carry = { false, false, "Crossbody", "Satchel" }, Chain = { false, false, "SilverChain" }, Hair = WOMEN_HAIR } }
 
 local function chosen(pick, list)
 	return list[pick:NextInteger(1, #list)]
 end
 
 -- What somebody with no money has on.
-local function lowEnd(pick, woman)
+local function lowEnd(pick)
 	local wear = {
 		Shoes = chosen(pick, Threads.inSlot("Shoes", true)),
 		Bottom = chosen(pick, Threads.inSlot("Bottom", true)),
 		Top = chosen(pick, Threads.inSlot("Top", true)),
-		Hair = chosen(pick, woman and WOMEN_HAIR or Threads.inSlot("Hair", true)),
+		Hair = chosen(pick, Threads.inSlot("Hair", true)),
 	}
+	return wear
+end
+
+local function kindOf(pick, calm)
+	local total = 0
+	for _, kind in KINDS do
+		total += (kind.calm or not calm) and kind.odds or 0
+	end
+	local roll = pick:NextNumber() * total
+	for _, kind in KINDS do
+		if kind.calm or not calm then
+			roll -= kind.odds
+			if roll <= 0 then
+				return kind
+			end
+		end
+	end
+	return KINDS[#KINDS]
+end
+
+local function outfit(pick, kind)
+	local wear = {}
+	for _, slot in Threads.Slots do -- in a fixed order, so a seed always gives the same person
+		wear[slot] = kind.wear[slot] and chosen(pick, kind.wear[slot]) or nil
+	end
 	return wear
 end
 
 local function pieces(wear)
 	local layer = Threads.Items[wear.Layer or ""]
 	local bottom = Threads.Items[wear.Bottom or ""]
+	local hat, mask, hair = Threads.Items[wear.Hat or ""], Threads.Items[wear.Mask or ""], Threads.Items[wear.Hair or ""]
+	local covered = layer and layer.Hood or mask and mask.Full
 	local list, order = {}, 0
 	for _, slot in Threads.Slots do
 		local item = Threads.Items[wear[slot] or ""]
 		local hidden = (slot == "Shoes" and bottom and bottom.Shod)
-			or (slot == "Hat" and layer and layer.Hood)
-			or (slot == "Hair" and (wear.Hat or layer and layer.Hood))
+			or (slot == "Hat" and covered)
+			or (slot == "Hair" and (covered or hat and not (hat.Loose and hair and hair.Hangs)))
 		if item and item.Slot == slot and not hidden then
 			for _, piece in item.Parts do
 				if LAYERED[piece[2]] then
@@ -88,7 +154,7 @@ local function describe(body, skin, wear, face)
 	for name, id in MOVES do
 		desc[name] = id
 	end
-	desc.Head = face or 0 -- 0 = Roblox's plain head
+	desc.Head = FACES[face] and BLANK or face or 0 -- 0 = Roblox's plain head
 	desc.BodyTypeScale, desc.ProportionScale = 0, 0
 	for _, name in PARTS do
 		desc[name .. "Color"] = skin
@@ -99,10 +165,20 @@ end
 
 -- Chains are made for a thinner chest: let them out so they hang over the clothes.
 local CHAIN = Vector3.new(1.22, 1.05, 1.3)
+-- Ski masks get stretched down until the holes sit on the eyes.
+local MASKS = {
+	["rbxassetid://83123334595731"] = Vector3.new(1.05, 1.25, 1.05),
+	["rbxassetid://85728348307848"] = Vector3.new(1.02, 1.18, 1.02),
+}
 local function hang(accessory)
 	local handle = accessory:IsA("Accessory") and accessory:WaitForChild("Handle", 5)
-	local neck = handle and handle:FindFirstChild("NeckAttachment")
-	if not neck then
+	local point = handle and handle:FindFirstChild("NeckAttachment")
+	local size = CHAIN
+	if handle and not point and handle:IsA("MeshPart") then
+		size = MASKS[handle.MeshId]
+		point = size and handle:FindFirstChild("HatAttachment")
+	end
+	if not point then
 		return
 	end
 	task.wait() -- Roblox scales it to the body first, and again every time you change
@@ -110,23 +186,80 @@ local function hang(accessory)
 	if out and (handle.Size - out).Magnitude < 0.01 then
 		return
 	end
-	handle.Size *= CHAIN
+	handle.Size *= size
 	accessory:SetAttribute("LetOut", handle.Size)
-	neck.Position *= CHAIN
+	point.Position *= size
 	local weld = handle:FindFirstChild("AccessoryWeld") -- people who aren't players still use the old kind
 	if weld then
-		weld.C0 = weld.C0.Rotation + weld.C0.Position * CHAIN
+		weld.C0 = weld.C0.Rotation + weld.C0.Position * size
+	end
+	if handle.Anchored then -- a body on the ground: nothing pulls it into place
+		for _, part in accessory.Parent and accessory.Parent:GetChildren() or {} do
+			local spot = part:IsA("BasePart") and part:FindFirstChild(point.Name)
+			if spot then
+				handle.CFrame = spot.WorldCFrame * point.CFrame:Inverse()
+			end
+		end
 	end
 end
 
-local function finish(character, wear)
+-- Copies of people lose the fit: this puts it back.
+function Looks.refit(model)
+	for _, child in model:GetChildren() do
+		task.spawn(hang, child)
+	end
+end
+
+-- Puts the drawn face on the blank head.
+local function paint(head)
+	local character = head.Parent
+	local picture = character and character:GetAttribute("Face")
+	if head.Name ~= "Head" or not picture or not head:IsA("BasePart") then
+		return
+	end
+	local decal
+	for _, child in head:GetChildren() do
+		if child:IsA("SurfaceAppearance") then -- the blank head's own skin, which hides the face
+			child:Destroy()
+		elseif child:IsA("Decal") then
+			if decal or child.Name ~= "face" then
+				child:Destroy()
+			else
+				decal = child
+			end
+		end
+	end
+	decal = decal or Instance.new("Decal")
+	decal.Name, decal.Face, decal.Texture = "face", Enum.NormalId.Front, picture
+	decal.Parent = head
+	if not head:GetAttribute("Painted") then
+		head:SetAttribute("Painted", true)
+		head.ChildAdded:Connect(function(child)
+			if child:IsA("SurfaceAppearance") then
+				task.defer(paint, head)
+			end
+		end)
+	end
+end
+
+function Looks.paint(character, face)
+	character:SetAttribute("Face", FACES[face] and "rbxassetid://" .. FACES[face] or nil)
+	local head = character:FindFirstChild("Head")
+	if head then
+		paint(head)
+	end
+end
+
+local function finish(character, wear, face)
 	local layer = Threads.Items[wear.Layer or ""]
+	Looks.paint(character, face)
 	for _, child in character:GetChildren() do
 		task.spawn(hang, child)
 	end
 	if not character:GetAttribute("Dressed") then
 		character:SetAttribute("Dressed", true)
 		character.ChildAdded:Connect(hang) -- new clothes can land a moment later
+		character.ChildAdded:Connect(paint)
 	end
 	character:SetAttribute("Sleeve", layer and layer.Sleeve)
 end
@@ -154,8 +287,8 @@ local function skinOf(player)
 end
 
 -- Your face is always the same one.
-local function faceOf(player)
-	return FACES[math.abs(player.UserId) % #FACES + 1]
+function Looks.faceOf(player)
+	return PLAYER_FACES[math.abs(player.UserId) % #PLAYER_FACES + 1]
 end
 
 -- What a player has on. New people get whatever was on the floor.
@@ -182,13 +315,13 @@ function Looks.spawn(player)
 	if not player.Parent then
 		return
 	end
-	local ok, err = pcall(player.LoadCharacterWithHumanoidDescriptionAsync, player, describe(MAN, skin, wear, faceOf(player)))
+	local ok, err = pcall(player.LoadCharacterWithHumanoidDescriptionAsync, player, describe(MAN, skin, wear, Looks.faceOf(player)))
 	if not ok and player.Parent then
 		warn("Could not dress " .. player.Name .. ": " .. tostring(err))
 		player:LoadCharacterWithHumanoidDescriptionAsync(describe(MAN, skin, {}))
 	end
 	if player.Character then
-		finish(player.Character, wear)
+		finish(player.Character, wear, Looks.faceOf(player))
 	end
 end
 
@@ -199,12 +332,12 @@ function Looks.change(player)
 		return
 	end
 	local wear = Looks.closet(player).Wear
-	local ok, err = pcall(humanoid.ApplyDescriptionAsync, humanoid, describe(MAN, skinOf(player), wear, faceOf(player)))
+	local ok, err = pcall(humanoid.ApplyDescriptionAsync, humanoid, describe(MAN, skinOf(player), wear, Looks.faceOf(player)))
 	if not ok then
 		warn("Could not change " .. player.Name .. "'s clothes: " .. tostring(err))
 	end
 	if player.Character then
-		finish(player.Character, wear)
+		finish(player.Character, wear, Looks.faceOf(player))
 	end
 end
 
@@ -212,7 +345,7 @@ end
 function Looks.describe(player)
 	local wear = Looks.closet(player).Wear
 	local words = {}
-	for _, slot in { wear.Layer and "Layer" or "Top", "Bottom", "Hat" } do
+	for _, slot in { wear.Layer and "Layer" or "Top", "Bottom", wear.Mask and "Mask" or "Hat", "Carry" } do
 		local item = Threads.Items[wear[slot] or ""]
 		if item then
 			table.insert(words, #words == 0 and item.Name or item.Name:lower())
@@ -222,27 +355,29 @@ function Looks.describe(player)
 end
 
 -- A person for the map. who = a name from CAST, or nil for a random stranger.
-function Looks.npc(who, seed)
+-- calm = "him" or "her": somebody who runs a shop, so no masks.
+-- turn = a number that goes up, so a crowd gets some of every kind.
+function Looks.npc(who, seed, calm, turn)
 	local pick = Random.new(seed or os.clock() * 1000)
 	local cast = CAST[who]
-	local woman = not cast and pick:NextNumber() < 0.35
-	local wear = cast and cast.wear
-	if not wear then
-		wear = lowEnd(pick, woman)
-		if pick:NextNumber() < 0.45 then
-			wear.Layer = chosen(pick, { "GreyHoodie", "ZipHoodie", "PlaidShirt", "HoodUp", "BlackHoodie", "Denim" })
-		end
-		if not woman and pick:NextNumber() < 0.35 then
-			wear.Hat = chosen(pick, { "Durag", "Beanie", "BackCap" })
-		end
+	local woman = not cast and pick:NextNumber() < 0.2
+	local kind = woman and WOMAN_KIND or not cast and kindOf(pick, calm)
+	if turn then
+		kind = KINDS[turn % (#KINDS + 1)] or WOMAN_KIND
+		woman = kind == WOMAN_KIND
+	elseif calm then
+		woman = calm == "her"
+		kind = woman and WOMAN_KIND or kindOf(pick, true)
 	end
+	local wear = cast and cast.wear or outfit(pick, kind)
 	local skin = SKIN[cast and cast.skin or pick:NextInteger(1, #SKIN)]
-	local face = cast and cast.face or chosen(pick, woman and WOMEN_FACES or pick:NextNumber() < 0.12 and GRILLS or FACES)
+	local face = cast and cast.face or chosen(pick, kind.face)
 	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(woman and WOMAN or MAN, skin, wear, face), Enum.HumanoidRigType.R15)
 	if not ok then
 		model = Players:CreateHumanoidModelFromDescriptionAsync(describe(MAN, skin, {}), Enum.HumanoidRigType.R15)
 	end
-	finish(model, wear)
+	finish(model, wear, face)
+	model:SetAttribute("Kind", kind and kind.name or who)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	model:SetAttribute("StandHeight", humanoid.HipHeight + model.HumanoidRootPart.Size.Y / 2)

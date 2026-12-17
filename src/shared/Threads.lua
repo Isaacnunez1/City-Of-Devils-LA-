@@ -1,10 +1,12 @@
 --[[
 	Threads: everything you can wear, and what it costs. Slots go on in this order:
-	Shoes, Bottom, Top, Layer, and then Hat, Chain and Hair.
+	Shoes, Bottom, Top, Layer, and then Hat, Mask, Carry, Chain and Hair.
 	  Parts  = the catalog pieces it's made of
 	  Sleeve = colour of the sleeve you see in first person (nil = bare arms)
 	  Shod   = pants that come with their own shoes
 	  Hood   = covers hair and hats
+	  Full   = a mask over the whole head: covers hair and hats
+	  Loose  = a hat that long hair hangs out of (Hangs = hair that does)
 	  Start  = what people down here already have on
 ]]
 
@@ -18,7 +20,7 @@ local function one(id, kind)
 end
 
 local Threads = {
-	Slots = { "Shoes", "Bottom", "Top", "Layer", "Hat", "Chain", "Hair" },
+	Slots = { "Shoes", "Bottom", "Top", "Layer", "Hat", "Mask", "Carry", "Chain", "Hair" },
 	Items = {
 		-- Shoes
 		Slides = { Slot = "Shoes", Name = "Slides and socks", Price = 10, Parts = pair(128623061036928, 128174516701494), Start = true },
@@ -30,8 +32,14 @@ local Threads = {
 		WhiteSocks = { Slot = "Shoes", Name = "White sneakers, white socks", Price = 95, Parts = pair(99544832767469, 103233389943683) },
 		WhiteLows = { Slot = "Shoes", Name = "Clean white lows", Price = 160, Parts = pair(9482987287, 9482991343) },
 		WhiteHighs = { Slot = "Shoes", Name = "Fresh white high-tops", Price = 280, Parts = pair(9542380884, 9542391112) },
+		RedBlacks = { Slot = "Shoes", Name = "Red and black high-tops", Price = 320, Parts = pair(91383359809519, 92730315069643) },
 
 		-- Bottoms
+		RipBlue = { Slot = "Bottom", Name = "Ripped blue jeans", Price = 45, Parts = one(118115438818042, "Pants") },
+		RipGrey = { Slot = "Bottom", Name = "Shredded black jeans", Price = 55, Parts = one(78352908902497, "Pants") },
+		RipDark = { Slot = "Bottom", Name = "Ripped dark jeans", Price = 55, Parts = one(74568004986179, "Pants") },
+		RedSweats = { Slot = "Bottom", Name = "Red sweatpants", Price = 65, Parts = one(134203530743508, "Pants") },
+		WineSweats = { Slot = "Bottom", Name = "Dark red sweatpants", Price = 65, Parts = one(78597108956220, "Pants") },
 		GreyJeans = { Slot = "Bottom", Name = "Faded grey baggy jeans", Price = 30, Parts = one(15714392030, "Pants"), Start = true },
 		StainJeans = { Slot = "Bottom", Name = "Stained black jeans", Price = 20, Parts = one(15715415144, "Pants"), Start = true },
 		GreySweats = { Slot = "Bottom", Name = "Grey sweatpants", Price = 25, Parts = one(107677980027566, "Pants"), Start = true },
@@ -50,11 +58,16 @@ local Threads = {
 		GreyTee = { Slot = "Top", Name = "Washed-out grey tee", Price = 15, Parts = one(80799301666486, "Shirt"), Start = true },
 		BlackTee = { Slot = "Top", Name = "Big black tee", Price = 20, Parts = one(88041229843281, "Shirt"), Start = true },
 		WhiteTank = { Slot = "Top", Name = "Clean white tank", Price = 18, Parts = one(18249231739, "TShirt") },
-		WhiteTee = { Slot = "Top", Name = "Big white tee", Price = 25, Parts = one(133353705271750, "Shirt") },
+		WhiteTee = { Slot = "Top", Name = "Big white tee", Price = 25, Parts = one(120470333364069, "TShirt") },
 
 		-- Over the top
 		GreyHoodie = { Slot = "Layer", Name = "Grey hoodie", Price = 45, Parts = one(107542157497974, "Jacket"), Sleeve = rgb(118, 120, 122), Start = true },
 		HoodUp = { Slot = "Layer", Name = "Black hoodie, hood up", Price = 60, Parts = { { 88473821300242, "Sweater" }, { 100150060490708, "Hat" } }, Sleeve = rgb(20, 20, 21), Hood = true },
+		GreyHoodUp = { Slot = "Layer", Name = "Grey hoodie, hood up", Price = 60, Parts = { { 107542157497974, "Jacket" }, { 112731208985519, "Hat" } }, Sleeve = rgb(118, 120, 122), Hood = true },
+		RedHoodie = { Slot = "Layer", Name = "Red hoodie", Price = 85, Parts = one(94485863246848, "Sweater"), Sleeve = rgb(150, 16, 16) },
+		RedHoodUp = { Slot = "Layer", Name = "Red hoodie, hood up", Price = 95, Parts = { { 94485863246848, "Sweater" }, { 129430427916791, "Hat" } }, Sleeve = rgb(150, 16, 16), Hood = true },
+		WorkJacket = { Slot = "Layer", Name = "Brown work jacket", Price = 120, Parts = one(128186729213935, "Jacket"), Sleeve = rgb(122, 86, 50) },
+		PufferHood = { Slot = "Layer", Name = "Black puffer, hood up", Price = 430, Parts = { { 139508069797711, "Jacket" }, { 100150060490708, "Hat" } }, Sleeve = rgb(26, 26, 28), Hood = true },
 		ZipHoodie = { Slot = "Layer", Name = "Black zip hoodie", Price = 55, Parts = one(7192553841, "Jacket"), Sleeve = rgb(40, 40, 43) },
 		PlaidShirt = { Slot = "Layer", Name = "Open plaid shirt", Price = 40, Parts = one(9130428195, "Jacket"), Sleeve = rgb(92, 70, 58), Start = true },
 		BlackHoodie = { Slot = "Layer", Name = "Heavy black hoodie", Price = 80, Parts = one(88473821300242, "Sweater"), Sleeve = rgb(20, 20, 21) },
@@ -69,8 +82,22 @@ local Threads = {
 		Durag = { Slot = "Hat", Name = "Black durag", Price = 12, Parts = one(12805077075, "Hat") },
 		Beanie = { Slot = "Hat", Name = "Worn black beanie", Price = 12, Parts = one(12092086350, "Hat") },
 		BackCap = { Slot = "Hat", Name = "Black cap, backwards", Price = 35, Parts = one(87288010402245, "Hat") },
+		FrontCap = { Slot = "Hat", Name = "Black snapback", Price = 30, Parts = one(121620069058182, "Hat"), Loose = true },
+
+		-- Masks
+		ClothMask = { Slot = "Mask", Name = "Black face mask", Price = 5, Parts = one(84333567812410, "Face") },
+		HalfMask = { Slot = "Mask", Name = "Black half mask", Price = 15, Parts = one(97947019950817, "Face") },
+		Shiesty = { Slot = "Mask", Name = "Black ski mask, eyes out", Price = 30, Parts = one(98648245270308, "Hat"), Full = true },
+		SkiMask = { Slot = "Mask", Name = "Three-hole ski mask", Price = 25, Parts = one(82225310345616, "Hat"), Full = true },
+
+		-- Over the shoulder
+		RedRag = { Slot = "Carry", Name = "Red bandana", Price = 8, Parts = one(78124410843321, "Shoulder") },
+		Crossbody = { Slot = "Carry", Name = "Black crossbody", Price = 70, Parts = one(18961139852, "Front") },
+		Satchel = { Slot = "Carry", Name = "Black satchel", Price = 55, Parts = one(84342432244943, "Front") },
+		Backpack = { Slot = "Carry", Name = "Black backpack", Price = 40, Parts = one(76674853264828, "Back") },
 
 		-- Chains
+		GoldCross = { Slot = "Chain", Name = "Gold chain with a cross", Price = 1800, Parts = one(74187745166360, "Neck") },
 		SilverChain = { Slot = "Chain", Name = "Silver chain", Price = 650, Parts = one(17509989216, "Neck") },
 		CrossChain = { Slot = "Chain", Name = "Silver chain with a cross", Price = 900, Parts = one(110314182697395, "Neck") },
 		SilverCuban = { Slot = "Chain", Name = "Heavy silver link", Price = 1500, Parts = one(15058238195, "Neck") },
@@ -84,9 +111,9 @@ local Threads = {
 		Curls = { Slot = "Hair", Name = "Curls, taper fade", Price = 30, Parts = one(116581653150487, "Hair"), Start = true },
 		Freeforms = { Slot = "Hair", Name = "Sponged fro", Price = 30, Parts = one(75858623823215, "Hair"), Start = true },
 		Cornrows = { Slot = "Hair", Name = "Cornrows", Price = 50, Parts = one(17750359523, "Hair"), Start = true },
-		ShortDreads = { Slot = "Hair", Name = "Short dreads", Price = 60, Parts = one(137340581600610, "Hair"), Start = true },
+		ShortDreads = { Slot = "Hair", Name = "Short dreads", Price = 60, Parts = one(137340581600610, "Hair"), Start = true, Hangs = true },
 		FadeDreads = { Slot = "Hair", Name = "Dreads, taper fade", Price = 70, Parts = one(16830468957, "Hair"), Start = true },
-		LongBraids = { Slot = "Hair", Name = "Long braids", Price = 80, Parts = one(138685096898796, "Hair") },
+		LongBraids = { Slot = "Hair", Name = "Long braids", Price = 80, Parts = one(138685096898796, "Hair"), Hangs = true },
 		Straight = { Slot = "Hair", Name = "Long and straight", Price = 60, Parts = one(87549044824881, "Hair") },
 		Fringe = { Slot = "Hair", Name = "Long with bangs", Price = 60, Parts = one(104772504057431, "Hair") },
 		Fluffy = { Slot = "Hair", Name = "Big curls", Price = 45, Parts = one(11523758418, "Hair") },

@@ -16,7 +16,7 @@ local Looks = require(script.Parent.Looks)
 local People = {}
 
 local ANIMATIONS = { Idle = 2510197257, Walk = 2510202577, Run = 2510198475 }
-local FACES = 12 -- different people made when the server starts
+local FACES = 20 -- different people made when the server starts
 
 local folder = Instance.new("Folder")
 folder.Name = "People"
@@ -68,11 +68,12 @@ local function play(self, name)
 	end
 end
 
--- Makes somebody. who = a seed, so the same customer always looks the same. Yields a moment.
-function People.make(position, who)
+-- Makes somebody. who = a seed, so the same customer always looks the same.
+-- calm = "him" or "her" if they run a shop, so no masks. Yields a moment.
+function People.make(position, who, calm)
 	local model
 	if who then
-		model = Looks.npc(nil, who)
+		model = Looks.npc(nil, who, calm)
 	else
 		while #templates == 0 do
 			task.wait(0.5)
@@ -361,7 +362,7 @@ end
 function People.init()
 	task.spawn(function()
 		for i = 1, FACES do
-			local ok, model = pcall(Looks.npc, nil, i * 37)
+			local ok, model = pcall(Looks.npc, nil, i * 37, false, i)
 			if ok then
 				table.insert(templates, model)
 			else

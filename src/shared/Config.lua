@@ -88,12 +88,12 @@ return {
 	OrderEvery = { 150, 300 }, -- seconds between texts
 	OrderSeconds = 420, -- how long they wait
 	Customers = { -- Looks = which face they have, always the same one
-		Tino = { Looks = 101, Pay = 60, Octane = 0, Hello = "This Tino. Save it." },
-		Marv = { Looks = 214, Pay = 64, Octane = 88, Hello = "Marv. I run the shop on Mission. I go through a lot of this." },
-		Lupe = { Looks = 333, Pay = 62, Octane = 0, Hello = "Lupe. Don't call, just text." },
-		Cass = { Looks = 478, Pay = 72, Octane = 94, Hello = "Cass. I race Thursdays, so don't bring me garbage." },
-		Rey = { Looks = 590, Pay = 66, Octane = 90, Hello = "Rey. From the wash." },
-		Dee = { Looks = 655, Pay = 60, Octane = 0, Hello = "its dee. u good people" },
+		Tino = { Looks = 110, Pay = 60, Octane = 0, Hello = "This Tino. Save it." },
+		Marv = { Looks = 215, Pay = 64, Octane = 88, Hello = "Marv. I run the shop on Mission. I go through a lot of this." },
+		Lupe = { Looks = 341, Pay = 62, Octane = 0, Hello = "Lupe. Don't call, just text." },
+		Cass = { Looks = 482, Pay = 72, Octane = 94, Hello = "Cass. I race Thursdays, so don't bring me garbage." },
+		Rey = { Looks = 626, Pay = 66, Octane = 90, Hello = "Rey. From the wash." },
+		Dee = { Looks = 666, Pay = 60, Octane = 0, Hello = "its dee. u good people" },
 	},
 
 	-- Organizations

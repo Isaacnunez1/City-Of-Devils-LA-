@@ -35,6 +35,7 @@ local NAMES = {
 	"Mr. Ortega", "Doña Carmen", "Mr. Kim", "Old Walt", "Miss Renee", "Beto", "Mr. Sarkis", "Yolanda", "Big Earl", "Mrs. Tran",
 	"Nando", "Mr. Petrov", "Auntie Pearl", "Chava", "Mr. Osei", "Gloria", "Manny", "Mr. Haddad",
 }
+local WOMEN = { ["Doña Carmen"] = true, ["Miss Renee"] = true, Yolanda = true, ["Mrs. Tran"] = true, ["Auntie Pearl"] = true, Gloria = true }
 -- How they talk. tough = how much it takes.
 local KINDS = {
 	{
@@ -532,7 +533,7 @@ function opened(shop)
 	shop.owner = pick(NAMES)
 	shop.pressure, shop.asked = {}, {}
 	shop.look = rng:NextInteger(1000, 99999)
-	local person = People.make(home(shop), shop.look)
+	local person = People.make(home(shop), shop.look, WOMEN[shop.owner] and "her" or "him")
 	person.brave = true -- it's their shop
 	person.onFall = function(killer)
 		died(shop, killer)

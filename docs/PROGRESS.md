@@ -14,6 +14,43 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
+## Round 8 (Dec 17, 2026): people dressed like your template
+
+### What's in
+- **Your ten faces,** drawn for this game: neutral, serious, angry, squint, tired, scar, face tattoo, tear tattoo, brow cut, bruised. I added two with a goatee for the older guys, and three for women in the same style.
+- **Eight kinds of people on the street,** from your outfit sheet, and there's always some of each:
+  - Block: black puffer, hood up, half mask, shredded jeans
+  - Tank: white tank, dreads, gold cross, sometimes a red bandana on the shoulder, ripped blue jeans
+  - Young hustler: grey sweatsuit, hood up, mask, backpack
+  - Drill: black hoodie, ski mask, ripped dark jeans, red and black shoes
+  - Local: brown work jacket, tank, beanie
+  - Older guy: beanie, goatee, tank, gold cross
+  - Crew: red hoodie, hood up, mask, red sweats
+  - Casual: worn-out tee, old jeans, beat-up shoes
+- **The dealer** is now in a black puffer with the hood up and a half mask. **The supplier** has the brown work jacket and a beanie. Both fit in with everyone else.
+- **You can wear all of it.** Crown Threads sells the ripped jeans, red and grey hood-up hoodies, work jacket, gold cross and red-black high-tops. The hat rack now has masks, backpacks, crossbodies and the bandana too.
+- **Witnesses mention your mask** when they describe you.
+- **Shop owners match their names:** Gloria, Yolanda and Auntie Pearl are women now. Nobody behind a counter wears a mask.
+- **Fixed:** chains and masks stay the right size on a dead body.
+
+### How to test it
+1. Press Play and walk around for a few minutes. Count how many different kinds of people you see.
+2. Go to Crown Threads and buy a mask and a backpack from the hat rack. Open **Pockets (G)** to take them off.
+3. Put on a hood-up hoodie with a ski mask, then pull your gun.
+
+### What I checked
+Solo: all eight kinds on the street, shop owners, buying a mask with a click, hood and mask together, first person with the gun, dying and coming back.
+
+**Not checked:** two players.
+
+### Choices I made
+- **No real logos.** Your template has Nike, Yankees and North Face style marks. Roblox takes games down for those, so everything here is the plain version.
+- **Left out:** tattoo sleeves (I found no good ones that fit this body), the big belt buckle, and the hand signs.
+- **Your face is picked for you** from nine of them and stays the same. If you want a screen where players choose, tell me.
+- **A mask is only a look for now.** Hiding who you are from police belongs in Phase 6.
+
+---
+
 ## Round 7 (Dec 17, 2026): your body shape on everybody
 
 ### What's in
@@ -29,7 +66,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ### What I checked
 Solo: walking, drinking, the gun in first person and in somebody's hands, changing clothes, dying and coming back.
 
-**Not checked:** two players. On a dead body, a chain shrinks back and can hide under the shirt.
+**Not checked:** two players.
 
 ### Choices I made
 - **It's Roblox's own Robloxian 2.0 body,** the closest match to your sheet. Your sheet is a bit smoother, with legs that flare more. If you want it exact, model it and I'll put it in.

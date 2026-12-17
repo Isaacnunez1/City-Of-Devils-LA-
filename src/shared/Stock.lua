@@ -8,6 +8,10 @@
 local Threads = require(script.Parent.Threads)
 
 local jackets, chains, hair = Threads.inSlot("Layer"), Threads.inSlot("Chain"), Threads.inSlot("Hair")
+local extras = {}
+for _, slot in { "Hat", "Mask", "Carry" } do
+	table.move(Threads.inSlot(slot), 1, #Threads.inSlot(slot), #extras + 1, extras)
+end
 
 return {
 	Fridge = { Name = "Cold drinks", Verb = "Open the fridge", Items = { "Water", "Soda", "EnergyDrink" } },
@@ -26,5 +30,5 @@ return {
 	Pants = { Name = "Pants", Verb = "Look through the rack", Wear = Threads.inSlot("Bottom") },
 	Jackets = { Name = "Hoodies and jackets", Verb = "Look through the rack", Wear = jackets },
 	Kicks = { Name = "Shoes", Verb = "Look at the shoes", Wear = Threads.inSlot("Shoes") },
-	Hats = { Name = "Hats", Verb = "Look at the hats", Wear = Threads.inSlot("Hat") },
+	Hats = { Name = "Hats, masks and packs", Verb = "Look through it", Wear = extras },
 }

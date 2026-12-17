@@ -148,6 +148,7 @@ local function makeBodyModel(player, character, lastPosition, life)
 		end)
 		if ok and copy then
 			model = copy
+			Looks.paint(model, Looks.faceOf(player))
 		end
 	end
 
@@ -175,6 +176,7 @@ local function makeBodyModel(player, character, lastPosition, life)
 		model.Parent = bodiesFolder
 		-- lie face down
 		model:PivotTo(CFrame.lookAt(ground, ground + flat) * CFrame.Angles(-math.pi / 2, 0, 0))
+		Looks.refit(model)
 	else
 		model = Instance.new("Model")
 		model.Name = player.Name .. "_Body"

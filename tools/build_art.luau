@@ -760,4 +760,156 @@ function Art.dirt(name, keep)
 	return image
 end
 
+-- Faces -------------------------------------------------------------------------------
+-- Painted for the plain blocky head (Looks.HEAD): 512 is the middle, the eyes sit at 505
+-- and the mouth at 745. Everything else stays see-through, so any skin tone works.
+local INK, SHADE = { 22, 15, 12 }, { 30, 12, 6 }
+local FACES = {
+	Neutral = { brow = { -78, -74 }, lid = 0.18, tilt = 0.06 },
+	Serious = { brow = { -56, -78 }, lid = 0.34, tilt = 0.26 },
+	Angry = { brow = { -38, -88 }, lid = 0.42, tilt = 0.5, frown = 13 },
+	Squint = { brow = { -50, -62 }, lid = 0.66, tilt = 0.14, under = 0.2 },
+	Tired = { brow = { -78, -62 }, lid = 0.5, tilt = -0.12, bags = true, frown = 10 },
+	Scar = { brow = { -54, -76 }, lid = 0.34, tilt = 0.24, scar = true },
+	FaceTattoo = { brow = { -56, -78 }, lid = 0.36, tilt = 0.26, cross = true, nick = true },
+	TearTattoo = { brow = { -46, -84 }, lid = 0.4, tilt = 0.4, tear = true },
+	BrowCut = { brow = { -56, -76 }, lid = 0.34, tilt = 0.24, cut = true },
+	Bruised = { brow = { -54, -74 }, lid = 0.4, tilt = 0.22, bruise = true, frown = 11 },
+	Goatee = { brow = { -58, -72 }, lid = 0.42, tilt = 0.16, goatee = true, bags = true },
+	OldTear = { brow = { -50, -78 }, lid = 0.42, tilt = 0.28, goatee = true, tear = true, cut = true },
+	-- women: thin arched brows, lashes and lips
+	HerCalm = { brow = { -62, -80 }, lid = 0.26, tilt = 0.14, her = true },
+	HerHard = { brow = { -48, -86 }, lid = 0.42, tilt = 0.34, her = true, frown = 9 },
+	HerTired = { brow = { -66, -70 }, lid = 0.5, tilt = 0.04, her = true, bags = true },
+}
+
+function Art.face(name, keep)
+	local f, N = FACES[name], 1024
+	local c = canvas(N, N, #name * 31)
+	local V2 = Vector2.new
+	local function cloud(x, y, rx, ry, col, alpha)
+		for py = math.floor(y - ry), math.ceil(y + ry) do
+			for px = math.floor(x - rx), math.ceil(x + rx) do
+				local d = ((px - x) / rx) ^ 2 + ((py - y) / ry) ^ 2
+				if d < 1 then
+					c.dot(px, py, col, alpha * (1 - d) ^ 1.5)
+				end
+			end
+		end
+	end
+	local function stroke(points, r0, r1, col, alpha)
+		local n = #points - 1
+		for i = 1, n do
+			local a, b = points[i], points[i + 1]
+			c.line(a.X, a.Y, r0 + (r1 - r0) * (i - 1) / n, b.X, b.Y, r0 + (r1 - r0) * i / n, col, alpha)
+		end
+	end
+
+	for side = -1, 1, 2 do
+		local ex, ey = 512 + side * 118, 505
+		cloud(ex, ey - 20, 105, 72, SHADE, 0.3) -- under the brow
+		if f.bruise and side == 1 then
+			cloud(ex + 18, ey + 55, 112, 100, { 74, 22, 74 }, 0.85)
+			cloud(ex + 34, ey + 78, 66, 50, { 44, 10, 52 }, 0.7)
+		end
+		-- the eye, with the lid cutting across the top
+		for py = ey - 48, ey + 48 do
+			for px = ex - 37, ex + 37 do
+				local d = math.sqrt(((px - ex) / 33) ^ 2 + ((py - ey) / 43) ^ 2)
+				local lid = ey - 38 + f.lid * 76 - (px - ex) * side * f.tilt
+				local low = ey + 38 - (f.under or 0) * 76
+				local a = math.clamp((1 - d) * 22, 0, 1) * math.clamp((py - lid) / 2.5, 0, 1) * math.clamp((low - py) / 2.5, 0, 1)
+				c.dot(px, py, INK, a)
+			end
+		end
+		local lidY = ey - 38 + f.lid * 76
+		stroke({ V2(ex - side * 38, lidY + 38 * f.tilt), V2(ex + side * 38, lidY - 38 * f.tilt) }, 5, 4, INK, 0.9)
+		cloud(ex - 9, math.max(ey - 8, lidY + 14), 7, 7, { 235, 225, 215 }, 0.9)
+		if f.bags then
+			stroke({ V2(ex - 34, ey + 50), V2(ex, ey + 60), V2(ex + 34, ey + 50) }, 4, 3, SHADE, 0.5)
+			cloud(ex, ey + 46, 52, 24, SHADE, 0.35)
+		end
+		if f.her then
+			for k = 0, 3 do
+				local x, y = ex + side * (14 + k * 8), lidY - (14 + k * 8) * f.tilt
+				stroke({ V2(x, y), V2(x + side * (9 + k * 5), y - 9 - k * 1.5), V2(x + side * (15 + k * 8), y - 19 - k) }, 4.5, 1.5, INK, 0.9)
+			end
+		end
+		-- brows
+		local inner, outer = V2(512 + side * 50, ey + f.brow[1]), V2(512 + side * 196, ey + f.brow[2])
+		local middle = inner:Lerp(outer, 0.55) - V2(0, 13)
+		local path = {}
+		for k = 0, 12 do
+			local t = k / 12
+			path[k + 1] = inner:Lerp(middle, t):Lerp(middle:Lerp(outer, t), t)
+		end
+		for k = 1, 12 do
+			if not (f.cut and side == 1 and (k == 8 or k == 10)) then
+				local thick = f.her and 0.5 or 1
+				c.line(path[k].X, path[k].Y, (19 - k * 0.75) * thick, path[k + 1].X, path[k + 1].Y, (18.3 - k * 0.75) * thick, INK, 0.95)
+			end
+		end
+	end
+
+	-- a hint of a nose, the mouth and the shadow under it
+	cloud(512, 640, 58, 22, SHADE, 0.16)
+	local drop = f.frown or 7
+	if f.her then
+		cloud(512, 752, 92, 50, { 112, 44, 42 }, 0.9)
+		cloud(512, 770, 70, 34, { 138, 62, 56 }, 0.7)
+	end
+	stroke({ V2(434, 745 + drop), V2(472, 745), V2(512, 743), V2(552, 745), V2(590, 745 + drop) }, 7.5, 7.5, INK, 0.92)
+	cloud(512, 778, 62, 16, SHADE, 0.35)
+
+	if f.goatee then
+		local rng = c.rng
+		local function hairs(count, fn)
+			for _ = 1, count do
+				local x, y, dx, dy = fn()
+				c.line(x, y, 2.6, x + dx, y + dy, 1.6, INK, 0.62)
+			end
+		end
+		hairs(330, function() -- moustache
+			local t = rng:NextNumber(-1, 1)
+			return 512 + t * 92, 712 + t * t * 20 + rng:NextNumber(-11, 11), t * 9, 11
+		end)
+		for side = -1, 1, 2 do
+			hairs(120, function()
+				return 512 + side * rng:NextNumber(84, 102), rng:NextNumber(728, 812), -side * 3, 13
+			end)
+		end
+		hairs(420, function() -- chin
+			local t = rng:NextNumber(-1, 1)
+			return 512 + t * 88, rng:NextNumber(800, 846 - t * t * 18), -t * 4, 13
+		end)
+	end
+	if f.scar then
+		stroke({ V2(268, 560), V2(296, 618), V2(318, 690), V2(352, 742) }, 7, 4, { 92, 30, 24 }, 0.7)
+		stroke({ V2(270, 562), V2(298, 619), V2(320, 690) }, 2.5, 2, { 206, 140, 118 }, 0.6)
+		stroke({ V2(262, 660), V2(330, 620) }, 4, 3, { 92, 30, 24 }, 0.5)
+	end
+	if f.nick then
+		stroke({ V2(330, 650), V2(352, 700) }, 4, 3, { 92, 30, 24 }, 0.6)
+	end
+	if f.cross then
+		stroke({ V2(742, 592), V2(742, 694) }, 7.5, 7.5, { 20, 22, 30 }, 0.88)
+		stroke({ V2(712, 624), V2(772, 624) }, 7.5, 7.5, { 20, 22, 30 }, 0.88)
+	end
+	if f.tear then
+		cloud(672, 586, 15, 17, { 18, 20, 28 }, 1)
+		cloud(672, 586, 14, 16, { 18, 20, 28 }, 1)
+		stroke({ V2(672, 562), V2(672, 586) }, 2, 9, { 18, 20, 28 }, 0.95)
+	end
+
+	local size = Vector2.new(N, N)
+	local image = AssetService:CreateEditableImage({ Size = size })
+	image:WritePixelsBuffer(Vector2.zero, size, c.px)
+	if keep then
+		local id = upload(image, Enum.AssetType.Image, "CityOfDevils_Face" .. name)
+		image:Destroy()
+		return id
+	end
+	return image
+end
+
 return Art
