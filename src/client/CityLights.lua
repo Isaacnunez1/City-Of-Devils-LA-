@@ -7,6 +7,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 
+local Hoods = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Hoods"))
 local Sky = require(script.Parent.Sky)
 
 local LAMP = Color3.fromRGB(236, 168, 72) -- old sodium bulbs, gone a sick yellow
@@ -15,6 +16,7 @@ local WINDOWS = { Color3.fromRGB(255, 205, 130), Color3.fromRGB(255, 226, 180), 
 
 local saved = {} -- how each part looks in daytime
 local night = nil
+local out = nil -- the block with no power right now
 
 local function setPart(part, on)
 	if not part:IsA("BasePart") then
@@ -65,11 +67,15 @@ local function setPart(part, on)
 	end
 end
 
+local function powered(part)
+	return not out or not part:IsA("BasePart") or Hoods.at(part.Position) ~= out
+end
+
 local TAGS = { "StreetLamp", "NightWindow", "NightNeon" }
 
 for _, tag in TAGS do
 	CollectionService:GetInstanceAddedSignal(tag):Connect(function(part)
-		setPart(part, night == true)
+		setPart(part, night == true and powered(part))
 	end)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(part)
 		if saved[part] then -- put it back, in case the same part streams in again
@@ -89,7 +95,7 @@ task.spawn(function()
 			local count = 0
 			for _, tag in TAGS do
 				for _, part in CollectionService:GetTagged(tag) do
-					setPart(part, night)
+					setPart(part, night and powered(part))
 					count += 1
 					if count % 60 == 0 then
 						task.wait() -- they flicker on in waves, and no lag spike
@@ -98,6 +104,52 @@ task.spawn(function()
 			end
 		end
 		task.wait(0.5)
+	end
+end)
+
+-- The power goes out on a whole block: lamps, windows, signs, and the lights inside the shops.
+local dead = {} -- [light or bright part] = what it was like
+workspace:GetAttributeChangedSignal("Blackout"):Connect(function()
+	local before = out
+	out = workspace:GetAttribute("Blackout")
+	for thing, was in dead do
+		if thing:IsA("Light") then
+			thing.Enabled = true
+		elseif thing:IsA("SurfaceGui") then
+			thing.LightInfluence = was
+		else
+			thing.Material, thing.Color = was[1], was[2]
+		end
+	end
+	table.clear(dead)
+	for _, tag in TAGS do
+		for _, part in CollectionService:GetTagged(tag) do
+			if part:IsA("BasePart") and (Hoods.at(part.Position) == out or Hoods.at(part.Position) == before) then
+				setPart(part, night == true and powered(part))
+			end
+		end
+	end
+	if not out then
+		return
+	end
+	for _, root in { workspace:WaitForChild("Shops"), workspace:WaitForChild("City") } do
+		for _, thing in root:GetDescendants() do
+			local at = thing:IsA("Light") and thing.Enabled and (thing.Parent:IsA("Attachment") and thing.Parent.WorldPosition or thing.Parent:IsA("BasePart") and thing.Parent.Position)
+				or thing:IsA("SurfaceGui") and thing.LightInfluence < 1 and thing.Parent:IsA("BasePart") and thing.Parent.Position
+				or thing:IsA("BasePart") and thing.Material == Enum.Material.Neon and thing.Position
+			if at and Hoods.at(at) == out then
+				if thing:IsA("Light") then
+					dead[thing] = true
+					thing.Enabled = false
+				elseif thing:IsA("SurfaceGui") then
+					dead[thing] = thing.LightInfluence
+					thing.LightInfluence = 1
+				else
+					dead[thing] = { thing.Material, thing.Color }
+					thing.Material, thing.Color = Enum.Material.SmoothPlastic, thing.Color:Lerp(Color3.new(), 0.75)
+				end
+			end
+		end
 	end
 end)
 

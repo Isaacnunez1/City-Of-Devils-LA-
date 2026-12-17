@@ -19,6 +19,8 @@ return {
 	Deli = { Name = "Hot food", Verb = "Get something to eat", Items = { "Coffee", "HotDog", "Torta" } },
 	Bread = { Name = "Pan dulce", Verb = "Look at the bread", Items = { "Bolillo", "Concha", "Coffee" } },
 	Donuts = { Name = "Donuts", Verb = "Look at the donuts", Items = { "Donut", "Coffee" } },
+	TacoTruck = { Name = "Tacos", Verb = "Order", Items = { "Taco", "Burrito", "Horchata" } },
+	FruitCart = { Name = "Fruit and corn", Verb = "Get something", Items = { "FruitCup", "Elote", "Water" } },
 	Vending = { Name = "Vending machine", Verb = "Use the machine", Items = { "Water", "Soda", "Chips", "Cookies" } },
 	Records = { Name = "Records", Verb = "Dig through the crate", Items = { "Record1", "Record2", "Record3", "Record4", "Record5" } },
 	Gadgets = { Name = "On the wall", Verb = "See what they got", Items = { "Flashlight", "Speaker" } },

@@ -23,6 +23,7 @@ local People = require(script.Parent.People)
 local Protection = require(script.Parent.Protection)
 local Reputation = require(script.Parent.Reputation)
 local Territory = require(script.Parent.Territory)
+local Trade = require(script.Parent.Trade)
 local Use = require(script.Parent.Use)
 
 local Shops = {}
@@ -142,6 +143,7 @@ local function breakWindow(shop)
 		return
 	end
 	shop.broken = os.clock()
+	Trade.hurt(shop.name, 0.15)
 	paint(shop, false)
 	local width = shop.width - 7.5
 	local middle = CFrame.new(-2.2, 5.3, 0)
@@ -188,6 +190,7 @@ local LITTER = {
 
 local function wreck(shop) -- everything that can go over goes over
 	shop.wrecked = os.clock()
+	Trade.hurt(shop.name, 0.3)
 	local stands = {}
 	for _, part in shop.spot:GetDescendants() do
 		if part:IsA("BasePart") and part:GetAttribute("Tips") then
@@ -228,19 +231,27 @@ local function wreck(shop) -- everything that can go over goes over
 	end
 end
 
--- Why you can't buy anything here right now, or nil if you can.
-function Shops.shut(part)
+-- The shop this is in, or nil.
+function Shops.at(part)
 	for _, shop in shops do
 		if part:IsDescendantOf(shop.spot) then
-			if not shop.person or not shop.person:alive() then
-				return "Nobody's behind the counter."
-			elseif shop.wrecked then
-				return "Everything's on the floor."
-			elseif shop.hit and not shop.hit.by then
-				return "Not while that's going on."
-			end
-			return nil
+			return shop
 		end
+	end
+	return nil
+end
+
+-- Why you can't buy anything here right now, or nil if you can.
+function Shops.shut(part)
+	local shop = Shops.at(part)
+	if not shop then
+		return nil
+	elseif not shop.person or not shop.person:alive() then
+		return "Nobody's behind the counter."
+	elseif shop.wrecked then
+		return "Everything's on the floor."
+	elseif shop.hit and not shop.hit.by then
+		return "Not while that's going on."
 	end
 	return nil
 end
@@ -384,7 +395,8 @@ local function collect(shop, org, player)
 		return
 	end
 	local range = Config.ShopPay[shop.chain and "Chain" or "Family"]
-	local amount = math.floor(rng:NextInteger(range[1], range[2]) / 5) * 5
+	local week = 1 + Trade.luck(shop.name) * 0.35 -- they can't give you what they didn't make
+	local amount = math.floor(rng:NextInteger(range[1], range[2]) * week / 5) * 5
 	if not Inventory.addCash(player, amount, "Envelope from " .. shop.name, "crime") then
 		return
 	end
@@ -484,7 +496,7 @@ function talk(shop, player, line)
 	local org = Orgs.of(player)
 	local choices = {}
 	if not org then
-		line = line or shop.kind.hello
+		line = line or rng:NextNumber() < 0.6 and Trade.word(shop.name) or shop.kind.hello
 		person:say(line)
 		return
 	end
@@ -630,6 +642,7 @@ local function setup(spot)
 		openAt = 0, fallen = {}, home = spot:GetAttribute("Home") or Vector3.new(spot:GetAttribute("Width") / 2 - 6, 0, 17),
 	}
 	shops[shop.name] = shop
+	Trade.add(shop.name)
 	for _, part in workspace.City:GetDescendants() do
 		if part.Name == "ShopGlass" and (part.Position - (spot.CFrame * CFrame.new(-2.2, 5.3, 0)).Position).Magnitude < 1 then
 			shop.glass, shop.clear = part, part.Transparency
@@ -739,6 +752,7 @@ function Shops.init()
 		if not shop then
 			return nil
 		end
+		Trade.visit(shop.name)
 		local at = shop.spot.CFrame * CFrame.new(shop.width / 2 - rng:NextNumber(4, 6.5), 0, rng:NextNumber(4, 10))
 		return Vector3.new(at.X, shop.spot.Position.Y + shop.floor, at.Z), home(shop)
 	end

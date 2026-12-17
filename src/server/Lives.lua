@@ -92,4 +92,16 @@ Lives.Chat = {
 }
 Lives.Agree = { "For real?", "That's messed up.", "On this block? Figures.", "Keep your voice down." }
 
+-- What they say about things that happen in front of them (Server.Objects, Server.Happenings)
+Lives.Trash = { "That's nasty.", "You lose something?", "Ain't nothing in there. I checked.", "Times is hard, huh." }
+Lives.Fight = {
+	start = { "Say it again. Say it to my face.", "You owe me money.", "You been talking about my mama?", "Keep my name out your mouth.", "I told you don't come around here." },
+	back = { "Or what?", "I ain't scared of you.", "Man, get out my face.", "Do something, then." },
+	crowd = { "Ohhh!", "He hit him!", "Break it up! Break it up!", "Somebody get this on video!", "Get him off him!", "That's enough!" },
+	over = { "Stay down.", "That's what I thought.", "Don't come back around here." },
+}
+Lives.Fire = { "Whose car is that?", "Get back, it's gonna blow!", "Somebody call somebody!", "That's the second one this month.", "Insurance job. Watch." }
+Lives.Dark = { "There go the lights.", "Not again.", "Every time it gets hot, I swear.", "Who didn't pay the bill?" }
+Lives.Vendor = { "Elotes! Fruta fresca!", "Mango, sandia, pina!", "Fruit cups, five dollars!", "Elotes, elotes!" }
+
 return Lives

@@ -18,6 +18,7 @@ local Data = require(script.Parent.Data)
 local Lives = require(script.Parent.Lives)
 local Looks = require(script.Parent.Looks)
 local People = require(script.Parent.People)
+local Stores = require(script.Parent.Stores)
 local Weather = require(script.Parent.Weather)
 
 local Residents = {}
@@ -278,6 +279,11 @@ local function plan(life)
 		return "gone" -- in the hospital
 	elseif now < life.shaken then
 		return "home"
+	elseif life.called then -- something to see
+		if now < life.called.till then
+			return "look"
+		end
+		life.called = nil
 	end
 	local hour = (Lighting.ClockTime + life.early) % 24
 	local what = life.job.Day[#life.job.Day][2]
@@ -294,7 +300,9 @@ end
 
 local choose
 function choose(life, what)
-	if what == "yard" then
+	if what == "look" then
+		return life.called.spot
+	elseif what == "yard" then
 		for _, s in spots.yard do
 			if s.address == life.home.address and not s.user then
 				return s
@@ -402,12 +410,15 @@ end
 
 local function settle(life, body)
 	local s = life.spot
-	if s.seat then
+	if s.user ~= life and not s.indoors then -- somebody else got there first
+		setGoal(life, life.want)
+		return
+	elseif s.seat then
 		body:sit(CFrame.lookAlong(V3(s.seat.X, s.pos.Y + Config.SeatHeight, s.seat.Z), s.look))
 		act(body, rng:NextNumber() < 0.35 and "Phone" or nil)
 	elseif s.middle then
 		body:face(s.middle)
-		act(body, pick({ "Arms", "Phone", "None", "None" }))
+		act(body, s.what == "look" and pick({ "Phone", "Phone", "Arms", "None" }) or pick({ "Arms", "Phone", "None", "None" }))
 	else
 		if s.look then
 			body:face(body.root.Position + s.look * 5)
@@ -419,6 +430,9 @@ end
 -- Back and forth with boxes until something else comes up.
 local function haul(life, body, change)
 	for i, point in life.spot.roam do
+		if not body:alive() or body.leaving then
+			return
+		end
 		if i == 2 then
 			lift(body)
 		end
@@ -670,7 +684,7 @@ end
 
 local function decide(life, body, dt)
 	local want = plan(life)
-	if want ~= life.want then
+	if want ~= life.want or life.spot.gone then
 		if body and Weather.raining() and OUTSIDE[life.want] and rng:NextNumber() < 0.5 then
 			body:say(pick(Lives.Rain))
 		end
@@ -757,6 +771,87 @@ local function cast()
 	end
 end
 
+-- For the things that happen on the street (Server.Happenings) ----------------------------------------
+Residents.happened = happened
+
+local function around(position, range)
+	local list = {}
+	for _, life in all do
+		local body = life.body
+		if not life.inside and life.want ~= "gone" and not (body and (body.held or body.leaving)) and os.clock() > life.shaken and ((life.pos - position) * FLAT).Magnitude < range then
+			table.insert(list, life)
+		end
+	end
+	table.sort(list, function(a, b)
+		return (a.pos - position).Magnitude < (b.pos - position).Magnitude
+	end)
+	return list
+end
+
+-- The curious ones come and stand around it.
+function Residents.gather(position, range, ring, seconds)
+	local came = 0
+	for _, life in around(position, range) do
+		if came < 7 and life.want ~= "boxes" and life.want ~= "guard" and rng:NextNumber() < life.nosy + 0.25 then
+			came += 1
+			local a = math.atan2(life.pos.Z - position.Z, life.pos.X - position.X) + rng:NextNumber(-0.5, 0.5)
+			local at = ground(position + V3(math.cos(a), 0, math.sin(a)) * (ring + rng:NextNumber(0, 3)))
+			life.called = { till = os.clock() + seconds * rng:NextNumber(0.8, 1.15), spot = { what = "look", pos = at, middle = position } }
+		end
+	end
+	return came
+end
+
+-- Somebody close by says something about it.
+function Residents.remark(position, range, lines, count)
+	for _, life in around(position, range) do
+		if life.body and (count or 1) > 0 and once(life, "remark", 8) then
+			count = (count or 1) - 1
+			life.body:say(pick(lines))
+		end
+	end
+end
+
+-- Two people close to each other who could get into it. Ones who can't stand each other first.
+function Residents.beef(position, range)
+	local best, how
+	for _, a in around(position, range) do
+		for _, b in around(a.pos, 32) do
+			if a ~= b and a.body and b.body and a.sex == "him" and b.sex == "him" and not a.body.sitting and not b.body.sitting and not table.find(a.friends, b) then
+				local score = a.bold + b.bold + ((a.rival == b or b.rival == a) and 5 or 0)
+				if score > 0.9 and (not how or score > how) then
+					best, how = { a, b }, score
+				end
+			end
+		end
+	end
+	return best and best[1], best and best[2]
+end
+
+-- It's over: the loser goes home, and neither of them forgets.
+function Residents.settled(winner, loser)
+	winner.rival, loser.rival = loser, winner
+	loser.shaken = os.clock() + HOUR * 3
+end
+
+-- A place to stand in line, for as long as it's there.
+function Residents.addSpot(what, position, look)
+	spot(what, position, look)
+	return spots[what][#spots[what]]
+end
+
+function Residents.dropSpot(s)
+	s.gone = true
+	local i = table.find(spots[s.what], s)
+	if i then
+		table.remove(spots[s.what], i)
+	end
+end
+
+function Residents.seats()
+	return spots.bench
+end
+
 -- For the admin panel and tests.
 function Residents.list()
 	return all
@@ -772,6 +867,12 @@ local function cook(truck)
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness = Color3.fromRGB(255, 214, 150), 9, 0.9
 	lamp.Parent = person.model.Head
+	local window = Instance.new("Part")
+	window.Name, window.Size, window.Transparency = "Window", Vector3.one, 1
+	window.Anchored, window.CanCollide, window.CanQuery, window.CanTouch = true, false, false, false
+	window.CFrame = truck:GetPivot() * CFrame.new(1.2, -2.2, 8.6)
+	window.Parent = truck
+	Stores.shelf(window, "TacoTruck")
 end
 
 function Residents.init()

@@ -136,12 +136,16 @@ return {
 	TurfGraceSeconds = 300, -- how long it stays yours after the last of you left the server
 	TurfBonus = 0.1, -- buyers on your own block pay this much more
 
+	-- Things that happen on the street (Server.Happenings)
+	EventEvery = { 70, 170 }, -- seconds between them
+
 	-- Shops
 	ShopPayDays = 3, -- in-game days between envelopes
 	ShopPay = { Family = { 120, 200 }, Chain = { 320, 460 } },
 	ShopFixDays = 2, -- a broken window gets fixed after this
 	OwnerReplaceDays = { 3, 7 }, -- a dead owner's replacement
 	ShopHelpSeconds = 90, -- somebody hits a shop you protect: this long to show up
+	TradePrices = 0.16, -- how far prices move when a shop is doing great or going under
 	TroubleEvery = { 420, 840 }, -- some fool tries a shop you protect
 
 	-- The street

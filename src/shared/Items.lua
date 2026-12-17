@@ -81,7 +81,7 @@ return {
 	Seeds = { Kind = "Good", Name = "Thorn seeds", Price = 12, Weight = 0.2, Note = "One planter each" },
 	Soil = { Kind = "Good", Name = "Potting soil", Price = 10, Weight = 3, Octane = 0, Note = "Good for 3 harvests" },
 	RichSoil = { Kind = "Good", Name = "Black compost", Price = 28, Weight = 3, Octane = 6, Note = "Good for 3 harvests, better octane" },
-	EmptyCan = { Kind = "Good", Name = "Empty can", Price = 3, Weight = 0.4, Note = "For the canning bench" },
+	EmptyCan = { Kind = "Good", Name = "Empty can", Price = 3, Weight = 0.4, Note = "For the canning bench", Shelf = 60 },
 
 	-- Shoes for the wire. Line = how many people wait, Every = seconds between them,
 	-- Pay = for a 90 octane can, Want = cans each, Octane = the least they'll take
@@ -102,6 +102,11 @@ return {
 	Concha = { Kind = "Good", Name = "Concha", Price = 3, Weight = 0.2, Note = "Sweet bread", Use = { Verb = "Eat", Heal = 15, Seconds = 6 }, Look = { "Round", Color3.fromRGB(206, 150, 138) } },
 	HotDog = { Kind = "Good", Name = "Hot dog", Price = 4, Weight = 0.4, Note = "Real food", Use = { Verb = "Eat", Heal = 22, Seconds = 8 }, Look = { "Roll", Color3.fromRGB(184, 128, 76) } },
 	Torta = { Kind = "Good", Name = "Torta", Price = 8, Weight = 0.6, Note = "A whole meal", Use = { Verb = "Eat", Heal = 40, Seconds = 12 }, Look = { "Roll", Color3.fromRGB(196, 150, 94) } },
+	Taco = { Kind = "Good", Name = "Taco", Price = 3, Weight = 0.3, Note = "Two tortillas. Salsa's on the counter", Use = { Verb = "Eat", Heal = 18, Seconds = 6 }, Look = { "Round", Color3.fromRGB(206, 166, 96) } },
+	Burrito = { Kind = "Good", Name = "Burrito", Price = 9, Weight = 0.7, Note = "Heavy. You won't need dinner", Use = { Verb = "Eat", Heal = 45, Seconds = 12 }, Look = { "Roll", Color3.fromRGB(200, 196, 188) } },
+	Horchata = { Kind = "Good", Name = "Horchata", Price = 3, Weight = 0.5, Note = "Cinnamon and ice", Use = { Verb = "Drink", Heal = 8, Seconds = 5, Breath = 0.6 }, Look = { "Cup", Color3.fromRGB(214, 200, 172) } },
+	FruitCup = { Kind = "Good", Name = "Fruit cup", Price = 5, Weight = 0.4, Note = "Mango, melon, lime and chile", Use = { Verb = "Eat", Heal = 24, Seconds = 8, Breath = 0.4 }, Look = { "Cup", Color3.fromRGB(206, 128, 60) } },
+	Elote = { Kind = "Good", Name = "Elote", Price = 4, Weight = 0.4, Note = "Corn on a stick", Use = { Verb = "Eat", Heal = 20, Seconds = 7 }, Look = { "Roll", Color3.fromRGB(208, 178, 92) } },
 	Bandage = { Kind = "Good", Name = "Bandages", Price = 18, Weight = 0.3, Note = "When you're bleeding", Use = { Verb = "Use", Heal = 60, Seconds = 7, Hold = true }, Look = { "Round", Color3.fromRGB(214, 208, 196) } },
 	Flashlight = { Kind = "Good", Name = "Flashlight", Price = 15, Weight = 0.5, Note = "On and off from your pockets", Use = { Verb = "Switch", Keep = "Light" } },
 	Speaker = { Kind = "Good", Name = "Portable speaker", Price = 120, Weight = 3, Note = "Needs a record to play", Use = { Verb = "Stop", Keep = "Quiet" } },

@@ -9,8 +9,41 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Stage F: usable objects, shops with good and bad weeks, street events, streaming
+1. The last piece of Stage F: loading the city in pieces (streaming) so weaker phones can run it
 2. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 13 (Dec 17, 2026): a street where things happen
+
+### What's in
+- **Shops have good and bad weeks.** A shop doing well has full shelves and fair prices. One that's struggling charges more, runs out of things, and the owner tells you about it. Neighbors shopping, what you buy, and broken windows all move it. Protection envelopes are bigger in a good week and smaller in a bad one.
+- **Things run out.** Shelves refill every morning at 8.
+- **You can buy from the taco truck:** tacos, burritos, horchata.
+- **Four things can happen on the street,** every minute or three, whether you're part of them or not:
+  - Two people get into a fight, with a crowd around them. The loser goes home and they stay enemies.
+  - A parked car catches fire. It burns black, and standing too close hurts.
+  - The power goes out on a whole block at night: lamps, windows, signs and shop lights.
+  - A fruit vendor pushes his cart out, sets up on the sidewalk, sells for a few hours and packs up.
+- **Neighbors come to look,** say something about it, and tell other people later.
+- **You can sit on benches** (jump to get up) and **dig through trash cans and dumpsters.** Mostly it's trash. Sometimes it's a few dollars or something useful.
+
+### How to test it
+1. Wait around Flats Plaza for five minutes and see what happens.
+2. Open the same kind of shelf in two different markets and compare prices and what's left.
+3. Sit on the bench next to the taco truck.
+
+### What I checked
+- **By looking:** every event at least once, ordering at the truck, a clothes rack with today's prices, sitting down, digging in a trash can. I bought one burrito and the money came out right.
+- **By numbers:** a full day left alone gave two fights, a vendor and a car fire, with no script errors and 60 frames a second on this PC.
+
+**Not checked:** a shop's luck carrying over between servers (saving is off in Studio), actually finding something in the trash, getting burned, envelope sizes, how the fire and the power cut sound, dark shop signs in a power cut (I fixed those after looking), phones, and two players at once.
+
+### Choices I made
+- **Prices only move about 16% either way,** so nobody feels ripped off. It's `TradePrices` in `Shared.Config`.
+- **Each trash can pays out once a day,** so it can't be farmed.
+- **Nobody sets the fires on purpose yet,** and players can't either. That can come with the gang war phase.
+- **Street takeovers wait for real cars** (Phase 8).
 
 ---
 

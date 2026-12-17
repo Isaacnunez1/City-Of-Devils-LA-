@@ -17,6 +17,7 @@ local Looks = require(script.Parent.Looks)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Shops = require(script.Parent.Shops)
+local Trade = require(script.Parent.Trade)
 local Use = require(script.Parent.Use)
 
 local Stores = {}
@@ -53,16 +54,47 @@ local function coins(part)
 	Remotes.WorldSound:FireAllClients("Coins", part.Position)
 end
 
+-- What one of these costs at this shelf today, and how many are left (nil = plenty).
+local function tag(part, id)
+	local shop = Shops.at(part)
+	local def = Items[id] or Threads.Items[id]
+	if not shop then
+		return def.Price
+	end
+	return Trade.price(shop.name, def.Price), def.Slot ~= "Hair" and Trade.left(shop.name, id, def.Price, def.Shelf) or nil
+end
+
+local function tags(part, stock)
+	local list = {}
+	for _, id in stock.Items or stock.Wear do
+		list[id] = { tag(part, id) }
+	end
+	return list
+end
+
+local function sold(part, id, price)
+	local shop = Shops.at(part)
+	if shop then
+		Trade.sold(shop.name, id, price)
+	end
+end
+
 local function buyGood(player, part, kind)
 	local def = Items[kind]
+	local price, left = tag(part, kind)
+	if left and left < 1 then
+		Remotes.notify(player, "They're out of that. Try tomorrow.")
+		return
+	end
 	if Goods.room(Inventory.goods(player), Config.CarryLimit, kind) < 1 then
 		Remotes.notify(player, "You can't carry any more.")
 		return
 	end
-	if not Inventory.takeCash(player, def.Price, "Bought " .. def.Name) then
-		Remotes.notify(player, "$" .. def.Price .. ", cash. You're short.")
+	if not Inventory.takeCash(player, price, "Bought " .. def.Name) then
+		Remotes.notify(player, "$" .. price .. ", cash. You're short.")
 		return
 	end
+	sold(part, kind, price)
 	Inventory.addGoods(player, kind, 1)
 	coins(part)
 end
@@ -79,10 +111,16 @@ local function buyThread(player, part, id)
 	if closet.Own[id] and item.Slot ~= "Hair" or closet.Wear[item.Slot] == id then
 		return
 	end
-	if not Inventory.takeCash(player, item.Price, (item.Slot == "Hair" and "Haircut: " or "Bought ") .. item.Name) then
-		Remotes.notify(player, "$" .. item.Price .. ", cash. You're short.")
+	local price, left = tag(part, id)
+	if left and left < 1 then
+		Remotes.notify(player, "Not in your size. Try tomorrow.")
 		return
 	end
+	if not Inventory.takeCash(player, price, (item.Slot == "Hair" and "Haircut: " or "Bought ") .. item.Name) then
+		Remotes.notify(player, "$" .. price .. ", cash. You're short.")
+		return
+	end
+	sold(part, id, price)
 	coins(part)
 	if item.Slot ~= "Hair" then
 		closet.Own[id] = true
@@ -241,21 +279,31 @@ function Stores.setup(player)
 	Stores.sendCloset(player)
 end
 
+-- Makes this part somewhere you can buy things. name = what's on it (Shared.Stock).
+function Stores.shelf(part, name)
+	local stock = Stock[name]
+	if not stock then
+		return
+	end
+	shelves[name] = shelves[name] or {}
+	table.insert(shelves[name], part)
+	part.Destroying:Once(function() -- a street vendor packing up
+		table.remove(shelves[name], table.find(shelves[name], part))
+	end)
+	local prompt = Use.prompt(part, stock.Verb, stock.Name)
+	prompt.MaxActivationDistance = 6.5
+	Use.on(prompt, part, function(player)
+		if standing(player, name) then
+			Remotes.StockOpen:FireClient(player, name, part.Position, tags(part, stock))
+		end
+	end)
+end
+
 function Stores.init()
 	local shops = workspace:FindFirstChild("Shops")
 	for _, part in shops and shops:GetDescendants() or {} do
-		local name = part:IsA("BasePart") and part:GetAttribute("Stock")
-		local stock = name and Stock[name]
-		if stock then
-			shelves[name] = shelves[name] or {}
-			table.insert(shelves[name], part)
-			local prompt = Use.prompt(part, stock.Verb, stock.Name)
-			prompt.MaxActivationDistance = 6.5
-			Use.on(prompt, part, function(player)
-				if standing(player, name) then
-					Remotes.StockOpen:FireClient(player, name, part.Position)
-				end
-			end)
+		if part:IsA("BasePart") and part:GetAttribute("Stock") then
+			Stores.shelf(part, part:GetAttribute("Stock"))
 		end
 	end
 
@@ -273,6 +321,7 @@ function Stores.init()
 		elseif sells(stock.Wear, what) then
 			buyThread(player, part, what)
 		end
+		Remotes.StockOpen:FireClient(player, name, nil, tags(part, stock)) -- what's left
 	end)
 
 	Security.on(Remotes.ClosetWear, { rate = 1.5, burst = 5, types = { "string" } }, function(player, id)

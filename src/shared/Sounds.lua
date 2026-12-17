@@ -67,5 +67,7 @@ return {
 	Wood = { Ids = { 9120957636 }, Vol = 1, Reach = 160 },
 	Hit = { Ids = { 9119330371 }, Vol = 1, Reach = 60 },
 	Drink = { Ids = { 9114172109, 9114172114 }, Vol = 0.5, Reach = 25 },
+	Rummage = { Ids = { 9113579462, 9113578871 }, Vol = 0.8, Reach = 35, Speed = { 0.8, 1 } },
+	PowerCut = { Ids = { 9116357621 }, Vol = 1.6, Reach = 260, Speed = { 0.3, 0.36 }, Cut = 1800 },
 	Coins = { Ids = { 9113631067, 9113631437 }, Vol = 0.5, Reach = 25 },
 }
