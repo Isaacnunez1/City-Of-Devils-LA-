@@ -73,6 +73,27 @@ Freeways connect every district.
 - Turn on **StreamingEnabled**, so phones only load what's near the player. It's required for a big map.
 - Grow the city one district at a time. Version 1 is The Flats alone (about 30 rentable homes, 2 warehouses), and each big update opens a new district. Each new district gives players a reason to come back.
 
+### The full map: owner's vision (2026-12-17)
+
+One big map that mixes Los Angeles, the LA port and the border towns, spread out so nothing feels crowded. Proposed layout (names are drafts):
+
+- **Several claimable hoods**, each like The Flats. Organizations run their operations there, and every hood has its own:
+  - bank branch, mom-and-pop shops to extort (food, drinks, corner stores), hood restaurants, a used car lot or car dealer;
+  - a few warehouses to rent;
+  - **its own Black Market dealer, each with different stock and prices.** A hood with a better dealer is worth fighting over.
+- **Each hood has its own culture**, like real LA neighborhoods, shown through food, music, murals, signs and architecture, never crime stereotypes. Crews of every background can claim any hood.
+  - **Barrio Ceniza** (Latino): murals, panaderías, taquerías, a swap meet, lowriders, botánicas.
+  - **Kingsdale** (African American): soul food, barbershops, churches, basketball courts, a swap meet, block-party streets.
+  - **Jade Row** (Asian): stacked mini-mall signs, pho, Korean BBQ, boba, a night market, Vietnamese and Chinese bakeries.
+  - **The Flats** (mixed working class): the starting hood.
+- **Downtown:** towers, the main banks, the car dealerships.
+- **The Industrial Belt:** warehouses, rail yards, the concrete river channel, chop shops, junkyards.
+- **Port Diablo:** a container terminal, cranes, docks, piers. Smuggling by sea.
+- **The Hills:** mansions, and wild Diablo Thorn.
+- **La Línea:** a border town (border-city feel, like Tijuana or Calexico), a border fence and a checkpoint.
+- **The desert:** a long, empty drive with dirt back roads, canyons, dry washes, an abandoned gas station, a motel, a ranch, a hidden dirt airstrip. Smuggling by land: the long route in and out of the city is the risk.
+- Freeways connect it all. The map image prompt is in the chat history; save the image to `docs/art/` once it's made.
+
 ## 3. Weapons: the Black Market
 
 - Legal stores don't sell guns. Every gun comes from a **Black Market dealer**, an NPC who sells **unmarked weapons and ammo** (no serial numbers).
