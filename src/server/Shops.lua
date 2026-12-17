@@ -444,7 +444,7 @@ local function answer(shop, player, key)
 			person:say("You mean that? ...Thank you.")
 		end
 	elseif key == "ask" then
-		Protection.crime(player, "leaned on a shop")
+		Protection.crime(player, "leaned on a shop", "Extortion")
 		local payer = payerOf(shop)
 		if payer and payer ~= org and Orgs.level(payer, "Shops", shop.name, "L") >= 50 then
 			Orgs.news(payer, 1, shop.owner .. " at " .. shop.name .. ": somebody's in here asking me to pay them. " .. Looks.describe(player) .. ".")
@@ -466,7 +466,7 @@ local function answer(shop, player, key)
 			return
 		end
 		shop.swung = os.clock() + 4
-		Protection.crime(player, "roughed up a shop owner")
+		Protection.crime(player, "roughed up a shop owner", "Assault")
 		swing(player)
 		task.wait(0.22)
 		if not person:alive() or not Use.near(player, person.root) then
@@ -677,7 +677,7 @@ local function setup(spot)
 		end
 		swing(player)
 		breakWindow(shop)
-		Protection.crime(player, "broke a shop window")
+		Protection.crime(player, "broke a shop window", "Window")
 		People.danger(spot.Position, 45)
 		press(shop, org, 1)
 		Territory.feel(org, shop.hood, 4, -2, 2)
@@ -692,7 +692,7 @@ local function setup(spot)
 		end
 		swing(player)
 		wreck(shop)
-		Protection.crime(player, "wrecked a shop")
+		Protection.crime(player, "wrecked a shop", "Wreck")
 		People.danger(spot.Position, 60)
 		press(shop, org, 1.6)
 		Territory.feel(org, shop.hood, 7, -4, 5)

@@ -57,8 +57,18 @@ function Protection.apply(player)
 	gui.Parent = head
 end
 
--- The first crime ends protection, for good.
-function Protection.crime(player, what)
+local watchers = {}
+function Protection.onCrime(fn) -- fn(player, kind): kind is a name from Shared.Law
+	table.insert(watchers, fn)
+end
+
+-- The first crime ends protection, for good. kind = what the police would call it (nil = they don't care).
+function Protection.crime(player, what, kind)
+	if kind then
+		for _, fn in watchers do
+			task.spawn(fn, player, kind)
+		end
+	end
 	local data = Data.get(player)
 	if not data or not data.Protected then
 		return

@@ -91,7 +91,7 @@ function Supplier.init()
 		end
 		Inventory.takeGoods(player, "Can", count)
 		Inventory.addCash(player, total, "Sold " .. count .. " cans to the supplier", "crime")
-		Protection.crime(player, "sold Redline")
+		Protection.crime(player, "sold Redline", "Redline")
 		Remotes.notify(player, count .. (count == 1 and " can" or " cans") .. ", $" .. total .. ".")
 		open(player)
 	end)

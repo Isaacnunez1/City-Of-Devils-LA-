@@ -136,6 +136,8 @@ return {
 	TurfGraceSeconds = 300, -- how long it stays yours after the last of you left the server
 	TurfBonus = 0.1, -- buyers on your own block pay this much more
 
+	BeatCops = 2, -- always walking the neighborhood (Server.Police)
+
 	-- Things that happen on the street (Server.Happenings)
 	EventEvery = { 70, 170 }, -- seconds between them
 

@@ -38,6 +38,8 @@ local Trade = require(script.Parent.Trade)
 local Objects = require(script.Parent.Objects)
 local Happenings = require(script.Parent.Happenings)
 local Preferences = require(script.Parent.Preferences)
+local Wanted = require(script.Parent.Wanted)
+local Police = require(script.Parent.Police)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -73,6 +75,9 @@ Residents.init()
 Objects.init()
 Happenings.init()
 Preferences.init()
+Wanted.init()
+Police.init()
+Death.onDeath(Wanted.drop)
 
 local function onPlayerAdded(player)
 	Moderation.load(player)
@@ -119,6 +124,7 @@ local function onPlayerAdded(player)
 	Stores.setup(player)
 	Preferences.setup(player)
 	Orgs.setup(player)
+	Wanted.setup(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -127,6 +133,8 @@ for _, player in Players:GetPlayers() do -- anyone who joined before this script
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	Police.leaving(player)
+	Wanted.cleanup(player)
 	Death.onLeaving(player)
 	Property.leaving(player)
 	Corner.leaving(player)

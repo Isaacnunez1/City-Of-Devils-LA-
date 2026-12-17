@@ -9,8 +9,44 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Phase 6: police (wanted levels and cameras, cops on the street, jail, then player cops)
+1. The rest of Phase 6: jail, then player cops
 2. The rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 15 (Dec 17, 2026): the police
+
+### What's in
+- **Nobody knows what you did unless somebody saw it.** A cop has to be looking, or a camera has to catch you. Gunfire and breaking things bring a cop over to look, even if nobody saw you.
+- **15 security cameras** with a small red light: one over every shop, one at each intersection. You can shoot them out. They're replaced after two in-game days.
+- **Four wanted levels.** A red line above your cash says what they want you for and whether they can see you. Stay out of sight and it cools off. It's saved, so leaving the game doesn't clear it.
+- **Masks matter.** If a camera only got a mask, change your clothes and they have nothing. If it got your face, new clothes only help a little.
+- **Six cops,** each with their own name, look and way of talking. Two are always walking the neighborhood. More come when you're worth it, up to all six.
+- **They act like people.** They tell you to stop, chase you, lose you, look around where they last saw you, and call the others. Pull a gun and they yell at you to drop it first, then shoot.
+- **Getting caught:** your hands go behind your back and you choose: go quietly, offer money, or snatch your arm away. Some cops take money, some get angry. Bribes work worse when another cop is close enough to see.
+- **Getting booked:** they take your guns and anything to do with Redline, and you pay a fine from your bank, then your pockets. Then you're back on the street.
+- **Giving up:** at the higher levels they shoot on sight, but if you stand still with empty hands they'll cuff you instead.
+- **Corners:** lookouts shout when a cop is close, and buyers leave.
+
+### How to test it
+1. Walk up to a cop and talk to them.
+2. Break a shop window under its camera, then try to lose the cop who comes.
+3. Let one catch you and try all three choices.
+4. Take a gun out in front of a cop. Put it away before they shoot.
+
+### What I checked
+- **By playing:** caught by a camera, chased, cuffed, booked, a bribe that worked, breaking loose (both ways it can go), a cop drawing on me and killing me, shooting out a camera, giving up at the highest level.
+- **By numbers:** standing still and wanted at all 8 spawn spots, a cop had me in 8 to 17 seconds. With all six on me it ran at 60 frames a second on this PC, with no script errors.
+
+I fixed these along the way: backup cops left the moment they arrived, cops bunched up on one spot, they climbed on you while grabbing you, and they couldn't find you behind a dumpster three steps away.
+
+**Not checked:** wearing a real mask in front of a camera (I tested that part with a pretend one), buyers leaving a corner when a cop walks by, how the siren sounds, a wanted level still being there after you rejoin (saving is off in Studio), two players at once, and phones.
+
+### Choices I made
+- **Booked means a fine and losing your guns, for now.** Jail is next and takes over from there.
+- **New players are left alone** until their first crime, same as with other players.
+- **Fines** are $120, $350, $900 and $2,200. **Bribes** are $80, $260, $800 and $2,400. All of it is in `Shared.Law`, so it's easy to change.
+- **Dying clears your wanted level.** You already lost everything you had on you.
 
 ---
 

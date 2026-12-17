@@ -19,6 +19,7 @@ local Security = require(script.Parent.Security)
 local Shops = require(script.Parent.Shops)
 local Trade = require(script.Parent.Trade)
 local Use = require(script.Parent.Use)
+local Wanted = require(script.Parent.Wanted)
 
 local Stores = {}
 
@@ -104,6 +105,7 @@ local function wear(player, id)
 	closet.Wear[item.Slot] = id
 	Stores.sendCloset(player)
 	Looks.change(player)
+	Wanted.changed(player)
 end
 
 local function buyThread(player, part, id)
@@ -335,6 +337,7 @@ function Stores.init()
 				closet.Wear[item.Slot] = nil
 				Stores.sendCloset(player)
 				Looks.change(player)
+				Wanted.changed(player)
 			end
 		elseif closet.Own[id] then
 			wear(player, id)

@@ -87,6 +87,16 @@ end)
 
 local Intro = {}
 
+-- Arrested: dark until they let you go.
+player:GetAttributeChangedSignal("Booked"):Connect(function()
+	if player:GetAttribute("Booked") then
+		fade(0, 1)
+	else
+		settled(6)
+		fade(1, 1.5)
+	end
+end)
+
 -- A quick cut to black while you go through a door.
 function Intro.blink()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")

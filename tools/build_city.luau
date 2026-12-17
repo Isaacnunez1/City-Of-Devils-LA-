@@ -2201,6 +2201,79 @@ function B.grime()
 	return count .. " parts dirtied"
 end
 
+-- Security cameras: one over the front of every shop, one on a light pole at each
+-- intersection. Server.Wanted looks through every part called Lens.
+function B.cameras()
+	local city = workspace.City
+	if city:FindFirstChild("Cameras") then
+		city.Cameras:Destroy()
+	end
+	local f = Instance.new("Folder")
+	f.Name = "Cameras"
+	local function camera(base, look, place) -- base = where the arm leaves the wall or pole, facing out
+		local m = model(f, "SecurityCamera")
+		m:SetAttribute("Place", place)
+		local spot = (base * at(0, 0, -1.5)).Position
+		local face = CFrame.lookAt(spot, look)
+		deco(m, V(0.5, 0.5, 0.12), base * at(0, -0.5, -0.06), STEEL, M.Metal)
+		deco(m, V(0.16, 0.16, 1.5), base * at(0, -0.5, -0.75), STEEL, M.Metal)
+		local body = prop(m, "SecurityCamera", CFrame.new(), 0.85)
+		body.CFrame = face
+		body.CanQuery = true -- a bullet can find it
+		local lens = deco(m, V(0.09, 0.09, 0.05), face * at(0.2, -0.02, -0.74), rgb(190, 30, 24), M.Neon)
+		lens.Name = "Lens"
+		local light = Instance.new("PointLight")
+		light.Name, light.Color, light.Range, light.Brightness = "Light", rgb(255, 40, 30), 2, 0.15
+		light.Parent = lens
+		m.PrimaryPart = body
+		m.WorldPivot = base * at(0, -0.62, -1.5)
+		game:GetService("CollectionService"):AddTag(m, "SecurityCamera")
+	end
+	local count = 0
+	for i, spot in workspace.Shops:GetChildren() do
+		if spot:IsA("BasePart") then
+			local out, half = CFrame.lookAt(spot.Position, spot.Position + spot.CFrame.LookVector), B.frontHalf(spot)
+			local hand = i % 2 == 0 and 1 or -1
+			local base = out * at(hand * (half - 0.9), 9.7, -0.15)
+			camera(base, (out * at(-hand * 4, 1, -16)).Position, spot.Name)
+			count += 1
+		end
+	end
+	local done = {}
+	for _, light in city:GetDescendants() do
+		if light.Name == "TrafficLight" then
+			local pole = light:FindFirstChildWhichIsA("BasePart")
+			local x, z = pole.Position.X, pole.Position.Z
+			local key = (x > 0 and "E" or "W") .. (z > 0 and "S" or "N")
+			if not done[key] then
+				done[key] = true
+				local middle = V(x > 0 and 70 or -70, 0, z > 0 and 70 or -70)
+				local base = CFrame.lookAt(V(x, 13.5, z), V(middle.X, 13.5, middle.Z)) * at(0, 0, -0.3)
+				camera(base, middle + V(0, 1, 0), "the lights")
+				count += 1
+			end
+		end
+	end
+	f.Parent = city
+	return count .. " cameras"
+end
+
+-- How far a shop's front reaches to each side of its middle.
+function B.frontHalf(spot)
+	local out = CFrame.lookAt(spot.Position, spot.Position + spot.CFrame.LookVector)
+	local half = 4
+	for side = 4, 16, 0.5 do
+		for _, way in { 1, -1 } do
+			local from = (out * at(way * side, 12.5, -1.2)).Position
+			if not workspace:Raycast(from, -out.LookVector * 1.6) then
+				return half
+			end
+		end
+		half = side
+	end
+	return math.min(half, 13)
+end
+
 -- The city loads in pieces around each player. What you see from far away (the shells of
 -- the towers, the skyline, the sign in the hills, the map's edge) stays loaded for everybody.
 function B.streaming()

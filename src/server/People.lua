@@ -373,6 +373,11 @@ function People.danger(position, range)
 	end
 end
 
+function People.isCop(model)
+	local self = everyone[model]
+	return self ~= nil and self.cop ~= nil
+end
+
 -- Combat asks: did that bullet hit one of ours?
 function People.hit(model, amount, player)
 	local self = everyone[model]
@@ -380,6 +385,9 @@ function People.hit(model, amount, player)
 		return false
 	end
 	self.hitBy = player
+	if self.onHit then
+		task.spawn(self.onHit, player)
+	end
 	self.humanoid:TakeDamage(amount)
 	return true
 end

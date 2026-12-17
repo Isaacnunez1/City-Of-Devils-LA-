@@ -81,6 +81,10 @@ local WOMAN_KIND = { name = "Woman", face = { "HerCalm", "HerHard", "HerTired" }
 	Shoes = { "WhiteLows", "CanvasHighs", "Slides", "OldSneakers" }, Bottom = { "GreySweats", "BlackSweats", "RipBlue", "SagBlue", "BlackJorts" }, Top = { "WhiteTank", "BlackTank", "GreyTee", "BlackTee" },
 	Layer = { false, false, "GreyHoodie", "ZipHoodie", "BlackHoodie", "Denim", "Puffer" }, Carry = { false, false, "Crossbody", "Satchel" }, Chain = { false, false, "SilverChain" }, Hair = WOMEN_HAIR } }
 
+local COP_KIND = { name = "Cop", face = { "Serious", "Squint", "Neutral", "Tired", "Goatee" }, wear = {
+	Shoes = { "BlackKicks" }, Bottom = { "DutyPants" }, Top = { "DutyShirt" }, Layer = { "DutyVest", "DutyVest", "DutyPouches", false }, Hat = { false, false, "DutyCap" },
+	Carry = { "DutyBelt" }, Hair = { "Buzz", "Waves", "Taper" } } }
+
 local function chosen(pick, list)
 	return list[pick:NextInteger(1, #list)]
 end
@@ -342,6 +346,10 @@ function Looks.change(player)
 	end
 end
 
+function Looks.masked(player)
+	return Looks.closet(player).Wear.Mask ~= nil
+end
+
 -- How a witness would describe them.
 function Looks.describe(player)
 	local wear = Looks.closet(player).Wear
@@ -355,7 +363,7 @@ function Looks.describe(player)
 	return #words > 0 and table.concat(words, ", ") or "Couldn't see their clothes"
 end
 
--- A person for the map. who = a name from CAST, or nil for a random stranger.
+-- A person for the map. who = a name from CAST, "Cop", or nil for a random stranger.
 -- calm = "him" or "her": somebody who runs a shop, so no masks.
 -- turn = a number that goes up, so a crowd gets some of every kind.
 function Looks.npc(who, seed, calm, turn)
@@ -370,9 +378,15 @@ function Looks.npc(who, seed, calm, turn)
 		woman = calm == "her"
 		kind = woman and WOMAN_KIND or kindOf(pick, true)
 	end
+	if who == "Cop" then
+		woman, kind = calm == "her", COP_KIND
+	end
 	local wear = cast and cast.wear or outfit(pick, kind)
+	if who == "Cop" and woman then
+		wear.Hair, wear.Hat = "Cornrows", nil
+	end
 	local skin = SKIN[cast and cast.skin or pick:NextInteger(1, #SKIN)]
-	local face = cast and cast.face or chosen(pick, kind.face)
+	local face = cast and cast.face or chosen(pick, who == "Cop" and woman and WOMAN_KIND.face or kind.face)
 	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(woman and WOMAN or MAN, skin, wear, face), Enum.HumanoidRigType.R15)
 	if not ok then
 		model = Players:CreateHumanoidModelFromDescriptionAsync(describe(MAN, skin, {}), Enum.HumanoidRigType.R15)

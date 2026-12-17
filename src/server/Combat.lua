@@ -38,6 +38,18 @@ local function tag(player)
 	end)
 end
 
+Combat.tag = tag -- leaving soon after this = dying
+
+local bulletHooks = {}
+function Combat.onBullet(fn) -- fn(player, part, position) for every bullet that hits a thing
+	table.insert(bulletHooks, fn)
+end
+
+local fireHooks = {}
+function Combat.onFire(fn) -- fn(player) for every trigger pull
+	table.insert(fireHooks, fn)
+end
+
 function Combat.inCombat(player)
 	return tagged[player] ~= nil and os.clock() - tagged[player] < Config.CombatTagSeconds
 end
@@ -147,7 +159,7 @@ local function hurt(player, victim, amount)
 		Remotes.notify(player, victim.DisplayName .. " is a new player and is protected.")
 		return false
 	end
-	Protection.crime(player, "shot at " .. victim.Name)
+	Protection.crime(player, "shot at " .. victim.Name, "Shooting")
 	tag(player)
 	tag(victim)
 	lastAttacker[victim] = { player = player, time = os.clock() }
@@ -237,6 +249,11 @@ local function shoot(player, target)
 				hurtPeople[model] = (hurtPeople[model] or 0) + damageFor(def, part, distance)
 			end
 		end
+		if part and not flesh then
+			for _, fn in bulletHooks do
+				task.spawn(fn, player, part, position)
+			end
+		end
 		hits[i] = { P = position, N = result and result.Normal or Vector3.yAxis, I = not flesh and part or nil, F = flesh }
 	end
 
@@ -250,8 +267,11 @@ local function shoot(player, target)
 	end
 	for model, amount in hurtPeople do
 		if People.hit(model, amount, player) then
-			Protection.crime(player, "shot somebody")
+			Protection.crime(player, "shot somebody", People.isCop(model) and "Cop" or "Shooting")
 		end
+	end
+	for _, fn in fireHooks do
+		task.spawn(fn, player)
 	end
 	People.danger(origin, Config.GunshotRange)
 end

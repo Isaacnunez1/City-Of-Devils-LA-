@@ -159,7 +159,7 @@ local function sell(corner, buyer, player)
 	end
 	buyer.served = true
 	Inventory.addCash(player, money, "Sold " .. sold .. " cans at " .. corner.address, "crime")
-	Protection.crime(player, "sold Redline")
+	Protection.crime(player, "sold Redline", "Redline")
 	Remotes.notify(player, sold .. (sold == 1 and " can" or " cans") .. ", $" .. money .. ".")
 	person:face(player.Character.HumanoidRootPart.Position)
 	if buyer.customer and Orders.meet(player, buyer.customer) then
@@ -393,7 +393,7 @@ local function opened(corner)
 			Remotes.notify(player, "That's one of yours.")
 			return
 		end
-		Protection.crime(player, "cut somebody's shoes down")
+		Protection.crime(player, "cut somebody's shoes down", "Theft")
 		Moderation.log("Corner", player.Name .. " cut down " .. victim.Name .. "'s shoes at " .. corner.address)
 		close(corner)
 		Remotes.notify(victim, "Somebody cut your shoes down. " .. corner.address .. ".")
@@ -424,7 +424,7 @@ function closed(corner)
 			return
 		end
 		Inventory.takeGoods(player, best, 1)
-		Protection.crime(player, "opened a corner")
+		Protection.crime(player, "opened a corner", "Corner")
 		corner.owner, corner.kind, corner.line = player, best, {}
 		corner.nextAt = os.clock() + 7
 		corner.spot:SetAttribute("OwnerId", player.UserId)
@@ -451,6 +451,26 @@ function Corner.spot(hood)
 		end
 	end
 	return nil
+end
+
+-- A cop is standing here: lookouts call it, and nobody buys in front of them.
+function Corner.police(position)
+	for _, corner in corners do
+		local away = corner.owner and (corner.spot.Position - position).Magnitude or math.huge
+		if away < 85 then
+			Corner.warn(corner, position, "Cops")
+		end
+		if away < 42 then
+			corner.hotUntil = math.max(corner.hotUntil, os.clock() + 8)
+			for i = #corner.line, 1, -1 do
+				local buyer = corner.line[i]
+				if buyer.person and not buyer.person.leaving then
+					buyer.person:leave(11)
+					drop(corner, buyer)
+				end
+			end
+		end
+	end
 end
 
 -- Gives the shoes back when you leave the game.

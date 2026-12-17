@@ -78,6 +78,14 @@ local Threads = {
 		Leather = { Slot = "Layer", Name = "Leather jacket", Price = 520, Parts = one(7192549218, "Jacket"), Sleeve = rgb(34, 33, 33) },
 		WhiteJacket = { Slot = "Layer", Name = "White designer jacket", Price = 950, Parts = one(131073534875640, "Sweater"), Sleeve = rgb(220, 218, 212) },
 
+		-- Police issue (Duty = never for sale)
+		DutyShirt = { Slot = "Top", Name = "Duty shirt", Price = 0, Parts = one(119414264449567, "Shirt"), Duty = true },
+		DutyPants = { Slot = "Bottom", Name = "Duty pants", Price = 0, Parts = one(78616333121549, "Pants"), Duty = true },
+		DutyVest = { Slot = "Layer", Name = "Police vest", Price = 0, Parts = one(9039294821, "Jacket"), Sleeve = rgb(18, 20, 28), Duty = true },
+		DutyPouches = { Slot = "Layer", Name = "Police vest with pouches", Price = 0, Parts = one(81056234467054, "Jacket"), Duty = true },
+		DutyBelt = { Slot = "Carry", Name = "Duty belt", Price = 0, Parts = one(101157713887362, "Waist"), Duty = true },
+		DutyCap = { Slot = "Hat", Name = "Duty cap", Price = 0, Parts = one(10715773961, "Hat"), Duty = true },
+
 		-- Hats
 		Durag = { Slot = "Hat", Name = "Black durag", Price = 12, Parts = one(12805077075, "Hat") },
 		Beanie = { Slot = "Hat", Name = "Worn black beanie", Price = 12, Parts = one(12092086350, "Hat") },
@@ -124,7 +132,7 @@ local Threads = {
 function Threads.inSlot(slot, startOnly)
 	local list = {}
 	for id, item in Threads.Items do
-		if item.Slot == slot and (item.Start or not startOnly) then
+		if item.Slot == slot and not item.Duty and (item.Start or not startOnly) then
 			table.insert(list, id)
 		end
 	end

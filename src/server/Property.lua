@@ -250,7 +250,7 @@ local function onDoor(player, place, heldFor)
 		if heldFor < Config.BreakInSeconds * 0.85 then
 			return
 		end
-		Protection.crime(player, "broke into " .. place.address)
+		Protection.crime(player, "broke into " .. place.address, "BreakIn")
 		Moderation.log("Property", player.Name .. " broke into " .. place.address, player)
 		place.openUntil = os.clock() + Config.BrokenDoorSeconds
 		showDoor(place)

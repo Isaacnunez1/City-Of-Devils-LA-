@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Hoods = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Hoods"))
+local Law = require(game:GetService("ReplicatedStorage").Shared:WaitForChild("Law"))
 local UIKit = require(script.Parent.UIKit)
 
 local make = UIKit.make
@@ -19,10 +20,10 @@ local LOST = Color3.fromRGB(200, 88, 74)
 
 local panel = make("Frame", {
 	Name = "Money",
-	Size = UDim2.fromOffset(260, 66),
+	Size = UDim2.fromOffset(320, 110),
 	BackgroundTransparency = 1,
 }, UIKit.gui)
-make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, panel)
+local layout = make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, panel)
 
 local function line(order, size, font, color)
 	local label = UIKit.label("", panel, {
@@ -41,9 +42,27 @@ local cashText = line(1, 28, Enum.Font.BuilderSansBold, UIKit.WHITE)
 local bankText = line(2, 15, Enum.Font.BuilderSansMedium, UIKit.GREY)
 local place = line(3, 15, Enum.Font.BuilderSansMedium, UIKit.GREY)
 
+-- What the police have on you. Brighter while somebody's looking right at you.
+local wanted = line(0, 16, Enum.Font.BuilderSansBold, LOST)
+wanted.Visible = false
+local function police()
+	local level = player:GetAttribute("Wanted") or 0
+	wanted.Visible = level > 0
+	if level > 0 then
+		local spotted = player:GetAttribute("Spotted")
+		wanted.Text = (spotted and "They see you" or Law.Levels[level].Says) .. ", for " .. (player:GetAttribute("WantedFor") or "something")
+		TweenService:Create(wanted, TweenInfo.new(0.3), { TextColor3 = spotted and Color3.fromRGB(255, 96, 78) or Color3.fromRGB(226, 150, 138) }):Play()
+	end
+end
+for _, name in { "Wanted", "WantedFor", "Spotted" } do
+	player:GetAttributeChangedSignal(name):Connect(police)
+end
+police()
+
 -- On touch screens the bottom corner is for walking, so move up.
 local function settle()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	layout.VerticalAlignment = touch and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Bottom
 	panel.AnchorPoint = Vector2.new(0, touch and 0 or 1)
 	panel.Position = touch and UDim2.new(0, 16, 0, 8) or UDim2.new(0, 20, 1, -18)
 end

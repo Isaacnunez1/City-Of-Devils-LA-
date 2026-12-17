@@ -306,6 +306,11 @@ local function makeTool(record)
 	return tool
 end
 
+-- A gun for somebody who isn't a player. It does nothing by itself.
+function Inventory.prop(kind)
+	return makeTool({ Id = "prop", Kind = kind, Ammo = Items[kind].Mag })
+end
+
 -- Makes the Tools in the backpack match the saved weapons exactly.
 function Inventory.syncTools(player)
 	local data = Data.get(player)
@@ -370,6 +375,18 @@ function Inventory.addWeapon(player, kind, ammo, id)
 	})
 	Inventory.syncTools(player)
 	return true
+end
+
+-- Gone: somebody took it off you.
+function Inventory.removeWeapon(player, id)
+	local data = Data.get(player)
+	for i, record in data and data.Weapons or {} do
+		if record.Id == id then
+			table.remove(data.Weapons, i)
+			Inventory.syncTools(player)
+			return
+		end
+	end
 end
 
 -- One round gone from the gun. Returns false if it's empty.

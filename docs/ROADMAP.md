@@ -55,8 +55,8 @@ Everything later depends on these, so they come first, done properly.
 - **Street reputation**
 
 ## Phase 6: police
-- **Wanted levels** and cameras
-- **NPC cops** with personalities and bribes
+- [x] **Wanted levels** and cameras (Round 15)
+- [x] **NPC cops** with personalities and bribes (Round 15)
 - **Jail** (15 min to 2 hours)
 - **Player cops**
 

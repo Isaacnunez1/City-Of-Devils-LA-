@@ -56,7 +56,7 @@ end
 -- Taking from somebody else's machine is a crime.
 local function took(player, live)
 	if player ~= live.site.owner then
-		Protection.crime(player, "stole from " .. live.site.owner.Name)
+		Protection.crime(player, "stole from " .. live.site.owner.Name, "Theft")
 	end
 end
 

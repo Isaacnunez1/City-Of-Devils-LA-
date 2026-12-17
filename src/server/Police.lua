@@ -1,0 +1,697 @@
+--[[
+	Police: cops on foot. A couple of them always walk the neighborhood. They come
+	and look when there's shooting, stop you if you have a gun out, chase you if
+	you're wanted, and shoot if it gets that far. Get caught and you can go
+	quietly, try money, or try to break loose. Who they are is in Shared.Law.
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Goods = require(ReplicatedStorage.Shared.Goods)
+local Items = require(ReplicatedStorage.Shared.Items)
+local Law = require(ReplicatedStorage.Shared.Law)
+local Combat = require(script.Parent.Combat)
+local Corner = require(script.Parent.Corner)
+local Dialog = require(script.Parent.Dialog)
+local Inventory = require(script.Parent.Inventory)
+local Looks = require(script.Parent.Looks)
+local Moderation = require(script.Parent.Moderation)
+local People = require(script.Parent.People)
+local Protection = require(script.Parent.Protection)
+local Remotes = require(script.Parent.Remotes)
+local Security = require(script.Parent.Security)
+local Use = require(script.Parent.Use)
+local Wanted = require(script.Parent.Wanted)
+
+local Police = {}
+
+local FLAT = Vector3.new(1, 0, 1)
+local rng = Random.new()
+local units = {} -- { person, who, beat, target, spot, blind = { [player] = until }, ... }
+local templates = {} -- [index in Law.Cops] = model to copy
+local held = {} -- [player] = the unit that has them
+local still = {} -- [player] = since when they've stood there with empty hands
+local lastCall = -99
+
+local function pick(list)
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function bodyOf(player)
+	local character = player.Character
+	local root, humanoid = character and character:FindFirstChild("HumanoidRootPart"), character and character:FindFirstChildOfClass("Humanoid")
+	if root and humanoid and humanoid.Health > 0 and not player:GetAttribute("Inside") then
+		return root, humanoid, character
+	end
+	return nil
+end
+
+local function gunOut(player)
+	local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
+	return tool ~= nil and tool:GetAttribute("IsGun") == true
+end
+
+local function dark()
+	return Lighting.ClockTime > 19 or Lighting.ClockTime < 5.8
+end
+
+local function sees(unit, player, root, character)
+	local eye, head = unit.person.model:FindFirstChild("Head"), character:FindFirstChild("Head")
+	if not eye or not head then
+		return false
+	end
+	local way = head.Position - eye.Position
+	if way.Magnitude < 6.5 then
+		return true -- right on top of you
+	end
+	local reach = (dark() and 62 or 95) * (character:GetAttribute("Crouching") and 0.6 or 1)
+	if way.Magnitude > reach then
+		return false
+	elseif unit.target ~= player and way.Magnitude > 13 and unit.person.root.CFrame.LookVector:Dot(way.Unit) < 0.15 then
+		return false -- their back's turned
+	end
+	return Wanted.clear(eye.Position, head.Position)
+end
+
+-- Guns -------------------------------------------------------------------------------
+local function draw(unit, on)
+	if on and not unit.gun then
+		unit.gun = Inventory.prop("Pistol")
+		unit.gun.Parent = unit.person.model
+		unit.person.model:SetAttribute("Aiming", true)
+		Remotes.WorldSound:FireAllClients("Draw", unit.person.root.Position)
+	elseif not on and unit.gun then
+		unit.gun:Destroy()
+		unit.gun = nil
+		unit.person.model:SetAttribute("Aiming", nil)
+	end
+end
+
+local shotParams = RaycastParams.new()
+shotParams.FilterType = Enum.RaycastFilterType.Exclude
+local function fire(unit, root, humanoid)
+	local from = unit.person.model.Head.Position
+	local to = root.Position + Vector3.yAxis * 0.6
+	local away = (to - from).Magnitude
+	local speed = (root.AssemblyLinearVelocity * FLAT).Magnitude
+	local chance = math.clamp(0.66 - away / 120 - speed / 55, 0.06, 0.6) * (0.6 + unit.who.Nerve * 0.5)
+	local hit = rng:NextNumber() < chance
+	local aim = hit and to or to + root.CFrame.RightVector * rng:NextNumber(1.6, 4) * (rng:NextNumber() < 0.5 and -1 or 1) + Vector3.yAxis * rng:NextNumber(-1, 2.5)
+	shotParams.FilterDescendantsInstances = { unit.person.model }
+	local result = workspace:Raycast(from, (aim - from).Unit * 260, shotParams)
+	local struck = result and root.Parent and result.Instance:IsDescendantOf(root.Parent)
+	if hit and struck then
+		humanoid:TakeDamage(rng:NextNumber(10, 17))
+	end
+	local place = result and result.Position or from + (aim - from).Unit * 260
+	local flesh = result ~= nil and result.Instance:FindFirstAncestorOfClass("Model") ~= nil and result.Instance:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid") ~= nil
+	Remotes.ShotFx:FireAllClients(unit.person.model, "Pistol", { { P = place, N = result and result.Normal or Vector3.yAxis, I = result and not flesh and result.Instance or nil, F = flesh } })
+	People.danger(from, 60)
+end
+
+-- Getting caught -----------------------------------------------------------------------
+local function free(player)
+	held[player] = nil
+	player:SetAttribute("Cuffed", nil)
+	if player.Character then
+		player.Character:SetAttribute("Act", nil)
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.Anchored = false
+	end
+end
+
+-- Guns and anything to do with Redline. Returns what they found, in words.
+local ILLEGAL = { Pods = true, Resin = true, Can = true, Drum = true, Seeds = true }
+local function search(player)
+	local found = {}
+	local guns = table.clone(Inventory.weapons(player))
+	for _, gun in guns do
+		Inventory.removeWeapon(player, gun.Id)
+	end
+	if #guns > 0 then
+		table.insert(found, #guns == 1 and "your " .. Items[guns[1].Kind].Name:lower() or #guns .. " guns")
+	end
+	for _, entry in table.clone(Inventory.goods(player)) do
+		if ILLEGAL[entry.K] then
+			local count = entry.N
+			Inventory.takeGoods(player, Goods.key(entry), count)
+			table.insert(found, count .. " " .. Items[entry.K].Name:lower())
+		end
+	end
+	return found
+end
+
+-- Server.Jail can take over what happens after this.
+Police.booked = function(player, level)
+	local points = workspace.SpawnPoints:GetChildren()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Security.allowTeleport(player, 3)
+		player.Character:PivotTo(pick(points).CFrame + Vector3.new(0, 4, 0))
+	end
+end
+
+local function book(player, unit)
+	local level = math.max(Wanted.level(player), 1)
+	local why = player:GetAttribute("WantedFor") or "nothing"
+	player:SetAttribute("Booked", true) -- the screen goes dark
+	task.wait(1.2)
+	local found = search(player)
+	local fine = math.min(Law.Fine[level], Inventory.bank(player) + Inventory.cash(player))
+	local fromBank = math.min(fine, Inventory.bank(player))
+	if fromBank > 0 then
+		Inventory.addBank(player, -fromBank, "Fine: " .. why)
+	end
+	if fine > fromBank then
+		Inventory.takeCash(player, fine - fromBank, "Fine: " .. why)
+	end
+	Wanted.drop(player)
+	Remotes.big(player, "Booked for " .. why .. ".", (#found > 0 and "They took " .. table.concat(found, ", ") .. ". " or "") .. (fine > 0 and "$" .. fine .. " fine." or "You had nothing to pay the fine with."))
+	Moderation.log("Police", "Arrested for " .. why .. " by " .. unit.who.Name, player)
+	task.wait(3)
+	if player.Parent then
+		free(player)
+		Police.booked(player, level)
+		player:SetAttribute("Booked", nil)
+	end
+end
+
+local function caught(unit, player)
+	local root, humanoid = bodyOf(player)
+	if held[player] or not root then
+		return
+	end
+	held[player] = unit
+	player:SetAttribute("Cuffed", true)
+	player.Character:SetAttribute("Act", "Cuffed")
+	humanoid:UnequipTools()
+	root.Anchored = true
+	draw(unit, false)
+	unit.person.trip += 1
+	unit.person.humanoid:MoveTo(unit.person.root.Position)
+	unit.person:face(root.Position)
+	for _, other in units do -- everybody else stands down
+		if other ~= unit and other.target == player then
+			draw(other, false)
+		end
+	end
+
+	local level = math.max(Wanted.level(player), 1)
+	local price = Law.Bribe[level]
+	local done = false
+	local function finish(fn, ...)
+		if not done then
+			done = true
+			task.spawn(fn, ...)
+		end
+	end
+	local function quiet()
+		finish(book, player, unit)
+	end
+	local function ask()
+		Dialog.open(player, unit.person.root, unit.who.Name, unit.who.Caught, {
+			{ "quiet", "Go quietly" },
+			{ "bribe", "\"Maybe $" .. price .. " says you never saw me.\"" },
+			{ "run", "Snatch your arm away and run" },
+		}, function(key)
+			if done or held[player] ~= unit then
+				return
+			end
+			if key == "bribe" then
+				local watched = false
+				for _, other in units do
+					watched = watched or other ~= unit and (other.person.root.Position - unit.person.root.Position).Magnitude < 32
+				end
+				if Inventory.cash(player) < price then
+					unit.person:say("With what money?")
+					quiet()
+				elseif rng:NextNumber() < unit.who.Greed * (watched and 0.5 or 1.1) then
+					finish(function()
+						Inventory.takeCash(player, price, "Paid off " .. unit.who.Name)
+						unit.person:say(unit.who.Yes)
+						unit.blind[player] = os.clock() + 150
+						unit.target = nil
+						Wanted.drop(player)
+						free(player)
+					end)
+				else
+					Wanted.add(player, "Bribe")
+					unit.person:say(unit.who.No)
+					quiet()
+				end
+			elseif key == "run" then
+				if rng:NextNumber() < 0.3 + (1 - unit.who.Nerve) * 0.3 then
+					finish(function()
+						Wanted.add(player, "Running")
+						free(player)
+						unit.person:knock(1.7)
+						unit.slow = os.clock() + 2.6
+					end)
+				else
+					unit.person:say("Nice try.")
+					quiet()
+				end
+			else
+				quiet()
+			end
+		end, quiet)
+	end
+	ask()
+	task.delay(14, function()
+		if not done then
+			Dialog.close(player)
+			quiet()
+		end
+	end)
+end
+
+-- One cop ---------------------------------------------------------------------------------
+local function shout(unit, lines, every)
+	if os.clock() > (unit.quietTill or 0) then
+		unit.quietTill = os.clock() + (every or 4)
+		unit.person:say(pick(lines))
+	end
+end
+
+-- Runs at them: straight if there's nothing in the way, around things if there is.
+local function chase(unit, goal, close)
+	local person = unit.person
+	local humanoid, root = person.humanoid, person.root
+	local legs = os.clock() < (unit.slow or 0) and 5 or unit.who.Legs
+	if close and os.clock() > (unit.around or 0) then
+		person:stand()
+		person.trip += 1
+		humanoid.WalkSpeed = legs
+		humanoid:MoveTo(goal)
+		local before = root.Position
+		task.wait(0.2)
+		if ((root.Position - before) * FLAT).Magnitude < 0.5 and ((goal - root.Position) * FLAT).Magnitude > 5 then
+			unit.stuck = (unit.stuck or 0) + 1
+			if unit.stuck == 2 then
+				humanoid.Jump = true
+			elseif unit.stuck > 3 then
+				unit.around, unit.stuck = os.clock() + 2.5, 0 -- find another way
+			end
+		else
+			unit.stuck = 0
+		end
+		return
+	end
+	local arrived = false
+	task.spawn(function()
+		person:go(goal, legs)
+		arrived = true
+	end)
+	local till = os.clock() + (close and 0.8 or 1.6)
+	repeat
+		task.wait(0.1)
+	until arrived or os.clock() > till or unit.seeing and not close
+end
+
+-- Which way to step so they don't all stand in one spot.
+local function room(unit)
+	local here, push = unit.person.root.Position, Vector3.zero
+	for _, other in units do
+		if other ~= unit and other.person:alive() then
+			local off = (here - other.person.root.Position) * FLAT
+			if off.Magnitude < 8 then
+				local side = unit.index > other.index and 1 or -1
+				push += (off.Magnitude > 0.5 and off.Unit or Vector3.zero) + unit.person.root.CFrame.RightVector * side * 0.8
+			end
+		end
+	end
+	return push.Magnitude > 0.1 and push.Unit or nil
+end
+
+local function fight(unit, player, root, humanoid, away)
+	local person = unit.person
+	if not unit.gun then
+		draw(unit, true)
+		shout(unit, gunOut(player) and Law.Drop or Law.Ground, 3)
+		unit.fireAt = os.clock() + 3.2 - unit.who.Nerve -- a chance to drop it
+	end
+	person.trip += 1
+	local aside = room(unit)
+	if away > 20 + unit.index * 4 then
+		person.humanoid.WalkSpeed = unit.who.Legs * 0.8
+		person.humanoid:MoveTo(root.Position)
+	else
+		person.humanoid.WalkSpeed = 8
+		person.humanoid:MoveTo(person.root.Position + (aside and aside * 4 or Vector3.zero))
+		local flat = Vector3.new(root.Position.X, person.root.Position.Y, root.Position.Z)
+		person.root.CFrame = person.root.CFrame:Lerp(CFrame.lookAt(person.root.Position, flat), 0.6)
+	end
+	local rise = (root.Position.Y - person.root.Position.Y) / math.max(away, 1)
+	person.model:SetAttribute("Pitch", math.round(math.atan(rise) * 50) / 50)
+	if os.clock() > unit.fireAt then
+		unit.fireAt = os.clock() + rng:NextNumber(0.45, 1.1) * (1.4 - unit.who.Nerve * 0.5)
+		fire(unit, root, humanoid)
+	else
+		shout(unit, gunOut(player) and Law.Drop or Law.Ground, 3)
+	end
+	task.wait(0.12)
+end
+
+local function wander(unit)
+	local person = unit.person
+	local near = {}
+	for _, corner in People.corners do
+		local away = (corner - person.root.Position).Magnitude
+		if away > 30 and away < 150 and corner ~= unit.was then
+			table.insert(near, corner)
+		end
+	end
+	unit.was = pick(near)
+	unit.walk = task.spawn(function()
+		person:go(unit.was + Vector3.new(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-1.5, 1.5)), 6.4)
+		person.model:SetAttribute("Act", rng:NextNumber() < 0.5 and "Arms" or nil)
+		task.wait(rng:NextNumber(4, 14))
+		person.model:SetAttribute("Act", nil)
+		unit.walk = nil
+	end)
+end
+
+local function stopWalking(unit)
+	if unit.walk then
+		task.cancel(unit.walk)
+		unit.walk = nil
+		unit.person.model:SetAttribute("Act", nil)
+	end
+end
+
+local function drive(unit)
+	local person = unit.person
+	while person:alive() do
+		local player = unit.target
+		local root, humanoid, character
+		if player and player.Parent then
+			root, humanoid, character = bodyOf(player)
+		end
+		if held[player] == unit then
+			task.wait(0.3)
+		elseif held[player] or player and Wanted.level(player) == 0 then
+			unit.target, unit.seeing = nil, nil
+			draw(unit, false)
+		elseif player then
+			stopWalking(unit)
+			local where, ago = Wanted.last(player)
+			if root and unit.seeing then
+				local level = Wanted.level(player)
+				local away = ((root.Position - person.root.Position) * FLAT).Magnitude
+				Combat.tag(player)
+				if gunOut(player) or level >= Law.ShootFrom and not (still[player] and os.clock() - still[player] > Law.GiveUp) then
+					fight(unit, player, root, humanoid, away)
+				else
+					draw(unit, false)
+					shout(unit, unit.who.Stop, 5)
+					if away < 5.2 and math.abs(root.Position.Y - person.root.Position.Y) < 5 then
+						unit.grab = (unit.grab or os.clock())
+						if os.clock() - unit.grab > 0.45 then
+							unit.grab = nil
+							caught(unit, player)
+						end
+					elseif away > 7 then
+						unit.grab = nil
+					end
+					if held[player] ~= unit then
+						local lead = root.Position + root.AssemblyLinearVelocity * FLAT * 0.22
+						local way = (person.root.Position - lead) * FLAT
+						if away < 4 then -- got a hand on them
+							person.humanoid:MoveTo(person.root.Position)
+							task.wait(0.1)
+						else
+							chase(unit, lead + (way.Magnitude > 0.1 and way.Unit * 2.6 or Vector3.zero), true)
+						end
+					end
+				end
+			elseif where and ago < 45 then
+				draw(unit, false)
+				if ((where - person.root.Position) * FLAT).Magnitude < 7 then -- gone
+					shout(unit, Law.Lost, 9)
+					chase(unit, where + Vector3.new(rng:NextNumber(-28, 28), 0, rng:NextNumber(-28, 28)), false)
+				else
+					chase(unit, where, false)
+				end
+			else
+				unit.target = nil
+			end
+		elseif unit.spot then -- somebody called
+			stopWalking(unit)
+			local spot = unit.spot
+			local made = person:go(spot + Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5)), 14)
+			if unit.spot == spot and not unit.target then
+				unit.spot = nil
+				if made then
+					shout(unit, Law.Look, 4)
+					for _ = 1, 3 do
+						person:face(person.root.Position + Vector3.new(rng:NextNumber(-9, 9), 0, rng:NextNumber(-9, 9)))
+						task.wait(2)
+						if unit.target then
+							break
+						end
+					end
+				end
+			end
+		elseif not unit.beat then
+			person:leave(7)
+			return
+		else
+			if not unit.walk then
+				wander(unit)
+			end
+			task.wait(0.3)
+		end
+		task.wait()
+	end
+end
+
+local function hire(position, beat, target)
+	local free = {}
+	for i in Law.Cops do
+		local busy = false
+		for _, unit in units do
+			busy = busy or unit.index == i
+		end
+		if not busy and templates[i] then
+			table.insert(free, i)
+		end
+	end
+	if #free == 0 then
+		return nil
+	end
+	local index = pick(free)
+	local who = Law.Cops[index]
+	local person = People.make(position, templates[index])
+	person.brave, person.cop, person.pace = true, who, 6.4
+	person.humanoid.MaxHealth, person.humanoid.Health = 160, 160 -- the vest
+	local unit = { person = person, who = who, index = index, beat = beat, target = target, blind = {} }
+	table.insert(units, unit)
+	person.onHit = function(player)
+		Wanted.add(player, "Cop", 1, Looks.masked(player))
+		Wanted.saw(player)
+		unit.target, unit.seeing = player, true
+	end
+	person.onFall = function(player)
+		if player then
+			Wanted.add(player, "CopDown", 1, Looks.masked(player))
+			for _, other in units do
+				if other ~= unit and other.person:alive() and (other.person.root.Position - person.root.Position).Magnitude < 160 then
+					other.target, other.spot = player, nil
+					other.person:say(pick(Law.Down))
+				end
+			end
+		end
+	end
+	person.model.Destroying:Once(function()
+		local at = table.find(units, unit)
+		if at then
+			table.remove(units, at)
+		end
+	end)
+	local prompt = Use.prompt(person.root, "Talk", "", 0)
+	prompt.MaxActivationDistance = 5
+	Use.on(prompt, person.root, function(player)
+		if not unit.target and Wanted.level(player) == 0 then
+			person:face(player.Character.HumanoidRootPart.Position)
+			shout(unit, who.Idle, 2)
+		end
+	end)
+	task.spawn(drive, unit)
+	return unit
+end
+
+-- Who's where ---------------------------------------------------------------------------------
+Wanted.copSees = function(player)
+	local root, _, character = bodyOf(player)
+	if root then
+		for _, unit in units do
+			if unit.person:alive() and os.clock() > (unit.blind[player] or 0) and sees(unit, player, root, character) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function nearestFree(position, reach)
+	local best, how
+	for _, unit in units do
+		local away = unit.person:alive() and not unit.target and not unit.person.leaving and (unit.person.root.Position - position).Magnitude or math.huge
+		if away < reach and (not how or away < how) then
+			best, how = unit, away
+		end
+	end
+	return best
+end
+
+Wanted.call = function(position) -- somebody phoned it in
+	if os.clock() - lastCall < 12 then
+		return
+	end
+	lastCall = os.clock()
+	task.delay(rng:NextNumber(2, 5), function()
+		local unit = nearestFree(position, 320)
+		if unit then
+			unit.spot = position
+			unit.person.trip += 1
+		end
+	end)
+end
+
+local function look() -- everything the cops can see right now
+	for _, player in Players:GetPlayers() do
+		local root, _, character = bodyOf(player)
+		local spotted = false
+		if not root or gunOut(player) or root.AssemblyLinearVelocity.Magnitude > 2 then
+			still[player] = nil
+		else
+			still[player] = still[player] or os.clock()
+		end
+		for _, unit in units do
+			local mine = root and unit.person:alive() and not held[player] and os.clock() > (unit.blind[player] or 0) and sees(unit, player, root, character)
+			if mine and gunOut(player) and not Protection.isProtected(player) then
+				Wanted.add(player, "Gun", 1, Looks.masked(player))
+			end
+			if mine and Wanted.level(player) > 0 then
+				Wanted.saw(player)
+				spotted = true
+				if not unit.target then
+					unit.target, unit.spot = player, nil
+					unit.person.trip += 1
+				end
+			end
+			if unit.target == player then
+				unit.seeing = mine
+			end
+		end
+		if (player:GetAttribute("Spotted") or false) ~= spotted then
+			player:SetAttribute("Spotted", spotted or nil)
+		end
+	end
+	for _, unit in units do
+		if unit.person:alive() then
+			Corner.police(unit.person.root.Position)
+		end
+	end
+end
+
+local sent = 0
+local function dispatch() -- more of them, if you're worth it
+	if os.clock() < sent or #units >= #Law.Cops then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		local level = Wanted.level(player)
+		local where, ago = Wanted.last(player)
+		if level > 0 and where and ago < 40 and not held[player] then
+			local on = 0
+			for _, unit in units do
+				on += unit.target == player and 1 or 0
+			end
+			if on < Law.Levels[level].Cops then
+				sent = os.clock() + rng:NextNumber(4, 7)
+				local unit = nearestFree(where, 260)
+				if not unit then
+					unit = hire(People.hiddenCorner(where, 60, 200), false, player)
+					Remotes.WorldSound:FireAllClients("Siren", unit and unit.person.root.Position or where)
+				end
+				if unit then
+					unit.target, unit.spot = player, nil
+					unit.person.trip += 1
+				end
+				return
+			end
+		end
+	end
+end
+
+function Police.units() -- for tests and the admin panel
+	return units
+end
+
+function Police.leaving(player)
+	if held[player] then
+		search(player) -- no getting out of it that way
+		Wanted.drop(player)
+	end
+	held[player], still[player] = nil, nil
+	for _, unit in units do
+		if unit.target == player then
+			unit.target = nil
+		end
+		unit.blind[player] = nil
+	end
+end
+
+function Police.init()
+	People.onDanger(function(position, range)
+		if range >= Config.GunshotRange then
+			Wanted.call(position)
+		end
+	end)
+	task.spawn(function()
+		for i, who in Law.Cops do
+			local ok, model = pcall(Looks.npc, "Cop", who.Seed, who.Her and "her" or "him")
+			if ok then
+				templates[i] = model
+			else
+				warn("Could not make " .. who.Name .. ": " .. tostring(model))
+			end
+			task.wait(0.3)
+		end
+		local short = 0
+		while true do
+			local beat = 0
+			for _, unit in units do
+				beat += unit.beat and unit.person:alive() and 1 or 0
+			end
+			if beat < Config.BeatCops and os.clock() > short and #Players:GetPlayers() > 0 then
+				short = os.clock() + 45 -- a dead one isn't replaced right away
+				local first = Players:GetPlayers()[1]
+				local root = first.Character and first.Character:FindFirstChild("HumanoidRootPart")
+				hire(People.hiddenCorner(root and root.Position or Vector3.zero, 70, 260), true)
+			end
+			local ok, err = pcall(dispatch)
+			if not ok then
+				warn("Police dispatch: " .. tostring(err))
+			end
+			task.wait(1)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local ok, err = pcall(look)
+			if not ok then
+				warn("Police: " .. tostring(err))
+			end
+		end
+	end)
+end
+
+return Police

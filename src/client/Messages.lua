@@ -27,7 +27,7 @@ local layout = make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum
 local function settle()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	stack.AnchorPoint = Vector2.new(0, touch and 0 or 1)
-	stack.Position = touch and UDim2.new(0, 16, 0, 78) or UDim2.new(0, 20, 1, -92)
+	stack.Position = touch and UDim2.new(0, 16, 0, 96) or UDim2.new(0, 20, 1, -110)
 	layout.VerticalAlignment = touch and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Bottom
 end
 settle()

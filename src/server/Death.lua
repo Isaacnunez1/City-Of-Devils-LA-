@@ -327,7 +327,7 @@ local function take(looter, id, what)
 		Remotes.notify(looter, "You can't carry any more.")
 	end
 	if took and not isOwn then
-		Protection.crime(looter, "looted " .. body.ownerName .. "'s body")
+		Protection.crime(looter, "looted " .. body.ownerName .. "'s body", "Looting")
 	end
 	if took then
 		Moderation.log("Loot", looter.Name .. " looted " .. body.ownerName .. "'s body (" .. what .. ")")
