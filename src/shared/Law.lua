@@ -27,6 +27,8 @@ Law.Crimes = {
 	HitRun = { Name = "running somebody over", Heat = 42, Every = 8, Loud = 60 },
 	Carjack = { Name = "pulling somebody out of their car", Heat = 46, Every = 20, Loud = 50 },
 	CarTheft = { Name = "stealing a car", Heat = 34, Every = 15 },
+	PoliceCar = { Name = "stealing a police car", Heat = 95, Every = 30, Loud = 120 },
+	Crash = { Name = "hitting somebody's car", Heat = 12, Every = 25, Loud = 45 },
 	Stolen = { Name = "driving a stolen car", Heat = 26, Every = 45 },
 	Racing = { Name = "running Redline on the street", Heat = 12, Every = 40 },
 	Firing = { Name = "firing a gun", Heat = 34 },
@@ -76,6 +78,18 @@ Law.Cops = {
 	{ Name = "Officer Kim", Seed = 83, Greed = 0.05, Nerve = 0.6, Legs = 19.4, Her = true,
 		Idle = { "Can I help you with something?", "First month on this beat. People keep telling me to quit.", "Have a safe day." },
 		Stop = { "Police! Stop running!", "Suspect's running!" }, Caught = "You're under arrest. Don't move.", No = "That's going in the report.", Yes = "..." },
+	{ Name = "Officer Salas", Seed = 97, Greed = 0.5, Nerve = 0.75, Legs = 17.4,
+		Idle = { "Car's running. Make it short.", "Street's hot today. Go home.", "You live here, or you just stand here?" },
+		Stop = { "Police! Don't you move!", "You're not outrunning the radio!" }, Caught = "Easy. It's over. Give me your hands.", No = "That's a second charge. Thanks.", Yes = "Walk that way. Don't look back." },
+	{ Name = "Officer Boyd", Seed = 109, Greed = 0.75, Nerve = 0.65, Legs = 16.9,
+		Idle = { "Coffee's cold. Day's long.", "I only got out to stretch my legs.", "Whatever it is, tell the other guy." },
+		Stop = { "Stop! I'm not built for this!", "Police! Right there!" }, Caught = "See? We could've done this sitting down. So what's it worth to you?", No = "My lunch costs more than that.", Yes = "My camera's been broke all week. Get lost." },
+	{ Name = "Officer Tran", Seed = 121, Greed = 0.1, Nerve = 0.8, Legs = 19, Her = true,
+		Idle = { "Step back from the car, please.", "I write everything down. Everything.", "Evening. Keep walking." },
+		Stop = { "Stop! Police! Stop now!", "They're running! Cut them off!" }, Caught = "You're done. Hands behind you.", No = "Say that again for the recorder.", Yes = "I didn't see this. Neither did you." },
+	{ Name = "Officer Haines", Seed = 133, Greed = 0.6, Nerve = 0.9, Legs = 17.9,
+		Idle = { "We got a problem here?", "Every plate on this block comes back dirty.", "Move along." },
+		Stop = { "On the ground! Do it!", "I swear, if you run!" }, Caught = "Ran out of road, huh?", No = "Keep your money. You'll need it for bail.", Yes = "This never happened." },
 }
 
 -- What they do about it. Hands up: cuffs. Anything else: the taser. A gun out, or shots fired: they shoot to kill.

@@ -12,8 +12,56 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
 1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-2. While I wait for that: the rest of Phase 8: police cars, player cops searching cars and car damage
-3. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+2. While I wait for that: choosing your own face, hair, skin and clothes
+3. The rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 and 10 that don't need new districts
+
+---
+
+## Round 28 (Dec 17, 2026): police cars, searching trunks, and cars that break
+
+**Important: guns were broken in Round 27, and that was my mistake.** Guns can't fire while a screen is open, and the new phone in the corner counted as an open screen, so nobody could shoot at all. I hadn't fired a gun after changing the screen. It's fixed and tested.
+
+Pictures are in `docs/shots`: `r28-cruiser.jpg`, `r28-chase.jpg`, `r28-crash.jpg`, `r28-cruiser-wrecked.jpg`, `r28-engine-fire.jpg`, `r28-hit-somebody.jpg`, `r28-trunk-search.jpg` and `r28-garage.jpg`.
+
+### What's in
+- **Police cars:** two always drive around. If you're wanted they come with the siren on, down the middle of the road and through red lights, and traffic moves over. If you're on foot or boxed in, two officers get out. When it's over they get back in and drive off. The more wanted you are, the more cars come.
+- **The trunk:** get arrested next to the car you came in and they take the guns and Redline out of it. A stolen car goes back to its owner.
+- **Stealing a police car:** you can, but it's one of the worst crimes there is.
+- **For players who are cops:** two cars wait at the substation. H is lights and siren, then lights only, then off. Stay right behind somebody with the lights on and they pull over; hold R at the trunk to search it. You can search another player's car if it's stolen or they're wanted.
+- **Damage:** crashes and bullets hurt a car. The body crumples, it starts to smoke, gets slow, pulls to one side, then dies and sometimes burns. A hard crash hurts you too. Hit somebody's car and they yell at you and call it in.
+- **Fixing it:** Ray does it on his lot. The Garage app shows the condition.
+- **Cleaner driving screen:** the mph number is gone, and the keys and the tracker time fade after 7 seconds. They broke your rule about what stays on screen.
+
+### How to test it
+1. Fire a gun on the street, then run. A police car should come for you.
+2. Do it again in a car and try to get away.
+3. Drive into a wall at full speed, then into somebody's car.
+4. Bring a damaged car you own to Ray and talk to him.
+5. Go on duty at the substation, take a car, press H and follow somebody.
+
+### What I checked
+- On foot: the car came, both officers got out, I was arrested and jailed, and they drove off again.
+- In a car: the cruiser came at me head on, blocked me, and the officers pulled me out.
+- Arrested with 3 cans and a gun in the trunk: both were taken, with a $55 fine and 30 minutes.
+- As a cop: pulled somebody over, searched the trunk, found Redline and got paid.
+- A crash at full speed (52% damage, 28 health lost), fire, a dead engine, bullets (2 pistol shots are 14%), and Ray's repair ($460 for an SUV at 50%).
+- 60 frames a second with everything running.
+
+**Not checked:** getting away from a long chase through turns, several police cars at once, searching another player's car, a burning car hurting somebody next to it, driving a damaged car for a while, how the siren sounds, any of this with two players, and all of it on a controller or a phone.
+
+### Fixed along the way
+- Guns fire again (see the top).
+- Standing right in front of a car could make its driver stop thinking.
+- Cars waiting at a light blocked the siren. They creep over to the right now.
+- A crash only damaged one of the two cars.
+
+### Choices I made
+- **About 14 pistol bullets** kill an engine.
+- **New players' cars** can't be damaged by anybody.
+- **Repairs** cost up to 22% of the car's price, and at least $25.
+- **Nando won't take a police car,** and pays less for a banged up one.
+- **Player cops need a reason** to open another player's trunk, so nobody can do it just to steal.
+- **About one in five people you pull over** has something in the trunk.
 
 ---
 

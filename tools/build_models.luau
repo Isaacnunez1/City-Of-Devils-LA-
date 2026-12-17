@@ -16,6 +16,7 @@ local V, rgb = Vector3.new, Color3.fromRGB
 -- name, mesh, texture, size, paint tint (optional), true = exact collisions (porches, doorways)
 local WHITE = rgb(255, 255, 255)
 local MODELS = {
+	{ "Cruiser", 74464409120457, 125311389798683, V(6.9, 5.15, 13.5), rgb(176, 170, 158) },
 	{ "MotorSedan", 133943543681579, 108385382210453, V(7, 4.447, 13.652) },
 	{ "MotorSedanWheel", 92164315181169, 118313097350850, V(1.02, 2.21, 2.21) },
 	{ "MotorSuv", 91769878539673, 75285976424782, V(7.715, 7.4, 14.389) },
@@ -344,6 +345,27 @@ for _, kind in { "Raw", "Blend", "Boxes", "EmptyCan", "Pods", "Can", "Pot", "Pla
 	if from and not itemModels:FindFirstChild(kind) then
 		local copy = from:Clone()
 		copy.Name, copy.Parent = kind, itemModels
+	end
+end
+
+-- The crashed versions (shaped by tools/build_dents.luau): mesh, where it sits on the car, size. The paint is the whole car's.
+local DENTS = {
+	{ "Cruiser", 140533658360454, V(0.1128, -0.1114, 0.3643), V(6.674, 5.373, 12.771) },
+	{ "MotorVan", 122810616871400, V(0.00114, 0.1112, 0.3826), V(7.973, 6.789, 13.527) },
+	{ "MotorSuv", 79807216538191, V(0, 0, 0.3818), V(7.715, 7.4, 13.617) },
+	{ "MotorSedan", 118659176745592, V(0.1638, -0.0962, 0.3339), V(6.657, 4.639, 12.984) },
+	{ "Pickup1", 87393142958446, V(0.00146, 0, 0.4094), V(6.798, 6.2, 12.614) },
+	{ "Beater1", 78531975941688, V(0.0486, 0, 0.3952), V(6.452, 4.9, 12.890) },
+	{ "MotorBox", 72144499464926, V(-0.0513, 0, 0.2572), V(9.073, 11.575, 15.483) },
+}
+for _, d in DENTS do
+	local source = ServerStorage.CityAssets[d[1]]
+	local part = rebuild(ServerStorage.CityAssets, d[1] .. "Dent", d[2], d[4])
+	part.CastShadow, part.TextureID = true, source.TextureID
+	part:SetAttribute("Off", d[3])
+	local paint = source:FindFirstChildOfClass("SurfaceAppearance")
+	if paint then
+		paint:Clone().Parent = part
 	end
 end
 

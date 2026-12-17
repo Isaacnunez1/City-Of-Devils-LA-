@@ -116,6 +116,8 @@ local function credit(cop, amount, what)
 	end
 end
 
+Badge.credit = credit
+
 -- Signing on and off ------------------------------------------------------------------------
 local function disarm(player)
 	for _, gun in table.clone(Inventory.weapons(player)) do

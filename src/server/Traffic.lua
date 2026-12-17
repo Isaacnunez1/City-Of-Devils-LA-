@@ -47,8 +47,12 @@ local function crossing(ix, iz)
 	return V3(ROADS[ix], 0, ROADS[iz])
 end
 
-local function lane(point, way, along) -- in their lane, that far past the middle of a crossing
-	return point + WAYS[way] * along + WAYS[(way + 1) % 4] * LANE
+local function lane(point, way, along, off) -- in their lane, that far past the middle of a crossing
+	return point + WAYS[way] * along + WAYS[(way + 1) % 4] * (off or LANE)
+end
+
+local function middle(d) -- with the siren on they go straight up the middle and everybody moves over
+	return d.siren and 0.4 or LANE
 end
 
 local function beyond(ix, iz, way) -- the next crossing that way, if there is one
@@ -181,7 +185,21 @@ end
 -- Through the next crossing and on to the one after.
 local function onward(d)
 	local way
-	if d.goal and #d.turns > 0 then
+	if d.where then -- a police car that has somewhere to be: whichever turn gets it closer
+		local best
+		for _, turn in { 0, 1, 3 } do
+			local next_ = (d.way + turn) % 4
+			local jx, jz = beyond(d.ix, d.iz, next_)
+			if jx then
+				local here, there = crossing(d.ix, d.iz), crossing(jx, jz)
+				local t = math.clamp((d.where - here):Dot(there - here) / (there - here):Dot(there - here), 0, 1)
+				local score = ((d.where - here:Lerp(there, t)) * FLAT).Magnitude * 3 + ((d.where - there) * FLAT).Magnitude + (turn == 0 and 0 or 14)
+				if not best or score < best then
+					best, way = score, next_
+				end
+			end
+		end
+	elseif d.goal and #d.turns > 0 then
 		way = table.remove(d.turns, 1)
 	else
 		local choices = {}
@@ -193,24 +211,25 @@ local function onward(d)
 		way = pick(choices)
 	end
 	local at = crossing(d.ix, d.iz)
-	local a, b = lane(at, d.way, -HALF), lane(at, way, HALF)
+	local off = middle(d)
+	local a, b = lane(at, d.way, -HALF, off), lane(at, way, HALF, off)
 	local key = d.ix .. "," .. d.iz
 	if way == d.way then
 		for i = 1, 10 do
 			add(d, a:Lerp(b, i / 10))
 		end
 	else
-		local bend = at + WAYS[(d.way + 1) % 4] * LANE + WAYS[(way + 1) % 4] * LANE
+		local bend = at + WAYS[(d.way + 1) % 4] * off + WAYS[(way + 1) % 4] * off
 		for i = 1, 10 do
 			local t = i / 10
-			add(d, a:Lerp(bend, t):Lerp(bend:Lerp(b, t), t), T.Turn + (way == (d.way + 1) % 4 and 0 or 3))
+			add(d, a:Lerp(bend, t):Lerp(bend:Lerp(b, t), t), (d.siren and T.Turn * 1.75 or T.Turn) + (way == (d.way + 1) % 4 and 0 or 3))
 		end
 	end
 	d.points[#d.points].free = key
 	d.points[#d.points - 10].gate = { key = key, from = d.way, to = way, ix = d.ix, iz = d.iz, out = b }
 	local nx, nz = beyond(d.ix, d.iz, way)
 	d.ix, d.iz, d.way = nx, nz, way
-	local finish = lane(crossing(nx, nz), way, -HALF)
+	local finish = lane(crossing(nx, nz), way, -HALF, off)
 	if d.goal and #d.turns == 0 and d.goal.ix == nx and d.goal.iz == nz and d.goal.way == way then -- this is the street: pull in
 		local spot, right = d.goal.p, WAYS[(way + 1) % 4] * (PARKED - LANE)
 		straight(d, b, spot - right - WAYS[way] * 25)
@@ -223,17 +242,21 @@ local function onward(d)
 	else
 		straight(d, b, finish)
 		d.trips -= 1
-		if d.trips <= 0 and not d.goal and not errand(d) then
+		if d.trips <= 0 and not d.police and not d.goal and not errand(d) then
 			d.trips = 3
 		end
 	end
 end
 
 -- What's in front of them ---------------------------------------------------------------------
+local sirens = {} -- the police cars making noise right now
 local things = {} -- everybody and everything that could be in the road, looked up a few times a second
 local function look()
-	things = {}
+	things, sirens = {}, {}
 	for _, car in Cars.all do
+		if car.model:GetAttribute("Siren") == 2 and not car.root.Anchored then
+			table.insert(sirens, car)
+		end
 		local cf, half = car.root.CFrame, car.def.Low[3] / 2 - 3.2
 		local velocity = car.root.Anchored and Vector3.zero or car.root.AssemblyLinearVelocity
 		for _, z in { -half, 0, half } do
@@ -276,7 +299,7 @@ local function room(d, reach)
 			break
 		end
 		for _, thing in close do
-			if ((thing[1] - p) * FLAT).Magnitude < thing[2] and (p - position):Dot(thing[1] - position) > 0 then
+			if ((thing[1] - p) * FLAT).Magnitude < thing[2] - (d.siren and thing[4] ~= nil and typeof(thing[4]) ~= "Instance" and thing[4].npc and 1.2 or 0) and (p - position):Dot(thing[1] - position) > 0 then
 				local gap = ((thing[1] - position) * FLAT).Magnitude
 				if thing[4] ~= d.ignore or os.clock() > (d.ignoreTill or 0) then
 					return math.max(math.min(gap, long) - front - thing[2] * 0.55, 0), thing
@@ -287,7 +310,22 @@ local function room(d, reach)
 	return math.huge
 end
 
+local function siren(position, reach, ahead) -- one that's close, and coming this way
+	for _, car in sirens do
+		local off = (car.root.Position - position) * FLAT
+		if off.Magnitude < reach and (not ahead or off:Dot(car.root.CFrame.LookVector) < 4) then
+			return car
+		end
+	end
+	return nil
+end
+
 local function mayEnter(d, gate, far)
+	if d.siren then
+		return true -- everybody else stops
+	elseif siren(crossing(gate.ix, gate.iz), 85, true) and not (boxes[gate.key] and boxes[gate.key][d]) then
+		return false
+	end
 	local inside = boxes[gate.key]
 	if inside and inside[d] then
 		return true
@@ -324,22 +362,26 @@ local function letGo(d)
 end
 
 -- Rubbing against somebody: back up a little, and if that doesn't do it slip by.
+local function slip(d) -- through a gap that's a little too tight
+	local car = d.car
+	for _, name in { "Chassis", "Cabin" } do
+		car.model[name].CollisionGroup = "Ghosts"
+	end
+	task.delay(5, function()
+		if not car.gone then
+			for _, name in { "Chassis", "Cabin" } do
+				car.model[name].CollisionGroup = "Cars"
+			end
+		end
+	end)
+end
+
 local function shake(d)
 	local now = os.clock()
 	d.shaken = (now - (d.shookAt or 0) < 14 and d.shaken or 0) + 1
 	d.shookAt, d.back = now, now + 1.3
 	if d.shaken >= 2 then
-		local car = d.car
-		for _, name in { "Chassis", "Cabin" } do
-			car.model[name].CollisionGroup = "Ghosts"
-		end
-		task.delay(5, function()
-			if not car.gone then
-				for _, name in { "Chassis", "Cabin" } do
-					car.model[name].CollisionGroup = "Cars"
-				end
-			end
-		end)
+		slip(d)
 	end
 end
 
@@ -404,8 +446,10 @@ local function think(d)
 		onward(d)
 	end
 	local rushing = now < d.panic
-	local want = rushing and T.Rush or ((workspace:GetAttribute("Wet") or 0) > 0.3 and d.cruise * 0.85 or d.cruise)
-	local brake = rushing and 26 or BRAKE
+	local coming = not d.police and siren(position, 95, true)
+	d.over = (coming or d.pulled) and true or nil
+	local want = d.siren and d.chase or (coming or d.pulled) and 9 or rushing and T.Rush or ((workspace:GetAttribute("Wet") or 0) > 0.3 and d.cruise * 0.85 or d.cruise)
+	local brake = (d.siren or rushing) and 28 or BRAKE
 	local long, last, waiting = 0, position, false
 	for i = d.at, #d.points do
 		local point = d.points[i]
@@ -414,11 +458,11 @@ local function think(d)
 		if long > 80 then
 			break
 		end
-		want = math.min(want, math.sqrt(math.min(point.v * (rushing and 1.35 or 1), 999) ^ 2 + 2 * brake * math.max(long - 3, 0)))
+		want = math.min(want, math.sqrt(math.min(point.v * (rushing and not d.police and 1.35 or 1), 999) ^ 2 + 2 * brake * math.max(long - 3, 0)))
 		if point.gate then
 			local may, slow = mayEnter(d, point.gate, long - HOLD)
 			if not may then
-				local left = math.max(long - HOLD, 0)
+				local left = math.max(long - (coming and HOLD * 0.35 or HOLD), 0) -- up and over to the right for a siren
 				want = math.min(want, math.sqrt(2 * brake * left + (slow and 64 or 0)))
 				waiting = left < 3
 				break
@@ -435,8 +479,8 @@ local function think(d)
 		want = math.min(want, left <= 0 and along * 0.7 or math.sqrt(2 * brake * left) + along * 0.8)
 		if want < 2 and speed < 2 then
 			d.stuck += 0.1
-			local other = thing[4]
-			local still = typeof(other) == "Instance" or not other.npc
+			local other = typeof(thing[4]) ~= "Instance" and thing[4] or {} -- empty = a player on foot
+			local still = not other.npc
 			if d.stuck > 2.5 and still then
 				honk(d)
 			end
@@ -446,10 +490,16 @@ local function think(d)
 					d.tried = nil
 				end)
 				goAround(d, thing)
+			elseif d.siren and d.stuck > 0.8 and other.npc then -- no time for this
+				d.stuck, d.ignore, d.ignoreTill = 0, other, now + 4
+				slip(d)
 			elseif d.stuck > 14 and other.npc then -- two people waiting on each other
 				d.ignore, d.ignoreTill = other, now + 4
 			end
 		end
+	end
+	if d.aim then -- somebody right in front of it (Server.Patrol says where and how fast)
+		want, thing = d.aimWant, nil
 	end
 	if not thing or speed > 3 or waiting then
 		d.stuck = math.max(d.stuck - 0.2, 0)
@@ -469,8 +519,9 @@ local function steer(d, dt)
 	local root, def = car.root, car.def
 	local position = root.Position
 	local speed = root.AssemblyLinearVelocity:Dot(root.CFrame.LookVector)
-	local ahead = math.clamp(5.5 + math.abs(speed) * 0.32, 6, 16)
-	while d.points[d.at + 1] do -- what's behind them is done with
+	local ahead = math.clamp(5.5 + math.abs(speed) * 0.32, 6, d.police and 22 or 16)
+	d.shift = math.clamp((d.shift or 0) + (d.over and 2.4 or -2.4) * dt, 0, 1.9) -- out of the way of a siren
+	while not d.aim and d.points[d.at + 1] do -- what's behind them is done with
 		local point, after = d.points[d.at], d.points[d.at + 1]
 		if ((after.p - position) * FLAT).Magnitude > ((point.p - position) * FLAT).Magnitude and ((point.p - position) * FLAT).Magnitude > 4 then
 			break
@@ -480,17 +531,21 @@ local function steer(d, dt)
 		end
 		d.at += 1
 	end
-	if d.at > 40 then
+	if d.at > 40 and not d.aim then
 		d.points = table.move(d.points, d.at, #d.points, 1, {})
 		d.at = 1
 	end
 	local goal = d.points[d.at].p
-	d.off = ((goal - position) * FLAT).Magnitude > 18
+	d.off = not d.aim and ((goal - position) * FLAT).Magnitude > 18
 	for i = d.at, #d.points do
 		goal = d.points[i].p
 		if ((goal - position) * FLAT).Magnitude > ahead then
 			break
 		end
+	end
+	goal = d.aim or goal
+	if d.shift > 0 then
+		goal += root.CFrame.RightVector * FLAT * d.shift
 	end
 	local here = root.CFrame:PointToObjectSpace(V3(goal.X, position.Y, goal.Z))
 	local reach = math.max(here.X * here.X + here.Z * here.Z, 1)
@@ -503,7 +558,7 @@ local function steer(d, dt)
 	if d.want < 0.6 and speed < 2.5 then
 		hand = true
 	elseif err > 0 then
-		go = math.clamp(err / 5, 0, 1) * (os.clock() < d.panic and 1 or 0.62)
+		go = math.clamp(err / 5, 0, 1) * ((os.clock() < d.panic or d.siren) and 1 or 0.62)
 	elseif err < -0.8 and speed > 2.2 then
 		go = -math.clamp(-err / 12, 0.08, 1)
 	end
@@ -512,7 +567,7 @@ local function steer(d, dt)
 	end
 	Chassis.step(d.chassis, go, turn, hand, 0.15, dt)
 	local last = d.points[#d.points]
-	if last.last and (((last.p - position) * FLAT).Magnitude < 2.2 or d.at == #d.points and math.abs(speed) < 0.5) then
+	if last.last and not d.aim and (((last.p - position) * FLAT).Magnitude < 2.2 or d.at == #d.points and math.abs(speed) < 0.5) then
 		d.arrived = true
 	end
 end
@@ -752,10 +807,57 @@ function Cars.yank(who, car)
 	end
 end
 
+-- For police cars (Server.Patrol): where the car is now, and the road from there. Called again whenever they change their mind.
+function Traffic.route(d)
+	local position, look = d.car.root.Position, d.car.root.CFrame.LookVector
+	local best, score
+	for way = 0, 3 do
+		local straightOn = look:Dot(WAYS[way])
+		local across = way % 2 == 0 and position.X or position.Z
+		local road = 1
+		for k = 2, 4 do
+			if math.abs(ROADS[k] - across) < math.abs(ROADS[road] - across) then
+				road = k
+			end
+		end
+		local found, gap
+		for k = 1, 4 do
+			local ix, iz = way % 2 == 0 and road or k, way % 2 == 0 and k or road
+			local far = (crossing(ix, iz) - position):Dot(WAYS[way])
+			if far > HALF + 6 and (not gap or far < gap) then
+				found, gap = { ix = ix, iz = iz, way = way }, far
+			end
+		end
+		local worth = found and straightOn * 60 - math.abs(ROADS[road] - across)
+		if found and (not score or worth > score) then
+			best, score = found, worth
+		end
+	end
+	letGo(d)
+	d.ix, d.iz, d.way = best.ix, best.iz, best.way
+	d.points, d.at, d.ending, d.goal, d.arrived = {}, 1, nil, nil, nil
+	local finish = lane(crossing(d.ix, d.iz), d.way, -HALF, middle(d))
+	local from = position * FLAT
+	local along = WAYS[d.way]
+	local merge = finish - along * math.max((finish - from):Dot(along) - 22, 0) -- into the lane, then down it
+	straight(d, from, merge)
+	if (finish - merge).Magnitude > 1 then
+		straight(d, merge, finish)
+	end
+end
+
+function Traffic.crossing(position) -- is that in the middle of one?
+	local on = 0
+	for _, road in ROADS do
+		on += (math.abs(position.X - road) < HALF + 4 and 1 or 0) + (math.abs(position.Z - road) < HALF + 4 and 1 or 0)
+	end
+	return on > 1
+end
+
 -- Keeping enough of them out there --------------------------------------------------------------------------
-local function join()
+local function join(police, near)
 	local best, far
-	for _ = 1, 10 do -- somewhere nobody's looking
+	for _ = 1, near and 40 or 10 do -- somewhere nobody's looking
 		local ix, iz, way = rng:NextInteger(1, 4), rng:NextInteger(1, 4), rng:NextInteger(0, 3)
 		local jx, jz = beyond(ix, iz, way)
 		if jx then
@@ -766,6 +868,10 @@ local function join()
 					away = 0
 				end
 			end
+			if near then -- help's coming: not too far off, but out of sight
+				local gap = ((near - at) * FLAT).Magnitude
+				away = away > 100 and gap < 330 and away - gap * 0.9 + 400 or 0
+			end
 			if away > 100 and (not far or away > far) then
 				best, far = { at = at, ix = jx, iz = jz, way = way }, away
 			end
@@ -774,14 +880,18 @@ local function join()
 	if not best then
 		return
 	end
-	local kind = Theft.kind()
+	local kind = police and "Cruiser" or Theft.kind()
 	local car = Theft.make(kind, CFrame.lookAlong(best.at, WAYS[best.way]))
-	local d = { car = car, kind = kind, face = People.face(), ix = best.ix, iz = best.iz, way = best.way, panic = 0, honked = 0 }
+	local d = { car = car, kind = kind, face = People.face(), ix = best.ix, iz = best.iz, way = best.way, panic = 0, honked = 0, police = police }
 	start(d)
 	straight(d, best.at, lane(crossing(d.ix, d.iz), d.way, -HALF))
 	d.driving = true
 	table.insert(drivers, d)
+	return d
 end
+Traffic.join, Traffic.start, Traffic.stop, Traffic.forget, Traffic.taken, Traffic.hop = join, start, stop, forget, taken, hop
+Traffic.drivers, Traffic.driverOf = drivers, driverOf
+Traffic.onQuit = function() end -- (d) a police car that can't go on (Server.Patrol)
 
 function Traffic.count() -- for testing from Studio
 	local list = {}
@@ -802,11 +912,39 @@ function Traffic.init()
 	end
 	People.onDanger(function(position, range)
 		for _, d in drivers do
-			if d.driving and (d.car.root.Position - position).Magnitude < range then
+			if d.driving and not d.police and (d.car.root.Position - position).Magnitude < range then
 				d.panic = os.clock() + rng:NextNumber(6, 12)
 			end
 		end
 	end)
+	-- somebody ran into them, or the engine's gone
+	Cars.onWreck = function(car)
+		local d = driverOf(car)
+		if d then
+			d.lost = 99 -- gets out and leaves it there
+		end
+	end
+	Cars.onCrash = function(car, lost)
+		local d = driverOf(car)
+		local by, near
+		for _, player in Players:GetPlayers() do
+			local ride, ago = Cars.last(player)
+			local away = ride and ride ~= car and ago < 1 and ride.seats[1].who == player and (ride.root.Position - car.root.Position).Magnitude
+			if away and away < 32 and (not near or away < near) then
+				by, near = player, away
+			end
+		end
+		if not d or d.police or not by or os.clock() < (d.upset or 0) then
+			return
+		end
+		d.upset = os.clock() + 12
+		d.frozen = os.clock() + (lost > 26 and 5 or 3)
+		task.wait(0.7)
+		if car.npc then
+			Remotes.Say:FireAllClients(car.model, pick(T.Hit))
+			Protection.crime(by, "hit somebody's car", by:GetAttribute("OnDuty") and "Nothing" or "Crash")
+		end
+	end
 	RunService.Heartbeat:Connect(function(dt)
 		for _, d in drivers do
 			if d.driving and #d.points > 0 and not d.car.gone then
@@ -838,11 +976,15 @@ function Traffic.init()
 						task.spawn(visit, d)
 					elseif d.lost > 9 or d.stuck > 45 then
 						d.driving = false
-						task.spawn(quit, d)
+						task.spawn(d.police and Traffic.onQuit or quit, d)
 					end
 				end
 			end
-			if #drivers < T.Drivers and os.clock() > nextOne then
+			local count = 0
+			for _, d in drivers do
+				count += d.police and 0 or 1
+			end
+			if count < T.Drivers and os.clock() > nextOne then
 				nextOne = os.clock() + 1.5
 				join()
 			end

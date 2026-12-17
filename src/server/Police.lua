@@ -206,6 +206,16 @@ local function search(player)
 	return found
 end
 
+Police.trunk = function() -- (player) what was in the car they came in (Server.Patrol)
+	return {}
+end
+Police.carSees = function() -- (player, root, character) does a police car see them (Server.Patrol)
+	return false
+end
+Police.backup = function() -- (player, where) send a car. True if one's coming
+	return false
+end
+Police.callCar = function() end -- (position) somebody heard something
 Police.bribed = function() end -- (player, who) when one of them takes the money
 Police.marked = function() end -- (player, level, why) the second they're caught for good
 
@@ -228,6 +238,9 @@ local function book(player, unit)
 	player:SetAttribute("Booked", true) -- the screen goes dark
 	task.wait(1.2)
 	local found = search(player)
+	for _, what in Police.trunk(player) do
+		table.insert(found, what)
+	end
 	local fine = math.min(Law.Fine[level], Inventory.bank(player) + Inventory.cash(player))
 	Inventory.payBill(player, fine, "Fine: " .. why)
 	if unit.paid then -- another player brought them in (Server.Badge)
@@ -580,8 +593,13 @@ local function drive(unit)
 				end
 			end
 		elseif not unit.beat then
-			person:leave(7)
-			return
+			draw(unit, false)
+			if not unit.ride then
+				person:leave(7)
+				return
+			elseif unit.ride(unit) then -- back in the car
+				return
+			end
 		else
 			if not unit.walk then
 				wander(unit)
@@ -648,6 +666,8 @@ local function hire(position, beat, target)
 	return unit
 end
 
+Police.hire = hire
+
 -- Who's where ---------------------------------------------------------------------------------
 Wanted.copSees = function(player)
 	local root, _, character = bodyOf(player)
@@ -656,6 +676,9 @@ Wanted.copSees = function(player)
 			if unit.person:alive() and os.clock() > (unit.blind[player] or 0) and sees(unit, player, root, character) then
 				return true
 			end
+		end
+		if Police.carSees(player, root, character) then
+			return true
 		end
 	end
 	return Police.playerSees(player) ~= nil
@@ -678,7 +701,7 @@ end
 local function nearestFree(position, reach)
 	local best, how
 	for _, unit in units do
-		local away = unit.person:alive() and not unit.target and not unit.person.leaving and (unit.person.root.Position - position).Magnitude or math.huge
+		local away = unit.person:alive() and not unit.target and not unit.person.leaving and os.clock() > (unit.recall or 0) and (unit.person.root.Position - position).Magnitude or math.huge
 		if away < reach and (not how or away < how) then
 			best, how = unit, away
 		end
@@ -696,6 +719,9 @@ Wanted.call = function(position) -- somebody phoned it in
 		if unit then
 			unit.spot = position
 			unit.person.trip += 1
+		end
+		if not unit or (unit.person.root.Position - position).Magnitude > 120 then
+			Police.callCar(position)
 		end
 	end)
 end
@@ -720,13 +746,22 @@ local function look() -- everything the cops can see right now
 			if mine and Wanted.level(player) > 0 then
 				Wanted.saw(player)
 				spotted = true
-				if not unit.target then
+				if not unit.target and os.clock() > (unit.recall or 0) then
 					unit.target, unit.spot = player, nil
 					unit.person.trip += 1
 				end
 			end
 			if unit.target == player then
 				unit.seeing = mine
+			end
+		end
+		if root and not player:GetAttribute("OnDuty") and not held[player] and (gunOut(player) or Wanted.level(player) > 0) and Police.carSees(player, root, character) then
+			if gunOut(player) and not Protection.isProtected(player) then
+				Wanted.add(player, "Gun", 1, Looks.masked(player))
+			end
+			if Wanted.level(player) > 0 then
+				Wanted.saw(player)
+				spotted = true
 			end
 		end
 		if root and not player:GetAttribute("OnDuty") and not held[player] and (gunOut(player) or Wanted.level(player) > 0) and Police.playerSees(player) then
@@ -777,7 +812,11 @@ local function dispatch() -- more of them, if you're worth it
 			end
 			if on < Law.Levels[level].Cops then
 				sent = os.clock() + rng:NextNumber(4, 7)
-				local unit = nearestFree(where, 260)
+				local unit = nearestFree(where, 90)
+				if not unit and Police.backup(player, where) then
+					return
+				end
+				unit = unit or nearestFree(where, 260)
 				if not unit then
 					unit = hire(People.hiddenCorner(where, 60, 200), false, player)
 					Remotes.WorldSound:FireAllClients("Siren", unit and unit.person.root.Position or where)

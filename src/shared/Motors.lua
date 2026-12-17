@@ -67,6 +67,16 @@ local Motors = {
 		Hatch = V(0, 3.6, 7.1), Door = V(-3.6, 3.2, -1), Lamp = V(2.5, 3.2, -6.8), Tail = V(2.8, 3.2, 6.7), Eye = 7.2, Far = 21,
 		Tints = { rgb(188, 180, 166), rgb(104, 84, 68) },
 	},
+	Cruiser = { -- what the police drive (Server.Patrol)
+		Name = "Halvorn Interceptor", Plain = "police car", Price = 3600, Trunk = 140, Seats = 4,
+		Note = "Not yours.",
+		Top = 88, Pull = 29, Stop = 58, Back = 21, Grip = 1.34, Turn = 34, Pitch = 1.02, Police = true,
+		Body = { "Cruiser", 3.05 }, Wheel = { "MotorSedanWheel", 1.2, 2.82, -3.74, 4.15, 1.09 },
+		Low = { 6.5, 2.3, 13, 2.2, 0 }, Cabin = { 5.6, 1.9, 6.6, 4.2, 0.6 },
+		Hatch = V(0, 3, 6.9), Door = V(-3.6, 2.8, -0.6), Lamp = V(2.3, 2.5, -6.6), Tail = V(2.4, 2.8, 6.6), Eye = 6.4, Far = 19,
+		Bar = V(0.95, 5.35, 1.85), -- the lights on the roof: how far out, how high, how far back
+		Tints = { rgb(176, 170, 158) },
+	},
 }
 
 return {
@@ -86,6 +96,7 @@ return {
 		Kinds = { "Beater", "Pickup", "Sedan", "Suv", "Van", "Box" },
 		Mix = { Beater = 0.5, Pickup = 0.21, Sedan = 0.12, Suv = 0.09, Van = 0.06, Box = 0.02 },
 		Pay = { Beater = { 110, 170 }, Pickup = { 190, 270 }, Sedan = { 220, 320 }, Suv = { 360, 500 }, Van = { 420, 600 } }, -- what Nando gives you
+		Bent = 0.4, -- how much less for a car that's beat up
 		Cold = 0.65, Order = 1.5, Turf = 1.15, -- once the tracker's dead every cop has the plates / the kind he's looking for / your organization runs his block
 		Strip = 11, Shell = 45, -- seconds to take it apart, and until what's left gets hauled away
 		Nando = {
@@ -105,8 +116,29 @@ return {
 		Run = 0.3, -- odds they floor it when you grab the door without a gun
 		Yell = { "Hey! What the hell!", "Alright, alright! Take it!", "Are you crazy?!", "My kid's school stuff is in there!", "Help! Somebody!" },
 		Away = { "Get off my car!", "Not today!", "Uh uh. No." },
+		Hit = { "My car! Look at my car!", "Are you blind?!", "You got insurance? Of course you don't.", "I just got that fixed!", "Hey! I got your plates!" },
 		Gone = { "Where's my car?", "No. No no no. I parked it right here.", "Somebody took my car!" },
 		Quit = { "Piece of junk.", "Forget it. I'm walking.", "It died again." },
+	},
+	Damage = { -- 0 = fine, 100 = it doesn't start (Server.Cars)
+		From = 15, Each = 0.85, -- losing this many studs a second in an instant starts to count, and how much every one past it costs
+		Bullet = 0.22, -- of what the same bullet does to a person
+		Dent = 42, Smoke = 55, Weak = 50, -- when it looks crashed, when it smokes, when it starts losing power
+		Hurts = 27, Body = 0.55, -- past this the people inside feel it
+		Fire = 0.55, Burns = 38, -- odds it catches fire when it dies, and for how long
+		Fix = 0.22, Least = 25, -- of the price, for Ray to fix all of it, and the least he'll get up for
+	},
+	Patrol = { -- police cars (Server.Patrol)
+		Roaming = 2, More = { 0, 1, 2, 3 }, -- always out there, and how many more come at each wanted level
+		Chase = 66, Bump = 13, -- studs a second flat out, and how much faster than you when they're right behind you
+		Reach = 105, Dark = 78, -- how far they see from the car
+		Crew = 2, Away = 34, -- how many get out, and from how close
+		Search = 3.5, Stop = 18, -- seconds to go through a trunk, and how close behind you have to be for somebody to pull over
+		Dirty = 0.22, -- how many of the people you pull over have something in the trunk
+		Pay = { Goods = 8, Gun = 40, Bust = 55 }, -- for what a player cop finds
+		Clean = { "I told you. Groceries.", "Can I go now?", "My taxes pay for this.", "You could've just asked." },
+		Dirt = { "That's not mine.", "I borrowed the car. I swear.", "Man. I knew it. I knew I should've walked." },
+		Yes = { "What did I do?", "Officer. Evening.", "Was I speeding? I wasn't speeding.", "License is in the glovebox. Don't shoot." },
 	},
 	Mph = 0.78, -- studs a second to what the dash says
 	PryTime = 8, -- seconds to get into somebody's trunk

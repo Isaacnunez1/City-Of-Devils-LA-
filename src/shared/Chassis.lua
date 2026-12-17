@@ -61,11 +61,18 @@ function Chassis.step(car, go, turn, hand, weight, dt)
 	local speed = velocity:Dot(cf.LookVector)
 	car.speed = speed
 	local quarter = mass / 4
+	local hurt = car.model:GetAttribute("Hurt") or 0 -- Server.Cars keeps track of it
+	local weak = math.clamp((hurt - Motors.Damage.Weak) / (100 - Motors.Damage.Weak), 0, 1)
+	if hurt >= 100 and go * speed >= -1 then
+		go = 0 -- the engine's done: all you can do is brake
+	elseif weak > 0 and math.abs(speed) > 4 then
+		turn = math.clamp(turn + weak * 0.1, -1, 1) -- pulls to the right, where it got hit
+	end
 	local stiff, damp = quarter * GRAVITY / (TRAVEL * 0.5), 0
 	damp = 2 * 0.42 * math.sqrt(stiff * quarter)
 
 	local kick = car.kick or 1 -- burning Redline
-	local top, pull = def.Top * kick, def.Pull * (1 + (kick - 1) * Motors.Boost.Pull)
+	local top, pull = def.Top * kick * (1 - weak * 0.4), def.Pull * (1 + (kick - 1) * Motors.Boost.Pull) * (1 - weak * 0.5)
 
 	-- the faster you go, the less the wheel turns
 	local most = math.rad(def.Turn) / (1 + (math.abs(speed) / 34) ^ 1.6)

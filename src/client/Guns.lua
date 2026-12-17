@@ -139,8 +139,11 @@ local mouseFree = UIKit.make("TextButton", {
 }, UIKit.gui)
 
 local function screenOpen()
-	for _, child in UIKit.gui:GetChildren() do
-		if child:IsA("Frame") and child.Visible and child.BackgroundTransparency < 1 and child.AbsoluteSize.X > 150 and child.AbsoluteSize.Y > 150 then
+	if UIKit.gui.PhoneOut.Visible then
+		return true
+	end
+	for _, child in UIKit.gui:GetChildren() do -- the phone in your pocket is always there, so that one doesn't count
+		if child:IsA("Frame") and child.Name ~= "Phone" and child.Visible and child.BackgroundTransparency < 1 and child.AbsoluteSize.X > 150 and child.AbsoluteSize.Y > 150 then
 			return true
 		end
 	end

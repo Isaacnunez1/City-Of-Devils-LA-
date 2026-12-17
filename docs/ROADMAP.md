@@ -68,7 +68,7 @@ Everything later depends on these, so they come first, done properly.
 - [x] A garage (phone app), the **Redline boost**
 - [x] **Car theft** and the **chop shop**
 - [x] **Traffic:** people who drive, park, walk in and drive off, and any car can be taken (Round 27)
-- Police cars, player cops searching cars, car damage
+- [x] **Police cars**, player cops searching cars, **car damage** (Round 28)
 
 ## Phase 9: smuggling and expansion
 - **Port Diablo** and **La Línea** districts

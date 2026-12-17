@@ -88,20 +88,20 @@ garageRemote.OnClientEvent:Connect(function(cars)
 		label("No cars. Ray's got some on his lot, across from the taco place.", list, { Size = UDim2.new(1, -10, 0, 60), TextSize = 17, TextColor3 = UIKit.GREY })
 	end
 	for i, info in cars do
-		local row = card(list, i, 176)
+		local row = card(list, i, 200)
 		local state = STATES[info.State]
 		label(info.Name, row, { Size = UDim2.new(1, -28, 0, 26), Position = UDim2.fromOffset(14, 9), FontFace = UIKit.BOLD, TextSize = 20 })
 		label(state[1], row, { Size = UDim2.new(1, -28, 0, 20), Position = UDim2.fromOffset(14, 35), TextSize = 15, TextColor3 = state[2] })
-		for j, line in { { "Trunk", ("%d / %d lb"):format(info.Load, info.Holds), info.Load / info.Holds }, { "Redline", info.Fuel > 0 and ("%d s, %d octane"):format(math.ceil(info.Fuel), info.Octane or 86) or "Empty", info.Fuel / 30 } } do
+		for j, line in { { "Trunk", ("%d / %d lb"):format(info.Load, info.Holds), info.Load / info.Holds }, { "Redline", info.Fuel > 0 and ("%d s, %d octane"):format(math.ceil(info.Fuel), info.Octane or 86) or "Empty", info.Fuel / 30 }, { "Condition", info.Hurt >= 100 and "Dead" or info.Hurt >= 55 and "Bad" or info.Hurt >= 20 and "Beat up" or "Runs good", 1 - info.Hurt / 100 } } do
 			local y = 40 + j * 24
 			label(line[1], row, { Size = UDim2.fromOffset(80, 18), Position = UDim2.fromOffset(14, y), TextSize = 14, TextColor3 = UIKit.GREY })
 			label(line[2], row, { Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, y), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right })
 			local back = round(make("Frame", { Size = UDim2.new(1, -28, 0, 3), Position = UDim2.fromOffset(14, y + 19), BackgroundColor3 = UIKit.PANEL }, row), 2)
-			round(make("Frame", { Size = UDim2.fromScale(math.clamp(line[3], 0, 1), 1), BackgroundColor3 = j == 2 and UIKit.HOT or UIKit.GREY }, back), 2)
+			round(make("Frame", { Size = UDim2.fromScale(math.clamp(line[3], 0, 1), 1), BackgroundColor3 = (j == 2 or j == 3 and info.Hurt >= 55) and UIKit.HOT or UIKit.GREY }, back), 2)
 		end
 		local find = info.State == "Out" or info.State == "Stolen"
 		local function act(text, what, x, wide, color)
-			UIKit.button(text, color, row, { Size = UDim2.new(wide, -14, 0, 34), Position = UDim2.new(x, 8, 0, 132), TextSize = 15 }).Activated:Connect(function()
+			UIKit.button(text, color, row, { Size = UDim2.new(wide, -14, 0, 34), Position = UDim2.new(x, 8, 0, 156), TextSize = 15 }).Activated:Connect(function()
 				garageRemote:FireServer(what, info.Id)
 			end)
 		end

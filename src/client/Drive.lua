@@ -187,8 +187,9 @@ local function label(car)
 		end
 	end
 	set("Left", "Drive", ours and not driver and slow)
-	set("Left", "Pull", driver and slow and (not ours or thief) and model:GetAttribute("Driver") ~= player.UserId)
-	set("Left", "Jimmy", not ours and not driver and slow and not open)
+	local cops = stranger and Motors.Kinds[model:GetAttribute("Kind")].Police -- nobody pulls them out
+	set("Left", "Pull", driver and slow and not cops and (not ours or thief) and model:GetAttribute("Driver") ~= player.UserId)
+	set("Left", "Jimmy", (model:GetAttribute("Hurt") or 0) < 100 and not ours and not driver and slow and not open)
 	set("Left", "Wire", not ours and not driver and slow and open == true)
 	set("Cap", "Pour", ours and slow and carryingCan())
 	set("Right", "Ride", (ours or driver) and not stranger and slow and not model:GetAttribute("Full"))
@@ -283,27 +284,25 @@ local function honk()
 end
 horn.Pressed:Connect(honk)
 
--- The dash: how fast, what's in the tank, and how long the tracker's got -------------------------------------------------------------------------
+-- What you need to know when you get in (the keys, the tracker), gone after a few seconds, and the Redline while it burns. No numbers stay on screen. ---
 local dash = UIKit.make("Frame", {
 	Name = "Dash", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -58), Size = UDim2.fromOffset(150, 54),
 	BackgroundTransparency = 1, Visible = false,
 }, UIKit.gui)
-local number = UIKit.label("0", dash, { Size = UDim2.new(1, 0, 0, 36), TextSize = 34, FontFace = UIKit.BOLD, TextXAlignment = Enum.TextXAlignment.Center })
-local under = UIKit.label("mph", dash, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 34), TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Center })
-for _, item in { number, under } do
-	UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, item)
-end
+
+local under = UIKit.label("", dash, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 34), TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Center })
+UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, under)
 local tank = UIKit.round(UIKit.make("Frame", { Name = "Tank", Size = UDim2.fromOffset(96, 5), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 54), BackgroundColor3 = UIKit.PANEL, BackgroundTransparency = 0.3, Visible = false }, dash), 2)
 local level = UIKit.round(UIKit.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UIKit.HOT }, tank), 2)
-local warning = UIKit.label("", dash, { Size = UDim2.new(1, 120, 0, 20), Position = UDim2.new(0, -60, 0, -24), TextColor3 = UIKit.HOT, TextSize = 15, FontFace = UIKit.BOLD, TextXAlignment = Enum.TextXAlignment.Center })
+local warning = UIKit.label("", dash, { Size = UDim2.new(1, 120, 0, 20), Position = UDim2.new(0, -60, 0, 10), TextColor3 = UIKit.HOT, TextSize = 15, FontFace = UIKit.BOLD, TextXAlignment = Enum.TextXAlignment.Center })
 UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, warning)
 local function gauges()
 	local model = riding.model
 	local fuel = model:GetAttribute("Fuel") or 0
-	tank.Visible = fuel > 0
+	tank.Visible = fuel > 0 and (burning or os.clock() - gotIn < 7)
 	level.Size = UDim2.fromScale(math.clamp(fuel / Motors.Boost.Tank, 0, 1), 1)
 	local left = (model:GetAttribute("Tracked") or 0) - workspace:GetServerTimeNow()
-	warning.Text = left > 0 and ("TRACKED  %d:%02d"):format(left // 60, left % 60) or ""
+	warning.Text = left > 0 and (left < 15 or os.clock() - gotIn < 7) and ("TRACKED  %d:%02d"):format(left // 60, left % 60) or ""
 	if burning and fuel <= 0 then
 		burning = false
 	end
@@ -372,9 +371,9 @@ local function inside(car, wheel)
 			end
 		end)
 		local fuel = wheel and (car.model:GetAttribute("Fuel") or 0) > 0
-		under.Text = "mph    " .. (UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and (fuel and "SHIFT  boost    E  get out" or "E  get out") or "")
+		under.Text = (UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and (car.def.Police and "H  siren    E  get out" or fuel and "SHIFT  boost    E  get out" or "E  get out") or "")
 		task.delay(7, function()
-			under.Text = "mph"
+			under.Text = ""
 		end)
 	elseif zoomed then
 		player.CameraMaxZoomDistance, player.CameraMinZoomDistance = zoomed, 0.5
@@ -581,7 +580,7 @@ RunService:BindToRenderStep("DriveFeel", Enum.RenderPriority.Camera.Value + 2, f
 		local now = os.clock() * 17
 		camera.CFrame *= CFrame.new(math.noise(now, 1) * rough, math.noise(now, 5) * rough, 0) * ANG(0, 0, math.noise(now, 9) * rough * 0.05)
 	end
-	number.Text = tostring(math.floor(math.abs(riding.speed) * Motors.Mph + 0.5))
+
 end)
 
 -- No guns from inside.

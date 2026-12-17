@@ -185,6 +185,9 @@ local function canSteal(who, car)
 	elseif car.owner and Protection.isProtected(car.owner) then
 		Remotes.notify(who, "Won't budge.") -- new players keep their cars
 		return false
+	elseif (car.record.Hurt or 0) >= 100 then
+		Remotes.notify(who, "That one's not going anywhere.")
+		return false
 	end
 	return true
 end
@@ -197,7 +200,10 @@ local function hotwired(who, car)
 	car.model:SetAttribute("Holder", who.UserId)
 	Moderation.log("Cars", who.Name .. " stole " .. (car.owner and car.owner.Name .. "'s " or "a ") .. plain(car), who)
 	Cars.getIn(who, car, 1)
-	if pad then
+	if car.def.Police then
+		Protection.crime(who, "took a police car", "PoliceCar")
+		Wanted.add(who, "PoliceCar") -- they know exactly where that one is
+	elseif pad then
 		Remotes.Waypoint:FireClient(who, pad.Position, "Nando", 240)
 		if not Phone.has(who, "Nando") then
 			Remotes.notify(who, "There's a guy on Rust St who buys cars. Doesn't ask whose.")
@@ -220,7 +226,7 @@ Cars.lock = function(car, jimmy, wire, part)
 		end
 		car.model:SetAttribute("Open", true)
 		Remotes.WorldSound:FireAllClients("CarDoor", part.Position)
-		Protection.crime(who, "broke into a car", "CarTheft")
+		Protection.crime(who, "broke into a car", car.def.Police and "PoliceCar" or "CarTheft")
 		if rng:NextNumber() < Hot.Alarm then
 			alarm(car)
 			Remotes.notify(who, "The alarm! Get it started or get out of here.")
@@ -306,6 +312,7 @@ local function worth(player, car)
 	if not car.owner and car.record.Kind == wanting() then
 		pay *= Hot.Order
 	end
+	pay *= 1 - Hot.Bent * (car.record.Hurt or 0) / 100
 	if runs(player) then
 		pay *= Hot.Turf
 	end
@@ -492,6 +499,7 @@ local function garage(player)
 		local here = car and car.record == record
 		table.insert(list, {
 			Id = record.Id, Kind = record.Kind, Name = def.Name, Plain = def.Plain, Fee = Cars.fee(record), Fuel = record.Fuel or 0, Octane = record.FuelQ,
+			Hurt = math.floor(record.Hurt or 0),
 			State = record.Wrecked and "Stripped" or here and (car.holder and "Stolen" or "Out") or "Lot",
 			Load = math.floor(Goods.weight(record.Trunk.Items) + Goods.extra(record.Trunk.Guns, record.Trunk.Cash) + 0.5), Holds = def.Trunk,
 		})
