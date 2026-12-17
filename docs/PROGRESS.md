@@ -8,9 +8,56 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
-1. Phase 6: police
-2. Phase 7: raids
-3. Then the rest of [ROADMAP.md](ROADMAP.md) in order
+Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
+1. Stage C: movement with weight and momentum, natural camera
+2. Stage D: weather, light and our own worn surfaces
+3. Stage E: people with names, schedules, memories and relationships
+4. Stage F: usable objects, shops with good and bad weeks, street events, streaming
+5. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 9 (Dec 17, 2026): the new gun system, and a plan for the living city
+
+### What's in
+- **An audit and a build order** for everything you asked for: [LIVING-CITY.md](LIVING-CITY.md). This round is stages A and B.
+- **Four guns,** modeled for this game, with worn steel, polymer and wood:
+  - Unmarked Pistol, $250: the all-rounder
+  - Old Six, $480: a revolver. Slow, loud, accurate
+  - Short Pump, $900: a shotgun. Deadly close, useless across the street
+  - Boxgun, $1,600: automatic. Hold it down and hope
+- **Each one handles differently:** weight, sway, kick, how fast you aim, how it reloads. The shotgun loads one shell at a time, and you can shoot before it's full.
+- **Your gun comes out and goes away** with a real motion, lags behind when you turn, breathes when you stand still, and tucks in when you sprint.
+- **Crouch** with C or Ctrl (B on a controller, a Duck button on phones). You're steadier and harder to see.
+- **Other people see the same thing you do:** the same reload, the same pump, knees bending when you crouch, and the gun always pointing where you're aiming.
+- **Bullets hit things properly:** brick and concrete throw dust and chips, metal sparks, wood splinters, glass breaks up. Each leaves its own mark.
+- **Sound:** different indoors, outdoors, far away and behind walls. Bullets crack past you. Footsteps change with the ground, and clothes and gear rustle.
+- **Settings button:** graphics level, camera shake, head movement, field of view, effects volume.
+- **The dealer** shows you what he's got and asks which gun you want rounds for.
+- **Shade isn't black anymore.** Daylight now bounces, so you can see brick, skin and cloth in the shadows. Nights are still dark.
+
+### How to test it
+1. Use the Admin button to give yourself cash, find the dealer, press **E** and buy two different guns.
+2. Draw with **1, 2, 3**. Right-click to aim, **R** to reload, **C** to crouch, Shift to run.
+3. Shoot a brick wall, a car and a shop window from up close.
+4. Fire once in the street and once inside a shop. Tell me if they sound different enough.
+5. Open **Settings** and try camera shake at 0 and at 100.
+
+### What I checked
+Solo: all four guns drawn, aimed, fired and reloaded, sprinting, crouching, buying two guns and rounds (the money was right), shooting somebody on the street, dying mid-crouch with a gun out and coming back. I looked at three of the guns from outside on stand-in bodies: aiming, lowered, crouched and reloading.
+
+**Bugs I found and fixed on the way:** recoil and bullet marks didn't work whenever a shot hit something; guns pointed at the sky in other people's hands; a crouching body could fold up on itself.
+
+**Not checked:**
+- Two players shooting at each other.
+- How it sounds. I can measure sound but not hear it, so the mix needs your ears.
+- Leaning around corners, marks on each kind of surface up close, and how it runs on a phone.
+
+### Choices I made
+- **Made-up guns and names.** No real brands.
+- **Prices are guesses.** They're in `Items` if you want them changed.
+- **Shop workers still can't be shot,** like before. People on the street can.
+- **Guns from outside are simpler** than the ones in your own hands, so a crowd with guns doesn't slow the game down.
 
 ---
 

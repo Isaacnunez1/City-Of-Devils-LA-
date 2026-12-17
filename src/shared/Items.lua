@@ -1,6 +1,6 @@
 --[[
 	Items: definitions of everything a player can carry.
-	  Weapon  = saved with its own ammo count
+	  Weapon  = saved with its own ammo count (how it looks and moves is in Weapons)
 	  Good    = stacks in your pockets (Weight = how much of your carry limit it uses)
 	  Machine = carried as a crate, then set up in your place (W x D = floor space)
 	Things with an octane rating (pods, resin, cans) only stack with the same octane.
@@ -13,13 +13,68 @@ return {
 		Price = 250,
 		StartAmmo = 12,
 		MaxAmmo = 60,
+		AmmoPrice = 30,
+		AmmoPerBuy = 12,
 		Damage = 34, -- body
 		HeadDamage = 100,
 		LimbDamage = 19,
+		Falloff = { 90, 260, 0.6 }, -- full damage up to here, weakest from there, how weak
 		Range = 400,
 		Cooldown = 0.13, -- as fast as you can pull the trigger
 		Mag = 12,
-		ReloadSeconds = 2,
+	},
+	Revolver = {
+		Kind = "Weapon",
+		Name = "Old Six",
+		Note = "Six big ones. Slow, loud, accurate",
+		Price = 480,
+		StartAmmo = 12,
+		MaxAmmo = 36,
+		AmmoPrice = 45,
+		AmmoPerBuy = 12,
+		Damage = 56,
+		HeadDamage = 130,
+		LimbDamage = 32,
+		Falloff = { 110, 300, 0.65 },
+		Range = 450,
+		Cooldown = 0.36,
+		Mag = 6,
+	},
+	Shotgun = {
+		Kind = "Weapon",
+		Name = "Short Pump",
+		Note = "Clears a hallway. Useless across the street",
+		Price = 900,
+		StartAmmo = 10,
+		MaxAmmo = 30,
+		AmmoPrice = 50,
+		AmmoPerBuy = 10,
+		Pellets = 8,
+		Choke = 1.7, -- how far the pellets open up, in degrees
+		Damage = 13, -- each pellet
+		HeadDamage = 22,
+		LimbDamage = 8,
+		Falloff = { 30, 110, 0.3 },
+		Range = 220,
+		Cooldown = 0.78,
+		Mag = 5,
+	},
+	SMG = {
+		Kind = "Weapon",
+		Name = "Boxgun",
+		Note = "Hold it down and hope",
+		Price = 1600,
+		StartAmmo = 30,
+		MaxAmmo = 120,
+		AmmoPrice = 70,
+		AmmoPerBuy = 30,
+		Damage = 19,
+		HeadDamage = 42,
+		LimbDamage = 11,
+		Falloff = { 45, 150, 0.5 },
+		Range = 300,
+		Cooldown = 0.078,
+		Mag = 30,
 	},
 
 	-- Supplies

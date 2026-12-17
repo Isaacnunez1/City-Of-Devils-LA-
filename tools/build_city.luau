@@ -2120,7 +2120,7 @@ function B.lighting()
 	L.ClockTime = 16.4
 	L.GeographicLatitude = 20
 	L.ExposureCompensation = 0.45
-	L.EnvironmentDiffuseScale = 0.2
+	L.EnvironmentDiffuseScale = 0.6
 	L.EnvironmentSpecularScale = 0.15
 	L.ColorShift_Top = Color3.new()
 	L.Ambient = rgb(84, 80, 77)
@@ -2131,7 +2131,7 @@ function B.lighting()
 	L.ShadowSoftness = 0.25
 	effect("Atmosphere", { Density = 0.32, Offset = 0.6, Color = rgb(214, 158, 120), Decay = rgb(190, 130, 90), Glare = 0, Haze = 2.6 })
 	effect("BloomEffect", { Intensity = 0.3, Size = 18, Threshold = 2 })
-	effect("ColorCorrectionEffect", { Brightness = 0, Contrast = 0.13, Saturation = -0.25, TintColor = rgb(250, 243, 230) })
+	effect("ColorCorrectionEffect", { Brightness = 0, Contrast = 0.08, Saturation = -0.25, TintColor = rgb(252, 242, 226) })
 	effect("ColorGradingEffect", { TonemapperPreset = Enum.TonemapperPreset.Default }) -- "Retro" copies the old Roblox look
 	effect("SunRaysEffect", { Intensity = 0.01, Spread = 0.4 })
 	effect("Sky", { SunAngularSize = 7, MoonAngularSize = 10, StarCount = 1500 })

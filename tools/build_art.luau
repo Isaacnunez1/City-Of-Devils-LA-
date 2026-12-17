@@ -290,21 +290,26 @@ local function layers(seed, first, count)
 end
 
 -- pixel(u, v) returns red, green, blue (0..1), height (0..1) and roughness (0..1)
-local function surface(name, base, studs, bump, pixel)
-	local N = 1024
+local function surface(name, base, studs, bump, pixel, metal, N)
+	N = N or 1024
 	local color, rough, normal = buffer.create(N * N * 4), buffer.create(N * N * 4), buffer.create(N * N * 4)
+	local shine = if metal then buffer.create(N * N * 4) else nil
 	local heights = buffer.create(N * N * 4)
 	local function byte(x)
 		return math.clamp(math.floor(x * 255 + 0.5), 0, 255)
 	end
 	for y = 0, N - 1 do
 		for x = 0, N - 1 do
-			local r, g, b, h, k = pixel(x / N, y / N)
+			local r, g, b, h, k, m = pixel(x / N, y / N)
 			local i = (y * N + x) * 4
 			buffer.writeu32(color, i, byte(r) + byte(g) * 256 + byte(b) * 65536 + 4278190080)
 			local q = byte(k)
 			buffer.writeu32(rough, i, q + q * 256 + q * 65536 + 4278190080)
 			buffer.writef32(heights, i, h)
+			if shine then
+				local w = byte(m)
+				buffer.writeu32(shine, i, w + w * 256 + w * 65536 + 4278190080)
+			end
 		end
 		if y % 24 == 0 then
 			task.wait()
@@ -325,7 +330,7 @@ local function surface(name, base, studs, bump, pixel)
 	end
 	local size = Vector2.new(N, N)
 	local ids = {}
-	for kind, pixels in { Color = color, Normal = normal, Roughness = rough } do
+	for kind, pixels in { Color = color, Normal = normal, Roughness = rough, Metalness = shine } do
 		local image = AssetService:CreateEditableImage({ Size = size })
 		image:WritePixelsBuffer(Vector2.zero, size, pixels)
 		ids[kind] = upload(image, Enum.AssetType.Image, "CityOfDevils_" .. name .. "_" .. kind)
@@ -338,6 +343,7 @@ local function surface(name, base, studs, bump, pixel)
 	variant.ColorMap = ids.Color
 	variant.NormalMap = ids.Normal
 	variant.RoughnessMap = ids.Roughness
+	variant.MetalnessMap = ids.Metalness or ""
 	variant.Parent = MaterialService
 	return name .. " " .. ids.Color .. " " .. ids.Normal .. " " .. ids.Roughness
 end
@@ -345,6 +351,84 @@ end
 local function smooth(a, b, x)
 	local t = math.clamp((x - a) / (b - a), 0, 1)
 	return t * t * (3 - 2 * t)
+end
+
+-- What guns, hands and sleeves are made of. These are small, so every scratch shows up close.
+-- lines = { { x, y, angle, length, depth }, ... } scratched into the surface, wrapping at the edges
+local function scratches(seed, count, long)
+	local N = 512
+	local map = buffer.create(N * N)
+	local rng = Random.new(seed)
+	for _ = 1, count do
+		local x, y, a = rng:NextNumber(0, N), rng:NextNumber(0, N), rng:NextNumber(-0.5, 0.5) + (rng:NextNumber() < 0.25 and 1.3 or 0)
+		local depth = rng:NextInteger(50, 255)
+		local steps = math.floor(rng:NextNumber(0.2, 1) * long * N)
+		for i = 1, steps do
+			a += rng:NextNumber(-0.012, 0.012)
+			x += math.cos(a)
+			y += math.sin(a)
+			local at = (math.floor(y) % N) * N + math.floor(x) % N
+			buffer.writeu8(map, at, math.max(buffer.readu8(map, at), math.floor(depth * math.sin(i / steps * pi))))
+		end
+	end
+	return function(u, v)
+		return buffer.readu8(map, (math.floor(v * N) % N) * N + math.floor(u * N) % N) / 255
+	end
+end
+
+function Art.gunSteel()
+	local big, mid, fine = layers(71, 3, 4), layers(72, 9, 3), noise(73, 256)
+	local cut, deep = scratches(74, 170, 0.35), scratches(75, 26, 0.7)
+	return surface("GunSteel", Enum.Material.Metal, 1.3, 1.1, function(u, v)
+		local s = math.max(cut(u, v) * 0.6, deep(u, v))
+		local grease = smooth(0.45, 0.75, big(u, v)) -- finger marks and dried oil
+		local c = 0.74 + (mid(u, v) - 0.5) * 0.16 + (fine(u, v) - 0.5) * 0.07 + s * 0.26
+		return c, c * 0.995, c * 0.985, 0.5 - s * 0.35 + fine(u, v) * 0.05, 0.36 + grease * 0.2 + (mid(u, v) - 0.5) * 0.16 - s * 0.1, 0.72 + s * 0.2 - grease * 0.2
+	end, true, 512)
+end
+
+function Art.gunPolymer()
+	local big, grain, fine = layers(81, 4, 3), noise(82, 200), noise(83, 256)
+	local cut = scratches(84, 60, 0.3)
+	return surface("GunPolymer", Enum.Material.SmoothPlastic, 1.1, 2.4, function(u, v)
+		local s = cut(u, v)
+		local g = grain(u, v) * 0.65 + fine(u, v) * 0.35
+		local rubbed = smooth(0.55, 0.8, big(u, v)) -- shiny where hands have been
+		local c = 0.82 + (g - 0.5) * 0.14 + s * 0.2 - rubbed * 0.04
+		return c, c, c, g * (0.5 - rubbed * 0.25) - s * 0.2, 0.74 - rubbed * 0.2 + s * 0.1
+	end, false, 512)
+end
+
+function Art.gunWood()
+	local warp, pores, big = layers(91, 3, 3), noise(92, 256), layers(93, 4, 3)
+	local cut = scratches(94, 40, 0.25)
+	return surface("GunWood", Enum.Material.SmoothPlastic, 1.6, 1.2, function(u, v)
+		local ring = math.sin((v * 9 + warp(u * 0.35, v) * 5) * pi * 2) * 0.5 + 0.5
+		local pore = smooth(0.7, 0.95, pores(u * 0.12, v))
+		local s = cut(u, v)
+		local c = 0.66 + ring * 0.2 - pore * 0.25 + (big(u, v) - 0.5) * 0.25 + s * 0.15
+		return c, c * 0.97, c * 0.93, 0.5 - pore * 0.4 - s * 0.3, 0.42 + pore * 0.3 + (big(u, v) - 0.5) * 0.3
+	end, false, 512)
+end
+
+function Art.skin()
+	local big, pores, lines = layers(101, 5, 3), noise(102, 170), layers(103, 26, 2)
+	return surface("HandSkin", Enum.Material.SmoothPlastic, 0.8, 0.45, function(u, v)
+		local crease = 1 - smooth(0, 0.03, math.abs(lines(u, v) - 0.5))
+		local p = pores(u, v)
+		local c = 0.93 + (big(u, v) - 0.5) * 0.12 - crease * 0.05 + (p - 0.5) * 0.05
+		return c, c * 0.985, c * 0.975, p * 0.35 - crease * 0.4, 0.58 + (big(v, u) - 0.5) * 0.2
+	end, false, 512)
+end
+
+function Art.cloth()
+	local big, fuzz = layers(111, 4, 3), noise(112, 256)
+	return surface("SleeveCloth", Enum.Material.SmoothPlastic, 0.9, 2, function(u, v)
+		local a, b = math.sin(u * 64 * pi * 2), math.sin(v * 64 * pi * 2)
+		local knit = math.max(a * (b > 0 and 1 or 0.3), b * 0.6) * 0.5 + 0.5
+		local c = 0.8 + (knit - 0.5) * 0.16 + (big(u, v) - 0.5) * 0.16 + (fuzz(u, v) - 0.5) * 0.12
+		return c, c, c, knit * 0.5 + fuzz(u, v) * 0.15, 0.95
+	end, false, 512)
 end
 
 -- The parts are tinted with their own Color, so these stay close to white.

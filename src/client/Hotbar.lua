@@ -115,7 +115,7 @@ local function refresh()
 			table.remove(order, i)
 		end
 	end
-	local inHand, mag = Guns.current()
+	local inHand, mag, total = Guns.current()
 	for index, slot in slots do
 		local tool = order[index]
 		slot.button.Visible = tool ~= nil
@@ -125,7 +125,7 @@ local function refresh()
 			slot.name.TextColor3 = held and UIKit.WHITE or UIKit.GREY
 			slot.button.BackgroundTransparency = held and 0.2 or 0.55
 			local now = tool == inHand and mag or tool:GetAttribute("Mag") or 0
-			slot.rounds.Text = tool:GetAttribute("IsGun") and ("%d | %d"):format(now, math.max((tool:GetAttribute("Ammo") or 0) - (tool:GetAttribute("Mag") or 0), 0)) or ""
+			slot.rounds.Text = tool:GetAttribute("IsGun") and ("%d | %d"):format(now, math.max((tool == inHand and total or tool:GetAttribute("Ammo") or 0) - now, 0)) or ""
 			slot.rounds.Visible = held
 		end
 	end

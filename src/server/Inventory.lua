@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
+local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Data = require(script.Parent.Data)
 local Remotes = require(script.Parent.Remotes)
@@ -265,7 +266,7 @@ local function show(tool, record)
 	tool:SetAttribute("Mag", loaded(record))
 end
 
-local TOOL_SCALE = 0.55 -- the first-person models are drawn about twice life size
+local TOOL_SCALE = Weapons.TOOL_SCALE -- the first-person models are drawn about twice life size
 
 local function makeTool(record)
 	local def = Items[record.Kind]
@@ -277,9 +278,13 @@ local function makeTool(record)
 	tool:SetAttribute("Kind", record.Kind)
 	show(tool, record)
 
-	local models = ReplicatedStorage:WaitForChild("GunModels")
+	local look = Weapons[record.Kind]
+	local models = ReplicatedStorage:WaitForChild("GunModels"):WaitForChild(record.Kind)
 	local handle
-	for _, name in { "Frame", "Slide", "Trigger", "Magazine", "Dots" } do
+	for _, name in look.Parts do -- the frame comes first: the rest hangs off it
+		if look.Only and look.Only[name] then
+			continue
+		end
 		local part = models[name]:Clone()
 		local offset = part:GetAttribute("Offset") * TOOL_SCALE
 		part.Size *= TOOL_SCALE
@@ -288,14 +293,16 @@ local function makeTool(record)
 			handle = part
 			part.Name = "Handle"
 		else
-			part.CFrame = handle.CFrame * CFrame.new(offset - handle:GetAttribute("Offset") * TOOL_SCALE)
-			local weld = Instance.new("WeldConstraint")
+			local weld = Instance.new("Weld") -- devices move these when it fires or reloads
+			weld.Name = "Joint"
+			weld.C0 = CFrame.new(offset - handle:GetAttribute("Offset") * TOOL_SCALE)
 			weld.Part0, weld.Part1 = handle, part
+			part.CFrame = handle.CFrame * weld.C0
 			weld.Parent = part
 		end
 		part.Parent = tool
 	end
-	tool.GripPos = Vector3.new(0, -0.034, 0.209) -- the hand goes around the grip
+	tool.GripPos = Weapons.GRIP - handle:GetAttribute("Offset") * TOOL_SCALE -- the hand goes around the grip
 	return tool
 end
 
@@ -345,9 +352,9 @@ function Inventory.findWeapon(player, id)
 	return nil
 end
 
-function Inventory.firstWeapon(player)
+function Inventory.weapons(player)
 	local data = Data.get(player)
-	return data and data.Weapons[1]
+	return data and data.Weapons or {}
 end
 
 -- Returns false if the carry limit is reached.
@@ -380,13 +387,13 @@ function Inventory.useRound(player, id)
 	return true
 end
 
--- A full magazine, if you have the rounds.
-function Inventory.reload(player, id)
+-- A full magazine, if you have the rounds. count = only that many (one shell at a time).
+function Inventory.reload(player, id, count)
 	local record = Inventory.findWeapon(player, id)
 	if not record then
 		return
 	end
-	record.Mag = math.min(record.Ammo, Items[record.Kind].Mag)
+	record.Mag = math.min(record.Ammo, Items[record.Kind].Mag, count and loaded(record) + count or math.huge)
 	local tool = findTool(player, id)
 	if tool then
 		show(tool, record)

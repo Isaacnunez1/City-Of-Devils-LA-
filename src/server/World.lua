@@ -2,7 +2,7 @@
 	World: the places on the map you interact with.
 	  * Run job: carry a box from JobPickup to JobDropoff.
 	  * ATM: deposit (E) / withdraw (R).
-	  * Black Market dealer: unmarked pistol (E) / ammo (R). After your first
+	  * Black Market dealer: guns (E) / ammo (R). After your first
 	    buy his contact saves in your phone. He moves every few in-game days
 	    and texts you his new address when you ask "Where you stay at?".
 	  * The day/night clock.
@@ -20,6 +20,7 @@ local Inventory = require(script.Parent.Inventory)
 local Orgs = require(script.Parent.Orgs)
 local Protection = require(script.Parent.Protection)
 local Phone = require(script.Parent.Phone)
+local Dialog = require(script.Parent.Dialog)
 local Use = require(script.Parent.Use)
 
 local makePrompt, onUse = Use.prompt, Use.on
@@ -104,7 +105,6 @@ local function setupDealer()
 		dealerPart = dealer:FindFirstChild("HumanoidRootPart") or dealer.PrimaryPart
 			or dealer:FindFirstChildWhichIsA("BasePart", true)
 	end
-	local pistol = Items.Pistol
 
 	local function dealerText(player, text)
 		Phone.text(player, "BlackMarket", text)
@@ -125,43 +125,73 @@ local function setupDealer()
 		return false
 	end
 
-	onUse(makePrompt(dealerPart, "Buy unmarked pistol", "Black Market  $" .. pistol.Price, 0.5, Enum.KeyCode.E), dealerPart, function(player)
+	local function sell(player, kind)
+		local gun = Items[kind]
 		if Inventory.weaponCount(player) >= Config.MaxWeapons then
 			Remotes.notify(player, "You can't carry more than " .. Config.MaxWeapons .. " weapons.")
 			return
 		end
-		if not pay(player, pistol.Price, "Bought " .. pistol.Name) then
+		if not pay(player, gun.Price, "Bought " .. gun.Name) then
 			return
 		end
-		Inventory.addWeapon(player, "Pistol", pistol.StartAmmo)
+		Inventory.addWeapon(player, kind, gun.StartAmmo)
 		Protection.crime(player, "bought from the Black Market")
 		saveContact(player)
 		Remotes.notify(player, "No serial, no questions.")
+	end
+
+	local LINES = { "Quick. What you need.", "You wasn't followed, right? Look.", "Cash only. Don't point it at me.", "Everything here's clean. Cleaner than you." }
+	onUse(makePrompt(dealerPart, "See what he's got", "Black Market", 0.4, Enum.KeyCode.E), dealerPart, function(player)
+		local choices = {}
+		for _, kind in Config.GunsForSale do
+			local gun = Items[kind]
+			table.insert(choices, { kind, gun.Name .. ", $" .. gun.Price .. (gun.Note and "   (" .. gun.Note .. ")" or "") })
+		end
+		table.insert(choices, { "leave", "I'm good." })
+		Dialog.open(player, dealerPart, "Black Market", LINES[math.random(#LINES)], choices, function(kind)
+			if table.find(Config.GunsForSale, kind) then
+				sell(player, kind)
+			end
+		end)
 	end)
 
-	onUse(makePrompt(dealerPart, "Buy " .. Config.AmmoPerBuy .. " rounds", "Black Market  $" .. Config.AmmoPrice, 0.5, Enum.KeyCode.R), dealerPart, function(player)
-		-- ammo goes into the gun in your hand, or else your first gun
-		local record
-		local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
-		if tool and tool:GetAttribute("WeaponId") then
-			record = Inventory.findWeapon(player, tool:GetAttribute("WeaponId"))
-		end
-		record = record or Inventory.firstWeapon(player)
+	local function rounds(player, id)
+		local record = Inventory.findWeapon(player, id)
 		if not record then
+			return
+		end
+		local gun = Items[record.Kind]
+		if record.Ammo >= gun.MaxAmmo then
+			Remotes.notify(player, "You can't carry more rounds for that one.")
+			return
+		end
+		if not pay(player, gun.AmmoPrice, "Bought ammo") then
+			return
+		end
+		Inventory.setAmmo(player, record.Id, math.min(record.Ammo + gun.AmmoPerBuy, gun.MaxAmmo))
+		Remotes.notify(player, gun.Name .. ": " .. record.Ammo .. " rounds.")
+		Protection.crime(player, "bought from the Black Market")
+		saveContact(player)
+	end
+	-- your hands are empty when you talk to him, so he asks which gun it's for
+	onUse(makePrompt(dealerPart, "Buy rounds", "Black Market", 0.5, Enum.KeyCode.R), dealerPart, function(player)
+		local choices = {}
+		for _, record in Inventory.weapons(player) do
+			local gun = Items[record.Kind]
+			table.insert(choices, { tostring(record.Id), ("%s: %d rounds, $%d"):format(gun.Name, gun.AmmoPerBuy, gun.AmmoPrice) })
+		end
+		if #choices == 0 then
 			Remotes.notify(player, "You need a gun first.")
 			return
 		end
-		if record.Ammo >= Items[record.Kind].MaxAmmo then
-			Remotes.notify(player, "You can't carry more ammo for that gun.")
-			return
-		end
-		if not pay(player, Config.AmmoPrice, "Bought ammo") then
-			return
-		end
-		Inventory.setAmmo(player, record.Id, record.Ammo + Config.AmmoPerBuy)
-		Remotes.notify(player, "Ammo: " .. record.Ammo)
-		Protection.crime(player, "bought from the Black Market")
-		saveContact(player)
+		table.insert(choices, { "leave", "I'm good." })
+		Dialog.open(player, dealerPart, "Black Market", "Rounds for what?", choices, function(id)
+			for _, record in Inventory.weapons(player) do
+				if tostring(record.Id) == id then
+					rounds(player, record.Id)
+				end
+			end
+		end)
 	end)
 
 	-- Moving between spots --------------------------------------------------

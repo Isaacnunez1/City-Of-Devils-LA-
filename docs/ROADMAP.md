@@ -4,6 +4,8 @@ Last updated: 2026-12-17. The full design is in [DESIGN.md](DESIGN.md).
 
 What was built and what to test, round by round: [PROGRESS.md](PROGRESS.md).
 
+**Before Phase 6:** the living-city stages (guns, movement, weather, people with lives, neighborhood) in [LIVING-CITY.md](LIVING-CITY.md).
+
 **How we work:** one phase at a time. I build it. You test it in Studio and tell me what's fun, what's broken and what's missing. We only move on once the phase plays well. Each phase adds to the same game; nothing is thrown away.
 
 **Roles:** you handle design, ideas and testing. I handle code, building and as much of the 3D work as I can, and I'll ask for your modeling help only where it really matters.

@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
+local Weapons = require(ReplicatedStorage.Shared.Weapons)
+local Ballistics = require(ReplicatedStorage.Shared.Ballistics)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
@@ -17,7 +19,8 @@ local People = require(script.Parent.People)
 
 local Combat = {}
 
-local lastShot = {} -- [player] = os.clock()
+local nextShot = {} -- [player] = when the gun can fire again
+local heat = {} -- [player] = { shots still settling, when }
 local reloading = {} -- [player] = { id, done }
 local tagged = {} -- [player] = os.clock() of their last fight
 local lastAttacker = {} -- [victim] = { player, time }
@@ -123,16 +126,16 @@ local function rewind(player, origin, direction, reach)
 end
 
 local LIMBS = { "Arm", "Hand", "Leg", "Foot" }
-local function damageFor(def, part)
+local function damageFor(def, part, distance)
 	if part.Name == "Head" then
-		return def.HeadDamage
+		return Ballistics.damage(def, "Head", distance)
 	end
 	for _, word in LIMBS do
 		if part.Name:find(word) then
-			return def.LimbDamage
+			return Ballistics.damage(def, "Limb", distance)
 		end
 	end
-	return def.Damage
+	return Ballistics.damage(def, "Body", distance)
 end
 
 local function hurt(player, victim, amount)
@@ -152,19 +155,51 @@ local function hurt(player, victim, amount)
 	return true
 end
 
+local function stopReload(player)
+	reloading[player] = nil
+	if player.Character then
+		player.Character:SetAttribute("Reloading", nil)
+	end
+end
+
+-- How steady they really are, from what the server can see.
+local function spreadOf(player, character, root, look, now)
+	local velocity = root.AssemblyLinearVelocity
+	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	local warm = heat[player] or { 0, now }
+	local left = math.max(warm[1] - (now - warm[2]) * look.Handling.Spread.Cool, 0)
+	heat[player] = { left + 1, now }
+	return Ballistics.spread(look.Handling, {
+		Aim = character:GetAttribute("Aiming") and speed < Config.AimWalkSpeed + 4 and 1 or 0,
+		Speed = speed,
+		Air = math.abs(velocity.Y) > 8,
+		Crouch = character:GetAttribute("Crouching") == true,
+		Heat = left,
+	})
+end
+
 local function shoot(player, target)
 	local record, _, character = held(player)
 	local head = character and character:FindFirstChild("Head")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not head or not root or reloading[player] then
+	if not head or not root then
 		return
 	end
-	local def = Items[record.Kind]
+	local def, look = Items[record.Kind], Weapons[record.Kind]
+	if reloading[player] then
+		if reloading[player].id == record.Id and (not look.Reload.Each or (record.Mag or 0) <= 0) then
+			return
+		end
+		stopReload(player) -- switched guns, or shooting with half the shells in
+	end
+	-- shots can arrive bunched up, but never faster than the gun on average
 	local now = os.clock()
-	if lastShot[player] and now - lastShot[player] < def.Cooldown * 0.8 then
+	local ready = nextShot[player] or 0
+	if now < ready - 0.15 then
 		return
 	end
-	lastShot[player] = now
+	nextShot[player] = math.max(ready, now - 0.15) + def.Cooldown * 0.95
+	local seed = record.Ammo -- both sides know this, so both draw the same pattern
 	if not Inventory.useRound(player, record.Id) then
 		return
 	end
@@ -181,66 +216,101 @@ local function shoot(player, target)
 	if aim.Magnitude < 0.1 then
 		return
 	end
-	local direction = aim.Unit * def.Range
 
-	local result, part = cast(origin, direction, character)
-	local hitPosition = result and result.Position or origin + direction
-	local model = part and part:FindFirstAncestorOfClass("Model")
-	local victim = model and Players:GetPlayerFromCharacter(model)
-	local flesh = model ~= nil and model:FindFirstChildOfClass("Humanoid") ~= nil
-	local amount = victim and damageFor(def, part)
-	if not victim then
-		local other, along, isHead = rewind(player, origin, direction, result and (result.Position - origin).Magnitude or def.Range)
-		if other then
-			victim, flesh = other, true
-			amount = isHead and def.HeadDamage or def.Damage
-			hitPosition = origin + direction.Unit * along
+	local hits, hurtPlayers, hurtPeople = {}, {}, {}
+	for i, pellet in Ballistics.pellets(def, spreadOf(player, character, root, look, now), seed) do
+		local direction = Ballistics.turn(aim.Unit, pellet) * def.Range
+		local result, part = cast(origin, direction, character)
+		local position = result and result.Position or origin + direction
+		local distance = (position - origin).Magnitude
+		local model = part and part:FindFirstAncestorOfClass("Model")
+		local victim = model and Players:GetPlayerFromCharacter(model)
+		local flesh = model ~= nil and model:FindFirstChildOfClass("Humanoid") ~= nil
+		if victim then
+			hurtPlayers[victim] = (hurtPlayers[victim] or 0) + damageFor(def, part, distance)
+		else
+			local other, along, isHead = rewind(player, origin, direction, distance)
+			if other then
+				flesh, position = true, origin + direction.Unit * along
+				hurtPlayers[other] = (hurtPlayers[other] or 0) + Ballistics.damage(def, isHead and "Head" or "Body", along)
+			elseif flesh then
+				hurtPeople[model] = (hurtPeople[model] or 0) + damageFor(def, part, distance)
+			end
 		end
+		hits[i] = { P = position, N = result and result.Normal or Vector3.yAxis, I = not flesh and part or nil, F = flesh }
 	end
 
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
-			Remotes.ShotFx:FireClient(other, character, hitPosition, result and result.Normal or Vector3.yAxis, not flesh and part or nil, flesh)
+			Remotes.ShotFx:FireClient(other, character, record.Kind, hits)
 		end
 	end
-	if victim then
+	for victim, amount in hurtPlayers do
 		hurt(player, victim, amount)
-	elseif model and flesh and People.hit(model, damageFor(def, part), player) then
-		Protection.crime(player, "shot somebody")
+	end
+	for model, amount in hurtPeople do
+		if People.hit(model, amount, player) then
+			Protection.crime(player, "shot somebody")
+		end
 	end
 	People.danger(origin, Config.GunshotRange)
 end
 
+-- Follows the same timing as the movement in Weapons. The Reloading attribute tells
+-- everybody else's device which part of it you're in.
 local function reload(player)
 	local record = held(player)
 	if not record or reloading[player] then
 		return
 	end
-	local def = Items[record.Kind]
-	local mag = record.Mag or def.Mag
-	if mag >= def.Mag or record.Ammo <= mag then
+	local def, steps = Items[record.Kind], Weapons[record.Kind].Reload
+	if (record.Mag or def.Mag) >= def.Mag or record.Ammo <= (record.Mag or def.Mag) then
 		return
 	end
-	local turn = { id = record.Id }
+	local turn, id = { id = record.Id }, record.Id
 	reloading[player] = turn
-	player.Character:SetAttribute("Reloading", true)
-	task.delay(def.ReloadSeconds * 0.85, function()
-		if reloading[player] ~= turn then
-			return
+	local function still() -- and you still have it out
+		local now = reloading[player] == turn and held(player)
+		return now and now.Id == id
+	end
+	local function show(step)
+		player.Character:SetAttribute("Reloading", step)
+	end
+	task.spawn(function()
+		if steps.Each then
+			show("Start")
+			task.wait(steps.Start.Seconds)
+			local n = 0
+			while still() and record.Mag < def.Mag and record.Ammo > record.Mag do
+				n += 1
+				show("Each" .. n)
+				task.wait(steps.Each.LoadAt)
+				if not still() then
+					break
+				end
+				Inventory.reload(player, id, 1)
+				task.wait(steps.Each.Seconds - steps.Each.LoadAt)
+			end
+			if still() then
+				show("Finish")
+				task.wait(steps.Finish.Seconds * 0.7)
+			end
+		else
+			show("Only")
+			task.wait(steps.LoadAt)
+			if still() then
+				Inventory.reload(player, id)
+				task.wait((steps.Seconds - steps.LoadAt) * 0.7)
+			end
 		end
-		reloading[player] = nil
-		if player.Character then
-			player.Character:SetAttribute("Reloading", nil)
-		end
-		local now = held(player)
-		if now and now.Id == turn.id then -- you still have it out
-			Inventory.reload(player, turn.id)
+		if reloading[player] == turn then
+			stopReload(player)
 		end
 	end)
 end
 
 function Combat.init()
-	Security.on(Remotes.Shoot, { rate = 9, burst = 12, types = { "Vector3" } }, function(player, target)
+	Security.on(Remotes.Shoot, { rate = 14, burst = 20, types = { "Vector3" } }, function(player, target)
 		if target.X ~= target.X or target.Y ~= target.Y or target.Z ~= target.Z then
 			Security.addSuspicion(player, 4, "Broken aim position")
 			return
@@ -248,6 +318,11 @@ function Combat.init()
 		shoot(player, target)
 	end)
 	Security.on(Remotes.Reload, { rate = 2, burst = 4, types = {} }, reload)
+	Security.on(Remotes.Crouch, { rate = 5, burst = 8, types = { "boolean" } }, function(player, down)
+		if player.Character then
+			player.Character:SetAttribute("Crouching", down or nil)
+		end
+	end)
 
 	-- pitch, lean and aiming: only how you look to other people (and which side you lean out)
 	Remotes.Stance.OnServerEvent:Connect(function(player, pitch, lean, aiming)
@@ -284,7 +359,8 @@ function Combat.init()
 end
 
 function Combat.cleanup(player)
-	lastShot[player] = nil
+	nextShot[player] = nil
+	heat[player] = nil
 	reloading[player] = nil
 	tagged[player] = nil
 	lastAttacker[player] = nil

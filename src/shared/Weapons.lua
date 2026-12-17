@@ -1,0 +1,246 @@
+--[[
+	Weapons: how each gun looks, moves, handles and sounds. Damage, price and
+	rounds are in Items. To add a gun: model it in GunArt, add it to Items, and
+	write an entry here. No other code has to change.
+
+	Distances are studs in first person (Motion explains the key lists).
+	  Parts     = pieces in GunModels.<kind>         Left = the hand that isn't on the trigger
+	  Cycle     = what moves after each shot         Empty = where pieces stay when it's out
+	  Reload    = one movement, or Start / Each / Finish for guns you load one by one
+	Events are { when, what, ... }:
+	  "sound", name   "push", kick, twist   "drop", piece   "eject", how many   "load"
+]]
+
+local Motion = require(script.Parent.Motion)
+
+local V, CF, rad = Vector3.new, CFrame.new, math.rad
+local function A(x, y, z)
+	return CFrame.Angles(rad(x), rad(y), rad(z))
+end
+local function cm(x, y, z) -- right, up, forward, like the models
+	return V(x, y, -z) * 0.06
+end
+local HOME = CF()
+
+local Weapons = {}
+
+-- Pistol --------------------------------------------------------------------------
+local AWAY = CF(-0.5, -1.9, 0.5) * A(-25, 0, 20) -- left hand out of sight
+local SLIDE = CF(0, 0, 0.25)
+Weapons.Pistol = {
+	Class = "Handgun",
+	Parts = { "Frame", "Slide", "Barrel", "Trigger", "Magazine", "Dots" },
+	Left = "LeftSupport",
+	Muzzle = cm(0, 1.15, 18), Port = cm(1.5, 2.6, 6), Shell = "Casing",
+	Sight = 0.183, AimAt = 1.3, AimFov = 58,
+	Hip = CF(0.36, -0.5, -1.3) * A(1, 2.5, -7),
+	Run = CF(0.22, -0.78, -1.15) * A(-34, 34, 10),
+	Wall = CF(0.3, -0.62, -0.95) * A(38, 14, -6),
+	Low = CF(0.4, -1.9, -1.1) * A(-50, 10, 0),
+	Flash = 0.9,
+	Sounds = { Shot = { "PistolShot", "PistolLow" }, Far = "FarSmall" },
+	Handling = {
+		Weight = 1, AimTime = 0.2, DrawTime = 0.42, StowTime = 0.26,
+		Kick = { Back = 5.6, Up = 0.9, Side = 0.5, Flip = 4.1, Roll = 1.9, Shake = 0.62, Climb = { 0.75, 1.05 }, Drift = 0.3, Settle = 0.62 },
+		Spread = { Hip = 1.5, Aim = 0.1, Move = 0.75, Air = 3, Bloom = 0.32, BloomMax = 1.6, Cool = 4.5 },
+	},
+	Cycle = {
+		Seconds = 0.1,
+		Parts = {
+			Slide = { { 0, HOME }, { 0.026, SLIDE }, { 0.09, HOME } },
+			Dots = { { 0, HOME }, { 0.026, SLIDE }, { 0.09, HOME } },
+		},
+		Events = { { 0.015, "eject", 1 } },
+	},
+	Empty = { Slide = SLIDE, Dots = SLIDE },
+	Reload = {
+		Seconds = 2, Release = 1.62, LoadAt = 1.2,
+		Gun = { { 0, HOME }, { 0.3, CF(-0.16, 0.38, -0.05) * A(17, 20, -20) }, { 0.9, CF(-0.15, 0.35, -0.05) * A(21, 24, -17) },
+			{ 1.16, CF(-0.14, 0.33, -0.05) * A(16, 20, -21) }, { 1.26, CF(-0.14, 0.43, -0.05) * A(25, 20, -19) }, { 1.58, CF(-0.08, 0.16, 0) * A(9, 9, -7) }, { 2, HOME } },
+		Parts = {
+			Magazine = { { 0, HOME }, { 0.33, HOME }, { 0.39, CF(0, -0.3, 0.05) }, { 0.46, CF(-0.3, -2.6, 0.55) * A(18, 0, 10) },
+				{ 0.9, CF(-0.03, -0.76, 0.14) * A(5, 0, 2) }, { 1.08, CF(0, -0.58, 0.09) }, { 1.19, HOME } },
+		},
+		Hide = { Magazine = { { 0.39, 0.46 } } },
+		Hands = {
+			LeftSupport = { { 0, HOME }, { 0.06, HOME }, { 0.36, AWAY }, { 1.46, AWAY }, { 1.86, HOME } },
+			LeftMagazine = { { 0.46, CF(-0.3, -2.6, 0.55) * A(18, 0, 10) }, { 0.9, CF(-0.03, -0.76, 0.14) * A(5, 0, 2) }, { 1.08, CF(0, -0.58, 0.09) },
+				{ 1.19, HOME }, { 1.28, HOME }, { 1.62, CF(-0.5, -2.4, 0.5) } },
+		},
+		Show = { LeftSupport = { { 0, 0.36 }, { 1.46, 9 } }, LeftMagazine = { { 0.46, 1.62 } } },
+		Events = { { 0.32, "sound", "MagOut" }, { 0.39, "drop", "Magazine" }, { 0.4, "push", V(0, 0.2, 0), V(0.9, 0, 0.7) },
+			{ 0.6, "sound", "Cloth" }, { 1.15, "sound", "MagIn" }, { 1.19, "push", V(0, 1.6, 0), V(1.3, 0, -0.9) } },
+		WhenEmpty = { { 1.62, "sound", "Slide" }, { 1.62, "push", V(0, 0, -1.8), V(-1.5, 0, 0) } },
+	},
+	-- how other people see it held
+	Body = { Up = CF(0, -0.02, -1.22), Low = CF(0.08, -0.42, -1.38) * A(-52, 6, 0) },
+}
+
+-- Revolver --------------------------------------------------------------------------
+local CRANE = cm(-1.2, -2, 0)
+local OPEN = Motion.about(CRANE, A(0, 0, 96))
+local LOADED = cm(-3.35, -0.75, 6.4)
+local AXIS = cm(0, 0.15, 0)
+local FIST = CF(0, 0.57, 0.22) -- the hand, from whatever it's holding
+Weapons.Revolver = {
+	Class = "Heavy handgun",
+	Parts = { "Frame", "Barrel", "Cylinder", "Hammer", "Trigger", "Grip", "Loader" },
+	Only = { Loader = true }, -- pieces you only see during a reload
+	Left = "LeftSupport",
+	Muzzle = cm(0, 1.37, 20.2), Port = cm(-3.3, -0.8, 3.4), Shell = "Casing",
+	Sight = 0.2, AimAt = 1.34, AimFov = 56,
+	Hip = CF(0.37, -0.52, -1.28) * A(1.5, 3, -8),
+	Run = CF(0.24, -0.8, -1.1) * A(-38, 30, 12),
+	Wall = CF(0.3, -0.64, -0.92) * A(42, 14, -6),
+	Low = CF(0.42, -1.95, -1.05) * A(-55, 10, 0),
+	Flash = 1.25,
+	Sounds = { Shot = { "RevolverShot", "RevolverLow" }, Far = "FarBig" },
+	Handling = {
+		Weight = 1.35, AimTime = 0.26, DrawTime = 0.5, StowTime = 0.3,
+		Kick = { Back = 8.6, Up = 2.2, Side = 0.7, Flip = 9.5, Roll = 3, Shake = 1.15, Climb = { 2, 2.7 }, Drift = 0.5, Settle = 0.72 },
+		Spread = { Hip = 1.9, Aim = 0.06, Move = 0.9, Air = 3.4, Bloom = 1.1, BloomMax = 2.4, Cool = 2.6 },
+	},
+	Cycle = {
+		Seconds = 0.3,
+		Parts = {
+			Hammer = { { 0, Motion.about(cm(0, 1, 0.2), A(0, 0, 0)) }, { 0.14, HOME }, { 0.2, HOME } },
+			Cylinder = { { 0, HOME }, { 0.1, HOME }, { 0.26, Motion.about(AXIS, A(0, 0, -60)) } },
+		},
+		Events = { { 0.24, "sound", "CylinderOpen", 0.35 } },
+	},
+	Empty = {},
+	Reload = {
+		Seconds = 2.75, LoadAt = 1.72,
+		Gun = { { 0, HOME }, { 0.3, CF(-0.14, 0.34, -0.12) * A(12, 14, 16) }, { 0.62, CF(-0.12, 0.34, 0.06) * A(58, 16, 14) }, { 0.8, CF(-0.12, 0.3, 0.06) * A(62, 16, 14) },
+			{ 1.12, CF(-0.16, 0.36, -0.12) * A(-16, 22, 14) }, { 1.58, CF(-0.16, 0.36, -0.12) * A(-18, 22, 14) }, { 1.68, CF(-0.16, 0.3, -0.18) * A(-21, 22, 14) },
+			{ 1.98, CF(-0.1, 0.3, -0.1) * A(4, 10, -24) }, { 2.2, CF(-0.04, 0.14, 0) * A(5, 4, -3) }, { 2.75, HOME } },
+		Parts = {
+			Cylinder = { { 0, HOME }, { 0.3, HOME }, { 0.48, OPEN }, { 1.94, OPEN }, { 2.08, HOME } },
+			Loader = { { 0.95, CF(-0.7, -2.3, 0.9) }, { 1.42, CF(LOADED + V(0, 0.02, 0.36)) }, { 1.54, CF(LOADED + V(0, 0, 0.3)) }, { 1.66, CF(LOADED) }, { 1.75, CF(LOADED) }, { 1.8, CF(LOADED) } },
+		},
+		Hide = { Loader = { { 0, 0.95 }, { 1.76, 9 } } },
+		Hands = {
+			LeftSupport = { { 0, HOME }, { 0.05, HOME }, { 0.34, AWAY }, { 2.06, AWAY }, { 2.5, HOME } },
+			LeftMagazine = { { 0.95, CF(-0.7, -2.3, 0.9) * FIST }, { 1.42, CF(LOADED + V(0, 0.02, 0.36)) * FIST }, { 1.54, CF(LOADED + V(0, 0, 0.3)) * FIST },
+				{ 1.66, CF(LOADED) * FIST }, { 1.76, CF(LOADED) * FIST }, { 1.95, CF(LOADED + V(-0.12, 0, 0.1)) * FIST }, { 2.2, CF(-0.7, -2.4, 0.8) } },
+		},
+		Show = { LeftSupport = { { 0, 0.34 }, { 2.06, 9 } }, LeftMagazine = { { 0.95, 2.2 } } },
+		Events = { { 0.36, "sound", "CylinderOpen" }, { 0.66, "eject", 6 }, { 0.66, "push", V(0, 0.5, 1), V(1.6, 0, 0) }, { 0.95, "sound", "Cloth" },
+			{ 1.62, "sound", "ShellIn" }, { 1.66, "push", V(0, 0, -1.2), V(-1, 0, 0) }, { 2.05, "sound", "CylinderShut" }, { 2.07, "push", V(0.9, 0, 0), V(0, 0, -2.8) } },
+	},
+	Body = { Up = CF(0, -0.02, -1.2), Low = CF(0.08, -0.42, -1.38) * A(-52, 6, 0) },
+}
+
+-- SMG -------------------------------------------------------------------------------
+local BOLT = CF(0, 0, 0.3)
+local LONG = CF(0, -0.36, 0.08) -- lower down, where the long magazine ends
+Weapons.SMG = {
+	Class = "Submachine gun", Auto = true,
+	Parts = { "Frame", "Body", "Bolt", "Barrel", "Trigger", "Magazine", "Handle" },
+	Left = "LeftSupport",
+	Muzzle = cm(0, 1.9, 19.2), Port = cm(2.2, 2.2, 6.4), Shell = "Casing",
+	Sight = 0.312, AimAt = 1.5, AimFov = 62,
+	Hip = CF(0.42, -0.66, -1.5) * A(1, 3, -5),
+	Run = CF(0.3, -0.72, -1.05) * A(28, 30, 14),
+	Wall = CF(0.34, -0.7, -0.85) * A(44, 14, -4),
+	Low = CF(0.5, -2.1, -1) * A(-48, 12, 0),
+	Flash = 1,
+	Sounds = { Shot = { "SMGShot", "SMGLow" }, Far = "FarSmall" },
+	Handling = {
+		Weight = 1.55, AimTime = 0.27, DrawTime = 0.55, StowTime = 0.34,
+		Kick = { Back = 4.2, Up = 0.7, Side = 1.1, Flip = 1.9, Roll = 2.2, Shake = 0.36, Climb = { 0.36, 0.56 }, Drift = 0.34, Settle = 0.45 },
+		Spread = { Hip = 2.4, Aim = 0.35, Move = 1, Air = 4, Bloom = 0.16, BloomMax = 2.1, Cool = 9 },
+	},
+	Cycle = {
+		Seconds = 0.07,
+		Parts = { Bolt = { { 0, HOME }, { 0.022, BOLT }, { 0.065, HOME } } },
+		Events = { { 0.012, "eject", 1 } },
+	},
+	Empty = { Bolt = BOLT, Handle = BOLT },
+	Reload = {
+		Seconds = 2.5, Release = 1.98, LoadAt = 1.3,
+		Gun = { { 0, HOME }, { 0.32, CF(-0.16, 0.4, 0) * A(14, 22, -24) }, { 0.95, CF(-0.15, 0.38, 0) * A(18, 26, -22) }, { 1.24, CF(-0.15, 0.34, 0) * A(13, 22, -25) },
+			{ 1.34, CF(-0.15, 0.44, 0) * A(20, 22, -23) }, { 1.72, CF(-0.1, 0.12, 0.02) * A(2, 14, 16) }, { 1.92, CF(-0.1, 0.1, 0.12) * A(4, 14, 18) }, { 2.5, HOME } },
+		Parts = {
+			Magazine = { { 0, HOME }, { 0.36, HOME }, { 0.43, CF(0, -0.34, 0.06) }, { 0.5, CF(-0.4, -2.9, 0.7) * A(20, 0, 12) },
+				{ 1, CF(-0.04, -0.98, 0.2) * A(5, 0, 3) }, { 1.17, CF(0, -0.8, 0.13) }, { 1.3, HOME } },
+			Handle = { { 0, HOME }, { 1.82, HOME }, { 1.94, BOLT }, { 2, HOME } },
+		},
+		Hide = { Magazine = { { 0.43, 0.5 } } },
+		Hands = {
+			LeftSupport = { { 0, HOME }, { 0.06, HOME }, { 0.38, AWAY }, { 2.06, AWAY }, { 2.4, HOME } },
+			LeftMagazine = { { 0.5, CF(-0.4, -2.9, 0.7) * A(20, 0, 12) * LONG }, { 1, CF(-0.04, -0.98, 0.2) * A(5, 0, 3) * LONG }, { 1.17, CF(0, -0.8, 0.13) * LONG }, { 1.3, LONG },
+				{ 1.37, LONG }, { 1.58, CF(-0.75, 0.1, -0.1) }, { 1.8, CF(-0.05, 0.86, -0.62) }, { 1.94, CF(-0.05, 0.86, -0.32) }, { 2.04, CF(-0.4, 0.7, -0.1) }, { 2.26, CF(-1.1, -1.9, 0.5) } },
+		},
+		Show = { LeftSupport = { { 0, 0.38 }, { 2.1, 9 } }, LeftMagazine = { { 0.5, 2.26 } } },
+		Events = { { 0.34, "sound", "MagOut" }, { 0.43, "drop", "Magazine" }, { 0.7, "sound", "Cloth" }, { 1.26, "sound", "MagIn" }, { 1.3, "push", V(0, 1.9, 0), V(1.5, 0, -1) },
+			{ 1.86, "sound", "BoltBack" }, { 1.9, "push", V(0, 0, 1.4), V(0.8, 0, 0) }, { 1.99, "sound", "BoltHome" }, { 2, "push", V(0, 0, -1.6), V(-1, 0, 0) } },
+	},
+	Body = { Up = CF(0, -0.06, -1.16), Low = CF(0.08, -0.42, -1.3) * A(-44, 10, 0) },
+}
+
+-- Shotgun ----------------------------------------------------------------------------
+local RACK = CF(0, 0, 0.44)
+local PORT = cm(0, -1.9, 10.5)
+local PALM = CF(0.02, 0.48, 0.12)
+local TILT = CF(-0.14, 0.26, 0.06) * A(15, 20, -32)
+Weapons.Shotgun = {
+	Class = "Shotgun",
+	Parts = { "Frame", "Body", "Barrel", "Pump", "Trigger", "Grip", "Shell" },
+	Only = { Shell = true },
+	Left = "LeftPump", LeftBody = cm(1.3, 2.7, 24.8),
+	Muzzle = cm(0, 2.05, 50.3), Port = cm(2, 1.8, 8), Shell = "Hull",
+	Sight = 0.246, AimAt = 1.25, AimFov = 62,
+	Hip = CF(0.44, -0.58, -1.25) * A(0.5, 2.5, -4),
+	Run = CF(0.36, -0.86, -0.9) * A(24, 46, 18),
+	Wall = CF(0.36, -0.95, -0.6) * A(58, 16, -4),
+	Low = CF(0.55, -2.3, -0.8) * A(-42, 16, 0),
+	Flash = 1.7,
+	Sounds = { Shot = { "ShotgunShot", "ShotgunLow" }, Far = "FarBig" },
+	Handling = {
+		Weight = 2.1, AimTime = 0.33, DrawTime = 0.7, StowTime = 0.42,
+		Kick = { Back = 12, Up = 2.4, Side = 0.8, Flip = 6.4, Roll = 2.6, Shake = 1.7, Climb = { 2.6, 3.4 }, Drift = 0.7, Settle = 0.8 },
+		Spread = { Hip = 1.2, Aim = 0.25, Move = 0.7, Air = 2.6, Bloom = 0.6, BloomMax = 1, Cool = 1.6 },
+	},
+	Cycle = {
+		Seconds = 0.74,
+		Gun = { { 0, HOME }, { 0.2, HOME }, { 0.4, CF(0.02, -0.03, 0.07) * A(5, -2, -8) }, { 0.52, CF(0.01, -0.03, -0.03) * A(-2, 1, -5) }, { 0.74, HOME } },
+		Parts = { Pump = { { 0, HOME }, { 0.23, HOME }, { 0.38, RACK }, { 0.42, RACK }, { 0.58, HOME } } },
+		Hands = { LeftPump = { { 0, HOME }, { 0.23, HOME }, { 0.38, RACK }, { 0.42, RACK }, { 0.58, HOME } } },
+		Events = { { 0.22, "sound", "Pump" }, { 0.37, "eject", 1 }, { 0.38, "push", V(0, 0, 1.2), V(0.8, 0, 0) }, { 0.58, "push", V(0, 0, -1.4), V(-0.8, 0, 0) } },
+	},
+	Empty = {},
+	Reload = {
+		Start = {
+			Seconds = 0.4,
+			Gun = { { 0, HOME }, { 0.4, TILT } },
+			Hands = { LeftPump = { { 0, HOME }, { 0.06, HOME }, { 0.4, CF(-0.5, -1.7, 1) * A(-10, 0, 20) } } },
+			Show = { LeftPump = { { 0, 0.4 } } },
+			Events = { { 0.1, "sound", "Cloth" } },
+		},
+		Each = {
+			Seconds = 0.6, LoadAt = 0.4,
+			Gun = { { 0, TILT }, { 0.3, TILT }, { 0.42, TILT * CF(0, 0.06, -0.03) * A(1.5, 0, 0) }, { 0.6, TILT } },
+			Parts = { Shell = { { 0, CF(-0.5, -1.7, 0.7) }, { 0.24, CF(PORT + V(-0.02, -0.2, 0.24)) * A(22, 0, 0) }, { 0.31, CF(PORT + V(0, -0.07, 0.12)) * A(14, 0, 0) }, { 0.42, CF(PORT + V(0, 0.09, -0.2)) } } },
+			Hide = { Shell = { { 0.4, 9 } } },
+			Hands = { LeftMagazine = { { 0, CF(-0.5, -1.7, 0.7) * PALM }, { 0.24, CF(PORT + V(-0.02, -0.2, 0.24)) * PALM }, { 0.31, CF(PORT + V(0, -0.07, 0.12)) * PALM },
+				{ 0.42, CF(PORT + V(0, 0, -0.1)) * PALM }, { 0.6, CF(-0.5, -1.7, 0.7) * PALM } } },
+			Show = { LeftPump = {}, LeftMagazine = { { 0, 9 } } },
+			Events = { { 0.28, "sound", "ShellIn" }, { 0.4, "load" }, { 0.4, "push", V(0, 0.5, -0.3), V(0.5, 0, 0) } },
+		},
+		Finish = {
+			Seconds = 0.75,
+			Gun = { { 0, TILT }, { 0.34, CF(-0.02, 0.02, 0) * A(3, 3, -4) }, { 0.75, HOME } },
+			Hands = { LeftPump = { { 0, CF(-0.5, -1.7, 1) * A(-10, 0, 20) }, { 0.3, HOME }, { 0.34, HOME }, { 0.48, RACK }, { 0.5, RACK }, { 0.64, HOME } } },
+			Parts = { Pump = { { 0, HOME }, { 0.34, HOME }, { 0.48, RACK }, { 0.5, RACK }, { 0.64, HOME } } },
+			Events = { { 0.33, "sound", "Pump" }, { 0.48, "push", V(0, 0, 1.2), V(0.8, 0, 0) }, { 0.64, "push", V(0, 0, -1.4), V(-0.8, 0, 0) } },
+		},
+	},
+	Body = { Up = CF(0.1, -0.12, -1), Low = CF(0.1, -0.5, -1.05) * A(-34, 32, 0) },
+}
+
+-- Wrist of the trigger hand, in gun space at the size other people see it.
+Weapons.TOOL_SCALE = 0.55
+Weapons.GRIP = V(0, -0.181, -0.026)
+
+return Weapons

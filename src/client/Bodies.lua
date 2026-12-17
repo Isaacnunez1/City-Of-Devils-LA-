@@ -1,7 +1,9 @@
 --[[
 	Bodies: how people carry themselves. Two hands on the gun, pointed where
 	they're really looking; low when they aren't aiming; and everybody leans
-	into a run and banks through a turn. Also draws other people's gunshots.
+	into a run and banks through a turn. Knees bend when they crouch. Reloads and
+	pumping are the same movements you see in your own hands (Shared.Weapons).
+	Also draws other people's gunshots.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -9,13 +11,18 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local GunFx = require(script.Parent.GunFx)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Items = require(ReplicatedStorage.Shared.Items)
+local Motion = require(ReplicatedStorage.Shared.Motion)
+local Weapons = require(ReplicatedStorage.Shared.Weapons)
+local Audio = require(script.Parent.Audio)
+local Fx = require(script.Parent.Fx)
+local Settings = require(script.Parent.Settings)
 
 local models = ReplicatedStorage:WaitForChild("GunModels")
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
-local CF, ANG, rad, clamp = CFrame.new, CFrame.Angles, math.rad, math.clamp
-
-local FAR = 160 -- don't bother past this
+local CF, ANG, rad, clamp, V3 = CFrame.new, CFrame.Angles, math.rad, math.clamp, Vector3.new
+local HOMEPOSE = CFrame.identity
 
 local people = {} -- [character] = what we know about them
 
@@ -23,75 +30,153 @@ local function ease(now, goal, rate, dt)
 	return now + (goal - now) * (1 - math.exp(-rate * dt))
 end
 
-local function target(root, name)
-	local attachment = Instance.new("Attachment")
-	attachment.Name = name
-	attachment.Parent = root
-	return attachment
+-- The pose the animation gave a joint. If the animation didn't write a new one since
+-- last time, that's the old one, so what we add never piles up.
+local posed = setmetatable({}, { __mode = "k" })
+local function resting(joint)
+	local last, base = posed[joint], joint.Transform
+	return last and base:FuzzyEq(last.out, 1e-4) and last.base or base
+end
+local function setPose(joint, base, out)
+	joint.Transform = out
+	posed[joint] = { base = base, out = joint.Transform }
+end
+local function pose(joint, before, after)
+	local base = resting(joint)
+	setPose(joint, base, before * base * after)
 end
 
-local function reach(humanoid, kind, root, hand, effector, goal, pole, priority)
-	local ik = Instance.new("IKControl")
-	ik.Type = kind
-	ik.ChainRoot, ik.EndEffector = root, effector or hand
-	ik.Target, ik.Pole = goal, pole
-	ik.SmoothTime = 0
-	ik.Weight = 0
-	ik.Priority = priority
-	ik.Parent = humanoid
-	return ik
+-- Arms. Roblox's own reaching stops at 30 degrees of wrist, which points guns at the
+-- sky, so the arms are worked out here: the hand goes exactly where it has to be and
+-- the elbow bends to suit.
+local function ends(joint)
+	if joint:IsA("Motor6D") then
+		return joint.C0, joint.C1
+	end
+	return joint.Attachment0.CFrame, joint.Attachment1.CFrame
+end
+
+local function frame(direction, axis)
+	axis = (axis - direction * axis:Dot(direction)).Unit
+	return CFrame.fromMatrix(Vector3.zero, axis, direction, axis:Cross(direction))
+end
+
+local function arm(character, side, pole)
+	local limb = { pole = pole }
+	for key, spot in { shoulder = { "UpperArm", "Shoulder" }, elbow = { "LowerArm", "Elbow" }, wrist = { "Hand", "Wrist" } } do
+		local part = character:FindFirstChild(side .. spot[1])
+		limb[key] = part and part:FindFirstChild(side .. spot[2])
+		if not limb[key] then
+			return nil
+		end
+	end
+	local _, top = ends(limb.shoulder)
+	local elbow0, elbow1 = ends(limb.elbow)
+	local wrist0 = ends(limb.wrist)
+	local upper, lower = elbow0.Position - top.Position, wrist0.Position - elbow1.Position
+	limb.upper, limb.lower = upper.Magnitude, lower.Magnitude
+	limb.upperRest, limb.lowerRest = frame(upper.Unit, Vector3.xAxis):Inverse(), frame(lower.Unit, Vector3.xAxis):Inverse()
+	return limb
+end
+
+-- torso: where the chest is. goal: where the wrist goes. hand: how the hand is turned, or nil to follow the arm.
+local function stretch(limb, torso, goal, hand, amount)
+	local s0, s1 = ends(limb.shoulder)
+	local e0, e1 = ends(limb.elbow)
+	local w0, w1 = ends(limb.wrist)
+	local socket = torso * s0
+	local from = socket.Position
+	local way = goal - from
+	local reach = clamp(way.Magnitude, math.abs(limb.upper - limb.lower) + 0.05, limb.upper + limb.lower - 0.01)
+	local d = way.Unit
+	local p = limb.pole - d * limb.pole:Dot(d)
+	p = p.Magnitude > 1e-3 and p.Unit or Vector3.yAxis
+	local along = (limb.upper ^ 2 - limb.lower ^ 2 + reach ^ 2) / (2 * reach)
+	local elbow = from + d * along + p * math.sqrt(math.max(limb.upper ^ 2 - along ^ 2, 0))
+	local wrist = from + d * reach
+	local n = p:Cross(d)
+	local upper = CF(from) * frame((elbow - from).Unit, n) * limb.upperRest * CF(-s1.Position)
+	local lower = CF(elbow) * frame((wrist - elbow).Unit, n) * limb.lowerRest * CF(-e1.Position)
+	local function set(joint, out)
+		local base = resting(joint)
+		setPose(joint, base, base:Lerp(out, amount))
+	end
+	set(limb.shoulder, socket:Inverse() * upper * s1)
+	set(limb.elbow, (upper * e0):Inverse() * lower * e1)
+	set(limb.wrist, hand and (lower * w0):Inverse() * CF(wrist) * hand * w1.Rotation or HOMEPOSE)
 end
 
 local function rig(person)
-	local character, root, humanoid = person.character, person.root, person.humanoid
-	local rightHand, leftHand = character:FindFirstChild("RightHand"), character:FindFirstChild("LeftHand")
-	local rightArm, leftArm = character:FindFirstChild("RightUpperArm"), character:FindFirstChild("LeftUpperArm")
-	local grip = rightHand and rightHand:FindFirstChild("RightGripAttachment")
-	if not (grip and leftHand and rightArm and leftArm) then
+	local character = person.character
+	local hand, chest, hips = character:FindFirstChild("RightHand"), character:FindFirstChild("UpperTorso"), character:FindFirstChild("LowerTorso")
+	local grip = hand and hand:FindFirstChild("RightGripAttachment")
+	local middle = chest and chest:FindFirstChild("Waist")
+	local right, left = arm(character, "Right", V3(0.75, -1, 0.35)), arm(character, "Left", V3(-0.75, -1, 0.35))
+	if not (grip and middle and person.waist and right and left) then
 		return false
 	end
-	person.rightGoal, person.leftGoal = target(root, "GunRight"), target(root, "GunLeft")
-	local rightPole, leftPole = target(root, "GunRightElbow"), target(root, "GunLeftElbow")
-	rightPole.Position, leftPole.Position = Vector3.new(2, -3, 0.6), Vector3.new(-2, -3, 0.6)
-	person.right = reach(humanoid, Enum.IKControlType.Transform, rightArm, rightHand, grip, person.rightGoal, rightPole, 2)
-	person.left = reach(humanoid, Enum.IKControlType.Position, leftArm, leftHand, leftHand:FindFirstChild("LeftWristRigAttachment"), person.leftGoal, leftPole, 1)
+	person.right, person.left, person.middle = right, left, middle
+	person.grip = grip.CFrame:Inverse()
+	-- how high the chest is when they just stand there
+	local a, b = ends(person.waist)
+	local c, d = ends(middle)
+	person.chest = (a * b:Inverse() * c * d:Inverse()).Position
 	return true
 end
 
 -- Roblox hands can't close. While the gun is out, swap them for hands that really hold it.
-local GRIPS = { "RightGrip", "LeftSupport", "RightGripSleeve", "LeftSupportSleeve" }
-local TOOL_SCALE = 0.55 -- same as the gun in their hand (see Inventory)
+local TOOL_SCALE = Weapons.TOOL_SCALE
+local function small(cf) -- a movement from first person, at the size other people see
+	return CF(cf.Position * TOOL_SCALE) * cf.Rotation
+end
+
 local function grips(person, tool)
 	local handle = tool:FindFirstChild("Handle")
-	if not handle then
+	local look = Weapons[tool:GetAttribute("Kind")]
+	if not handle or not look then
 		return
 	end
-	person.grips = { tool = tool }
+	local frame = models[tool:GetAttribute("Kind")].Frame:GetAttribute("Offset")
+	-- origin = where the gun's own middle is, seen from the handle
+	person.grips = { tool = tool, look = look, hands = {}, joints = {}, origin = CF(-frame * TOOL_SCALE) }
 	local sleeve = person.character:GetAttribute("Sleeve")
-	for _, name in GRIPS do
-		local cloth = name:find("Sleeve") ~= nil
-		if cloth and not sleeve then
-			continue
-		end
-		local part = models[name]:Clone()
-		local offset = part:GetAttribute("Offset") - models.Frame:GetAttribute("Offset")
+	local function add(hand, name, cloth)
+		local part = models.Hands[name]:Clone()
 		part.Size *= TOOL_SCALE
 		part.Color = cloth and sleeve or person.character.RightHand.Color
 		part.Anchored, part.Massless = false, true
 		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
-		part.CFrame = handle.CFrame * CF(offset * TOOL_SCALE)
-		local weld = Instance.new("WeldConstraint")
+		local weld = Instance.new("Weld")
+		weld.C0 = CF((part:GetAttribute("Offset") - frame) * TOOL_SCALE)
 		weld.Part0, weld.Part1 = handle, part
 		weld.Parent = part
 		part.Parent = person.character
-		person.grips[name] = part
+		person.grips.hands[hand] = person.grips.hands[hand] or {}
+		table.insert(person.grips.hands[hand], { part = part, weld = weld, base = weld.C0 })
+	end
+	for _, hand in { "RightGrip", look.Left, "LeftMagazine" } do
+		add(hand, hand .. "Far", false)
+		if sleeve then
+			add(hand, hand .. "Sleeve", true)
+		end
+	end
+	for _, part in tool:GetChildren() do
+		local joint = part:FindFirstChild("Joint")
+		if joint then
+			person.grips.joints[part.Name] = { weld = joint, base = joint.C0 }
+		end
 	end
 end
 
 local function letGo(person)
-	for name, part in person.grips do
-		if name ~= "tool" then
-			part:Destroy()
+	for _, pieces in person.grips.hands do
+		for _, piece in pieces do
+			piece.part:Destroy()
+		end
+	end
+	for _, joint in person.grips.joints do
+		if joint.weld.Parent then
+			joint.weld.C0 = joint.base
 		end
 	end
 	person.grips = nil
@@ -113,11 +198,23 @@ local function add(character)
 	if not (humanoid and root and hips and character.Parent) then
 		return
 	end
-	local person = { character = character, humanoid = humanoid, root = root, hold = 0, raise = 0, lean = 0, bank = 0, look = root.CFrame.LookVector, speed = 0 }
+	local person = { crouch = 0, character = character, humanoid = humanoid, root = root, hold = 0, raise = 0, lean = 0, bank = 0, look = root.CFrame.LookVector, speed = 0 }
 	for _, child in hips:GetChildren() do
 		if (child:IsA("AnimationConstraint") or child:IsA("Motor6D")) and child.Name == "Root" then
 			person.waist = child
 		end
+	end
+	local legs = {} -- for crouching
+	for _, spot in { { "UpperLeg", "Hip" }, { "LowerLeg", "Knee" }, { "Foot", "Ankle" } } do
+		for _, side in { "Left", "Right" } do
+			local limb = character:FindFirstChild(side .. spot[1])
+			local name = side .. spot[2]
+			legs[name] = limb and limb:FindFirstChild(name)
+		end
+	end
+	if legs.LeftHip and legs.RightHip and legs.LeftKnee and legs.RightKnee and legs.LeftAnkle and legs.RightAnkle then
+		person.legs = legs
+		person.shin = legs.LeftHip.Parent.Size.Y + legs.LeftKnee.Parent.Size.Y
 	end
 	people[character] = person
 	character.AncestryChanged:Connect(function()
@@ -142,11 +239,56 @@ for _, npc in CollectionService:GetTagged("Person") do -- people who aren't play
 end
 CollectionService:GetInstanceAddedSignal("Person"):Connect(add)
 
+-- The gun in somebody else's hands: the slide, the pump, the magazine, and the hand
+-- doing it. Returns how the whole gun tips, and where the left hand has moved to.
+local function work(person, now)
+	local g = person.grips
+	local look = g.look
+	local name = person.character:GetAttribute("Reloading")
+	if name ~= g.step then
+		g.step, g.stepAt = name, now
+	end
+	local steps = look.Reload
+	local moving = name and (name == "Only" and steps or steps[name:match("%a+")]) or nil
+	local since = now - (person.shotAt or 0)
+	local cycling = not moving and since < look.Cycle.Seconds
+	local t = moving and now - g.stepAt or since
+	local rest = look.LeftBody and look.LeftBody * TOOL_SCALE or Vector3.zero
+	if not moving and not cycling and g.still then
+		return HOMEPOSE, rest
+	end
+	g.still = not moving and not cycling
+	local doing = moving or cycling and look.Cycle or {}
+	for piece, joint in g.joints do
+		local track = doing.Parts and doing.Parts[piece]
+		joint.weld.C0 = track and g.origin * small(Motion.at(track, t)) * g.origin:Inverse() * joint.base or joint.base
+		local hide = doing.Hide and doing.Hide[piece]
+		joint.weld.Parent.LocalTransparencyModifier = hide and Motion.inside(hide, t) and 1 or 0
+	end
+	local left = V3(-0.1, -0.6, 0.4) -- out of sight, getting something
+	for _, hand in { look.Left, "LeftMagazine" } do
+		local visible = hand == look.Left
+		if doing.Show then
+			visible = doing.Show[hand] ~= nil and Motion.inside(doing.Show[hand], t)
+		end
+		local shift = doing.Hands and doing.Hands[hand] and Motion.at(doing.Hands[hand], t) or HOMEPOSE
+		for _, piece in g.hands[hand] do
+			piece.weld.C0 = g.origin * small(shift) * g.origin:Inverse() * piece.base
+		end
+		g[hand] = visible
+		if visible then
+			left = shift.Position * TOOL_SCALE + (hand == "LeftMagazine" and V3(0, -0.2, 0) or rest)
+		end
+	end
+	return doing.Gun and small(Motion.at(doing.Gun, t)) or HOMEPOSE, left
+end
+
 RunService.PreSimulation:Connect(function(dt)
 	local eye = workspace.CurrentCamera.CFrame.Position
+	local far, now = Settings.level().People, os.clock()
 	for character, person in people do
 		local root, humanoid = person.root, person.humanoid
-		if root.Parent and humanoid.Health > 0 and (root.Position - eye).Magnitude < FAR then
+		if root.Parent and humanoid.Health > 0 and (root.Position - eye).Magnitude < far then
 			local tool = character:FindFirstChildOfClass("Tool")
 			local armed = tool ~= nil and tool:GetAttribute("IsGun") == true
 			if armed and not person.right then
@@ -164,9 +306,20 @@ RunService.PreSimulation:Connect(function(dt)
 			local ahead = clamp(flat:Dot(look) / 20, -1, 1)
 			person.lean = ease(person.lean, rad(ahead * 7 + gaining * 0.12), 8, dt)
 			person.bank = ease(person.bank, rad(turning * 2.2) * clamp(speed / 12, 0, 1), 7, dt)
+			person.crouch = ease(person.crouch, character:GetAttribute("Crouching") and 1 or 0, 11, dt)
+			local tuck = rad(14) * person.crouch
 			if person.waist then
 				local peek = character:GetAttribute("Lean") or 0
-				person.waist.Transform *= ANG(-person.lean, 0, person.bank - rad(peek * 12))
+				pose(person.waist, HOMEPOSE, ANG(-person.lean - tuck, 0, person.bank - rad(peek * 12)))
+			end
+			if person.legs and person.crouch > 0.01 then -- knees out front, feet where they were
+				local bend = math.acos(clamp(1 - Config.CrouchDrop * person.crouch / person.shin, 0.2, 1))
+				for _, side in { "Left", "Right" } do
+					local hip, knee, ankle = person.legs[side .. "Hip"], person.legs[side .. "Knee"], person.legs[side .. "Ankle"]
+					pose(hip, ANG(bend + tuck, 0, rad(side == "Left" and -6 or 6) * person.crouch), HOMEPOSE)
+					pose(knee, ANG(-bend * 2, 0, 0), HOMEPOSE)
+					pose(ankle, ANG(bend, 0, 0), HOMEPOSE)
+				end
 			end
 
 			if person.grips and (not armed or person.grips.tool ~= tool) then
@@ -175,56 +328,82 @@ RunService.PreSimulation:Connect(function(dt)
 			if armed and person.right and not person.grips then
 				grips(person, tool)
 			end
+			local pose, left = HOMEPOSE, Vector3.zero
 			if person.grips then
 				local mine = character == Players.LocalPlayer.Character -- you see your own hands in first person
-				local busy = character:GetAttribute("Reloading") == true
+				local g = person.grips
+				pose, left = work(person, now)
 				character.RightHand.LocalTransparencyModifier = 1
-				character.LeftHand.LocalTransparencyModifier = busy and not mine and 0 or 1
-				for name, part in person.grips do
-					if name ~= "tool" then
-						part.LocalTransparencyModifier = (mine or busy and name:find("Left")) and 1 or 0
+				character.LeftHand.LocalTransparencyModifier = 1
+				for hand, pieces in g.hands do
+					local visible = hand == "RightGrip" or g[hand]
+					for _, piece in pieces do
+						piece.part.LocalTransparencyModifier = (mine or not visible) and 1 or 0
 					end
 				end
 			end
 
 			if person.right then
 				person.hold = ease(person.hold, armed and 1 or 0, 12, dt)
+				local look = person.grips and person.grips.look or Weapons.Pistol
+				local thump = look.Handling.Kick.Back / 5.6
 				local aiming = character:GetAttribute("Aiming") == true
-				local reloading = character:GetAttribute("Reloading") == true
-				person.raise = ease(person.raise, aiming and 1 or person.shotAt and os.clock() - person.shotAt < 1.2 and 0.9 or 0, 10, dt)
-				person.kick = ease(person.kick or 0, 0, 14, dt)
+				local reloading = character:GetAttribute("Reloading") ~= nil
+				person.raise = ease(person.raise, reloading and 0.55 or aiming and 1 or person.shotAt and now - person.shotAt < 1.2 and 0.9 or 0, 9, dt)
+				person.kick = ease(person.kick or 0, 0, 12, dt)
 				person.pitch = ease(person.pitch or 0, character:GetAttribute("Pitch") or 0, 14, dt)
-				person.right.Weight, person.left.Weight = person.hold, person.hold
-				local up = CF(0.12, 1.28, 0) * ANG(person.pitch, 0, 0) * CF(0, -0.02, -1.6 + person.kick * 0.2) * ANG(person.kick * 0.25, 0, 0)
-				local low = CF(0.08, -0.42, -1.38) * ANG(rad(-52) + person.pitch * 0.3, rad(6), 0)
-				local gunCF = low:Lerp(up, person.raise)
-				if reloading then
-					gunCF = CF(0.3, 0.75, -1.2) * ANG(rad(15), rad(25), rad(-15))
+				local up = CF(0.12, 1.28, 0) * ANG(person.pitch, 0, 0) * look.Body.Up * CF(0, 0, person.kick * 0.2 * thump) * ANG(person.kick * 0.22 * thump, 0, 0)
+				local low = look.Body.Low * ANG(person.pitch * 0.3, 0, 0)
+				person.leftSpot = (person.leftSpot or left):Lerp(left, 1 - math.exp(-22 * dt))
+				if person.hold > 0.01 then
+					local a, b = ends(person.waist)
+					local c, d = ends(person.middle)
+					local torso = a * person.waist.Transform * b:Inverse() * c * person.middle.Transform * d:Inverse()
+					-- the gun goes where the chest goes: ducking or leaning takes it along, still level
+					local gunCF = CF(torso.Position - person.chest + torso:VectorToWorldSpace(V3(0, 0.7, 0)) - V3(0, 0.7, 0)) * low:Lerp(up, person.raise) * pose
+					local hand = gunCF * person.grip
+					local _, wrist = ends(person.right.wrist)
+					stretch(person.right, torso, hand * wrist.Position, hand.Rotation, person.hold)
+					stretch(person.left, torso, gunCF * (V3(-0.3, -0.24, 0.53) + person.leftSpot), nil, person.hold)
 				end
-				person.rightGoal.CFrame = gunCF
-				local busy = reloading and (math.sin(os.clock() * 7) * 0.5 + 0.5) or 0
-				person.leftGoal.CFrame = gunCF * CF(0, 0.18, 0.03) * CF(-0.3, -0.42 - busy * 0.7, 0.5 + busy * 0.2)
 			end
 		end
 	end
 end)
 
--- Somebody else fired.
-remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, position, normal, part, flesh)
+-- Somebody else fired. hits = { { P = where, N = which way the surface faces, I = what, F = somebody }, ... }
+remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, kind, hits)
+	local look, item = Weapons[kind], Items[kind]
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	local handle = tool and tool:FindFirstChild("Handle")
-	if handle then
+	local muzzle
+	if handle and tool:GetAttribute("Kind") == kind then
 		local person = people[character]
 		if person then
 			person.shotAt, person.kick = os.clock(), 1
 		end
-		local slide = tool:FindFirstChild("Slide")
-		local muzzle = (slide or handle).CFrame * CF(0, 0, -0.32)
-		GunFx.muzzle(muzzle, 0.8)
-		GunFx.shotSound(handle)
-		GunFx.casing(handle.CFrame * CF(0.1, 0.2, 0), handle.CFrame.RightVector * 7 + Vector3.new(0, 6, 0), 0.6)
+		local middle = CF(-models[kind].Frame:GetAttribute("Offset") * TOOL_SCALE)
+		muzzle = handle.CFrame * middle * CF(look.Muzzle * TOOL_SCALE)
+		Fx.muzzle(muzzle, look.Flash * 0.85)
+		Audio.shot(look, handle)
+		for _, event in look.Cycle.Events do
+			task.delay(event[1], function()
+				if not handle.Parent then
+					return
+				elseif event[2] == "eject" then
+					Fx.casing(look.Shell, handle.CFrame * middle * CF(look.Port * TOOL_SCALE), handle.CFrame.RightVector * 7 + V3(0, 6, 0), 0.6)
+				elseif event[2] == "sound" then
+					Audio.play(event[3], handle, { Vol = event[4] })
+				end
+			end)
+		end
 	end
-	GunFx.impact(position, normal, part, flesh)
+	for _, hit in hits do
+		Fx.impact(hit.P, hit.N, hit.I, hit.F, 1 / (item.Pellets or 1) ^ 0.6)
+	end
+	if muzzle and hits[1] then
+		Audio.whiz(muzzle.Position, hits[1].P)
+	end
 end)
 
 return {}

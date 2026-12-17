@@ -8,8 +8,7 @@ return {
 	JobPay = 50,
 	MinDeliverySeconds = 5, -- a box delivered faster than this is refused
 	WithdrawAmount = 100,
-	AmmoPrice = 30,
-	AmmoPerBuy = 12,
+	GunsForSale = { "Pistol", "Revolver", "Shotgun", "SMG" }, -- what the dealer carries
 	PromptDistance = 10,
 
 	-- Day cycle and the Black Market dealer
@@ -32,6 +31,8 @@ return {
 	WalkSpeed = 9,
 	SprintSpeed = 20,
 	AimWalkSpeed = 6,
+	CrouchSpeed = 5,
+	CrouchDrop = 1.15, -- how much lower you get, in studs
 	StaminaSeconds = 14, -- sprinting flat out
 	StaminaRecoverSeconds = 9,
 

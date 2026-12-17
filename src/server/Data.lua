@@ -35,6 +35,7 @@ local function defaults()
 		-- Org = the ID of your organization, if you're in one (OrgStore has the rest)
 		-- Home = { Address, Size, Left, Late, Machines, Boxes } once you rent a place
 		Ledger = {},
+		Settings = {}, -- { Graphics, Shake, Bob, Fov, Volume }: how they like the game to look
 		-- Closet = { Own = { [thread] = true }, Wear = { [slot] = thread } }, filled in by Looks
 	}
 end

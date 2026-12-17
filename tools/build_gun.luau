@@ -150,11 +150,11 @@ local function round(s, x, y, r, z0, z1, color, n, bevel)
 	extrude(s, ring, front, z0, z1, bevel or 0.06, color)
 end
 
-local BLACK, POLYMER, STEEL, BRASS = rgb(40, 40, 43), rgb(27, 27, 28), rgb(92, 92, 94), rgb(178, 134, 66)
-local WORN = rgb(134, 132, 128)
+local BLACK, POLYMER, STEEL, BRASS = rgb(86, 87, 92), rgb(50, 50, 51), rgb(150, 150, 152), rgb(196, 150, 76)
+local WORN = rgb(206, 203, 196)
 
 function Art.gun()
-	local slide, frame, trigger, mag, dots = solid(), solid(), solid(), solid(), solid()
+	local slide, frame, trigger, mag, dots, barrel = solid(), solid(), solid(), solid(), solid(), solid()
 
 	extrude(slide, { { -1.25, 0.02 }, { 1.25, 0.02 }, { 1.25, 1.75 }, { 0.98, 2.35 }, { 0.8, 2.52 }, { -0.8, 2.52 }, { -0.98, 2.35 }, { -1.25, 1.75 } },
 		front, -0.7, 17.3, 0.22, BLACK, WORN)
@@ -178,9 +178,9 @@ function Art.gun()
 		round(dots, d[1], d[2], 0.13, d[3] - 0.02, d[3] + 0.04, rgb(255, 255, 255), 10, 0)
 	end
 
-	round(frame, 0, 1.15, 0.74, 15, 17.75, STEEL, 20, 0.12) -- barrel
-	round(frame, 0, 1.15, 0.46, 17.7, 17.77, rgb(6, 6, 6), 16, 0)
-	round(frame, 0, -0.55, 0.36, 15, 17.15, rgb(60, 60, 62), 12, 0.05)
+	round(barrel, 0, 1.15, 0.74, 15, 17.75, STEEL, 20, 0.12)
+	round(barrel, 0, 1.15, 0.46, 17.7, 17.77, rgb(6, 6, 6), 16, 0)
+	round(barrel, 0, -0.55, 0.36, 15, 17.15, rgb(60, 60, 62), 12, 0.05)
 	extrude(frame, { { -1.5, -0.04 }, { 16.9, -0.04 }, { 16.9, -1.4 }, { 16.5, -1.75 }, { 9.4, -1.95 }, { 4, -1.95 }, { -1.9, -1.75 }, { -2.5, -1.1 }, { -2.3, -0.75 } },
 		side, -1.22, 1.22, 0.16, POLYMER)
 	for i = 0, 2 do -- rail under the barrel
@@ -200,11 +200,223 @@ function Art.gun()
 	box(frame, -1.72, -1.2, -2.75, -2.05, 3, 3.8, rgb(40, 40, 42), 0.1) -- magazine button
 	extrude(trigger, { { 5.5, -1.7 }, { 6.5, -1.7 }, { 6.05, -2.9 }, { 6.35, -4 }, { 5.95, -4.15 }, { 5.45, -3 } }, side, -0.36, 0.36, 0.1, rgb(38, 38, 40))
 
-	extrude(mag, { { -1.3, -1.9 }, { 2.7, -1.9 }, { 1.3, -10.9 }, { -3, -10.4 } }, side, -1.02, 1.02, 0.2, rgb(40, 40, 42), WORN)
+	extrude(mag, { { -1.3, -1.9 }, { 2.7, -1.9 }, { 1.3, -10.9 }, { -3, -10.4 } }, side, -1.02, 1.02, 0.2, rgb(92, 92, 96), WORN)
 	extrude(mag, { { -3.7, -10.35 }, { 2.1, -10.95 }, { 2, -11.85 }, { -3.7, -11.15 } }, side, -1.62, 1.62, 0.22, POLYMER)
 	round(mag, 0, -1.8, 0.48, -0.8, 1.3, BRASS, 12, 0.08)
 	round(mag, 0, -1.8, 0.44, 1.2, 2.3, rgb(150, 92, 62), 12, 0.3)
-	return { Slide = slide, Frame = frame, Trigger = trigger, Magazine = mag, Dots = dots }
+	return { Slide = slide, Frame = frame, Trigger = trigger, Magazine = mag, Dots = dots, Barrel = barrel }
+end
+
+-- Every gun has the same grip in the same place, so one right hand holds them all.
+local GRIP = { { -1.5, -1.2 }, { 4.1, -1.2 }, { 3.9, -2.8 }, { 3.35, -4 }, { 1.95, -10.8 }, { -3.5, -10.3 }, { -2.95, -8 }, { -2.2, -5.5 }, { -1.55, -3.2 } }
+local GUARD = { { 9.5, -1.8 }, { 9.45, -4.3 }, { 8.7, -5.15 }, { 4.6, -5 }, { 3, -4 }, { 3.6, -3.4 }, { 4.9, -4.5 }, { 8.4, -4.65 }, { 8.95, -4.1 }, { 9, -1.8 } }
+local TRIGGER = { { 5.5, -1.7 }, { 6.5, -1.7 }, { 6.05, -2.9 }, { 6.35, -4 }, { 5.95, -4.15 }, { 5.45, -3 } }
+local BLUED = rgb(94, 96, 102)
+
+local function tube(s, x, y, r, hole, z0, z1, color, n)
+	round(s, x, y, r, z0, z1, color, n or 20, 0.1)
+	round(s, x, y, hole, z1 - 0.05, z1 + 0.02, rgb(6, 6, 6), 14, 0)
+end
+
+-- Six rounds, old blue steel and a wooden grip.
+Art.CRANE = Vector3.new(-1.2, -2, 0) -- what the cylinder swings on (cm)
+function Art.revolver()
+	local frame, barrel, cylinder, hammer, trigger, grip, loader = solid(), solid(), solid(), solid(), solid(), solid(), solid()
+	local cy, cr = 0.15, 1.95
+	extrude(frame, { { -1.9, -1.2 }, { 9.7, -1.2 }, { 9.7, -1.95 }, { 4, -2.3 }, { -1.6, -2.3 } }, side, -0.95, 0.95, 0.16, BLUED, WORN)
+	extrude(frame, { { -2.1, -2.1 }, { 3.35, -2.1 }, { 3.35, 2.4 }, { 0.6, 2.4 }, { -0.9, 1.2 }, { -2.2, -0.4 } }, side, -0.95, 0.95, 0.2, BLUED, WORN)
+	extrude(frame, { { 0.2, 2.15 }, { 9.7, 2.15 }, { 9.7, 2.85 }, { 0.6, 2.85 } }, side, -0.72, 0.72, 0.16, BLUED, WORN)
+	extrude(frame, { { 8.55, -1.9 }, { 9.9, -1.9 }, { 9.9, 2.7 }, { 8.55, 2.7 } }, side, -0.95, 0.95, 0.14, BLUED, WORN)
+	round(frame, -1.02, -0.4, 0.32, 0.6, 2.4, rgb(70, 70, 72), 10, 0.1) -- cylinder latch
+	for _, at in { { 0.3, -1.5 }, { 2.2, 1.4 }, { 8.9, -1.5 } } do -- screws
+		for _, x in { -0.99, 0.95 } do
+			local ring = {}
+			for i = 1, 10 do
+				local a = i / 10 * math.pi * 2
+				ring[i] = { at[1] + math.cos(a) * 0.26, at[2] + math.sin(a) * 0.26 }
+			end
+			extrude(frame, ring, side, x, x + 0.04, 0, rgb(96, 94, 90))
+		end
+	end
+	extrude(frame, GUARD, side, -0.5, 0.5, 0.14, BLUED, WORN)
+	for _, x in { -0.5, 0.18 } do -- rear notch
+		box(frame, x, x + 0.32, 2.8, 3.25, 0.6, 1.5, BLUED, 0.05)
+	end
+	tube(barrel, 0, cy + 1.22, 0.92, 0.46, 9.7, 20, BLUED)
+	extrude(barrel, { { 9.8, -0.4 }, { 18.6, -0.4 }, { 19.4, 0.3 }, { 19.4, 1 }, { 9.8, 1 } }, side, -0.5, 0.5, 0.14, BLUED, WORN) -- under the barrel
+	round(barrel, 0, 0.05, 0.28, 10, 17.6, STEEL, 10, 0.08)
+	extrude(barrel, { { 9.8, 2.1 }, { 19.6, 2.1 }, { 19.6, 2.5 }, { 9.8, 2.6 } }, side, -0.42, 0.42, 0.1, BLUED, WORN)
+	extrude(barrel, { { 16.6, 2.4 }, { 19.3, 2.4 }, { 19.2, 3.22 }, { 18.7, 3.25 } }, side, -0.16, 0.16, 0.05, rgb(150, 52, 34)) -- front sight
+	local ring = {}
+	for i = 0, 71 do
+		local a = i / 72 * math.pi * 2
+		local flute = math.max(0, math.cos(a * 6 + math.pi)) ^ 3 * 0.3
+		ring[i + 1] = { math.cos(a) * (cr - flute), cy + math.sin(a) * (cr - flute) }
+	end
+	extrude(cylinder, ring, front, 4.6, 8.45, 0.12, BLUED, WORN)
+	round(cylinder, 0, cy, cr, 3.7, 4.65, BLUED, 36, 0.1)
+	for i = 0, 5 do
+		local a = math.rad(90 + i * 60)
+		local x, y = math.cos(a) * 1.22, cy + math.sin(a) * 1.22
+		round(cylinder, x, y, 0.5, 3.48, 3.72, BRASS, 14, 0.05)
+		round(cylinder, x, y, 0.2, 3.44, 3.5, rgb(190, 180, 160), 10, 0)
+		round(cylinder, x, y, 0.42, 8.42, 8.47, rgb(8, 8, 8), 12, 0)
+		round(loader, math.cos(a) * 1.22, math.sin(a) * 1.22, 0.46, -2.9, 0, BRASS, 12, 0.08)
+		round(loader, math.cos(a) * 1.22, math.sin(a) * 1.22, 0.42, -0.02, 1, rgb(150, 92, 62), 12, 0.3)
+	end
+	round(loader, 0, 0, 1.9, -3.5, -2.8, rgb(30, 30, 32), 24, 0.12)
+	round(loader, 0, 0, 0.7, -4.8, -3.4, rgb(120, 30, 26), 14, 0.15)
+	extrude(hammer, { { -0.9, 0.9 }, { 0.5, 0.9 }, { 0.9, 2.3 }, { 0.2, 2.75 }, { -0.5, 3.1 }, { -1.7, 3.35 }, { -1.5, 2.95 }, { -0.75, 2.4 } }, side, -0.34, 0.34, 0.1, STEEL, WORN)
+	extrude(trigger, TRIGGER, side, -0.34, 0.34, 0.1, STEEL)
+	local wood = rgb(134, 84, 52)
+	extrude(grip, { { -1.75, -2.1 }, { 3.2, -2.1 }, { 3.3, -4 }, { 2.5, -7 }, { 2.4, -11.1 }, { -3.7, -10.7 }, { -2.95, -8 }, { -2.2, -5.5 }, { -1.75, -3.2 } }, side, -1.62, 1.62, 0.74, wood, rgb(150, 104, 68))
+	for _, x in { -1.68, 1.6 } do
+		local screw = {}
+		for i = 1, 10 do
+			local a = i / 10 * math.pi * 2
+			screw[i] = { 0.2 + math.cos(a) * 0.3, -5.6 + math.sin(a) * 0.3 }
+		end
+		extrude(grip, screw, side, x, x + 0.08, 0, rgb(150, 140, 110))
+	end
+	return { Frame = frame, Barrel = barrel, Cylinder = cylinder, Hammer = hammer, Trigger = trigger, Grip = grip, Loader = loader }
+end
+
+-- A stamped-steel box that empties itself in three seconds.
+function Art.smg()
+	local frame, body, bolt, barrel, trigger, mag, handle = solid(), solid(), solid(), solid(), solid(), solid(), solid()
+	local PAINT = rgb(88, 90, 88)
+	extrude(body, { { -9, -0.1 }, { 15.4, -0.1 }, { 15.4, 3.7 }, { 15, 4.1 }, { -8.6, 4.1 }, { -9, 3.7 } }, side, -1.9, 1.9, 0.24, PAINT, WORN)
+	for _, x in { -1.94, 1.86 } do -- pressed ribs down the side
+		for i = 0, 1 do
+			box(body, x, x + 0.08, 0.7 + i * 1.5, 1.2 + i * 1.5, -7.6, 1.2, rgb(98, 100, 98), 0.03)
+		end
+	end
+	box(body, 1.86, 1.93, 1, 3.1, 4.2, 9, rgb(12, 12, 12), 0) -- the port
+	box(body, -0.28, 0.28, 4.08, 4.12, -3, 12.6, rgb(12, 12, 12), 0) -- the slot on top
+	box(body, -0.9, -0.28, 4, 5.35, -8.2, -7.6, PAINT, 0.06) -- rear sight, two ears
+	box(body, 0.28, 0.9, 4, 5.35, -8.2, -7.6, PAINT, 0.06)
+	box(body, -0.9, 0.9, 4, 4.7, -8.2, -7.6, PAINT, 0.04)
+	box(body, -0.16, 0.16, 4, 5.3, 13.6, 14.2, PAINT, 0.04) -- front post
+	for _, x in { -0.95, 0.75 } do
+		extrude(body, { { 13.2, 4 }, { 14.6, 4 }, { 14.4, 5.5 }, { 13.4, 5.5 } }, side, x, x + 0.2, 0.04, PAINT)
+	end
+	extrude(frame, { { -8.6, -0.05 }, { 14.6, -0.05 }, { 14.6, -1.2 }, { 9.8, -1.85 }, { -1.8, -1.85 }, { -8.6, -1.1 } }, side, -1.7, 1.7, 0.18, PAINT, WORN)
+	extrude(frame, GRIP, side, -1.6, 1.6, 0.6, POLYMER)
+	for i = 0, 15 do
+		local y = -4 - i * 0.38
+		local z = 0.7 + (y + 4) * 0.22
+		extrude(frame, { { z - 1.5, y }, { z + 1.5, y - 0.04 }, { z + 1.5, y + 0.16 }, { z - 1.5, y + 0.2 } }, side, -1.66, 1.66, 0.05, rgb(20, 20, 21))
+	end
+	extrude(frame, GUARD, side, -0.6, 0.6, 0.12, PAINT, WORN)
+	box(frame, -1.78, -1.5, -1.5, -0.7, 5.5, 7.4, rgb(60, 60, 60), 0.06)
+	for _, x in { -1.62, 1.62 } do -- folded wire stock
+		round(frame, x, -1.35, 0.26, -9.6, 5, rgb(58, 58, 60), 10, 0.06)
+	end
+	box(frame, -1.8, 1.8, -5.6, -1.1, -9.9, -9.4, rgb(58, 58, 60), 0.14)
+	box(bolt, 1.2, 1.88, 1.05, 3.05, 3.6, 9.4, rgb(180, 178, 174), 0.08)
+	tube(barrel, 0, 1.9, 0.85, 0.46, 15.2, 18.9, rgb(64, 64, 66))
+	for i = 0, 8 do -- grip cuts along the top edge
+		for _, x in { -1.93, 1.85 } do
+			box(body, x, x + 0.08, 3.25, 3.75, -7.4 + i * 0.62, -7.1 + i * 0.62, rgb(56, 57, 57), 0)
+		end
+	end
+	round(body, 0, 2, 1.25, -9.25, -8.95, rgb(70, 71, 71), 22, 0.1) -- cap on the back
+	round(body, 0, 2, 0.5, -9.4, -9.2, STEEL, 12, 0.08)
+	for i = 0, 5 do -- threads on the end
+		round(barrel, 0, 1.9, 0.95, 16 + i * 0.42, 16.22 + i * 0.42, rgb(84, 84, 86), 18, 0.05)
+	end
+	round(barrel, 0, 1.9, 1.25, 15.2, 15.7, rgb(54, 54, 56), 20, 0.1)
+	round(handle, 0, 0, 0.1, 0, 0.1, STEEL, 6, 0)
+	extrude(handle, { { 9.6, 4.1 }, { 10.8, 4.1 }, { 10.8, 5 }, { 9.6, 5 } }, side, -0.75, 0.75, 0.2, STEEL, WORN)
+	extrude(trigger, TRIGGER, side, -0.36, 0.36, 0.1, rgb(38, 38, 40))
+	extrude(mag, { { -1.3, -1.9 }, { 2.5, -1.9 }, { -0.4, -19.2 }, { -4.2, -18.6 } }, side, -1.1, 1.1, 0.2, rgb(92, 92, 96), WORN)
+	extrude(mag, { { -4.7, -18.5 }, { 0.1, -19.2 }, { 0, -19.9 }, { -4.7, -19.2 } }, side, -1.4, 1.4, 0.18, POLYMER)
+	for i = 0, 2 do
+		box(mag, -1.14, 1.14, -13.2 - i * 1.7, -12.9 - i * 1.7, -2.4 - i * 0.28, 0.4 - i * 0.28, rgb(38, 38, 40), 0.03)
+	end
+	round(mag, 0, -1.8, 0.48, -0.8, 1.3, BRASS, 12, 0.08)
+	round(mag, 0, -1.8, 0.44, 1.2, 2.3, rgb(150, 92, 62), 12, 0.3)
+	return { Frame = frame, Body = body, Bolt = bolt, Barrel = barrel, Trigger = trigger, Magazine = mag, Handle = handle }
+end
+
+-- Short pump, taped grip, no stock.
+function Art.shotgun()
+	local frame, body, barrel, pump, trigger, shell, grip = solid(), solid(), solid(), solid(), solid(), solid(), solid()
+	local arch = { { -1.5, -1.2 }, { 1.5, -1.2 }, { 1.5, 1.9 } } -- round on top, flat on the sides
+	for i = 1, 9 do
+		local a = i / 10 * math.pi
+		table.insert(arch, { math.cos(a) * 1.5, 1.95 + math.sin(a) * 1.5 })
+	end
+	table.insert(arch, { -1.5, 1.9 })
+	extrude(body, arch, front, 1.6, 14.2, 0.14, BLUED, WORN)
+	extrude(body, { { -3.2, -1.2 }, { 1.8, -1.2 }, { 1.8, 3.2 }, { 0.6, 3.1 }, { -1.6, 1.9 }, { -3.3, 0.5 } }, side, -1.32, 1.32, 0.5, BLUED, WORN)
+	box(body, -0.42, 0.42, 3.3, 3.62, 2, 14, BLUED, 0.05) -- rib along the top, cut so it doesn't shine in your eye
+	for i = 0, 21 do
+		box(body, -0.44, 0.44, 3.6, 3.68, 2.3 + i * 0.53, 2.55 + i * 0.53, rgb(58, 59, 62), 0)
+	end
+	for i = 0, 1 do -- long lines pressed into the sides
+		for _, x in { -1.54, 1.5 } do
+			box(body, x, x + 0.04, 1.4 - i * 1.9, 1.5 - i * 1.9, 2.4, 13.4, rgb(50, 51, 54), 0)
+		end
+	end
+	round(body, 1.5, 0.2, 0.34, 4.2, 4.9, STEEL, 12, 0.06)
+	box(body, 1.44, 1.53, 0.75, 1.95, 5.4, 11.6, rgb(170, 168, 162), 0.03) -- bolt in the port
+	box(body, -0.7, 0.7, -1.26, -1.18, 8.6, 13.6, rgb(10, 10, 10), 0) -- where shells go in
+	for _, z in { 1.2, 6.2 } do
+		for _, x in { -1.54, 1.5 } do
+			local pin = {}
+			for i = 1, 10 do
+				local a = i / 10 * math.pi * 2
+				pin[i] = { z + math.cos(a) * 0.28, -0.4 + math.sin(a) * 0.28 }
+			end
+			extrude(body, pin, side, x, x + 0.05, 0, rgb(96, 94, 90))
+		end
+	end
+	extrude(frame, { { -2.2, -1.1 }, { 11, -1.1 }, { 10.6, -1.95 }, { -2, -1.95 } }, side, -1.1, 1.1, 0.16, POLYMER)
+	extrude(frame, GUARD, side, -0.62, 0.62, 0.14, POLYMER)
+	extrude(grip, GRIP, side, -1.62, 1.62, 0.7, rgb(30, 29, 28))
+	for i = 0, 5 do -- tape wound around it
+		local y = -4.2 - i * 1.02
+		local z = 0.6 + (y + 4) * 0.2
+		extrude(grip, { { z - 3.15, y + 0.5 }, { z + 2.75, y + 0.06 }, { z + 2.75, y - 0.84 }, { z - 3.15, y - 0.4 } }, side, -1.68, 1.68, 0.5, i % 2 == 0 and rgb(38, 37, 36) or rgb(44, 43, 41))
+	end
+	tube(barrel, 0, 2.05, 1.12, 0.86, 14, 50, BLUED, 24)
+	tube(barrel, 0, -0.45, 1.16, 0.2, 14, 45.5, BLUED, 24)
+	round(barrel, 0, -0.45, 1.36, 43.8, 46.4, rgb(46, 47, 50), 24, 0.16) -- tube cap
+	extrude(barrel, { { -1.3, 1.4 }, { 1.3, 1.4 }, { 1.45, -0.4 }, { -1.45, -0.4 } }, front, 42, 43.2, 0.1, BLUED, WORN)
+	box(barrel, -0.14, 0.14, 3.1, 3.7, 48.1, 49.1, BLUED, 0.04) -- bead, on a post
+	round(barrel, 0, 3.95, 0.34, 48.2, 49, rgb(222, 170, 84), 14, 0.1)
+	local ring = {}
+	for i = 0, 27 do
+		local a = i / 28 * math.pi * 2
+		ring[i + 1] = { math.cos(a) * 2.15, -0.75 + math.sin(a) * (a < math.pi and 1.35 or 2.05) }
+	end
+	local wood = rgb(122, 78, 48)
+	extrude(pump, ring, front, 20, 33, 0.4, wood, rgb(140, 96, 62))
+	for i = 0, 8 do
+		local rib = {}
+		for k, p in ring do
+			rib[k] = { p[1] * 1.035, (p[2] + 0.75) * 1.035 - 0.75 }
+		end
+		extrude(pump, rib, front, 21.3 + i * 1.2, 21.9 + i * 1.2, 0.12, rgb(78, 46, 27), rgb(130, 88, 56))
+	end
+	for _, x in { -1.1, 0.95 } do -- action bars
+		box(pump, x, x + 0.15, -1.2, -0.5, 12.4, 20.2, rgb(88, 88, 90), 0.03)
+	end
+	extrude(trigger, TRIGGER, side, -0.36, 0.36, 0.1, rgb(60, 60, 62))
+	round(shell, 0, 0, 1, -3.1, -2, BRASS, 18, 0.1)
+	round(shell, 0, 0, 0.94, -2, 3, rgb(126, 26, 22), 18, 0.16)
+	round(shell, 0, 0, 0.55, 2.98, 3.02, rgb(86, 16, 14), 12, 0)
+	return { Frame = frame, Body = body, Barrel = barrel, Pump = pump, Trigger = trigger, Shell = shell, Grip = grip }
+end
+
+-- A spent shotgun shell.
+function Art.hull()
+	local s = solid()
+	round(s, 0, 0, 1, -3.1, -2, BRASS, 14, 0.1)
+	round(s, 0, 0, 0.94, -2, 3.2, rgb(126, 26, 22), 14, 0.1)
+	round(s, 0, 0, 0.8, 3.18, 3.24, rgb(30, 14, 12), 12, 0)
+	return { Hull = s }
 end
 
 -- A spent 9mm case.
@@ -381,6 +593,23 @@ local POSES = {
 			arm = { { -3.7, -7, -3.4, 1.7 }, { -4.8, -8.2, -7, 1.95 }, { -7.6, -10.6, -13, 2.35 }, { -17, -18, -29, 3.5 } },
 		}
 	end,
+	LeftPump = function()
+		local fingers = {}
+		for i, z in { 28.7, 27, 25.3, 23.7 } do
+			local r = i == 4 and 0.8 or 0.92
+			table.insert(fingers, { { -0.9, -4.2, z, r + 0.2 }, { 1.2, -4.15, z + 0.2, r + 0.08 }, { 3, -2.9, z + 0.3, r }, { 3.25, -0.9, z + 0.2, r - 0.04 }, { 2.7, 0.55, z, r - 0.16 } })
+		end
+		return {
+			palm = {
+				{ { -1.3, -4.1, 28.6, 1.25 }, { -1.5, -4.2, 23.4, 1.35 } },
+				{ { -2.5, -3.5, 28, 1.1 }, { -2.7, -3.7, 23, 1.35 } },
+			},
+			fingers = fingers,
+			thumb = { { -2.6, -3.7, 22.8, 1.25 }, { -3.5, -2.3, 24.6, 0.98 }, { -3.4, -0.7, 26.8, 0.84 }, { -2.8, 0.4, 28.6, 0.7 } },
+			nails = { { -2.9, 1.05, 28.7 }, { 3, 1.1, 28.7 }, { 3, 1.1, 27 }, { 3, 1.1, 25.3 }, { 3, 1, 23.7 } },
+			arm = { { -2.4, -4.3, 21.4, 1.7 }, { -3.3, -5.4, 17.8, 1.95 }, { -5.6, -8, 10.6, 2.35 }, { -13.5, -16.5, -7, 3.5 } },
+		}
+	end,
 	LeftMagazine = function()
 		local fingers = {}
 		for i, y in { -7.2, -8.9, -10.5, -12 } do
@@ -415,7 +644,8 @@ end
 
 local KNUCKLE, NAIL, SHADOW = rgb(238, 190, 176), rgb(255, 240, 236), rgb(96, 44, 34)
 
-function Art.hand(name)
+-- step = how fine the mesh is (bigger = fewer triangles)
+function Art.hand(name, step)
 	local pose = POSES[name]()
 	local palm, fingers = {}, {}
 	for _, chain in pose.palm do
@@ -476,7 +706,7 @@ function Art.hand(name)
 		local a, b = bounds({ chain })
 		low, high = low:Min(a), high:Max(b)
 	end
-	return { [name] = skin(distance, low, high, 0.44, paint) }
+	return { [step and name .. "Far" or name] = skin(distance, low, high, step or 0.44, paint) }
 end
 
 -- The sleeve that goes with a pose: a cuff and loose folds down the forearm.
@@ -549,7 +779,8 @@ local function center(shape)
 end
 
 -- Makes the parts. Each one carries "Offset": where its middle sits from the gun's origin.
-function Art.parts(shapes, scale, upload)
+-- skins = { [part name] = { Material, MaterialVariant name } }
+function Art.parts(shapes, scale, upload, skins)
 	local out = {}
 	for name, shape in shapes do
 		local middle = center(shape)
@@ -564,6 +795,9 @@ function Art.parts(shapes, scale, upload)
 		part.Name = name
 		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
 		part.Material = Enum.Material.SmoothPlastic
+		if skins and skins[name] then
+			part.Material, part.MaterialVariant = skins[name][1], skins[name][2]
+		end
 		part:SetAttribute("Offset", middle * scale)
 		part:SetAttribute("Triangles", count)
 		out[name] = part
@@ -588,26 +822,66 @@ end
 
 Art.upload = upload
 
--- Uploads everything into ReplicatedStorage.GunModels (players' devices draw it themselves).
-function Art.build()
-	local folder = game.ReplicatedStorage:FindFirstChild("GunModels") or Instance.new("Folder")
-	folder.Name = "GunModels"
-	folder.Parent = game.ReplicatedStorage
-	local sets = { Art.gun(), Art.casing(), Art.hole() }
-	for pose in POSES do
-		table.insert(sets, Art.hand(pose))
-		table.insert(sets, Art.sleeve(pose))
-	end
-	for _, shapes in sets do
-		for name, part in Art.parts(shapes, Art.SCALE, upload) do
-			local old = folder:FindFirstChild(name)
-			if old then
-				old:Destroy()
-			end
-			part.Parent = folder
+-- What each piece is made of. The surfaces come from CityArt (gunSteel, gunPolymer, ...).
+local STEELY = { Enum.Material.Metal, "GunSteel" }
+local PLASTIC = { Enum.Material.SmoothPlastic, "GunPolymer" }
+local WOODEN = { Enum.Material.SmoothPlastic, "GunWood" }
+local SKINS = {
+	Pistol = { Slide = STEELY, Barrel = STEELY, Magazine = STEELY, Frame = PLASTIC, Trigger = PLASTIC },
+	Revolver = { Frame = STEELY, Barrel = STEELY, Cylinder = STEELY, Hammer = STEELY, Trigger = STEELY, Grip = WOODEN, Loader = PLASTIC },
+	SMG = { Frame = STEELY, Body = STEELY, Bolt = STEELY, Barrel = STEELY, Trigger = STEELY, Handle = STEELY, Magazine = STEELY },
+	Shotgun = { Body = STEELY, Barrel = STEELY, Trigger = STEELY, Frame = PLASTIC, Grip = PLASTIC, Pump = WOODEN },
+}
+local MAKE = { Pistol = Art.gun, Revolver = Art.revolver, SMG = Art.smg, Shotgun = Art.shotgun }
+Art.SKINS, Art.MAKE = SKINS, MAKE
+Art.POSES = { "RightGrip", "LeftSupport", "LeftMagazine", "LeftPump" }
+Art.FAR = 0.85 -- how coarse the hands are on other people
+
+-- Uploads a set into ReplicatedStorage.GunModels (players' devices draw it themselves).
+--   GunModels.<gun kind>  the pieces of that gun     GunModels.Hands  hands and sleeves
+--   GunModels.Bits        casings and bullet holes
+local function store(name, shapes, skins)
+	local root = game.ReplicatedStorage:FindFirstChild("GunModels") or Instance.new("Folder")
+	root.Name = "GunModels"
+	root.Parent = game.ReplicatedStorage
+	local folder = root:FindFirstChild(name) or Instance.new("Folder")
+	folder.Name = name
+	folder.Parent = root
+	for piece, part in Art.parts(shapes, Art.SCALE, upload, skins) do
+		local old = folder:FindFirstChild(piece)
+		if old then
+			old:Destroy()
 		end
+		part.Parent = folder
 	end
-	return folder
+end
+
+function Art.buildGun(kind)
+	store(kind, MAKE[kind](), SKINS[kind])
+end
+
+function Art.buildHand(pose)
+	local skin, cloth = { Enum.Material.SmoothPlastic, "HandSkin" }, { Enum.Material.SmoothPlastic, "SleeveCloth" }
+	store("Hands", Art.hand(pose), { [pose] = skin })
+	store("Hands", Art.hand(pose, Art.FAR), { [pose .. "Far"] = skin })
+	store("Hands", Art.sleeve(pose), { [pose .. "Sleeve"] = cloth })
+end
+
+function Art.buildBits()
+	store("Bits", Art.casing(), { Casing = STEELY })
+	store("Bits", Art.hull())
+	store("Bits", Art.hole())
+	store("Bits", Art.marks())
+end
+
+function Art.build()
+	for kind in MAKE do
+		Art.buildGun(kind)
+	end
+	for _, pose in Art.POSES do
+		Art.buildHand(pose)
+	end
+	Art.buildBits()
 end
 
 -- The mark a bullet leaves: a dark hole, a chipped ring lit from one side, and a few cracks.
@@ -644,6 +918,51 @@ function Art.hole()
 			P(math.cos(bend) * long, math.sin(bend) * long, 0.01), out, rgb(24, 22, 21))
 	end
 	return { Hole = s }
+end
+
+-- The other marks. Metal dents and shows bright, wood splinters, glass stars.
+function Art.marks()
+	local out = P(0, 0, 1)
+	local function ring(s, rng, n, r0, r1, rough, inside, inner, outer, z)
+		local a, b = {}, {}
+		for i = 1, n do
+			local at = (i + rng:NextNumber(-0.3, 0.3)) / n * math.pi * 2
+			local far = rng:NextNumber(r1 * (1 - rough), r1)
+			a[i] = { math.cos(at) * r0, math.sin(at) * r0 }
+			b[i] = { math.cos(at) * far, math.sin(at) * far }
+		end
+		for i = 1, n do
+			local j = i % n + 1
+			tri(s, P(0, 0, z), P(a[i][1], a[i][2], z), P(a[j][1], a[j][2], z), out, inside)
+			local lit = math.clamp((a[i][2]) * 0.6 / r0, -0.5, 0.5)
+			local shade = inner:Lerp(lit > 0 and rgb(10, 10, 10) or outer, math.abs(lit))
+			tri(s, P(a[i][1], a[i][2], z), P(b[i][1], b[i][2], z * 0.4), P(b[j][1], b[j][2], z * 0.4), out, shade)
+			tri(s, P(a[i][1], a[i][2], z), P(b[j][1], b[j][2], z * 0.4), P(a[j][1], a[j][2], z), out, shade)
+		end
+	end
+	local function streak(s, at, from, long, wide, color)
+		local x, y = math.cos(at), math.sin(at)
+		tri(s, P(x * from - y * wide, y * from + x * wide, 0.04), P(x * from + y * wide, y * from - x * wide, 0.04), P(x * long, y * long, 0.02), out, color)
+	end
+	local metal, wood, glass = solid(), solid(), solid()
+	ring(metal, Random.new(11), 16, 0.55, 1.05, 0.12, rgb(8, 8, 8), rgb(150, 148, 144), rgb(214, 210, 202), 0.06)
+	ring(wood, Random.new(12), 12, 0.6, 1.1, 0.4, rgb(16, 11, 8), rgb(110, 78, 50), rgb(168, 126, 84), 0.05)
+	local rng = Random.new(13)
+	for _ = 1, 9 do -- splinters run with the grain
+		streak(wood, (rng:NextNumber() < 0.5 and 0 or math.pi) + rng:NextNumber(-0.22, 0.22), 0.5, rng:NextNumber(1.8, 3.4), 0.12, rgb(172, 132, 90))
+	end
+	ring(glass, Random.new(14), 14, 0.5, 0.95, 0.3, rgb(12, 14, 15), rgb(190, 200, 204), rgb(226, 232, 234), 0.05)
+	for i = 1, 15 do
+		streak(glass, i / 15 * math.pi * 2 + rng:NextNumber(-0.15, 0.15), 0.7, rng:NextNumber(2.6, 7), 0.07, rgb(205, 214, 218))
+	end
+	for _, r in { 1.9, 3.2 } do -- rings of cracks between the long ones
+		for i = 1, 12 do
+			local a, b = i / 12 * math.pi * 2, (i + rng:NextNumber(0.5, 1)) / 12 * math.pi * 2
+			local p, q = P(math.cos(a) * r, math.sin(a) * r, 0.03), P(math.cos(b) * r, math.sin(b) * r, 0.03)
+			tri(glass, p, q, p:Lerp(q, 0.5) * 1.04, out, rgb(196, 206, 210))
+		end
+	end
+	return { HoleMetal = metal, HoleWood = wood, HoleGlass = glass }
 end
 
 -- Not a gun, but made the same way: chain-link wire, 8 x 8 studs. Kept in CityAssets.ChainLink.

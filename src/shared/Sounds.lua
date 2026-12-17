@@ -1,0 +1,68 @@
+--[[
+	Sounds: every recording and how it's used. Client.Audio plays them.
+	  Ids    = one is picked each time      Vol   = loudness (recordings are evened out here)
+	  Reach  = how far away it carries      Speed = { slowest, fastest } playback
+	  Cut    = only let sound below this many Hz through
+	  Region = { from, to } seconds, to use one piece of a longer recording
+	From Roblox's licensed Pro Sound Effects library, plus a few that creators
+	here share for free. Nothing from other games.
+]]
+
+return {
+	-- Shots. Close = right there, Low = the punch under it, Far = blocks away
+	PistolShot = { Ids = { 92011177452282 }, Vol = 1, Reach = 420, Speed = { 0.97, 1.03 } },
+	PistolLow = { Ids = { 9114694481 }, Vol = 0.8, Reach = 200, Speed = { 0.82, 0.88 }, Cut = 1400 },
+	RevolverShot = { Ids = { 9114710079 }, Vol = 1.5, Reach = 460, Speed = { 0.97, 1.02 } },
+	RevolverLow = { Ids = { 9114694481 }, Vol = 1.1, Reach = 220, Speed = { 0.62, 0.68 }, Cut = 1100 },
+	SMGShot = { Ids = { 9114693225, 9113029219 }, Vol = 1.7, Reach = 380, Speed = { 1.02, 1.1 } },
+	SMGLow = { Ids = { 9114694481 }, Vol = 0.55, Reach = 160, Speed = { 0.95, 1.02 }, Cut = 1600 },
+	ShotgunShot = { Ids = { 9112912106 }, Vol = 1.9, Reach = 480, Speed = { 0.94, 0.99 } },
+	ShotgunLow = { Ids = { 9114710079 }, Vol = 1.1, Reach = 260, Speed = { 0.55, 0.6 }, Cut = 900 },
+	FarSmall = { Ids = { 105189970219791, 114840719971997 }, Vol = 1.2, Reach = 900, Speed = { 0.96, 1.05 } },
+	FarBig = { Ids = { 130108908845542, 88883241859623 }, Vol = 1, Reach = 1100, Speed = { 0.9, 0.98 } },
+	TailStreet = { Ids = { 9117401872 }, Vol = 0.8, Reach = 600, Speed = { 0.95, 1.04 } },
+	TailRoom = { Ids = { 9114694481 }, Vol = 1.1, Reach = 120, Speed = { 0.42, 0.48 }, Cut = 2200 },
+	Whiz = { Ids = { 9118168585, 9118168273, 9118168320, 9118168291 }, Vol = 0.7, Reach = 40, Speed = { 0.94, 1.1 } },
+
+	-- Handling
+	MagOut = { Ids = { 9117396156 }, Vol = 0.8, Reach = 35 },
+	MagIn = { Ids = { 9113104509 }, Vol = 0.8, Reach = 35 },
+	Slide = { Ids = { 9117396464 }, Vol = 0.7, Reach = 35 },
+	BoltBack = { Ids = { 9116357355 }, Vol = 0.5, Reach = 40 },
+	BoltHome = { Ids = { 9116357621 }, Vol = 0.45, Reach = 40 },
+	Pump = { Ids = { 9112910245 }, Vol = 1.5, Reach = 50, Region = { 1.5, 2.1 } },
+	ShellIn = { Ids = { 9113104176 }, Vol = 0.4, Reach = 30, Region = { 0.28, 0.6 }, Speed = { 0.8, 0.9 } },
+	CylinderOpen = { Ids = { 9113104176 }, Vol = 0.45, Reach = 30, Region = { 0.28, 0.6 }, Speed = { 1.1, 1.2 } },
+	CylinderShut = { Ids = { 9116357621 }, Vol = 0.5, Reach = 35, Speed = { 1.25, 1.35 } },
+	Dry = { Ids = { 9120407587 }, Vol = 0.5, Reach = 25 },
+	Draw = { Ids = { 9114701864 }, Vol = 0.45, Reach = 25 },
+	Stow = { Ids = { 9114702121 }, Vol = 1.1, Reach = 20, Region = { 0.8, 1.7 } },
+	Gear = { Ids = { 9116362330 }, Vol = 0.7, Reach = 18, Region = { 0.2, 0.7 } },
+	Cloth = { Ids = { 9119079222, 9114883390 }, Vol = 0.7, Reach = 14, Region = { 0, 0.7 } },
+
+	-- What a bullet lands in
+	HitHard = { Ids = { 9114115198 }, Vol = 0.5, Reach = 70 },
+	HitDirt = { Ids = { 9113480915 }, Vol = 0.5, Reach = 45, Speed = { 1.7, 2 } },
+	HitMetal = { Ids = { 9113634065, 9113634061 }, Vol = 0.45, Reach = 90 },
+	HitWood = { Ids = { 9120962232, 9120962381, 9120962638 }, Vol = 0.55, Reach = 60, Speed = { 0.8, 0.95 } },
+	HitGlass = { Ids = { 9114615970, 9114615986 }, Vol = 0.8, Reach = 80 },
+	HitBody = { Ids = { 9113532211 }, Vol = 3, Reach = 50, Speed = { 0.8, 0.95 } },
+	Casing = { Ids = { 9113631067, 9113631437, 9113631202 }, Vol = 0.5, Reach = 26 },
+	Hull = { Ids = { 9120962638 }, Vol = 0.14, Reach = 22, Speed = { 1.3, 1.5 } },
+
+	-- Feet. Each step is a thud plus whatever the ground does.
+	StepThud = { Ids = { 9113532211 }, Vol = 2.6, Reach = 38, Speed = { 0.82, 1 }, Cut = 1500 },
+	StepGrit = { Ids = { 9114089746 }, Vol = 2, Reach = 30, Speed = { 0.85, 1.2 } },
+	StepWood = { Ids = { 9120880067 }, Vol = 2, Reach = 40, Speed = { 0.95, 1.15 }, Region = { 0, 0.3 } },
+	StepMetal = { Ids = { 9125818616 }, Vol = 0.28, Reach = 48, Speed = { 1.1, 1.3 }, Region = { 0, 0.45 } },
+	StepGrass = { Ids = { 9114518395 }, Vol = 2.2, Reach = 26, Speed = { 1.05, 1.3 }, Region = { 0.7, 1.05 } },
+	StepWet = { Ids = { 9120650064 }, Vol = 3, Reach = 32, Speed = { 0.95, 1.2 }, Region = { 0, 0.4 } },
+	Land = { Ids = { 9113480915 }, Vol = 0.5, Reach = 45, Speed = { 1.1, 1.25 }, Cut = 1800 },
+
+	-- Around the neighborhood
+	Glass = { Ids = { 9119913393 }, Vol = 1, Reach = 160 },
+	Wood = { Ids = { 9120957636 }, Vol = 1, Reach = 160 },
+	Hit = { Ids = { 9119330371 }, Vol = 1, Reach = 60 },
+	Drink = { Ids = { 9114172109, 9114172114 }, Vol = 0.5, Reach = 25 },
+	Coins = { Ids = { 9113631067, 9113631437 }, Vol = 0.5, Reach = 25 },
+}
