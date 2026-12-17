@@ -291,6 +291,32 @@ Higher ranks unlock more kinds of illegal jobs.
 - **First ban:** 1 week. Returning accounts stay flagged, and any new alarm means a permanent ban.
 - **Moderators:** friends and moderators with limited powers, and hired staff later.
 
+## 12b. The screen, the phone and the first job (owner's decisions, 2026-12-17)
+
+These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disagree. The owner's verdict on the tracker card, minimap, money boxes and the box-job tutorial: "it makes it look like an AI mobile game."
+
+**Removed:** the minimap; the top-left card with "Los Diablos", the street, the time and the current job; the cash and bank boxes at the top right; the box-job tutorial and its arrows; the bar-style "Phone" button at the bottom.
+
+**What stays on screen:**
+- **Survival bars:** health with more detail than a flat red strip (for example damage ticks, bleeding or injury states, a flash when hit), plus **stamina**, **thirst** and **hunger**. Thirst and hunger go down over time. Food and drinks (no alcohol) come from the mom-and-pop shops, restaurants and taco trucks, which gives players a reason to use them. Running low hurts stamina and then health. Keep them small, gritty and readable, not glossy.
+- The item bar, and the phone (below).
+
+**Money:**
+- **Cash in hand** is only seen in your inventory.
+- **Bank balance** is only seen in the phone's **Bank** app (account and balance).
+
+**The phone:**
+- A real phone, drawn as a phone (like `docs/art/phone-ui.png`), in the **bottom-right** corner.
+- **Closed:** it sits tucked away, with only the top part of the phone peeking up from the bottom edge of the screen (the time and notification icons are visible).
+- **Open** (click it, or press P): the whole phone slides up in the bottom-right corner.
+- A **Maps** app you can open any time the phone is out: the city map, where you are, and any marks you've earned (an accepted delivery, the dealer's address).
+
+**The first job: deliveries (replaces the box run):**
+- A new player meets an NPC on the street who has product he needs to move. He hands it over, and his number saves in your phone.
+- Delivery requests from people and contacts then come in through the phone. **Accept** one and the drop-off is automatically marked in the Maps app. Walk or drive there and hand it over to get paid.
+- No arrows on the ground and no tutorial: the phone and the people in the world are the guidance.
+- What's delivered must stay within the rules in section 14 (packages, parcels or Redline cans; never anything drug-like).
+
 ## 13. Also planned (approved)
 
 - **Suggestions/Bugs tool** in the game, with player priority, constant fixes and updates.
