@@ -142,13 +142,13 @@ function Person:sit(cf)
 	self.sitting = true
 	self.root.Anchored = true
 	self.root.CFrame = cf
-	self.tracks.Sit:Play(0.3)
+	self.model:SetAttribute("Seated", true) -- Client.Bodies does the rest
 end
 
 function Person:stand()
 	if self.sitting then
 		self.sitting = nil
-		self.tracks.Sit:Stop(0.3)
+		self.model:SetAttribute("Seated", nil)
 		self.root.CFrame = self.standAt
 		self.root.Anchored = false
 		self.root:SetNetworkOwner(nil)

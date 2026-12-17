@@ -16,6 +16,38 @@ Your living-city request comes before the police. The full order is in [LIVING-C
 
 ---
 
+## Round 20 (Dec 17, 2026): bodies, clothes and poses
+
+Built from your two sheets: `docs/art/fix-poses-weapons.png` and `docs/art/fix-clothes-masks.png`.
+
+### What's in
+- **Slimmer bodies.** Everybody is about a fifth narrower, so clothes follow the body instead of swallowing it. They're still baggy, but not bloated.
+- **Better clothes.** The flat or puffy pieces are replaced with fitted 3D ones: tees, grey and red hoodies, sweats and the puffer. Cops and SWAT got black boots.
+- **Ski masks made by me.** They cover the whole head and neck on everybody, with no hair or skin coming through. The old one also had a real brand's logo on it, so it had to go.
+- **Sitting:** hips on the bench, knees at the edge, both feet flat on the ground. Getting up puts you in front of the bench, not on top of it.
+- **Crouching (C):** a real squat, with the knees up, one foot ahead and the arms resting over the knees. Walking while crouched now takes real steps.
+- **Guns and the hands holding them are about a third bigger** when you see them on other people. A pistol is now about three quarters as long as a head is wide.
+
+### How to test it
+1. Sit on the bench on Ash St, then press space to get up.
+2. Press C standing still, then walk with it.
+3. Look at people in hoodies and ski masks up close.
+4. With a friend, look at each other holding each gun.
+
+### What I checked
+- Pictures of you and of a neighbor on a bench, of the crouch standing and walking, of a pistol, rifle and SMG in somebody's hands, and of every street type plus a cop, SWAT, an inmate, the dealer and the supplier.
+- No script errors.
+
+I also fixed two things on the way: holding space on a bench could throw you over the back of it, and trash was piled on two of the benches.
+
+**Not checked:** the shotgun and revolver at the new size, crouching with a gun seen from outside, a dead body with a ski mask on, and all of it on a phone.
+
+### Choices I made
+- Your sheets say "R16". Roblox only has R6 and R15, so I read it as our R15 body with the proportions in your picture.
+- Half masks without a hood became full ski masks. With a hood up they stay half masks.
+
+---
+
 ## Round 19 (Dec 17, 2026): hands up
 
 ### What's in

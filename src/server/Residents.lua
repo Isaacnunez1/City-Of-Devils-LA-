@@ -63,7 +63,7 @@ local function findSpots()
 			local cf = thing:GetPivot()
 			if thing.Name == "Bench" then
 				for _, x in { -1.25, 1.25 } do
-					spot("bench", (cf * CFrame.new(x, -1, -2.4)).Position, cf.LookVector, { seat = cf * CFrame.new(x, 0, 0) })
+					spot("bench", (cf * CFrame.new(x, -1, -2.4)).Position, cf.LookVector, { seat = cf * CFrame.new(x, 0, -0.3) })
 				end
 			elseif thing.Name == "BusStop" then
 				for _, x in { -3.2, 0, 3.2 } do

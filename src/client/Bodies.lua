@@ -63,9 +63,12 @@ local function frame(direction, axis)
 	return CFrame.fromMatrix(Vector3.zero, axis, direction, axis:Cross(direction))
 end
 
-local function arm(character, side, pole)
+local ARM = { shoulder = { "UpperArm", "Shoulder" }, elbow = { "LowerArm", "Elbow" }, wrist = { "Hand", "Wrist" } }
+local LEG = { shoulder = { "UpperLeg", "Hip" }, elbow = { "LowerLeg", "Knee" }, wrist = { "Foot", "Ankle" } } -- the same maths works for legs
+
+local function arm(character, side, pole, kind)
 	local limb = { pole = pole }
-	for key, spot in { shoulder = { "UpperArm", "Shoulder" }, elbow = { "LowerArm", "Elbow" }, wrist = { "Hand", "Wrist" } } do
+	for key, spot in kind or ARM do
 		local part = character:FindFirstChild(side .. spot[1])
 		limb[key] = part and part:FindFirstChild(side .. spot[2])
 		if not limb[key] then
@@ -111,6 +114,8 @@ end
 -- What people do with their hands when they're just standing there: where each wrist
 -- goes, and where they look. The server sets the Act attribute.
 local ACTS = {
+	Lap = { V3(0.46, -0.98, -0.86), V3(-0.46, -0.98, -0.86) }, -- sitting, hands on their legs
+	Low = { V3(0.3, -0.5, -1.36), V3(-0.34, -0.62, -1.3) }, -- crouched, arms over the knees
 	Arms = { V3(-0.42, 0.28, -0.98), V3(0.42, 0.1, -0.86) },
 	Phone = { V3(0.28, 0.12, -1.3), nil, rad(-28) },
 	Push = { V3(0.5, -0.5, -1.35), V3(-0.5, -0.5, -1.35) },
@@ -154,6 +159,51 @@ local function rig(person)
 	local c, d = ends(middle)
 	person.chest = (a * b:Inverse() * c * d:Inverse()).Position
 	return true
+end
+
+-- Legs that have to end up somewhere: on the ground in front of a bench, or under you
+-- when you're down low. Works out where everything is when they just stand there.
+local function stance(person)
+	local character = person.character
+	local a, b = ends(person.waist)
+	local pelvis = a * b:Inverse()
+	local feet = {}
+	for _, side in { "Left", "Right" } do
+		local way = side == "Left" and -1 or 1
+		local limb = arm(character, side, V3(way * 0.3, 0.1, -1), LEG)
+		if not limb then
+			return false
+		end
+		local s0, s1 = ends(limb.shoulder)
+		local e0, e1 = ends(limb.elbow)
+		local w0, w1 = ends(limb.wrist)
+		local ankle = pelvis * s0 * s1:Inverse() * e0 * e1:Inverse() * w0
+		limb.way, limb.rest = way, ankle.Position
+		limb.sole = (ankle * w1:Inverse()).Y - character[side .. "Foot"].Size.Y / 2
+		table.insert(feet, limb)
+	end
+	person.feet = feet
+	return true
+end
+
+-- sit and low are how far into each one they are, 0 to 1. tall = how high their middle is off the ground.
+local function plant(person, sit, low, speed)
+	local a, b = ends(person.waist)
+	local pelvis = a * person.waist.Transform * b:Inverse()
+	for _, limb in person.feet do
+		local way = limb.way
+		if sit > 0.01 then
+			local up = -limb.sole - Config.SeatHeight -- the ground is closer than when they stand
+			stretch(limb, pelvis, limb.rest + V3(way * 0.1, up, -limb.upper * 0.97 - 0.04 * way), ANG(0, -way * 0.16, 0), sit)
+		elseif low > 0.01 then
+			local going = clamp(speed / 4, 0, 1)
+			local swing = person.stride * 1.5 + (way > 0 and math.pi or 0)
+			local back = way > 0 and (1 - going) or 0 -- one foot further back, up on the toes
+			local lift = math.max(math.sin(swing), 0) * 0.3 * going + back * 0.1
+			local ahead = (way < 0 and -0.34 or 0.02) * (1 - going) - (0.12 + math.cos(swing) * 0.5) * going
+			stretch(limb, pelvis, limb.rest + V3(way * 0.15, Config.CrouchDrop * low + lift * low, ahead * low), ANG(0, -way * 0.22, 0) * ANG(-rad(18) * back - lift * going * 0.8, 0, 0), low)
+		end
+	end
 end
 
 -- Roblox hands can't close. While the gun is out, swap them for hands that really hold it.
@@ -230,7 +280,7 @@ local function add(character)
 	if not (humanoid and root and hips and character.Parent) then
 		return
 	end
-	local person = { crouch = 0, character = character, humanoid = humanoid, root = root, hold = 0, raise = 0, lean = 0, bank = 0, look = root.CFrame.LookVector, speed = 0,
+	local person = { crouch = 0, sit = 0, character = character, humanoid = humanoid, root = root, hold = 0, raise = 0, lean = 0, bank = 0, look = root.CFrame.LookVector, speed = 0,
 		twist = 0, climb = 0, squash = 0, falling = 0, stride = 0, limp = 0, effort = 0, headYaw = 0, headPitch = 0, phase = math.random() * 100 }
 	person.waist = hips:WaitForChild("Root", 10) -- joints can arrive a moment after the body
 	local chest, head = character:WaitForChild("UpperTorso", 10), character:WaitForChild("Head", 10)
@@ -361,6 +411,7 @@ RunService.PreSimulation:Connect(function(dt)
 			person.lean = ease(person.lean, rad(ahead * 7 + gaining * 0.08), 8, dt)
 			person.bank = ease(person.bank, rad(turning * 2.2) * clamp(speed / 12, 0, 1), 7, dt)
 			person.crouch = ease(person.crouch, character:GetAttribute("Crouching") and 1 or 0, 11, dt)
+			person.sit = ease(person.sit, character:GetAttribute("Seated") and 1 or 0, 9, dt)
 			-- climbing, landing, sidestepping
 			local climbing = character:GetAttribute("Climbing") == true
 			person.climb = ease(person.climb, climbing and 1 or 0, climbing and 16 or 9, dt)
@@ -386,7 +437,7 @@ RunService.PreSimulation:Connect(function(dt)
 			person.limp = ease(person.limp, hurt and 1 or 0, 4, dt)
 			person.effort = ease(person.effort, (character:GetAttribute("Winded") or character:GetAttribute("Sprinting")) and 1 or 0, 0.8, dt)
 
-			local tuck = rad(14) * person.crouch + rad(26) * person.climb + rad(16) * person.squash + rad(7) * person.limp
+			local tuck = rad(armed and 14 or 24) * person.crouch + rad(26) * person.climb + rad(16) * person.squash + rad(7) * person.limp
 			local dip = person.squash * 0.75 + math.abs(math.sin(person.stride * 0.5)) * 0.12 * person.limp * clamp(speed / 5, 0, 1)
 			if character:GetAttribute("Shock") then -- every muscle at once
 				tuck += math.noise(now * 31, person.phase) * rad(9)
@@ -395,7 +446,12 @@ RunService.PreSimulation:Connect(function(dt)
 			if person.waist then
 				local peek = character:GetAttribute("Lean") or 0
 				local wince = math.sin(person.stride * 0.5) * rad(7) * person.limp * clamp(speed / 5, 0, 1)
-				pose(person.waist, CF(0, -dip, 0) * ANG(0, person.twist, 0), ANG(-person.lean - tuck, 0, person.bank - rad(peek * 12) + wince))
+				local still = person.crouch * (1 - clamp(speed / 4, 0, 1)) -- squatting: hips back and down, weight over the feet
+				pose(person.waist, CF(0, -dip - still * 0.12, still * 0.34) * ANG(0, person.twist, 0), ANG(-person.lean - tuck, 0, person.bank - rad(peek * 12) + wince))
+			end
+			if person.waist and person.sit > 0.01 then -- hips flat on the seat, leaning back a little
+				local base = resting(person.waist)
+				setPose(person.waist, base, base:Lerp(ANG(rad(5), 0, 0), person.sit))
 			end
 			if person.middle then
 				local breath = math.sin(now * (1.5 + person.effort * 2.6) + person.phase) * rad(1 + person.effort * 2.2)
@@ -411,12 +467,15 @@ RunService.PreSimulation:Connect(function(dt)
 				-- the head stays up when the back bends
 				pose(person.neck, ANG(0, person.headYaw * 0.8, 0) * ANG(person.headPitch * 0.75 + tuck * 0.7, 0, 0), HOMEPOSE)
 			end
-			local down = Config.CrouchDrop * math.max(person.crouch, person.climb * 0.85) + dip
+			if (person.crouch > 0.01 or person.sit > 0.01) and person.waist and (person.feet or stance(person)) then
+				plant(person, person.sit, person.crouch, speed)
+			end
+			local down = person.crouch < 0.01 and person.sit < 0.01 and Config.CrouchDrop * person.climb * 0.85 + dip or 0
 			if person.legs and down > 0.01 then -- knees out front, feet where they were
 				local bend = math.acos(clamp(1 - down / person.shin, 0.2, 1))
 				for _, leg in { "Left", "Right" } do
 					local hip, knee, ankle = person.legs[leg .. "Hip"], person.legs[leg .. "Knee"], person.legs[leg .. "Ankle"]
-					pose(hip, ANG(bend + tuck, 0, rad(leg == "Left" and -6 or 6) * person.crouch), HOMEPOSE)
+					pose(hip, ANG(bend + tuck, 0, 0), HOMEPOSE)
 					pose(knee, ANG(-bend * 2, 0, 0), HOMEPOSE)
 					pose(ankle, ANG(bend, 0, 0), HOMEPOSE)
 				end
@@ -450,7 +509,7 @@ RunService.PreSimulation:Connect(function(dt)
 				stretch(person.right, torso, V3(0.7, 0.15, -1.15), nil, person.climb)
 				stretch(person.left, torso, V3(-0.7, 0.15, -1.15), nil, person.climb)
 			end
-			local doing = not armed and ACTS[character:GetAttribute("Act")] or nil
+			local doing = not armed and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
 			person.act = ease(person.act or 0, doing and 1 or 0, 6, dt)
 			person.doing = doing or person.doing
 			screen(person, doing == ACTS.Phone)

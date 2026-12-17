@@ -206,6 +206,7 @@ local function onCharacter(character)
 	crouching, drop, stand = false, 0, nil
 	pain.Saturation, pain.TintColor, pain.Brightness = 0, Color3.new(1, 1, 1), 0
 	local falling = 0
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false) -- Climb does this; Roblox thinks stacked boxes are a ladder
 	humanoid.StateChanged:Connect(function(_, state)
 		if state == Enum.HumanoidStateType.Jumping then
 			breath -= Config.JumpBreath

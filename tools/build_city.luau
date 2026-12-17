@@ -882,6 +882,12 @@ function B.street()
 					trashCan(f, s * at(-12, 0, -49.4))
 				elseif pick == 3 then
 					bench(f, s * at(-9, 0, -49) * turn(pi))
+					for _, pile in f:GetChildren() do -- nobody sits in the trash
+						local off = pile.Name == "TrashPile" and (s * at(-9, 0, -49)):PointToObjectSpace(pile:GetPivot().Position)
+						if off and math.abs(off.X) < 6 and math.abs(off.Z) < 4 then
+							pile:PivotTo(s * at(9, 0, 0) * s:Inverse() * pile:GetPivot())
+						end
+					end
 					trashCan(f, s * at(-14, 0, -49.4))
 				end
 				-- parked cars

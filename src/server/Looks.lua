@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Threads = require(ReplicatedStorage.Shared.Threads)
 local Data = require(script.Parent.Data)
@@ -14,13 +15,14 @@ local Data = require(script.Parent.Data)
 local Looks = {}
 
 -- Everybody has the same build, from the owner's sheet: blocky rounded head, big
--- shoulders, curled hands, wide legs and feet, a bit under 5 heads tall.
+-- shoulders, curled hands, about two heads wide and a bit over four tall. The clothes follow
+-- whatever's under them, so a wide body means ballooned sleeves.
 local MAN = {
 	Torso = 27112025, LeftArm = 27112052, RightArm = 27112039, LeftLeg = 27112056, RightLeg = 27112068,
-	HeightScale = 1.05, WidthScale = 0.92, DepthScale = 0.95, HeadScale = 0.9,
+	HeightScale = 1.02, WidthScale = 0.79, DepthScale = 0.87, HeadScale = 1, BodyTypeScale = 0.3, ProportionScale = 0,
 }
 local WOMAN = table.clone(MAN)
-WOMAN.WidthScale, WOMAN.DepthScale = 0.85, 0.9
+WOMAN.WidthScale, WOMAN.DepthScale = 0.73, 0.82
 -- Everyone shares one blank head with a face drawn on it (ServerStorage.CityArt draws them).
 local BLANK = 94191288988769
 local FACES = {
@@ -82,11 +84,11 @@ local WOMAN_KIND = { name = "Woman", face = { "HerCalm", "HerHard", "HerTired" }
 	Layer = { false, false, "GreyHoodie", "ZipHoodie", "BlackHoodie", "Denim", "Puffer" }, Carry = { false, false, "Crossbody", "Satchel" }, Chain = { false, false, "SilverChain" }, Hair = WOMEN_HAIR } }
 
 local COP_KIND = { name = "Cop", face = { "Serious", "Squint", "Neutral", "Tired", "Goatee" }, wear = {
-	Shoes = { "BlackKicks" }, Bottom = { "DutyPants" }, Top = { "DutyShirt" }, Layer = { "DutyVest", "DutyVest", "DutyPouches", false }, Hat = { false, false, "DutyCap" },
+	Shoes = { "DutyBoots" }, Bottom = { "DutyPants" }, Top = { "DutyShirt" }, Layer = { "DutyVest", "DutyVest", "DutyPouches", false }, Hat = { false, false, "DutyCap" },
 	Carry = { "DutyBelt" }, Hair = { "Buzz", "Waves", "Taper" } } }
 
 local SWAT_KIND = { name = "Swat", face = { "Serious", "Squint", "Angry" }, wear = {
-	Shoes = { "BlackKicks" }, Bottom = { "DutyPants" }, Top = { "DutyShirt" }, Layer = { "SwatVest" }, Hat = { "SwatHelmet" }, Mask = { "ClothMask", "HalfMask" }, Carry = { "DutyBelt" }, Hair = { "Bald" } } }
+	Shoes = { "DutyBoots" }, Bottom = { "DutyPants" }, Top = { "DutyShirt" }, Layer = { "SwatVest" }, Hat = { "SwatHelmet" }, Mask = { "ClothMask", "HalfMask" }, Carry = { "DutyBelt" }, Hair = { "Bald" } } }
 
 local DETECTIVE_KIND = { name = "Detective", face = { "Goatee", "Tired" }, wear = {
 	Shoes = { "BlackKicks" }, Bottom = { "GreyJeans" }, Top = { "GreyTee" }, Layer = { "Leather" }, Carry = { "DutyBelt" }, Hair = { "Buzz", "Taper" } } }
@@ -135,15 +137,25 @@ local function outfit(pick, kind)
 	return wear
 end
 
+-- A half mask with nothing over it would show hair sticking out of the top: that's a ski mask, then.
+local function maskOf(wear)
+	local layer, mask = Threads.Items[wear.Layer or ""], Threads.Items[wear.Mask or ""]
+	if mask and mask.Bare and not (layer and layer.Hood) then
+		return Threads.Items[mask.Bare]
+	end
+	return mask
+end
+
 local function pieces(wear)
 	local layer = Threads.Items[wear.Layer or ""]
 	local bottom = Threads.Items[wear.Bottom or ""]
-	local hat, mask, hair = Threads.Items[wear.Hat or ""], Threads.Items[wear.Mask or ""], Threads.Items[wear.Hair or ""]
+	local hat, mask, hair = Threads.Items[wear.Hat or ""], maskOf(wear), Threads.Items[wear.Hair or ""]
 	local covered = layer and layer.Hood or mask and mask.Full
 	local list, order = {}, 0
 	for _, slot in Threads.Slots do
-		local item = Threads.Items[wear[slot] or ""]
-		local hidden = (slot == "Shoes" and bottom and bottom.Shod)
+		local item = slot == "Mask" and mask or Threads.Items[wear[slot] or ""]
+		local hidden = (slot == "Top" and layer and layer.Closed)
+			or (slot == "Shoes" and bottom and bottom.Shod)
 			or (slot == "Hat" and covered)
 			or (slot == "Hair" and (covered or hat and not (hat.Loose and hair and hair.Hangs)))
 		if item and item.Slot == slot and not hidden then
@@ -169,7 +181,6 @@ local function describe(body, skin, wear, face)
 		desc[name] = id
 	end
 	desc.Head = FACES[face] and BLANK or face or 0 -- 0 = Roblox's plain head
-	desc.BodyTypeScale, desc.ProportionScale = 0, 0
 	for _, name in PARTS do
 		desc[name .. "Color"] = skin
 	end
@@ -179,19 +190,10 @@ end
 
 -- Chains are made for a thinner chest: let them out so they hang over the clothes.
 local CHAIN = Vector3.new(1.22, 1.05, 1.3)
--- Ski masks get stretched down until the holes sit on the eyes.
-local MASKS = {
-	["rbxassetid://83123334595731"] = Vector3.new(1.05, 1.25, 1.05),
-	["rbxassetid://85728348307848"] = Vector3.new(1.02, 1.18, 1.02),
-}
 local function hang(accessory)
 	local handle = accessory:IsA("Accessory") and accessory:WaitForChild("Handle", 5)
 	local point = handle and handle:FindFirstChild("NeckAttachment")
 	local size = CHAIN
-	if handle and not point and handle:IsA("MeshPart") then
-		size = MASKS[handle.MeshId]
-		point = size and handle:FindFirstChild("HatAttachment")
-	end
 	if not point then
 		return
 	end
@@ -200,6 +202,8 @@ local function hang(accessory)
 	if out and (handle.Size - out).Magnitude < 0.01 then
 		return
 	end
+	local short = math.max(1, 1.6 / (handle.Size.Z * size.Z)) -- the small ones would sink into a shirt
+	size *= Vector3.new(short, 1, short)
 	handle.Size *= size
 	accessory:SetAttribute("LetOut", handle.Size)
 	point.Position *= size
@@ -217,19 +221,44 @@ local function hang(accessory)
 	end
 end
 
--- County clothes are the plain white ones, dyed.
+-- Our own masks: made from the same head everybody has.
+local function cover(character, wear)
+	local old = character:FindFirstChild("OwnMask")
+	if old then
+		old:Destroy()
+	end
+	local mask, head = maskOf(wear), character:FindFirstChild("Head")
+	local model = mask and mask.Own and head and ServerStorage.Wear:FindFirstChild(mask.Own)
+	if not model then
+		return
+	end
+	local part = model:Clone()
+	local scale = head.Size.Y / 1.17 -- how tall the head was when they were made
+	part.Name, part.Size = "OwnMask", part.Size * scale
+	part.CFrame = head.CFrame * CFrame.new(part:GetAttribute("Offset") * scale)
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1, weld.C0 = head, part, CFrame.new(part:GetAttribute("Offset") * scale)
+	weld.Parent = part
+	part.Anchored = false
+	part.Parent = character
+end
+
+-- Some clothes are another colour of the same piece.
 local function dye(accessory, wear)
 	if not accessory:IsA("Accessory") then
 		return
 	end
-	for _, slot in { "Top", "Bottom" } do
+	for _, slot in { "Top", "Bottom", "Layer", "Shoes" } do
 		local item = Threads.Items[wear[slot] or ""]
-		if item and (item.Tint or accessory:GetAttribute("Dyed")) and accessory.AccessoryType == Enum.AccessoryType[item.Parts[1][2]] then
+		local hood = item and item.HoodTint and accessory.AccessoryType == Enum.AccessoryType.Hat
+		if item and (hood or (item.Tint or accessory:GetAttribute("Dyed")) and (accessory.AccessoryType == Enum.AccessoryType[item.Parts[1][2]] or slot == "Shoes" and accessory.AccessoryType == Enum.AccessoryType[item.Parts[2][2]])) then
 			local handle = accessory:WaitForChild("Handle", 5)
 			local skin = handle and handle:FindFirstChildOfClass("SurfaceAppearance")
 			if skin then
-				skin.Color = item.Tint or Color3.new(1, 1, 1) -- your own pants can be the same piece, so it comes off again
+				skin.Color = hood and item.HoodTint or item.Tint or Color3.new(1, 1, 1) -- your own pants can be the same piece, so it comes off again
 				accessory:SetAttribute("Dyed", item.Tint ~= nil or nil)
+			elseif hood and handle then -- painted on, so it takes plain cloth instead
+				handle.TextureID, handle.Color, handle.Material = "", item.HoodTint, Enum.Material.Rubber
 			end
 		end
 	end
@@ -285,6 +314,7 @@ end
 local function finish(character, wear, face)
 	local layer = Threads.Items[wear.Layer or ""]
 	Looks.paint(character, face)
+	cover(character, wear)
 	for _, child in character:GetChildren() do
 		task.spawn(hang, child)
 		task.spawn(dye, child, wear)
@@ -351,7 +381,7 @@ local function wearing(player)
 		return { Shoes = "Slides", Bottom = "JailPants", Top = "JailShirt", Hair = own.Hair }
 	end
 	if player:GetAttribute("OnDuty") then
-		return { Shoes = "BlackKicks", Bottom = "DutyPants", Top = "DutyShirt", Layer = "DutyVest", Carry = "DutyBelt", Hair = own.Hair }
+		return { Shoes = "DutyBoots", Bottom = "DutyPants", Top = "DutyShirt", Layer = "DutyVest", Carry = "DutyBelt", Hair = own.Hair }
 	end
 	return own
 end

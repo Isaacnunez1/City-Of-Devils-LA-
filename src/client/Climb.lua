@@ -118,7 +118,15 @@ local function go()
 end
 
 -- Called before a jump. Returns true if you climbed instead.
+local gotUp = 0
 UserInputService.JumpRequest:Connect(function()
+	local character = game:GetService("Players").LocalPlayer.Character
+	if character and character:GetAttribute("Seated") then
+		gotUp = os.clock()
+	end
+	if os.clock() - gotUp < 0.7 then -- getting up off a bench, not over it
+		return
+	end
 	task.spawn(go)
 end)
 

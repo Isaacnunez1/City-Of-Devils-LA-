@@ -304,7 +304,7 @@ for key, value in {
 end
 
 -- Wrist of the trigger hand, in gun space at the size other people see it.
-Weapons.TOOL_SCALE = 0.55
+Weapons.TOOL_SCALE = 0.74
 Weapons.GRIP = V(0, -0.181, -0.026)
 
 return Weapons

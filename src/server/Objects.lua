@@ -19,9 +19,6 @@ local Objects = {}
 local rng = Random.new()
 
 -- Benches -----------------------------------------------------------------------------
-local SIT = Instance.new("Animation")
-SIT.AnimationId = "rbxassetid://2506281703"
-
 local function bench(spot)
 	local seat = Instance.new("Seat")
 	seat.Name, seat.Size, seat.Transparency = "SitHere", Vector3.new(1.6, 0.4, 1.4), 1
@@ -31,7 +28,7 @@ local function bench(spot)
 	seat.Parent = workspace.City
 	local prompt = Use.prompt(seat, "Sit", "")
 	prompt.MaxActivationDistance = 4.5
-	local track
+	local sitting
 	Use.on(prompt, seat, function(player)
 		local character = player.Character
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -43,18 +40,24 @@ local function bench(spot)
 	end)
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		local humanoid = seat.Occupant
-		if track then
-			track:Stop(0.25)
-			track = nil
+		if sitting then
+			sitting:SetAttribute("Seated", nil)
+			local who = sitting
+			task.delay(0.1, function() -- up and away from it, not standing on the bench
+				local them = who.Parent and who:FindFirstChildOfClass("Humanoid")
+				if them and not them.Sit and (who:GetPivot().Position - hips.Position).Magnitude < 3 then
+					who:PivotTo(hips.Rotation + Vector3.new(spot.pos.X, hips.Y + 0.15, spot.pos.Z))
+				end
+			end)
+			sitting = nil
 		end
 		if humanoid then
 			local weld = seat:FindFirstChild("SeatWeld")
 			if weld then
 				weld.C0, weld.C1 = seat.CFrame:ToObjectSpace(hips), CFrame.identity
 			end
-			track = humanoid:FindFirstChildOfClass("Animator"):LoadAnimation(SIT)
-			track.Looped, track.Priority = true, Enum.AnimationPriority.Action
-			track:Play(0.3)
+			sitting = humanoid.Parent
+			sitting:SetAttribute("Seated", true) -- Client.Bodies does the rest
 		elseif typeof(spot.user) == "Instance" then
 			spot.user = nil
 		end
