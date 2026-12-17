@@ -43,6 +43,13 @@ for ix = -1, 1 do
 	end
 end
 
+local killHooks = {}
+function People.onKill(fn) -- fn(player, position)
+	table.insert(killHooks, fn)
+end
+
+People.onStroller = function() end -- runs for everybody who's just walking around
+
 local Person = {}
 Person.__index = Person
 
@@ -130,7 +137,12 @@ function Person:fall()
 		end
 	end
 	if self.onFall then
-		task.spawn(self.onFall)
+		task.spawn(self.onFall, self.hitBy)
+	end
+	if self.hitBy then
+		for _, fn in killHooks do
+			task.spawn(fn, self.hitBy, self.root.Position)
+		end
 	end
 	task.delay(45, self.model.Destroy, self.model)
 end
@@ -169,6 +181,32 @@ function Person:go(goal, speed)
 		end
 	end
 	return true
+end
+
+-- Knocked to the ground, and back up.
+function Person:knock(seconds)
+	if not self:alive() then
+		return
+	end
+	self.trip += 1
+	self.humanoid.PlatformStand = true
+	self.root:ApplyImpulse((-self.root.CFrame.LookVector * 18 + Vector3.yAxis * 6) * self.root.AssemblyMass)
+	self.root:ApplyAngularImpulse(self.root.CFrame.RightVector * 14 * self.root.AssemblyMass)
+	task.delay(seconds, function()
+		if self:alive() then
+			self.humanoid.PlatformStand = false
+			self.humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end)
+end
+
+-- Stops to talk.
+function Person:hold(on)
+	self.held = on
+	if on then
+		self.trip += 1
+		self.humanoid:MoveTo(self.root.Position)
+	end
 end
 
 function Person:face(position)
@@ -264,11 +302,12 @@ function People.danger(position, range)
 end
 
 -- Combat asks: did that bullet hit one of ours?
-function People.hit(model, amount)
+function People.hit(model, amount, player)
 	local self = everyone[model]
 	if not self or self.safe then
 		return false
 	end
+	self.hitBy = player
 	self.humanoid:TakeDamage(amount)
 	return true
 end
@@ -278,7 +317,11 @@ local function stroll()
 	walkers += 1
 	local start = People.hiddenCorner(Vector3.zero, 0, 400)
 	local self = People.make(start)
+	People.onStroller(self)
 	for _ = 1, rng:NextInteger(3, 8) do
+		while self.held and self:alive() do
+			task.wait(0.5)
+		end
 		if not self:alive() or self.leaving then
 			break
 		end
@@ -293,6 +336,9 @@ local function stroll()
 		if rng:NextNumber() < 0.4 then
 			task.wait(rng:NextNumber(2, 9))
 		end
+	end
+	while self.held and self:alive() do
+		task.wait(0.5)
 	end
 	if self:alive() and not self.leaving then
 		self:leave()

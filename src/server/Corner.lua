@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Goods = require(ReplicatedStorage.Shared.Goods)
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Remotes = require(script.Parent.Remotes)
 local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
@@ -30,6 +31,11 @@ local Corner = {}
 
 local corners = {} -- [spot part] = { spot, address, owner, kind, line, hotUntil, nextAt, shoes, prompts, lookout }
 local rng = Random.new()
+
+-- Territory fills this in: how much better buyers pay here.
+Corner.worth = function()
+	return 1
+end
 
 local ASKS = { "You open?", "You got that Redline?", "Yo, what you got?", "Heard you got cans.", "Got %d for me?" }
 local THANKS = { "Good looks.", "Appreciate it.", "That's what I'm talking about.", "I'll be back.", "Bet." }
@@ -195,7 +201,7 @@ local function newBuyer(corner)
 	local buyer = {
 		want = rng:NextInteger(shoes.Want[1], shoes.Want[2]),
 		least = shoes.Octane,
-		pay = math.floor(shoes.Pay * rng:NextNumber(0.9, 1.12) + 0.5),
+		pay = math.floor(shoes.Pay * rng:NextNumber(0.9, 1.12) * Corner.worth(corner.owner, corner.spot) + 0.5),
 		customer = customer,
 	}
 	table.insert(corner.line, buyer)
@@ -426,6 +432,25 @@ function closed(corner)
 		opened(corner)
 		Remotes.notify(player, "Shoes are up. Word gets around.")
 	end)
+end
+
+-- Whose shoes are up on this block (nil = nobody's), and where.
+function Corner.holder(hood)
+	for spot, corner in corners do
+		if Hoods.at(spot.Position) == hood then
+			return corner.owner, corner
+		end
+	end
+	return nil
+end
+
+function Corner.spot(hood)
+	for spot in corners do
+		if Hoods.at(spot.Position) == hood then
+			return spot
+		end
+	end
+	return nil
 end
 
 -- Gives the shoes back when you leave the game.

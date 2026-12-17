@@ -79,6 +79,33 @@ function Orgs.same(a, b)
 	return a ~= b and belongs[a] ~= nil and belongs[a] == belongs[b]
 end
 
+Orgs.here = here
+Orgs.rankOf = rankOf
+Orgs.money = money
+
+function Orgs.name(org)
+	return org.shownName or org.record.Name
+end
+
+function Orgs.byId(id)
+	local org = OrgStore.all()[id]
+	return org and not org.closing and not org.gone and org or nil
+end
+
+-- Fear, respect and loyalty: small pushes up or down, saved with the organization.
+function Orgs.nudge(org, where, name, field, by)
+	local path = where .. "|" .. name .. "|" .. field
+	org.pending.nudge[path] = (org.pending.nudge[path] or 0) + by
+end
+
+function Orgs.level(org, where, name, field)
+	local entry = org.record[where] and org.record[where][name]
+	local path = where .. "|" .. name .. "|" .. field
+	return math.clamp((entry and entry[field] or 0) + (org.pending.nudge[path] or 0) + (org.batch and org.batch.nudge[path] or 0), 0, 100)
+end
+
+Orgs.extras = {} -- other systems add to what your phone shows: fn(player, view)
+
 -- Tells everybody here in the same organization (not the player themselves).
 function Orgs.tell(player, text, position, label, seconds)
 	local org = belongs[player]
@@ -102,7 +129,7 @@ local function made(org, uid)
 	return member.M + waiting, member.T + waiting
 end
 
-local function view(player)
+local function build(player)
 	local member, org = memberOf(player)
 	local calls = {}
 	local now = os.clock()
@@ -146,7 +173,7 @@ local function view(player)
 	local boss = acting == player
 	return {
 		invites = calls,
-		name = org.shownName or record.Name,
+		id = org.id, name = org.shownName or record.Name,
 		rank = member.R, uid = uid, cut = record.Cut,
 		acting = acting and acting.DisplayName, boss = boss,
 		fund = (boss or top) and org.fund or nil, useFund = org.useFund or false,
@@ -158,6 +185,14 @@ local function view(player)
 		requests = top and record.Requests or nil,
 		log = top and record.Log or nil,
 	}
+end
+
+local function view(player)
+	local made = build(player)
+	for _, fn in Orgs.extras do
+		fn(player, made)
+	end
+	return made
 end
 
 local function push(player)
@@ -302,11 +337,16 @@ local function settle(org)
 	end
 end
 
+Orgs.news = news
+Orgs.push = push
+
 local function write(org, change, toFund)
 	local ok, why = OrgStore.write(org, change, toFund)
 	settle(org)
 	return ok, why
 end
+
+Orgs.write = write
 
 local function join(player, org)
 	belongs[player] = org

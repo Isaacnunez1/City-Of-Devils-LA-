@@ -156,6 +156,7 @@ end
 function pages.home()
 	app.title(view.name)
 	line(RANKS[view.rank], view.cut .. "% goes up")
+	line("On the street", view.street or "Nobody")
 	line("Running things here", view.boss and "You" or view.acting or "Nobody")
 	if view.target then
 		line("Brought in", money(view.since) .. " of " .. money(view.target))
@@ -173,6 +174,13 @@ function pages.home()
 	end
 	button("People (" .. #view.people .. ")", to("people"))
 	button("Money", to("money"))
+	if #(view.shops or {}) > 0 then
+		local ready = 0
+		for _, shop in view.shops do
+			ready += shop.d <= 0 and 1 or 0
+		end
+		button(ready > 0 and "Shops, " .. ready .. " ready" or "Shops (" .. #view.shops .. ")", to("shops"), ready > 0 and UIKit.GREEN or nil)
+	end
 	button("Call backup", function() act("backup") end)
 	if view.canInvite then
 		button("Bring somebody in", to("invite"))
@@ -283,6 +291,18 @@ function pages.money()
 		pair({ { "Less", function() act("cut", "down") end }, { "More", function() act("cut", "up") end } })
 		line("New servers start with", money(view.budget))
 		pair({ { "Less", function() act("budget", "down") end }, { "More", function() act("budget", "up") end } })
+	end
+end
+
+function pages.shops()
+	app.title("Shops")
+	local day = Config.DayLengthMinutes * 60
+	for _, shop in view.shops or {} do
+		words(shop.n)
+		small(shop.o .. ", " .. shop.h .. ". " .. (shop.d <= 0 and "Envelope's ready." or ("Pays in %.1f days."):format(shop.d / day)))
+	end
+	if #(view.shops or {}) == 0 then
+		small("Nobody pays you here.")
 	end
 end
 

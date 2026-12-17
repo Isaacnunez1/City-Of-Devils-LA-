@@ -46,7 +46,7 @@ Everything later depends on these, so they come first, done properly.
 - Works **across servers**
 - Management on the phone (laptop later)
 
-## Phase 5: territory and the street
+## Phase 5: territory and the street (built, waiting for your test)
 - **Live hood claiming** with the grace period
 - **Shops** with owner personalities, weekly collection, replacement owners
 - **Fear, respect and resentment**, and **asking around**

@@ -18,6 +18,7 @@ GunFx.SOUNDS = {
 	Dry = { 9120407587 }, Draw = { 9114701864 },
 	Casing = { 9113631067, 9113631437, 9113631202 },
 	Metal = { 9114115198, 9113634065 },
+	Glass = { 9119913393 }, Wood = { 9120957636 }, Hit = { 9119330371 },
 }
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -210,5 +211,12 @@ function GunFx.shotSound(host)
 	GunFx.sound("Shot", host, 1.1, 420)
 	GunFx.sound("ShotTail", host, 0.5, 600)
 end
+
+-- Things breaking out in the world.
+ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("WorldSound").OnClientEvent:Connect(function(kind, position)
+	if GunFx.SOUNDS[kind] and typeof(position) == "Vector3" then
+		GunFx.sound(kind, position, 1, kind == "Hit" and 60 or 160)
+	end
+end)
 
 return GunFx

@@ -214,7 +214,7 @@ end
 local App = {}
 
 local function tab(text, order)
-	return UIKit.button(text, UIKit.PANEL, tabs, { Size = UDim2.new(0.5, -3, 1, 0), LayoutOrder = order })
+	return UIKit.button(text, UIKit.PANEL, tabs, { Size = UDim2.new(1 / 3, -4, 1, 0), LayoutOrder = order, TextSize = 13 })
 end
 tab("Contacts", 0).Activated:Connect(showContacts)
 

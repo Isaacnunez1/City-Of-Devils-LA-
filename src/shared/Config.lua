@@ -108,6 +108,23 @@ return {
 	OrgAmounts = { 100, 500, 1000, 5000 }, -- the money buttons
 	OrgSaveSeconds = 45,
 
+	-- Territory
+	ClaimSeconds = 240, -- holding a block before it's yours (less where they know you)
+	TurfGraceSeconds = 300, -- how long it stays yours after the last of you left the server
+	TurfBonus = 0.1, -- buyers on your own block pay this much more
+
+	-- Shops
+	ShopPayDays = 3, -- in-game days between envelopes
+	ShopPay = { Family = { 120, 200 }, Chain = { 320, 460 } },
+	ShopFixDays = 2, -- a broken window gets fixed after this
+	OwnerReplaceDays = { 3, 7 }, -- a dead owner's replacement
+	ShopHelpSeconds = 90, -- somebody hits a shop you protect: this long to show up
+	TroubleEvery = { 420, 840 }, -- some fool tries a shop you protect
+
+	-- The street
+	AskPrice = 40,
+	Names = { { 0, "Nobody" }, { 15, "Heard of" }, { 50, "Known" }, { 120, "Feared" }, { 250, "Notorious" }, { 500, "Devil" } },
+
 	-- Saving
 	AutosaveSeconds = 60,
 	SessionStaleSeconds = 900, -- a save lock older than this is treated as abandoned

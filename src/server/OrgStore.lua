@@ -31,11 +31,11 @@ local function key(id)
 end
 
 local function nothing()
-	return { vault = 0, made = {}, log = {} }
+	return { vault = 0, made = {}, log = {}, nudge = {} }
 end
 
 local function isNothing(batch)
-	return batch.vault == 0 and next(batch.made) == nil and #batch.log == 0
+	return batch.vault == 0 and next(batch.made) == nil and #batch.log == 0 and next(batch.nudge) == nil
 end
 
 function OrgStore.log(record, who, text)
@@ -65,6 +65,12 @@ local function applyBatch(record, batch)
 			member.T += amount
 		end
 	end
+	for path, by in batch.nudge do -- "Hoods|Ash St|F" = +4
+		local where, name, field = table.unpack(path:split("|"))
+		local entry = record[where][name] or {}
+		record[where][name] = entry
+		entry[field] = math.clamp((entry[field] or 0) + by, 0, 100)
+	end
 	for _, line in batch.log do
 		OrgStore.log(record, line.w, line.x)
 	end
@@ -76,6 +82,8 @@ local function blank(id, name, uid, owner)
 		Vault = 0, Cut = 20, Budget = 0,
 		Members = { [uid] = { N = owner, R = 7, M = 0, T = 0, J = os.time() } },
 		Requests = {}, Owed = {}, Funds = {}, Log = {}, Ops = {},
+		Hoods = {}, -- [hood] = { F = fear, R = respect, X = resentment }, 0 to 100
+		Shops = {}, -- [shop] = { L = loyalty, D = when the next envelope is ready }
 	}
 end
 
@@ -121,6 +129,7 @@ function OrgStore.write(org, change, toFund)
 			if record.Gone then
 				return record
 			end
+			record.Hoods, record.Shops = record.Hoods or {}, record.Shops or {}
 			local now = os.time()
 			for job, fund in record.Funds do
 				if job ~= game.JobId and now - fund.T > LOST_FUND_SECONDS then

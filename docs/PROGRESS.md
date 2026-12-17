@@ -8,9 +8,46 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
-1. Phase 5: territory and the street
-2. Phase 6: police
+1. Phase 6: police
+2. Phase 7: raids
 3. Then the rest of [ROADMAP.md](ROADMAP.md) in order
+
+---
+
+## Round 5 (Dec 16, 2026): Phase 5, territory and the street
+
+### What's in
+- **Taking a block.** Hang your shoes on a block's corner and hold it for about 4 minutes. If anyone from another organization is standing there, the clock stops. It stays yours while any of you are in the server, and 5 minutes after. Your own block pays 10% better.
+- **A Map tab on the phone** with all 9 blocks and who runs them, and a small bar at the top while a block is being taken.
+- **11 shops with owners you can talk to.** Each one is a different person. Some pay the first time you ask. Others need roughing up, a broken window or the whole place wrecked. The toughest ones take all of that and more.
+- **The window really breaks:** jagged glass in the frame, pieces on the sidewalk, plywood over it later, fixed after 2 in-game days.
+- **Envelopes** every 3 in-game days (30 minutes), $120 to $200 from small shops and $320 to $460 from chains. It's cash in your pocket, so whoever drops you on the way back takes it.
+- **You have to protect them.** When somebody hits a shop that pays you, you get a text and a marker and 90 seconds. Don't show up for a rival's hit and they stop paying. Now and then some fool off the street tries one, and you run him off.
+- **Kill an owner** and nobody pays there for 3 to 7 in-game days. Then somebody new opens up, with a new personality.
+- **Fear, respect and resentment** per block, hidden and saved with the organization. Fear works fast but makes people hate you, and then they talk and stop paying.
+- **Asking around:** stop anyone on the sidewalk. Ask, slip them $40, or scare them. They might tell you who runs it, where the shoes are, who pays, when the envelope is ready, where somebody lives, and who's in charge.
+- **They tell on you too.** If the block likes its people, they hear somebody's asking, and what that person is wearing. With a lookout posted it always gets through, all the way to the top.
+- **Your name on the street:** Nobody, Heard of, Known, Feared, Notorious, Devil. It shows on your Crew page. Taking out somebody with a big name is worth more.
+
+### How to test it
+1. Start an organization, then go to Calle Ceniza (the row with the pawn shop, the bakery and the record store).
+2. Press **E** on an owner. If they say no, go back and rough them up, or hold **E** at the window.
+3. Hang your shoes on the corner there and wait on the block. Check **Map** on your phone.
+4. Press **E** on somebody walking by, on your own block and then on somebody else's.
+5. With a second player in another organization: have them hit a shop that pays you, and see if you get there in time.
+
+### What I checked
+Solo: talking, roughing up, the window, wrecking the place, the first envelope, taking a block, the map, running off a troublemaker. With two players in rival organizations: a rival stopping the clock, taking a block from each other, the warnings, showing up and not showing up, a shop switching sides, one envelope only once, asking around and getting told on, names on the street, killing an owner and the new one. No false cheat flags.
+
+**Not checked:** how the sounds (glass, wood, punches) sound, fear and respect after a rejoin (needs saving on), a full 4-minute claim (I sped it up), the tag on a shop window disappearing with the glass (last-minute fix), phones and controllers.
+
+### Choices I made
+- **You need an organization** to lean on shops or take blocks. On your own, owners just talk to you.
+- **A block is one city block,** 9 in total. Palmera Blvd has no shoe corner, so nobody can take it yet.
+- **"Weekly" means every 3 in-game days.** A real in-game week would be 70 minutes.
+- **Envelopes don't pile up.** One waits for you, no matter how long you're gone.
+- **You get nothing for dropping the same person again within 15 minutes,** so friends can't farm their names.
+- **Chains don't have guards yet.** They're harder to scare, and their calls to the cops come with the police in Phase 6.
 
 ---
 

@@ -205,7 +205,7 @@ local function shoot(player, target)
 	end
 	if victim then
 		hurt(player, victim, amount)
-	elseif model and flesh and People.hit(model, damageFor(def, part)) then
+	elseif model and flesh and People.hit(model, damageFor(def, part), player) then
 		Protection.crime(player, "shot somebody")
 	end
 	People.danger(origin, Config.GunshotRange)

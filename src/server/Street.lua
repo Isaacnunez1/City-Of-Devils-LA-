@@ -1,0 +1,200 @@
+--[[
+	Street: asking around. People on the sidewalk know things: who runs the
+	block, where the shoes are, which shops pay. What they tell you depends on how
+	they feel about the people in charge. If they like them, those people hear
+	about you, with what you're wearing.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local Remotes = require(script.Parent.Remotes)
+local Corner = require(script.Parent.Corner)
+local Dialog = require(script.Parent.Dialog)
+local Inventory = require(script.Parent.Inventory)
+local Looks = require(script.Parent.Looks)
+local Orgs = require(script.Parent.Orgs)
+local People = require(script.Parent.People)
+local Shops = require(script.Parent.Shops)
+local Territory = require(script.Parent.Territory)
+local Use = require(script.Parent.Use)
+
+local Street = {}
+
+local rng = Random.new()
+local quiet = {} -- [org id .. hood] = don't warn them again before this
+
+local function pick(list)
+	return list[rng:NextInteger(1, #list)]
+end
+
+-- What there is to know about a block, from what everybody knows to what gets people hurt.
+local function facts(hood, org)
+	local list = { Orgs.name(org) .. " runs " .. hood .. ". Everybody knows that." }
+	local holder = Corner.holder(hood)
+	if holder then
+		table.insert(list, "They got shoes up. " .. Corner.spot(hood):GetAttribute("Address") .. ".")
+	end
+	local paying, soonest
+	for _, shop in Shops.all() do
+		if shop.hood == hood and shop.payer == org.id then
+			paying = paying and paying .. ", " .. shop.name or shop.name
+			local due = Shops.due(shop)
+			if due and (not soonest or due < soonest[1]) then
+				soonest = { due, shop.name }
+			end
+		end
+	end
+	if paying then
+		table.insert(list, "Who pays them? " .. paying .. ".")
+		local minutes = math.ceil(soonest[1] / 60)
+		table.insert(list, soonest[1] <= 0 and soonest[2] .. " got an envelope waiting right now."
+			or ("Somebody picks up at %s in about %d minutes."):format(soonest[2], minutes))
+	end
+	local top
+	for _, member in Orgs.here(org) do
+		if not top or Orgs.rankOf(member) > Orgs.rankOf(top) then
+			top = member
+		end
+	end
+	for _, member in Orgs.here(org) do
+		if member:GetAttribute("Home") then
+			table.insert(list, "One of them stays at " .. member:GetAttribute("Home") .. ". You didn't hear it from me.")
+			break
+		end
+	end
+	if top then
+		table.insert(list, top.DisplayName .. " calls it around here. " .. Looks.describe(top) .. ".")
+	end
+	return list
+end
+
+local function tipOff(org, hood, player, chance)
+	local key = org.id .. hood
+	if os.clock() < (quiet[key] or 0) then
+		return
+	end
+	local _, corner = Corner.holder(hood)
+	local posted = corner and corner.lookout and corner.lookout:alive()
+	if not posted and rng:NextNumber() > chance then
+		return
+	end
+	quiet[key] = os.clock() + 45
+	local text = "Somebody's asking about you on " .. hood .. ". " .. Looks.describe(player) .. "."
+	if posted then
+		text = "Your lookout: " .. text
+		Orgs.news(org, 6, text) -- straight to the top, whatever server they're in
+	end
+	for _, member in Orgs.here(org) do
+		if not posted or Orgs.rankOf(member) < 6 then
+			Remotes.notify(member, text)
+		end
+	end
+end
+
+local function talk(person, player, line, told)
+	local hood = Hoods.at(person.root.Position)
+	local org = Territory.owner(hood)
+	local mine = Orgs.of(player)
+	local function done()
+		task.delay(1.5, person.hold, person, false)
+	end
+	if not org then
+		local holder = Corner.holder(hood)
+		person:say(holder and "Nobody runs this. But somebody got shoes up on " .. Corner.spot(hood):GetAttribute("Address") .. "."
+			or pick({ "Nobody runs " .. hood .. ". Not yet.", "This block? It's up for grabs.", "Ain't nobody in charge here. Feels like it, too." }))
+		done()
+		return
+	end
+	if org == mine then
+		local fear, respect, hate = Territory.fear(org, hood), Territory.respect(org, hood), Territory.resentment(org, hood)
+		person:say(hate > 45 and "Everything's... fine. Please, I gotta go."
+			or respect > 45 and "Y'all look out for us. I see anybody asking, you'll hear it."
+			or fear > 45 and "I didn't see nothing. I never see nothing."
+			or "It's quiet. People are still making up their minds about you.")
+		done()
+		return
+	end
+
+	told = told or { n = 0 }
+	local choices = {}
+	if told.n == 0 and not told.asked then
+		table.insert(choices, { "ask", "Who runs this block?" })
+	end
+	if not told.paid then
+		table.insert(choices, { "pay", "Slip them $" .. Config.AskPrice })
+	end
+	if not told.scared then
+		table.insert(choices, { "scare", "Scare it out of them" })
+	end
+	table.insert(choices, { "leave", "Leave" })
+	if #choices == 1 then
+		person:say(line or "That's all I got.")
+		done()
+		return
+	end
+	Dialog.open(player, person.root, "Somebody from around here", line or "What you want?", choices, function(key)
+		if Territory.owner(hood) ~= org or not person:alive() then
+			return
+		end
+		local fear, respect, hate = Territory.fear(org, hood), Territory.respect(org, hood), Territory.resentment(org, hood)
+		local depth, chance = 0, respect / 100
+		if key == "ask" then
+			told.asked = true
+			depth = 1 + hate / 30 - fear / 45 - respect / 60
+		elseif key == "pay" then
+			if not Inventory.takeCash(player, Config.AskPrice, "Asked around") then
+				Remotes.notify(player, "You don't have that on you.")
+				return talk(person, player, line, told)
+			end
+			told.paid = true
+			depth = 3 + hate / 30 - respect / 40
+			chance *= 0.6
+		else
+			told.scared = true
+			local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
+			depth = (tool and tool:GetAttribute("IsGun") and 4.4 or 2.6) - fear / 40
+			chance = math.max(chance, 0.25)
+			if mine then
+				Territory.feel(mine, hood, 2, -1, 2)
+			end
+		end
+		tipOff(org, hood, player, chance)
+		local list = facts(hood, org)
+		local upTo = math.clamp(math.floor(depth + rng:NextNumber()), 0, #list)
+		if upTo <= told.n then
+			return talk(person, player, respect > 45 and "They look out for us. I ain't telling you nothing."
+				or fear > 45 and "You trying to get me killed? I don't know nothing." or "I don't know nothing about that.", told)
+		end
+		local said = {}
+		for i = math.max(told.n + 1, upTo - 1), upTo do
+			table.insert(said, list[i])
+		end
+		told.n = upTo
+		talk(person, player, table.concat(said, " "), told)
+	end, done)
+end
+
+function Street.init()
+	People.onStroller = function(person)
+		local busy = false
+		local prompt = Use.prompt(person.root, "Ask around", "", 0)
+		prompt.MaxActivationDistance = 5
+		Use.on(prompt, person.root, function(player)
+			if person.held or busy or person.leaving or player:GetAttribute("Inside") then
+				return
+			end
+			busy = true
+			task.delay(3, function()
+				busy = false
+			end)
+			person:hold(true)
+			person:face(player.Character.HumanoidRootPart.Position)
+			talk(person, player)
+		end)
+	end
+end
+
+return Street

@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Hoods = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Hoods"))
 local UIKit = require(script.Parent.UIKit)
 
 local make = UIKit.make
@@ -15,13 +16,6 @@ local player = Players.LocalPlayer
 
 local GAIN = Color3.fromRGB(150, 190, 140)
 local LOST = Color3.fromRGB(200, 88, 74)
-
--- The city is a 3 x 3 grid of blocks, 140 studs apart: west to east, north to south.
-local AREAS = {
-	{ "Rust St", "Calle Ceniza", "Ash Alley" },
-	{ "Ash St", "Flats Plaza", "Palmera Blvd" },
-	{ "900 Flats Ave", "7th St", "7th & Diablo" },
-}
 
 local panel = make("Frame", {
 	Name = "Money",
@@ -90,11 +84,9 @@ task.spawn(function()
 	while true do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root then
-			local column = math.clamp(math.floor(root.Position.X / 140 + 0.5) + 2, 1, 3)
-			local row = math.clamp(math.floor(root.Position.Z / 140 + 0.5) + 2, 1, 3)
 			local minutes = math.floor(Lighting.ClockTime * 6) * 10
 			local hour = math.floor(minutes / 60)
-			place.Text = ("%s, %d:%02d %s"):format(player:GetAttribute("Inside") or AREAS[row][column], (hour + 11) % 12 + 1, minutes % 60, hour < 12 and "AM" or "PM")
+			place.Text = ("%s, %d:%02d %s"):format(player:GetAttribute("Inside") or Hoods.at(root.Position), (hour + 11) % 12 + 1, minutes % 60, hour < 12 and "AM" or "PM")
 		end
 		task.wait(0.5)
 	end

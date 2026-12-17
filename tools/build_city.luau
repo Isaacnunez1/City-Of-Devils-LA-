@@ -1727,6 +1727,41 @@ function B.shoeSpots()
 	return #SHOE_SPOTS .. " corners"
 end
 
+-- Shops somebody runs, and can be made to pay. The game puts the owner by the door
+-- and breaks the window; this only says where each front is.
+local SHOPS = { -- name, middle of the front, which way it faces (degrees), width, chain, how high the sidewalk is there
+	{ "Lucky Devil Pawn", V(-28.2, CURB, -98), 180, 27.6 },
+	{ "Panaderia Sol", V(0, CURB, -98), 180, 27.6 },
+	{ "Vinyl Saints Records", V(28.2, CURB, -98), 180, 27.6 },
+	{ "Fade Kings Barber", V(-28.2, CURB, -182), 0, 27.6 },
+	{ "Suds & Duds Laundry", V(28.2, CURB, -182), 0, 27.6 },
+	{ "El Gallo Market", V(98, CURB, -108.5), 90, 21 },
+	{ "Crown Nails", V(98, CURB, -129.5), 90, 21 },
+	{ "La Esquina Mini Mart", V(32.33, CURB, -16), 180, 19.3, false, 0.4 },
+	{ "Kwik Phones", V(-6.33, CURB, -16), 180, 19.3, true, 0.4 },
+	{ "Flats Donuts", V(-16, CURB, 10.5), -90, 21, true, 0.4 },
+	{ "Diablo Mart", V(18, CURB, 115), 90, 34, true, 0.07 },
+}
+function B.shops()
+	local old = workspace:FindFirstChild("Shops")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Shops"
+	for _, s in SHOPS do
+		local spot = deco(folder, V(1, 1, 1), CFrame.new(s[2]) * turn(math.rad(s[3])), DARK)
+		spot.Name = s[1]
+		spot.Transparency = 1
+		spot:SetAttribute("Name", s[1])
+		spot:SetAttribute("Width", s[4])
+		spot:SetAttribute("Chain", s[5] or false)
+		spot:SetAttribute("Floor", s[6] or 0)
+	end
+	folder.Parent = workspace
+	return #SHOPS .. " shops"
+end
+
 function B.lighting()
 	local L = game:GetService("Lighting")
 	local function effect(class, props)

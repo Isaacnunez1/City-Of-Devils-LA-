@@ -149,6 +149,13 @@ function Looks.spawn(player)
 	end
 end
 
+local WORDS = { "Plain tee, black pants", "Black hoodie, black pants", "Grey jacket, brown pants", "Brown flannel, black pants", "Plain tee, brown pants", "Denim jacket, black pants", "Black jacket, black pants" }
+-- How a witness would describe them.
+function Looks.describe(player)
+	local data = Data.get(player)
+	return WORDS[data and data.Outfit or 1] or "Couldn't see their clothes"
+end
+
 -- A person for the map. who = a name from CAST, or nil for a random stranger.
 function Looks.npc(who, seed)
 	local pick = Random.new(seed or os.clock() * 1000)
