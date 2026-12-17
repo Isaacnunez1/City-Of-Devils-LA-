@@ -410,4 +410,354 @@ function Art.brick()
 	end)
 end
 
+-- Street dirt and graffiti ------------------------------------------------------------
+-- A see-through picture you can spray paint on.
+local function canvas(W, H, seed)
+	local rng = Random.new(seed)
+	local px = buffer.create(W * H * 4)
+	local c = { W = W, H = H, px = px, rng = rng }
+	function c.dot(x, y, col, a)
+		if x < 0 or y < 0 or x >= W or y >= H or a <= 0.004 then
+			return
+		end
+		local i = (y * W + x) * 4
+		local oa = buffer.readu8(px, i + 3) / 255
+		local na = a + oa * (1 - a)
+		for k = 0, 2 do
+			local old = buffer.readu8(px, i + k)
+			buffer.writeu8(px, i + k, math.clamp((col[k + 1] * a + old * oa * (1 - a)) / na, 0, 255))
+		end
+		buffer.writeu8(px, i + 3, math.clamp(na * 255, 0, 255))
+	end
+	-- a line of paint: soft edge, uneven coverage
+	function c.line(x1, y1, r1, x2, y2, r2, col, alpha, patch)
+		local r = math.max(r1, r2) * 1.25 + 1
+		local dx, dy = x2 - x1, y2 - y1
+		local len2 = math.max(dx * dx + dy * dy, 0.001)
+		for y = math.floor(math.min(y1, y2) - r), math.ceil(math.max(y1, y2) + r) do
+			for x = math.floor(math.min(x1, x2) - r), math.ceil(math.max(x1, x2) + r) do
+				local t = math.clamp(((x - x1) * dx + (y - y1) * dy) / len2, 0, 1)
+				local ex, ey = x - x1 - dx * t, y - y1 - dy * t
+				local d = math.sqrt(ex * ex + ey * ey) / (r1 + (r2 - r1) * t)
+				if d < 1.25 then
+					local a = math.clamp((1.22 - d) / 0.4, 0, 1) * alpha
+					if patch then
+						a *= math.clamp(0.62 + math.noise(x / 38, y / 11, seed) * 0.9 + math.noise(x / 5, y / 5, seed) * 0.35, 0.12, 1)
+					end
+					c.dot(x, y, col, a)
+				end
+			end
+		end
+	end
+	function c.drip(x, y, r, col, long)
+		c.line(x, y, r, x + rng:NextNumber(-1.5, 1.5), y + long, r * 0.55, col, 0.85)
+		c.line(x, y + long, r * 0.8, x, y + long + 2, r * 0.9, col, 0.9)
+	end
+	function c.path(points, r, col, o)
+		o = o or {}
+		for i = 1, #points - 1 do
+			local a, b = points[i], points[i + 1]
+			c.line(a.X, a.Y, r * (o.even and 1 or rng:NextNumber(0.85, 1.12)), b.X, b.Y, r * (o.even and 1 or rng:NextNumber(0.85, 1.12)), col, o.alpha or 0.93, o.patch)
+			if not o.clean then
+				for _ = 1, math.ceil((b - a).Magnitude / 3) do -- overspray
+					local p = a:Lerp(b, rng:NextNumber())
+					local ang, far = rng:NextNumber(0, 6.28), r * (1 + rng:NextNumber() ^ 2 * 3)
+					c.dot(math.floor(p.X + math.cos(ang) * far), math.floor(p.Y + math.sin(ang) * far), col, rng:NextNumber(0.1, 0.5))
+				end
+				if rng:NextNumber() < (o.drips or 0.03) then
+					c.drip(b.X, b.Y, r * 0.42, col, rng:NextNumber(0.06, 0.3) * H)
+				end
+			end
+		end
+	end
+	return c
+end
+
+-- Letters as hand strokes: x to the right, y up, about 0.65 wide and 1 tall.
+local GLYPHS = {
+	A = { { 0, 0, 0.32, 1.05, 0.62, -0.05 }, { -0.08, 0.35, 0.75, 0.42 } },
+	C = { { 0.6, 0.85, 0.3, 1, 0.04, 0.55, 0.2, 0.03, 0.62, 0.12 } },
+	D = { { 0.06, 1, 0.1, 0 }, { -0.1, 0.95, 0.5, 0.85, 0.65, 0.45, 0.4, 0.05, 0, -0.02 } },
+	E = { { 0.62, 1, 0.1, 0.92, 0.07, 0.5, 0.08, 0.06, 0.62, 0 }, { 0.05, 0.5, 0.5, 0.55 } },
+	F = { { 0.68, 1.02, 0.08, 0.92, 0.1, -0.1 }, { 0.08, 0.5, 0.5, 0.56 } },
+	H = { { 0.05, 1, 0.1, 0 }, { 0.55, 1.05, 0.5, -0.1 }, { 0, 0.48, 0.65, 0.55 } },
+	I = { { 0.15, 1, 0.12, 0 } },
+	K = { { 0.05, 1, 0.08, 0 }, { 0.6, 1, 0.08, 0.45, 0.68, -0.1 } },
+	L = { { 0.1, 1, 0.06, 0.05, 0.65, 0 } },
+	M = { { 0, 0, 0.1, 1, 0.32, 0.3, 0.55, 1, 0.65, 0 } },
+	N = { { 0.05, 0, 0.1, 1, 0.5, 0, 0.58, 1.05 } },
+	O = { { 0.35, 1, 0.03, 0.6, 0.15, 0.05, 0.5, 0.02, 0.62, 0.55, 0.35, 1, 0.2, 0.95 } },
+	P = { { 0.08, -0.1, 0.1, 1 }, { 0, 0.95, 0.5, 0.95, 0.55, 0.6, 0.1, 0.45 } },
+	R = { { 0.08, 0, 0.1, 1 }, { 0, 0.95, 0.5, 0.95, 0.52, 0.62, 0.1, 0.48, 0.7, -0.08 } },
+	S = { { 0.62, 0.92, 0.25, 1, 0.08, 0.72, 0.5, 0.42, 0.45, 0.08, -0.02, 0.02 } },
+	T = { { -0.05, 0.93, 0.7, 1.02 }, { 0.32, 1, 0.28, -0.1 } },
+	U = { { 0.05, 1, 0.08, 0.15, 0.3, -0.02, 0.52, 0.2, 0.55, 1.02 } },
+	V = { { 0, 1, 0.28, -0.05, 0.62, 1.08 } },
+	Y = { { 0, 1, 0.3, 0.5, 0.62, 1.05 }, { 0.3, 0.5, 0.24, -0.1 } },
+	["9"] = { { 0.52, 0.6, 0.15, 0.5, 0.1, 0.9, 0.45, 1, 0.52, 0.6, 0.42, -0.05 } },
+	["0"] = { { 0.35, 1, 0.03, 0.6, 0.15, 0.05, 0.5, 0.02, 0.62, 0.55, 0.35, 1 } },
+}
+local ROUND = { C = true, D = true, O = true, P = true, S = true, U = true, ["9"] = true, ["0"] = true }
+
+-- Bends a stroke into a smooth, slightly shaky curve.
+local function curve(points, round, shake, rng)
+	local out = {}
+	for i = 1, #points - 1 do
+		local p0, p1, p2, p3 = points[i - 1] or points[i], points[i], points[i + 1], points[i + 2] or points[i + 1]
+		local pull = round and 0.5 or 0.16
+		local m1, m2 = (p2 - p0) * pull, (p3 - p1) * pull
+		for s = 0, 7 do
+			local t = s / 8
+			local t2, t3 = t * t, t * t * t
+			local p = p1 * (2 * t3 - 3 * t2 + 1) + m1 * (t3 - 2 * t2 + t) + p2 * (3 * t2 - 2 * t3) + m2 * (t3 - t2)
+			table.insert(out, p + Vector2.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)) * shake)
+		end
+	end
+	table.insert(out, points[#points])
+	return out
+end
+
+-- Calls fn(strokes) for each letter. x, y = left end of the baseline in pixels.
+local function write(c, text, x, y, size, o, fn)
+	local rng = c.rng
+	local climb = o.climb or 0
+	for letter in string.gmatch(text, ".") do
+		local glyph = GLYPHS[letter]
+		if glyph then
+			local s = size * rng:NextNumber(0.86, 1.18)
+			local lean, drop = (o.lean or 0.16) + rng:NextNumber(-0.07, 0.07), rng:NextNumber(-0.08, 0.08) * size
+			local strokes = {}
+			for _, raw in glyph do
+				local pts = {}
+				for i = 1, #raw, 2 do
+					local gx = raw[i] + rng:NextNumber(-0.05, 0.05) + raw[i + 1] * lean
+					local gy = raw[i + 1] + rng:NextNumber(-0.05, 0.05)
+					table.insert(pts, Vector2.new(x + gx * s * (o.wide or 1), y - gy * s + drop))
+				end
+				table.insert(strokes, curve(pts, ROUND[letter], size * 0.004, rng))
+			end
+			fn(strokes, letter)
+		end
+		local step = size * (o.step or 0.72) * (letter == "I" and 0.5 or 1) * (letter == " " and 0.7 or 1)
+		x += step
+		y -= step * climb
+	end
+	return x, y
+end
+
+-- A one-colour tag, written fast.
+local function tagged(c, text, x, y, size, col, o)
+	o = o or {}
+	local r = size * (o.fat or 0.05)
+	local ex, ey = write(c, text, x, y, size, o, function(strokes)
+		for _, s in strokes do
+			c.path(s, r, col, { drips = o.drips or 0.025, alpha = o.alpha })
+		end
+	end)
+	if o.tail then -- a quick underline that loops back
+		local rng = c.rng
+		local p = { Vector2.new(ex, ey + size * 0.1), Vector2.new((x + ex) / 2, (y + ey) / 2 + size * 0.28), Vector2.new(x - size * 0.2, y + size * 0.3), Vector2.new(ex + size * 0.15, ey + size * 0.36) }
+		c.path(curve(p, true, 0.6, rng), r * 0.85, col, { drips = 0.04, alpha = o.alpha })
+	end
+end
+
+-- A fat two-colour throw-up: outline first, patchy fill, then a shine.
+local function throwup(c, text, x, y, size, fillCol, lineCol)
+	local r = size * 0.19
+	write(c, text, x, y, size, { step = 0.74, lean = 0.06, wide = 1.02 }, function(strokes)
+		for _, s in strokes do
+			c.path(s, r * 1.32, lineCol, { even = true, drips = 0.02, alpha = 0.95 })
+		end
+		for _, s in strokes do
+			c.path(s, r, fillCol, { even = true, clean = true, patch = true, alpha = 0.97 })
+		end
+		local s = strokes[1]
+		for i = 2, math.min(5, #s - 1) do
+			local o = Vector2.new(-r * 0.42, -r * 0.3)
+			c.path({ s[i] + o, s[i + 1] + o }, r * 0.09, { 222, 220, 212 }, { clean = true, alpha = 0.5 })
+		end
+	end)
+end
+
+-- The square of not-quite-matching paint the city rolls over old tags.
+local function buff(c, x, y, w, h, col)
+	for py = y, y + h do
+		for px = x, x + w do
+			local e = math.min(px - x, x + w - px, py - y, y + h - py) + math.noise(px / 14, py / 14, 5) * 12 + 4
+			c.dot(px, py, col, math.clamp(e / 4, 0, 1) * (0.86 + math.noise(px / 60, py / 7, 2) * 0.3))
+		end
+	end
+end
+
+-- age it: chipped, thinned and dusty paint
+local function weather(c, seed, amount)
+	for i = 0, c.W * c.H - 1 do
+		local a = buffer.readu8(c.px, i * 4 + 3)
+		if a > 0 then
+			local x, y = i % c.W, i // c.W
+			local n = math.noise(x / 46, y / 46, seed) * 0.5 + math.noise(x / 9, y / 9, seed) * 0.4 + math.noise(x / 2.3, y / 2.3, seed) * 0.35
+			buffer.writeu8(c.px, i * 4 + 3, math.clamp(a * math.clamp(1.02 - amount + n * 0.9 * amount * 2, 0.1, 0.96), 0, 255))
+		end
+	end
+end
+
+local INK, SILVER, RED, BLUE, GREEN, BONE = { 20, 19, 22 }, { 148, 150, 152 }, { 104, 26, 24 }, { 36, 52, 92 }, { 38, 62, 46 }, { 190, 184, 170 }
+
+local SPRAY = {
+	TagDevils = function(c)
+		tagged(c, "DEVILS", 120, 340, 210, INK, { climb = 0.06, tail = true, fat = 0.045 })
+		tagged(c, "LA", 800, 170, 80, INK, { fat = 0.05 })
+	end,
+	TagKasp = function(c)
+		tagged(c, "KASPO", 140, 330, 220, RED, { climb = 0.05, tail = true, fat = 0.05, drips = 0.06 })
+	end,
+	TagFlats = function(c)
+		tagged(c, "FLATS", 90, 350, 250, INK, { fat = 0.06, drips = 0.07, lean = 0.1 })
+		tagged(c, "9OO", 790, 440, 110, INK, { fat = 0.05 })
+	end,
+	TagRip = function(c)
+		tagged(c, "RIP", 150, 220, 150, BONE, { fat = 0.05, drips = 0.05 })
+		tagged(c, "TITO", 330, 400, 180, BONE, { fat = 0.05, drips = 0.05, tail = true })
+	end,
+	Mess1 = function(c)
+		tagged(c, "SNOE", 60, 200, 130, SILVER, { fat = 0.07, tail = true })
+		tagged(c, "VEK", 470, 230, 190, INK, { climb = 0.1, drips = 0.06 })
+		tagged(c, "MUNKY", 120, 420, 120, BLUE, { climb = 0.05, fat = 0.05 })
+		tagged(c, "TCK", 660, 440, 110, RED, { fat = 0.06, drips = 0.08 })
+		tagged(c, "HEF", 820, 180, 80, INK, { fat = 0.06 })
+	end,
+	Mess2 = function(c)
+		buff(c, 90, 120, 430, 230, { 128, 120, 108 })
+		buff(c, 560, 190, 300, 210, { 108, 106, 102 })
+		tagged(c, "KASPO", 150, 300, 130, INK, { climb = 0.06, tail = true })
+		tagged(c, "DVL", 600, 340, 150, INK, { fat = 0.06, drips = 0.08 })
+		tagged(c, "NEK", 420, 460, 90, SILVER, { fat = 0.08 })
+	end,
+	ThrowSnoe = function(c)
+		throwup(c, "SNOE", 130, 390, 270, SILVER, INK)
+		tagged(c, "VEK", 760, 130, 80, INK, { fat = 0.05 })
+	end,
+	ThrowDvls = function(c)
+		throwup(c, "DVLS", 130, 390, 270, { 92, 34, 34 }, INK)
+		tagged(c, "TCK", 560, 470, 90, SILVER, { fat = 0.06, climb = 0.1 })
+	end,
+	ThrowAsh = function(c)
+		throwup(c, "ASHR", 130, 390, 270, { 158, 152, 138 }, BLUE)
+		tagged(c, "MUNKY", 420, 300, 110, INK, { fat = 0.06, climb = 0.12, drips = 0.08 })
+	end,
+	ThrowHek = function(c)
+		throwup(c, "HEKO", 130, 390, 270, GREEN, INK)
+		buff(c, 560, 260, 230, 150, { 118, 112, 102 })
+	end,
+}
+
+-- keep = true uploads them; otherwise you get pictures to look at first.
+function Art.graffiti(name, keep)
+	local seed = #name * 7 + string.byte(name, -1)
+	local c = canvas(1024, 512, seed)
+	SPRAY[name](c)
+	weather(c, seed * 0.37, 0.22)
+	local size = Vector2.new(1024, 512)
+	local image = AssetService:CreateEditableImage({ Size = size })
+	image:WritePixelsBuffer(Vector2.zero, size, c.px)
+	if keep then
+		local id = upload(image, Enum.AssetType.Image, "CityOfDevils_" .. name)
+		image:Destroy()
+		return id
+	end
+	return image
+end
+
+local DIRT = {
+	-- rain streaks from the roof down, splashed mud at the bottom (repeats sideways)
+	WallGrime = function(c)
+		local col, fine, big = noise(201, 40), noise(202, 150), layers(203, 4, 4)
+		for y = 0, c.H - 1 do
+			local v = y / c.H
+			for x = 0, c.W - 1 do
+				local u = x / c.W
+				local long = smooth(0.35, 0.95, col(u, 0.3)) * 0.75 + 0.08
+				local run = (0.35 + fine(u, 0.6) * 0.65) * smooth(0.35, 0.8, col(u, 0.3)) * (1 - smooth(long * 0.4, long, v))
+				local low = smooth(0.8 - big(u, v) * 0.16, 1.02, v) * (0.55 + fine(u, v) * 0.45)
+				local blotch = smooth(0.52, 0.78, big(u, v)) * 0.34
+				local a = math.max(run * 0.62, low * 0.8, blotch)
+				c.dot(x, y, { 30, 26, 21 }, a)
+			end
+		end
+	end,
+	-- spills, gum, tyre dirt and cracks for sidewalks and roads
+	GroundGrime = function(c)
+		local big, mid, fine = layers(211, 3, 5), layers(212, 4, 5), noise(213, 220)
+		for y = 0, c.H - 1 do
+			for x = 0, c.W - 1 do
+				local u, v = x / c.W, y / c.H
+				local stain = smooth(0.48, 0.74, big(u, v)) * 0.62
+				local crack = (1 - smooth(0.0016, 0.0046, math.abs(mid(u, v) - 0.5))) * smooth(0.44, 0.58, big(v, u)) * 0.85
+				c.dot(x, y, { 24, 22, 19 }, math.max(stain * (0.6 + fine(u, v) * 0.4), crack))
+			end
+		end
+		local rng = c.rng
+		for _ = 1, 110 do -- gum and drips
+			local x, y, r = rng:NextInteger(12, c.W - 12), rng:NextInteger(12, c.H - 12), rng:NextNumber(1, 3)
+			c.line(x, y, r, x + 1, y, r, { 26, 25, 24 }, rng:NextNumber(0.4, 0.8))
+		end
+		for _ = 1, 7 do -- oil
+			local x, y = rng:NextInteger(90, c.W - 90), rng:NextInteger(90, c.H - 90)
+			for _ = 1, 9 do
+				local r = rng:NextNumber(8, 26)
+				local ox, oy = x + rng:NextNumber(-26, 26), y + rng:NextNumber(-26, 26)
+				c.line(ox, oy, r, ox + 4, oy, r, { 12, 11, 11 }, 0.28)
+			end
+		end
+	end,
+	-- flattened paper, cups, wrappers and leaves
+	Litter = function(c)
+		local rng = c.rng
+		local tones = { { 142, 137, 124 }, { 118, 113, 102 }, { 96, 78, 56 }, { 74, 62, 46 }, { 84, 86, 88 }, { 92, 58, 50 }, { 66, 72, 84 }, { 62, 52, 40 } }
+		local heaps = {}
+		for i = 1, 5 do -- the wind piles it up in a few spots
+			heaps[i] = Vector2.new(rng:NextInteger(200, c.W - 200), rng:NextInteger(200, c.H - 200))
+		end
+		for i = 1, 110 do
+			local leaf = i > 24
+			local x, y = rng:NextInteger(50, c.W - 50), rng:NextInteger(40, c.H - 40)
+			if rng:NextNumber() < 0.65 then
+				local near = heaps[rng:NextInteger(1, 5)]
+				x, y = math.floor(near.X + rng:NextNumber(-1, 1) * 140), math.floor(near.Y + rng:NextNumber(-1, 1) * 140)
+			end
+			local w, h = leaf and rng:NextNumber(3, 8) or rng:NextNumber(8, 24), leaf and rng:NextNumber(2, 4) or rng:NextNumber(6, 17)
+			local ang = rng:NextNumber(0, 3.14)
+			local col = leaf and tones[rng:NextInteger(3, 4)] or tones[rng:NextInteger(1, 8)]
+			local cs, sn, R = math.cos(ang), math.sin(ang), math.ceil(w + h)
+			for py = -R, R do
+				for px = -R, R do
+					local a, b = (px * cs + py * sn) / w, (py * cs - px * sn) / h
+					local edge = 1 + math.noise(px / 6, py / 6, i) * 0.5
+					if math.abs(a) < edge and math.abs(b) < edge then
+						local k = 0.84 + math.noise(px / 13 + i, py / 13, 3) * 0.45 -- soft creases
+						c.dot(x + px, y + py, { col[1] * k, col[2] * k, col[3] * k }, 0.95)
+					elseif math.abs(a - 0.12) < edge and math.abs(b - 0.16) < edge then
+						c.dot(x + px, y + py, { 12, 12, 12 }, 0.4) -- a thin shadow
+					end
+				end
+			end
+		end
+	end,
+}
+
+function Art.dirt(name, keep)
+	local N = 1024
+	local c = canvas(N, N, 77)
+	DIRT[name](c)
+	local size = Vector2.new(N, N)
+	local image = AssetService:CreateEditableImage({ Size = size })
+	image:WritePixelsBuffer(Vector2.zero, size, c.px)
+	if keep then
+		local id = upload(image, Enum.AssetType.Image, "CityOfDevils_" .. name)
+		image:Destroy()
+		return id
+	end
+	return image
+end
+
 return Art

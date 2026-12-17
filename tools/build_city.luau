@@ -29,13 +29,29 @@ local STEEL = rgb(98, 102, 106)
 local WOOD = rgb(112, 84, 58)
 local WHITE = rgb(232, 230, 224)
 
+-- Our own spray paint and dirt pictures (drawn by CityArt, uploaded once).
+local PICS = {
+	TagDevils = "140030958194606", TagKasp = "134072810686955", TagFlats = "83783540745427", TagRip = "110379254057449",
+	Mess1 = "138934305971150", Mess2 = "139582993492006", ThrowSnoe = "92903800172127", ThrowDvls = "129376119836007",
+	ThrowAsh = "120117903520236", ThrowHek = "129588570194314",
+	WallGrime = "136563782073624", GroundGrime = "106944805582892", Litter = "98432739440807",
+}
+local WALL_ART = { "TagDevils", "TagKasp", "TagFlats", "Mess1", "Mess2", "Mess1", "Mess2", "ThrowSnoe", "ThrowDvls", "ThrowAsh", "ThrowHek" }
+
+-- Years of sun and smog: every colour in the city goes through this.
+local function dirty(c)
+	local g = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	local f = c:Lerp(Color3.new(g, g * 0.97, g * 0.9), 0.34)
+	return Color3.new(f.R * 0.82, f.G * 0.82, f.B * 0.82)
+end
+
 -- Basic pieces ------------------------------------------------------------------
 local function solid(parent, size, cf, color, mat, class)
 	local p = Instance.new(class or "Part")
 	p.Anchored = true
 	p.Size = size
 	p.CFrame = cf
-	p.Color = color
+	p.Color = dirty(color)
 	p.Material = mat or M.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
@@ -77,7 +93,7 @@ local function words(p, text, color, font, face, glow)
 	gui.Face = face or Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 24
-	gui.LightInfluence = glow and 0 or 1
+	gui.LightInfluence = glow and 0.35 or 1 -- old signs: faded by day, weakly lit at night
 	gui.MaxDistance = 400
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(0.94, 0.86)
@@ -85,7 +101,7 @@ local function words(p, text, color, font, face, glow)
 	label.BackgroundTransparency = 1
 	label.TextScaled = true
 	label.Text = text
-	label.TextColor3 = color or WHITE
+	label.TextColor3 = dirty(color or WHITE)
 	label.Font = font or Enum.Font.GothamBlack
 	label.Parent = gui
 	gui.Parent = p
@@ -99,6 +115,28 @@ end
 local function turn(a)
 	return CFrame.Angles(0, a, 0)
 end
+-- Puts one of our pictures on a side of a part. tile = studs per repeat (nothing = stretch once).
+local function picture(p, name, face, tile, tileV, alpha)
+	local t = Instance.new(tile and "Texture" or "Decal")
+	t.Texture = "rbxassetid://" .. PICS[name]
+	t.Face = face
+	t.Transparency = alpha or 0
+	if tile then
+		t.StudsPerTileU, t.StudsPerTileV = tile, tileV or tile
+		t.OffsetStudsU = rng:NextNumber(0, tile)
+	end
+	t.Parent = p
+	return p
+end
+
+-- Rain streaks and splashed dirt on all four walls of a block.
+local function grime(p, alpha)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+		picture(p, "WallGrime", face, 34, p.Size.Y, alpha or 0.1)
+	end
+	return p
+end
+
 local NORTH, SOUTH, WEST, EAST = turn(0), turn(pi), turn(pi / 2), turn(-pi / 2) -- which way the front faces
 
 local function model(parent, name)
@@ -119,8 +157,23 @@ local function prop(parent, name, cf, scale, block)
 	p.CanCollide = block == true
 	p.CanQuery = block == true
 	p.CanTouch = false
+	if p:GetAttribute("Foot") then
+		p.Color = name == "Bush" and rgb(176, 138, 100) or rgb(176, 142, 122) -- dry, dusty leaves
+	elseif not p:FindFirstChildOfClass("SurfaceAppearance") and p.TextureID ~= "" then
+		local dull = Instance.new("SurfaceAppearance") -- fades the factory-fresh paint
+		dull.ColorMap = p.TextureID
+		dull.Color = name == "Dumpster" and rgb(140, 112, 128) or rgb(176, 168, 158)
+		dull.Parent = p
+	end
 	p.Parent = parent
 	return p
+end
+
+-- Dry weeds growing out of the cracks along a wall or fence.
+local function weeds(parent, c, len)
+	for _ = 1, math.max(1, math.floor(len / 13)) do
+		prop(parent, "Bush", c * at(rng:NextNumber(-len / 2, len / 2), -0.1, -0.7) * turn(rng:NextNumber(0, 6)), rng:NextNumber(0.16, 0.36)).CastShadow = false
+	end
 end
 
 local function cityFolder()
@@ -166,11 +219,13 @@ local function streetLamp(parent, cf) -- the arm reaches toward -Z (the road)
 	light.Face = Enum.NormalId.Bottom
 	light.Angle = 125
 	light.Range = 42
-	light.Brightness = 2.6
-	light.Color = rgb(255, 206, 140)
+	light.Brightness = 2.8
+	light.Color = rgb(255, 158, 70)
 	light.Enabled = false
 	light.Parent = lamp
-	tag(lamp, "StreetLamp")
+	if rng:NextNumber() > 0.22 then -- the rest burned out years ago
+		tag(lamp, "StreetLamp")
+	end
 end
 
 local function palm(parent, cf, height)
@@ -233,11 +288,20 @@ local function busStop(parent, cf)
 	words(deco(m, V(5, 1.1, 0.2), cf * at(0, 7.3, -2.3), rgb(150, 52, 44), M.Metal), "METRO 187", WHITE, nil, nil, true)
 end
 
+local CARS = { "Beater1", "Beater2", "Pickup1", "Beater3", "Beater4", "Pickup2", "Beater5", "Beater4" }
 local lastCar = 0
 local function car(parent, cf)
 	local m = model(parent, "ParkedCar")
 	lastCar = (lastCar + rng:NextInteger(0, 6)) % 8 + 1 -- never the same car twice in a row
-	prop(m, "Car" .. lastCar, cf, nil, true)
+	prop(m, CARS[lastCar], cf, nil, true)
+end
+
+local function wreck(parent, cf)
+	prop(model(parent, "Wreck"), "Wreck", cf, nil, true)
+end
+
+local function junk(parent, cf)
+	prop(model(parent, "Junk"), "Junk", cf, nil, true)
 end
 
 local function trafficLight(parent, cf, go) -- arm reaches toward -Z
@@ -303,10 +367,20 @@ local function wire(parent, a, b)
 	return low
 end
 
-local function graffiti(parent, cf, w, h, text, color)
-	local p = deco(parent, V(w, h, 0.05), cf, WHITE, M.SmoothPlastic)
+local function graffiti(parent, cf, w, name)
+	local p = deco(parent, V(w, w / 2, 0.05), cf, WHITE, M.SmoothPlastic)
 	p.Transparency = 1
-	words(p, text, color, Enum.Font.PermanentMarker)
+	return picture(p, name, Enum.NormalId.Front)
+end
+
+-- Covers a wall with random pieces, some sprayed over older ones. c = ground centre of the wall.
+local function scrawl(parent, c, len, n)
+	for k = 1, n do
+		local w = math.min(len - 1, rng:NextNumber() < 0.5 and rng:NextNumber(12, 18) or rng:NextNumber(6, 10))
+		local x = rng:NextNumber(-(len - w) / 2, (len - w) / 2)
+		local tilt = CFrame.Angles(0, 0, rng:NextNumber(-0.05, 0.05))
+		graffiti(parent, c * at(x, w / 4 + rng:NextNumber(0.8, 3.4), -0.48 - k * 0.03) * tilt, w, WALL_ART[rng:NextInteger(1, #WALL_ART)])
+	end
 end
 
 -- Buildings ----------------------------------------------------------------------
@@ -323,13 +397,30 @@ local function side(cf, w, d, i)
 end
 
 local function window(parent, c, w, h, trim, sill)
+	local low = c.Position.Y < 9
+	if rng:NextNumber() < (low and 0.14 or 0.09) then -- boarded up
+		local board = deco(parent, V(w + 0.9, h + 0.8, 0.7), c * CFrame.Angles(0, 0, rng:NextNumber(-0.03, 0.03)), rgb(168, 136, 96), M.WoodPlanks)
+		picture(board, "WallGrime", Enum.NormalId.Front, 20, h * 1.6, 0.15)
+		if low then
+			graffiti(parent, c * at(0, 0, -0.42), w + 0.6, WALL_ART[rng:NextInteger(1, 5)])
+		end
+		return
+	end
+	if low and w < 6 then -- security bars
+		for k = -2, 2 do
+			deco(parent, V(0.14, h + 0.4, 0.14), c * at(k * w / 4.4, 0, -0.75), rgb(44, 42, 42), M.Metal)
+		end
+		for _, y in { -0.36, 0.36 } do
+			deco(parent, V(w + 0.5, 0.16, 0.16), c * at(0, y * h, -0.75), rgb(44, 42, 42), M.Metal)
+		end
+	end
 	-- a raised surround, with dark glass, a blind and window bars inside it
 	for _, x in { -1, 1 } do
 		deco(parent, V(0.4, h + 0.8, 0.9), c * at(x * (w / 2 + 0.2), 0, -0.1), trim, M.Concrete)
 	end
 	deco(parent, V(w + 0.8, 0.4, 0.9), c * at(0, h / 2 + 0.2, -0.1), trim, M.Concrete)
-	local g = deco(parent, V(w, h, 0.3), c * at(0, 0, 0), GLASS, M.Glass)
-	g.Reflectance = 0.22
+	local g = deco(parent, V(w, h, 0.3), c * at(0, 0, 0), rgb(50, 54, 58), M.SmoothPlastic)
+	g.Reflectance = 0.03
 	deco(parent, V(w, 0.16, 0.46), c * at(0, h * 0.08, 0), rgb(52, 52, 54), M.Metal)
 	deco(parent, V(0.16, h, 0.44), c, rgb(52, 52, 54), M.Metal)
 	if rng:NextNumber() < 0.4 then
@@ -367,13 +458,23 @@ local function shopfront(parent, c, w, shop)
 		words(p, i == 1 and "SALE" or "CASH\nONLY", DARK, Enum.Font.Oswald)
 	end
 	local glassW = w - 7.5
-	local g = deco(parent, V(glassW, 7.4, 0.6), c * at(-2.2, 5.3, -0.06), GLASS, M.Glass)
-	g.Reflectance = 0.22
+	local g = deco(parent, V(glassW, 7.4, 0.6), c * at(-2.2, 5.3, -0.06), rgb(50, 54, 58), M.SmoothPlastic)
+	g.Reflectance = 0.03
+	if rng:NextNumber() < 0.4 then -- closed: the roll-down gate is shut and covered in paint
+		local gate = deco(parent, V(w - 2.8, 9.4, 0.3), c * at(0, 4.9, -0.95), rgb(138, 136, 130), M.Metal)
+		for y = 0.9, 9.2, 0.9 do
+			deco(parent, V(w - 2.8, 0.14, 0.44), c * at(0, y, -0.95), rgb(104, 102, 98), M.Metal)
+		end
+		picture(gate, "WallGrime", Enum.NormalId.Front, 24, 9.4, 0.1)
+		scrawl(parent, c * at(0, -0.4, -0.75), w - 3.5, 2)
+	elseif rng:NextNumber() < 0.6 then
+		graffiti(parent, c * at(-2.2, 2.6, -0.72), 6, WALL_ART[rng:NextInteger(1, 5)])
+	end
 	tag(g, "NightWindow")
 	for i = 1, math.floor(glassW / 6) do
 		deco(parent, V(0.25, 7.4, 0.7), c * at(-2.2 - glassW / 2 + i * glassW / (math.floor(glassW / 6) + 1), 5.3, -0.1), DARK, M.Metal)
 	end
-	local doorGlass = deco(parent, V(3.4, 8, 0.6), c * at(w / 2 - 3.1, 4.3, -0.06), rgb(44, 50, 56), M.Glass)
+	local doorGlass = deco(parent, V(3.4, 8, 0.6), c * at(w / 2 - 3.1, 4.3, -0.06), rgb(44, 50, 56), M.SmoothPlastic)
 	tag(doorGlass, "NightWindow")
 	deco(parent, V(0.25, 2.4, 0.4), c * at(w / 2 - 4.3, 4, -0.4), STEEL, M.Metal)
 	if shop[3] ~= "flat" then
@@ -437,7 +538,7 @@ local function building(parent, cf, w, d, st)
 	local gh, fh = st.gh or 15, 11
 	local floors = st.floors or 0
 	local h = gh + floors * fh
-	solid(m, V(w, h, d), cf * at(0, h / 2, 0), st.wall, st.mat)
+	grime(solid(m, V(w, h, d), cf * at(0, h / 2, 0), st.wall, st.mat))
 	deco(m, V(w + 0.5, 1.8, d + 0.5), cf * at(0, 0.9, 0), rgb(110, 106, 102), M.Concrete)
 	if floors > 0 then
 		deco(m, V(w + 0.9, 0.8, d + 0.9), cf * at(0, gh, 0), st.trim, M.Concrete)
@@ -472,6 +573,10 @@ local function building(parent, cf, w, d, st)
 					prop(m, "WindowAC", c * at(x, gh + (f - 1) * fh + 3.1, -0.7))
 				end
 			end
+		end
+		if not front then
+			scrawl(m, c, len, math.max(1, math.floor(len / 13)))
+			weeds(m, c, len)
 		end
 		if not front and not st.blank then
 			for k = 1, math.max(1, math.floor(len / 22)) do
@@ -513,7 +618,7 @@ end
 -- A bigger modern building with glass bands; only the sides you can see get detail.
 local function tower(parent, cf, w, d, h, color, sides, glass)
 	local m = model(parent, "Tower")
-	solid(m, V(w, h, d), cf * at(0, h / 2, 0), color, M.Concrete)
+	grime(solid(m, V(w, h, d), cf * at(0, h / 2, 0), color, M.Concrete))
 	solid(m, V(w * 0.55, 8, d * 0.5), cf * at(0, h + 4, 0), color:Lerp(DARK, 0.25), M.Concrete)
 	for _, i in sides do
 		local c, len = side(cf, w, d, i)
@@ -524,15 +629,15 @@ local function tower(parent, cf, w, d, h, color, sides, glass)
 			deco(m, V(len - 4, 0.5, 0.9), c * at(0, y - 4, -0.1), color:Lerp(DARK, 0.3), M.Concrete)
 			local pieces = 4
 			for k = 1, pieces do
-				local g = deco(m, V((len - 4) / pieces - 0.3, 7.6, 0.5), c * at((k - (pieces + 1) / 2) * (len - 4) / pieces, y, 0), glass or GLASS, M.Glass)
-				g.Reflectance = 0.3
+				local g = deco(m, V((len - 4) / pieces - 0.3, 7.6, 0.5), c * at((k - (pieces + 1) / 2) * (len - 4) / pieces, y, 0), glass or rgb(58, 64, 70), M.SmoothPlastic)
+				g.Reflectance = 0.06
 				if rng:NextNumber() < 0.45 then
 					tag(g, "NightWindow")
 				end
 			end
 		end
 		deco(m, V(len + 0.6, 1.2, 1), c * at(0, 12.4, 0), color:Lerp(DARK, 0.4), M.Concrete)
-		local lobby = deco(m, V(len - 10, 9, 0.5), c * at(0, 5.5, 0), rgb(48, 58, 66), M.Glass)
+		local lobby = deco(m, V(len - 10, 9, 0.5), c * at(0, 5.5, 0), rgb(48, 54, 60), M.SmoothPlastic)
 		tag(lobby, "NightWindow")
 		for k = -2, 2 do
 			deco(m, V(1.2, 11.5, 1), c * at(k * (len - 8) / 4, 5.8, -0.2), color, M.Concrete)
@@ -543,20 +648,27 @@ end
 local function house(parent, cf, wall, roof, accent)
 	local m = model(parent, "House")
 	local stucco = M.Plaster
+	local WHITE = rgb(184, 175, 156) -- trim that hasn't been painted in twenty years
 	-- yard
-	solid(m, V(40, 0.3, 40), cf * at(0, 0.1, 0), rgb(98, 118, 62), M.Grass)
+	solid(m, V(40, 0.3, 40), cf * at(0, 0.1, 0), rgb(132, 116, 78), M.Grass) -- dead lawn
 	solid(m, V(10, 0.36, 18), cf * at(12.5, 0.12, -11), rgb(150, 147, 140), M.Concrete)
 	solid(m, V(4, 0.36, 10), cf * at(-6, 0.12, -15), rgb(150, 147, 140), M.Concrete)
 	-- body
 	local b = cf * at(-6, 0, 3)
-	solid(m, V(24, 10, 20), b * at(0, 5, 0), wall, stucco)
+	grime(solid(m, V(24, 10, 20), b * at(0, 5, 0), wall, stucco), 0)
+	if rng:NextNumber() < 0.45 then -- a tarp over the leak
+		deco(m, V(rng:NextNumber(7, 11), 0.15, 7), b * at(rng:NextNumber(-5, 5), 12.75, -6) * CFrame.Angles(-0.407, rng:NextNumber(-0.1, 0.1), 0), rgb(54, 88, 140), M.Fabric)
+	end
 	deco(m, V(24.4, 1.4, 20.4), b * at(0, 0.7, 0), rgb(120, 112, 104), M.Concrete)
 	solid(m, V(26.5, 5, 11.6), b * at(0, 12.5, -5.8), roof, M.RoofShingles, "WedgePart")
 	solid(m, V(26.5, 5, 11.6), b * at(0, 12.5, 5.8) * turn(pi), roof, M.RoofShingles, "WedgePart")
 	deco(m, V(26.8, 0.5, 0.5), b * at(0, 10.1, -11.6), WHITE, M.SmoothPlastic)
 	solid(m, V(2.4, 6, 2.4), b * at(7, 14.5, 4), rgb(240, 220, 210), M.Brick)
 	-- garage
-	solid(m, V(12, 9, 18), cf * at(12.5, 4.5, 7), wall, stucco)
+	grime(solid(m, V(12, 9, 18), cf * at(12.5, 4.5, 7), wall, stucco), 0)
+	if rng:NextNumber() < 0.6 then
+		graffiti(m, cf * at(12.5, 3.4, -2.5), 9, WALL_ART[rng:NextInteger(1, #WALL_ART)])
+	end
 	solid(m, V(13.4, 0.8, 19.6), cf * at(12.5, 9.4, 7), roof, M.RoofShingles)
 	deco(m, V(9.6, 7.4, 0.4), cf * at(12.5, 3.8, -2.1), WHITE, M.Metal)
 	for y = 1.8, 6, 1.9 do
@@ -595,6 +707,12 @@ local function house(parent, cf, wall, roof, accent)
 	end
 	lowWall(m, p(-20, -19.6), p(-8.4, -19.6), 2.4, wall, stucco)
 	lowWall(m, p(-3.6, -19.6), p(7, -19.6), 2.4, wall, stucco)
+	graffiti(m, cf * at(rng:NextNumber(-17, -12), 1.2, -20.06), 4.4, WALL_ART[rng:NextInteger(1, 5)])
+	weeds(m, cf * at(0, 0.2, -19.4), 38)
+	weeds(m, cf * at(-6, 0.2, -7), 24)
+	if rng:NextNumber() < 0.5 then
+		junk(m, cf * at(-14, 0.2, -14) * turn(rng:NextNumber(-0.5, 0.5)))
+	end
 	fence(m, p(-20, -19.6), p(-20, 20), 5)
 	fence(m, p(-20, 20), p(20, 20), 5)
 	local box = model(m, "Mailbox")
@@ -614,6 +732,9 @@ local function container(parent, cf, color)
 	end
 	for _, y in { 0.25, 8.35 } do
 		deco(m, V(8.1, 0.5, 20.1), cf * at(0, y, 0), color, M.Metal)
+	end
+	for i = 3, 4 do
+		scrawl(m, side(cf, 7.7, 19.8, i), 19, 1)
 	end
 	for _, x in { -1.2, 1.2 } do
 		deco(m, V(0.2, 7.8, 0.3), cf * at(x, 4.2, -10.1), STEEL, M.Metal)
@@ -648,7 +769,9 @@ end
 
 function B.roads()
 	return stage("Roads", function(f)
-		solid(f, V(676, 4, 676), at(0, -2, 0), rgb(126, 126, 130), M.Asphalt).Name = "Asphalt"
+		local tar = solid(f, V(676, 4, 676), at(0, -2, 0), rgb(112, 111, 112), M.Asphalt)
+		tar.Name = "Asphalt"
+		picture(tar, "GroundGrime", Enum.NormalId.Top, 64, 64, 0.05)
 		solid(f, V(2000, 4, 2000), at(0, -2.3, 0), rgb(142, 122, 92), M.Ground).Name = "Desert"
 		local yellow, white = rgb(206, 166, 52), rgb(206, 206, 200)
 		local spans = { { -338, -228 }, { -192, -88 }, { -52, 52 }, { 88, 192 }, { 228, 338 } }
@@ -656,9 +779,9 @@ function B.roads()
 		for _, vertical in { true, false } do
 			local function put(along, across, long, wide, color)
 				if vertical then
-					deco(f, V(wide, 0.06, long), at(across, 0.03, along), color, M.Concrete)
+					deco(f, V(wide, 0.06, long), at(across, 0.03, along), color, M.Concrete).Transparency = rng:NextNumber(0.35, 0.7) -- worn paint
 				else
-					deco(f, V(long, 0.06, wide), at(along, 0.03, across), color, M.Concrete)
+					deco(f, V(long, 0.06, wide), at(along, 0.03, across), color, M.Concrete).Transparency = rng:NextNumber(0.35, 0.7)
 				end
 			end
 			for _, road in ROADS do
@@ -701,7 +824,7 @@ function B.roads()
 				local c = at(ix * 140, 0, iz * 140)
 				local inner = math.abs(ix) < 2 and math.abs(iz) < 2
 				local m = model(f, "Block")
-				solid(m, V(102.8, CURB, 102.8), c * at(0, CURB / 2, 0), rgb(148, 145, 139), M.Concrete)
+				picture(solid(m, V(102.8, CURB, 102.8), c * at(0, CURB / 2, 0), rgb(134, 130, 123), M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
 				for i = 1, 4 do
 					local s = c * turn(i * pi / 2)
 					solid(m, V(104, CURB + 0.02, 0.9), s * at(0, CURB / 2, -51.6), rgb(178, 175, 168), M.Concrete)
@@ -721,11 +844,23 @@ function B.street()
 		eachBlock(function(bx, bz, ix, iz)
 			for i = 1, 4 do
 				local s = at(bx, CURB, bz) * turn(i * pi / 2)
+				-- trash blown along the sidewalk and the gutter
+				local walk = deco(f, V(101, 0.02, 9), s * at(0, 0.05, -46.8), WHITE)
+				local gutter = deco(f, V(101, 0.02, 4), s * at(0, 0.08 - CURB, -54.2), WHITE)
+				walk.Transparency, gutter.Transparency = 1, 1
+				picture(walk, "Litter", Enum.NormalId.Top, 17)
+				picture(gutter, "Litter", Enum.NormalId.Top, 13)
+				if rng:NextNumber() < 0.55 then
+					prop(f, "TrashPile", s * at(rng:NextNumber(-24, 24), 0, -49) * turn(rng:NextNumber(-0.4, 0.4)), rng:NextNumber(0.8, 1.15))
+				end
+				if rng:NextNumber() < 0.3 then
+					junk(f, s * at(rng:NextInteger(0, 1) * 64 - 32, 0, -48.6) * turn(rng:NextNumber(-0.3, 0.3)))
+				end
 				for _, x in { -27, 27 } do
 					streetLamp(f, s * at(x, 0, -50))
 				end
 				for _, x in { -38, 0, 38 } do
-					if rng:NextNumber() < 0.62 then
+					if rng:NextNumber() < 0.46 then
 						local c = s * at(x, 0, -49.4)
 						deco(f, V(3.4, 0.08, 3.4), c, rgb(94, 74, 54), M.Ground)
 						if rng:NextNumber() < (iz == 0 and 0.5 or 0.22) then
@@ -773,7 +908,11 @@ end
 
 -- The nine playable blocks ------------------------------------------------------------
 local function ground(f, c, color, mat)
-	solid(f, V(84, 0.1, 84), c * at(0, 0.02, 0), color, mat)
+	local g = solid(f, V(84, 0.1, 84), c * at(0, 0.02, 0), color, mat)
+	picture(g, "GroundGrime", Enum.NormalId.Top, 53, 53, 0)
+	local trash = deco(f, V(84, 0.02, 84), c * at(0, 0.11, 0), WHITE)
+	trash.Transparency = 1
+	picture(trash, "Litter", Enum.NormalId.Top, 24)
 end
 
 local BRICKS = { rgb(255, 232, 220), rgb(222, 206, 200), rgb(255, 244, 222), rgb(206, 196, 194) } -- tints over the brick texture
@@ -798,9 +937,9 @@ function B.blockNorth() -- brick shops and apartments with the Calle Ceniza alle
 		dumpster(f, c * at(24, 0, -6.6) * turn(pi), rgb(44, 62, 96))
 		crate(f, c * at(13, 0, 7.5) * turn(0.3), 3)
 		crate(f, c * at(-6, 0, -7.6) * turn(0.1), 2.6)
-		graffiti(f, c * at(-2, 6, 9.7), 13, 5, "DEVILS", rgb(190, 44, 44))
-		graffiti(f, c * at(30, 6, 9.7), 11, 4, "no snitchin", rgb(60, 120, 180))
-		graffiti(f, c * at(-27, 5, -9.7) * turn(pi), 14, 6, "FLATS 4 LIFE", rgb(220, 170, 50))
+		junk(f, c * at(-12, 0, 7.4) * turn(pi))
+		prop(f, "TrashPile", c * at(34, 0, 7.8))
+		prop(f, "TrashPile", c * at(3, 0, -8) * turn(pi), 1.2)
 		for _, x in { -20, 16 } do
 			wire(f, (c * at(x, 24, -10)).Position, (c * at(x + 5, 23, 10)).Position)
 		end
@@ -819,8 +958,9 @@ function B.blockNorthEast() -- big apartment blocks with Ash Alley between them
 		dumpster(f, c * at(5.8, 0, -24) * turn(-pi / 2), rgb(96, 66, 40))
 		crate(f, c * at(6.6, 0, 8), 3)
 		crate(f, c * at(6.8, 3, 8) * turn(0.5), 2.2)
-		graffiti(f, c * at(-8.7, 6, -18) * turn(-pi / 2), 15, 6, "ASH ALLEY", rgb(150, 70, 190))
-		graffiti(f, c * at(8.7, 6, 22) * turn(pi / 2), 12, 5, "RIP TITO", rgb(230, 230, 230))
+		graffiti(f, c * at(8.35, 5.4, 22) * turn(pi / 2), 12, "TagRip")
+		junk(f, c * at(-6.4, 0, -10) * turn(-pi / 2))
+		prop(f, "TrashPile", c * at(6.6, 0, 30) * turn(pi / 2), 1.2)
 	end)
 end
 
@@ -830,7 +970,12 @@ function B.blockNorthWest() -- the warehouse where the box job starts
 		ground(f, c, rgb(158, 154, 148), M.Asphalt)
 		local w = c * at(-8, 0, -6) * SOUTH
 		local metal = rgb(122, 132, 138)
-		solid(f, V(60, 24, 42), w * at(0, 12, 0), metal, M.Metal)
+		grime(solid(f, V(60, 24, 42), w * at(0, 12, 0), metal, M.CorrodedMetal), 0)
+		for i = 2, 4 do
+			local s, len = side(w, 60, 42, i)
+			scrawl(f, s, len, 4)
+			weeds(f, s, len)
+		end
 		deco(f, V(60.4, 4, 42.4), w * at(0, 2, 0), rgb(134, 130, 122), M.Concrete)
 		for i = 1, 4 do
 			local s, len = side(w, 60, 42, i)
@@ -877,7 +1022,8 @@ function B.blockNorthWest() -- the warehouse where the box job starts
 		words(board, "BOX RUNS\n$50 CASH", DARK)
 		words(board, "BOX RUNS\n$50 CASH", DARK, nil, Enum.NormalId.Back)
 		dumpster(f, c * at(16, 0, -34) * turn(pi), rgb(86, 88, 92))
-		graffiti(f, side(w, 60, 42, 2) * at(12, 8, -0.5), 18, 8, "RUST BOYZ", rgb(210, 90, 40))
+		wreck(f, c * at(12, 0, 33) * turn(pi))
+		junk(f, c * at(-38, 0, 12) * turn(pi / 2))
 	end)
 end
 
@@ -902,7 +1048,9 @@ local function houses(name, x, first)
 				local h = HOUSES[i]
 				local spot = c * at(s * 21, 0, z) * (s < 0 and WEST or EAST)
 				house(f, spot, h[1], h[2], h[3])
-				if i % 2 == 0 then
+				if i % 4 == 2 then
+					wreck(f, spot * at(12.5, 0.3, -11) * turn(pi))
+				elseif i % 2 == 0 then
 					car(f, spot * at(12.5, 0.3, -11) * turn(pi))
 				end
 				i += 1
@@ -941,7 +1089,7 @@ function B.blockCenter() -- strip mall with the ATM in the middle
 		local c = at(0, CURB, 0)
 		ground(f, c, rgb(136, 136, 138), M.Asphalt)
 		building(f, c * at(13, 0, -29) * SOUTH, 58, 26, { name = "PlazaNorth", wall = rgb(214, 190, 152), mat = M.Plaster, trim = rgb(150, 84, 58), blank = true, gh = 17,
-			shops = { { "DIABLO LIQUOR", rgb(156, 34, 34), "flat" }, { "TACOS EL REY", rgb(214, 120, 34), "flat" }, { "KWIK PHONES", rgb(34, 96, 148), "flat" } } })
+			shops = { { "LA ESQUINA MINI MART", rgb(156, 34, 34), "flat" }, { "TACOS EL REY", rgb(214, 120, 34), "flat" }, { "KWIK PHONES", rgb(34, 96, 148), "flat" } } })
 		building(f, c * at(-29, 0, 21) * EAST, 42, 26, { name = "PlazaWest", wall = rgb(214, 190, 152), mat = M.Plaster, trim = rgb(150, 84, 58), blank = true, gh = 17,
 			shops = { { "FLATS DONUTS", rgb(196, 88, 128), "flat" }, { "7TH ST SMOGS", rgb(52, 112, 70), "flat" } } })
 		-- walkway in front of the shops, and tiled roofs
@@ -950,6 +1098,9 @@ function B.blockCenter() -- strip mall with the ATM in the middle
 		deco(f, V(58.6, 2.4, 4.4), c * at(13, 18.2, -14.1) * SOUTH, rgb(158, 78, 52), M.ClayRoofTiles, "WedgePart").CastShadow = true
 		deco(f, V(42.6, 2.4, 4.4), c * at(-14.1, 18.2, 21) * EAST, rgb(158, 78, 52), M.ClayRoofTiles, "WedgePart").CastShadow = true
 		-- parking lot
+		for _, s in { { -6, 44, 0 }, { 40, 24, pi / 2 }, { 12, -12.5, pi } } do
+			streetLamp(f, c * at(s[1], 0, s[2]) * turn(s[3]))
+		end
 		for i = 0, 5 do
 			deco(f, V(0.3, 0.05, 16), c * at(6 + i * 7.4, 0.1, 33), rgb(206, 206, 200), M.Concrete)
 		end
@@ -987,6 +1138,8 @@ function B.blockCenter() -- strip mall with the ATM in the middle
 		bench(f, c * at(-27, 0, -24))
 		bench(f, c * at(-36, 0, -24))
 		dumpster(f, c * at(-37, 0, -3) * turn(0.05))
+		junk(f, c * at(-24, 0, -3) * turn(0.2))
+		graffiti(f, at(0, CURB + 4, -2.38), 4.6, "Mess2") -- back of the ATM
 	end)
 end
 
@@ -999,7 +1152,11 @@ function B.blockSouthWest() -- 900 Flats Ave and a motel, with a lot behind them
 		local m = model(f, "Motel")
 		local b = c * at(-28, 0, 0) * WEST
 		local wall = rgb(118, 172, 170)
-		solid(m, V(84, 22, 22), b * at(0, 11, 3), wall, M.Plaster)
+		grime(solid(m, V(84, 22, 22), b * at(0, 11, 3), wall, M.Plaster), 0)
+		scrawl(m, b * turn(pi) * at(0, 0, -14), 84, 6)
+		for _, s in { -1, 1 } do
+			scrawl(m, b * at(s * 42, 0, 3) * turn(-s * pi / 2), 21, 2)
+		end
 		parapet(m, b * at(0, 0, 3), 84, 22, 22, wall, M.Plaster, 1.6)
 		solid(m, V(84, 0.6, 6), b * at(0, 11, -11), rgb(206, 202, 192), M.Concrete)
 		solid(m, V(84, 0.6, 7), b * at(0, 22, -11), rgb(206, 202, 192), M.Concrete)
@@ -1032,8 +1189,8 @@ function B.blockSouthWest() -- 900 Flats Ave and a motel, with a lot behind them
 		dumpster(f, c * at(6, 0, -6) * turn(-pi / 2))
 		dumpster(f, c * at(6, 0, 18) * turn(-pi / 2), rgb(44, 62, 96))
 		crate(f, c * at(6.5, 0, 26) * turn(0.2), 3)
-		graffiti(f, c * at(9.7, 6, -26) * turn(pi / 2), 14, 6, "900 BLOCK", rgb(60, 140, 90))
-		graffiti(f, c * at(-13.8, 3, 8) * turn(-pi / 2), 8, 3, "keep out", rgb(200, 50, 50))
+		wreck(f, c * at(-8, 0, 2) * turn(-0.1))
+		junk(f, c * at(6.6, 0, -24) * turn(pi / 2))
 	end)
 end
 
@@ -1074,10 +1231,10 @@ function B.blockSouth() -- gas station and a basketball court
 		end
 		-- basketball court
 		local k = c * at(0, 0.1, 19)
-		solid(f, V(80, 0.1, 42), k, rgb(58, 92, 78), M.Concrete)
-		solid(f, V(66, 0.12, 34), k * at(0, 0.01, 0), rgb(156, 78, 56), M.Concrete)
+		picture(solid(f, V(80, 0.1, 42), k, rgb(78, 92, 84), M.Concrete), "GroundGrime", Enum.NormalId.Top, 40, 40, 0)
+		picture(solid(f, V(66, 0.12, 34), k * at(0, 0.01, 0), rgb(126, 82, 68), M.Concrete), "GroundGrime", Enum.NormalId.Top, 37, 37, 0)
 		local function line(x, z, sx, sz)
-			deco(f, V(sx, 0.04, sz), k * at(x, 0.09, z), WHITE, M.SmoothPlastic)
+			deco(f, V(sx, 0.04, sz), k * at(x, 0.09, z), WHITE, M.SmoothPlastic).Transparency = 0.45
 		end
 		line(0, 0, 0.4, 34)
 		line(0, 17, 66, 0.4)
@@ -1117,7 +1274,12 @@ function B.blockSouthEast() -- Diablo Freight: where boxes get delivered
 		ground(f, c, rgb(158, 154, 148), M.Asphalt)
 		local w = c * at(10, 0, 14)
 		local wall = rgb(178, 158, 132)
-		solid(f, V(60, 22, 50), w * at(0, 11, 0), wall, M.Concrete)
+		grime(solid(f, V(60, 22, 50), w * at(0, 11, 0), wall, M.Concrete), 0)
+		for i = 2, 4 do
+			local s, len = side(w, 60, 50, i)
+			scrawl(f, s, len, 4)
+			weeds(f, s, len)
+		end
 		parapet(f, w, 60, 50, 22, wall, M.Concrete)
 		roofKit(f, w, 60, 50, 22)
 		deco(f, V(60.4, 3, 50.4), w * at(0, 18, 0), rgb(150, 44, 36), M.Concrete)
@@ -1170,7 +1332,7 @@ function B.blockSouthEast() -- Diablo Freight: where boxes get delivered
 		deco(f, V(0.25, 0.25, 26), c * at(-36.4, 12, 18), STEEL, M.Metal)
 		container(f, c * at(-34, 0, 34) * turn(pi / 2) * at(0, 0, 3), rgb(70, 92, 70))
 		dumpster(f, c * at(-38, 0, 2))
-		graffiti(f, c * at(-20.2, 6, 24) * turn(pi / 2), 14, 6, "EL DIABLO", rgb(190, 44, 44))
+		junk(f, c * at(-24, 0, -6) * turn(0.2))
 	end)
 end
 
@@ -1226,8 +1388,8 @@ function B.edge()
 		-- hazy skyline far away
 		for i = 1, 26 do
 			local a = rng:NextNumber(-0.2, pi + 0.2)
-			local r = rng:NextNumber(430, 620)
-			local h = rng:NextNumber(70, 230)
+			local r = rng:NextNumber(500, 680)
+			local h = rng:NextNumber(40, 110)
 			local p = solid(f, V(rng:NextNumber(36, 64), h, rng:NextNumber(36, 64)), at(math.cos(a) * r, h / 2 - 1, math.sin(a) * r), tones[i % 6 + 1]:Lerp(rgb(120, 136, 156), 0.5), M.Concrete)
 			p.CanCollide = false
 			p.CastShadow = false
@@ -1272,9 +1434,9 @@ function B.hills()
 		terrain:WriteVoxels(region, 4, mats, occ)
 		task.wait()
 	end
-	terrain:SetMaterialColor(M.LeafyGrass, rgb(112, 116, 64))
-	terrain:SetMaterialColor(M.Ground, rgb(150, 122, 84))
-	terrain:SetMaterialColor(M.Sandstone, rgb(168, 132, 98))
+	terrain:SetMaterialColor(M.LeafyGrass, rgb(96, 90, 66))
+	terrain:SetMaterialColor(M.Ground, rgb(108, 96, 78))
+	terrain:SetMaterialColor(M.Sandstone, rgb(112, 98, 84))
 
 	-- each letter is strokes on a 4 wide x 6 tall grid: x1, y1, x2, y2
 	local LETTERS = {
@@ -1334,6 +1496,14 @@ function B.gameplay()
 	atm.Transparency = 1 -- the 3D model is what you see; this part is what you bump into
 	prop(atm, "ATMMesh", atm.CFrame * at(0, -3, 0))
 
+	-- the dealer: black hoodie and jeans you can actually make out in an alley
+	for _, p in workspace.BlackMarket:GetChildren() do
+		if p:IsA("BasePart") and p.Name ~= "Head" then
+			p.Color = string.find(p.Name, "Leg") and rgb(60, 70, 92) or rgb(62, 62, 67)
+			p.Material = M.SmoothPlastic
+		end
+	end
+
 	local spots = {
 		["1187 Calle Ceniza (back alley)"] = { at(8, y, -140) * WEST, V(0, 4, -140), "in an alley off Calle Ceniza, behind the pawn shop" },
 		["42 Ash Alley"] = { at(140, y, -152) * SOUTH, V(140, 4, -140), "in Ash Alley, between the big apartment blocks" },
@@ -1380,27 +1550,28 @@ function B.lighting()
 		e.Parent = L
 	end
 	L.GlobalShadows = true
-	L.Brightness = 3
+	-- smog, not sunshine: weak sun, grey sky, deep shadows, almost no shine
+	L.Brightness = 2.3
 	L.ClockTime = 16.4
 	L.GeographicLatitude = 20
-	L.ExposureCompensation = 0.25
+	L.ExposureCompensation = 0.45
 	L.EnvironmentDiffuseScale = 0.2
-	L.EnvironmentSpecularScale = 0.6
+	L.EnvironmentSpecularScale = 0.15
 	L.ColorShift_Top = Color3.new()
-	L.Ambient = rgb(78, 72, 70)
-	L.OutdoorAmbient = rgb(150, 140, 134)
+	L.Ambient = rgb(84, 80, 77)
+	L.OutdoorAmbient = rgb(146, 141, 135)
 	for name, base in { CityAsphalt = M.Asphalt, CityConcrete = M.Concrete, CityStucco = M.Plaster, CityBrick = M.Brick } do
 		game:GetService("MaterialService"):SetBaseMaterialOverride(base, name)
 	end
 	L.ShadowSoftness = 0.25
-	effect("Atmosphere", { Density = 0.3, Offset = 0.3, Color = rgb(232, 206, 178), Decay = rgb(214, 156, 108), Glare = 0.4, Haze = 2.1 })
-	effect("BloomEffect", { Intensity = 0.5, Size = 22, Threshold = 1.6 })
-	effect("ColorCorrectionEffect", { Brightness = 0, Contrast = 0.12, Saturation = -0.1, TintColor = rgb(255, 242, 226) })
+	effect("Atmosphere", { Density = 0.32, Offset = 0.6, Color = rgb(214, 158, 120), Decay = rgb(190, 130, 90), Glare = 0, Haze = 2.6 })
+	effect("BloomEffect", { Intensity = 0.3, Size = 18, Threshold = 2 })
+	effect("ColorCorrectionEffect", { Brightness = 0, Contrast = 0.13, Saturation = -0.25, TintColor = rgb(250, 243, 230) })
 	effect("ColorGradingEffect", { TonemapperPreset = Enum.TonemapperPreset.Default }) -- "Retro" copies the old Roblox look
-	effect("SunRaysEffect", { Intensity = 0.06, Spread = 0.7 })
+	effect("SunRaysEffect", { Intensity = 0.01, Spread = 0.4 })
 	effect("Sky", { SunAngularSize = 7, MoonAngularSize = 10, StarCount = 1500 })
 	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-	clouds.Cover, clouds.Density, clouds.Color = 0.55, 0.25, rgb(255, 232, 210)
+	clouds.Cover, clouds.Density, clouds.Color = 0.86, 0.6, rgb(150, 145, 138)
 	clouds.Parent = workspace.Terrain
 	return "lighting set"
 end

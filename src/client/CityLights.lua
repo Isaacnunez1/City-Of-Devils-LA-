@@ -7,7 +7,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 
-local LAMP = Color3.fromRGB(255, 214, 150)
+local LAMP = Color3.fromRGB(255, 168, 84) -- old orange sodium bulbs
 local WINDOWS = { Color3.fromRGB(255, 205, 130), Color3.fromRGB(255, 226, 180), Color3.fromRGB(190, 215, 255) }
 
 local saved = {} -- how each part looks in daytime
@@ -23,7 +23,7 @@ local function setPart(part, on)
 		if CollectionService:HasTag(part, "StreetLamp") then
 			part.Color = LAMP
 		elseif CollectionService:HasTag(part, "NightWindow") then
-			part.Color = WINDOWS[math.random(#WINDOWS)]:Lerp(Color3.new(), 0.55)
+			part.Color = WINDOWS[math.random(#WINDOWS)]:Lerp(Color3.new(), 0.74)
 		end
 	else
 		part.Material, part.Color = saved[part][1], saved[part][2]
@@ -39,14 +39,14 @@ local TAGS = { "StreetLamp", "NightWindow", "NightNeon" }
 
 -- hour, Ambient, OutdoorAmbient, haze color, haze amount
 local KEYS = {
-	{ 0, Color3.fromRGB(78, 78, 104), Color3.fromRGB(112, 114, 156), Color3.fromRGB(40, 42, 66), 1.2 },
-	{ 5.5, Color3.fromRGB(78, 78, 104), Color3.fromRGB(112, 114, 156), Color3.fromRGB(60, 56, 82), 1.4 },
-	{ 7, Color3.fromRGB(84, 74, 72), Color3.fromRGB(150, 132, 122), Color3.fromRGB(246, 196, 150), 2.3 },
-	{ 10, Color3.fromRGB(80, 76, 74), Color3.fromRGB(150, 144, 140), Color3.fromRGB(222, 212, 198), 1.6 },
-	{ 15, Color3.fromRGB(78, 72, 70), Color3.fromRGB(150, 140, 134), Color3.fromRGB(232, 206, 178), 2 },
-	{ 18, Color3.fromRGB(76, 60, 60), Color3.fromRGB(136, 108, 104), Color3.fromRGB(250, 160, 104), 2.6 },
-	{ 19.5, Color3.fromRGB(78, 72, 96), Color3.fromRGB(116, 106, 146), Color3.fromRGB(104, 72, 104), 1.8 },
-	{ 24, Color3.fromRGB(78, 78, 104), Color3.fromRGB(112, 114, 156), Color3.fromRGB(40, 42, 66), 1.2 },
+	{ 0, Color3.fromRGB(74, 74, 90), Color3.fromRGB(102, 103, 126), Color3.fromRGB(30, 30, 38), 1.6 },
+	{ 5.5, Color3.fromRGB(74, 74, 90), Color3.fromRGB(102, 103, 126), Color3.fromRGB(48, 46, 54), 1.8 },
+	{ 7, Color3.fromRGB(82, 76, 73), Color3.fromRGB(140, 131, 124), Color3.fromRGB(206, 146, 108), 2.8 },
+	{ 10, Color3.fromRGB(86, 83, 81), Color3.fromRGB(148, 144, 140), Color3.fromRGB(206, 160, 126), 2.4 },
+	{ 15, Color3.fromRGB(84, 80, 77), Color3.fromRGB(146, 141, 135), Color3.fromRGB(214, 158, 120), 2.6 },
+	{ 18, Color3.fromRGB(76, 66, 62), Color3.fromRGB(128, 111, 103), Color3.fromRGB(206, 126, 80), 3 },
+	{ 19.5, Color3.fromRGB(64, 60, 73), Color3.fromRGB(94, 88, 108), Color3.fromRGB(66, 54, 62), 2.2 },
+	{ 24, Color3.fromRGB(74, 74, 90), Color3.fromRGB(102, 103, 126), Color3.fromRGB(30, 30, 38), 1.6 },
 }
 
 local function tint(hour)

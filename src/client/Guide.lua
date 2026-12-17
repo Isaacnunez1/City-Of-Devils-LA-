@@ -96,13 +96,27 @@ local barText = UIKit.label("", bar, {
 -- The marker --------------------------------------------------------------------
 local marker = make("Frame", {
 	Name = "ObjectiveMarker",
-	Size = UDim2.fromOffset(150, 60),
+	Size = UDim2.fromOffset(150, 70),
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundTransparency = 1,
 	Visible = false,
 	ZIndex = 0,
 }, UIKit.gui)
-local arrow = UIKit.label("▼", marker, {
+-- An arrow with a tail: a bare triangle looks the same pointing three ways.
+local arrow = make("Frame", {
+	Size = UDim2.fromOffset(36, 36),
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.fromScale(0.5, 1),
+	BackgroundTransparency = 1,
+}, marker)
+make("UIStroke", { Thickness = 1, Transparency = 0.2 }, make("Frame", {
+	Size = UDim2.fromOffset(7, 16),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.fromScale(0.5, 0),
+	BackgroundColor3 = YELLOW,
+	BorderSizePixel = 0,
+}, arrow))
+UIKit.label("▼", arrow, {
 	Size = UDim2.fromOffset(30, 26),
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.fromScale(0.5, 1),
@@ -230,7 +244,9 @@ RunService.RenderStepped:Connect(function()
 		distanceText.Text = "He's close. Check the alleys."
 		return
 	end
-	distanceText.Text = info .. math.floor(distance) .. " studs"
+	-- the beam fades out as you walk up, so it never covers you or the place
+	beam.Transparency = 1 - 0.35 * math.clamp((distance - ARRIVE) / 25, 0, 1)
+	distanceText.Text = info .. (distance <= ARRIVE and "You're here" or math.floor(distance) .. " studs")
 	if distance <= ARRIVE then
 		marker.Visible = false
 		return
@@ -240,11 +256,14 @@ RunService.RenderStepped:Connect(function()
 	markerText.Text = goal.Label .. "\n" .. math.floor(distance) .. " studs"
 	local size = UIKit.gui.AbsoluteSize
 	local point = camera:WorldToScreenPoint(goal.Target + Vector3.new(0, 6, 0))
-	local marginX, top, bottom = 85, 150, size.Y - 100
+	-- stay clear of the card, however tall it is right now
+	local cardBottom = card.AbsolutePosition.Y + card.AbsoluteSize.Y - UIKit.gui.AbsolutePosition.Y
+	local marginX, bottom = 85, size.Y - 100
+	local top = math.min(card.Visible and cardBottom + 45 or 80, bottom - 40)
 	local onScreen = point.Z > 0 and point.X > marginX and point.X < size.X - marginX
 		and point.Y > 0 and point.Y < bottom
 	if onScreen then
-		marker.Position = UDim2.fromOffset(point.X, math.max(point.Y, top) - 30)
+		marker.Position = UDim2.fromOffset(point.X, math.max(point.Y - 35, top))
 		arrow.Rotation = 0
 	else
 		-- behind you or off to the side: slide along the edge and point that way

@@ -13,7 +13,7 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 
 ## Look and feel
 - **LA, at street level:** wide asphalt streets with lane markings and curbs, cracked sidewalks, stucco apartments and bungalows, strip malls, corner stores, taco trucks, chain-link fences, alleys, graffiti, palm trees, power lines (shoes get hung on them; see the design doc), freeway overpasses, warehouses by the port.
-- **Mood:** gritty and believable, not cartoony. Warm sunsets, orange sodium streetlights at night, light fog or haze. Use Roblox materials, lighting (Future), Atmosphere and color correction well.
+- **Mood:** gritty, crude and run-down, never shiny, bright or happy. Mood benchmarks: The Bronx 3 and Drill City (mood only, never their assets). Faded dirty colors, smog, trash, boarded windows, bars, old beat-up cars, layered hand-sprayed graffiti (never typed fonts or clean bright colors). Dim smoggy sunsets, orange sodium streetlights at night, light fog or haze. Use Roblox materials, lighting (Future), Atmosphere and color correction well.
 - **A new player must always know what to do next:** an on-screen objective with an arrow or waypoint, labels over important places, short pop-ups. No reading a guide to understand the game.
 - Phone-based UI fits the theme: contacts, texts, waypoints, notifications.
 

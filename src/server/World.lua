@@ -48,6 +48,7 @@ local function makePrompt(part, actionText, objectText, holdSeconds, key)
 		prompt.KeyboardKeyCode = key
 		if key == Enum.KeyCode.R then
 			prompt.GamepadKeyCode = Enum.KeyCode.ButtonY -- so both choices work on a controller
+			prompt.UIOffset = Vector2.new(0, -80) -- sits under the E button instead of on top of it
 		end
 	end
 	prompt.Parent = part
