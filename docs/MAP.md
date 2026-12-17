@@ -1,6 +1,6 @@
 # The map plan
 
-**Status: waiting for the owner's OK. No new district gets built before that.**
+**Status: approved by the owner on 2026-12-17.** Build it step by step, test each step on an emulated phone, and commit after each one.
 
 This fits the approved picture (`docs/art/los-diablos-map.png`) into a size Roblox and phones can handle. The same plan drawn to scale:
 
@@ -77,9 +77,9 @@ Each step can be played when it's done.
 1. **Finish The Flats.** The starter corner from your picture, the rest of its blocks, Fence Row, the border fence, and the B6 and R7 bridges. The rest of the city shows as far-away shapes. *Opens drone runs.*
 2. **The ground.** Rough land, coast, river and all the freeways, with no districts. You can drive the whole map and we can judge the distances while changing them is still easy.
 3. **La Línea and the south desert.** The checkpoint, Hwy 66 and the back roads. *Opens truck runs.*
-4. **The Industrial Belt.** Warehouses, chop shop, junkyard. *Opens car theft.*
-5. **Port Diablo.** *Opens smuggling by sea, and the dealer's container yard spot.*
-6. **Barrio Ceniza.** The second hood to claim. Organizations finally have something to fight over.
+4. **Barrio Ceniza.** The second hood to claim. Organizations finally have something to fight over.
+5. **The Industrial Belt.** Warehouses, chop shop, junkyard. *Opens car theft.*
+6. **Port Diablo.** *Opens smuggling by sea, and the dealer's container yard spot.*
 7. **Kingsdale**, then **Jade Row.**
 8. **Downtown.**
 9. **The Hills and the north desert.**
@@ -89,7 +89,7 @@ From DESIGN.md section 7:
 - **Drone runs:** from a rented house on Fence Row, with street cans only. Over the fence at z 500 to a drop point on the other side.
 - **Truck runs:** 55-gallon drums in a truck or van. Highway and checkpoint, or the back roads and the gap in the fence.
 
-## Questions for the owner
-1. Is the plan OK to build from?
-2. Is Fence Row a good way to put The Flats against the fence? The other way is to leave Border Fwy out of that stretch and build homes straight down to the fence.
-3. Is the order right? You could have a second hood (step 6) sooner, and smuggling later.
+## What the owner decided (2026-12-17)
+1. Build from this plan.
+2. Keep Fence Row.
+3. Keep the order, with Barrio Ceniza moved up to step 4, right after La Línea and the south desert.

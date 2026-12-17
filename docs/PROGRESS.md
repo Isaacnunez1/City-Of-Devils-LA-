@@ -4,15 +4,23 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Needs you
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
-- **Look at the map plan:** [MAP.md](MAP.md), with the picture in `docs/art/map-plan.png`. No new district or street gets built until you say yes.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
-You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
-1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-2. While I wait for that: the rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 that don't need new districts (gun running is next)
+**1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
+   - [ ] Step 1: finish The Flats: the starter corner from your picture, the rest of its blocks, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
+   - [ ] Step 2: the ground, coast, river and freeways for the whole map
+   - [ ] Step 3: La Línea and the south desert, with truck runs
+   - [ ] Step 4: Barrio Ceniza, the second hood to fight over
+   - [ ] Step 5: The Industrial Belt
+   - [ ] Step 6: Port Diablo
+   - [ ] Step 7: Kingsdale, then Jade Row
+   - [ ] Step 8: Downtown
+   - [ ] Step 9: The Hills and the north desert
+
+**2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
 
