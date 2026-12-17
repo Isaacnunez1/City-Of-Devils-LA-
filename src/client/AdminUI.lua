@@ -74,7 +74,7 @@ local function build()
 		TextColor3 = UIKit.WHITE,
 		PlaceholderText = "User ID to unban",
 		PlaceholderColor3 = UIKit.GREY,
-		Font = Enum.Font.Gotham,
+		Font = Enum.Font.BuilderSans,
 		TextSize = 14,
 		Text = "",
 	}, pages.Players))

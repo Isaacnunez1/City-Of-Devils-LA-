@@ -1,0 +1,62 @@
+--[[
+	Intro: no menus and no welcome. The screen is black until you're standing in
+	the city, then it fades in. It goes black again when you die.
+]]
+
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "Fade"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 100
+gui.ScreenInsets = Enum.ScreenInsets.None
+local black = Instance.new("Frame")
+black.Size = UDim2.fromScale(1, 1)
+black.BackgroundColor3 = Color3.new()
+black.BorderSizePixel = 0
+black.Parent = gui
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local first = true
+
+local function fade(transparency, seconds)
+	TweenService:Create(black, TweenInfo.new(seconds, Enum.EasingStyle.Sine), { BackgroundTransparency = transparency }):Play()
+end
+
+local function onCharacter(character)
+	black.BackgroundTransparency = 0
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	character:WaitForChild("HumanoidRootPart", 10)
+	task.wait(first and 1.6 or 0.6) -- the server moves you to a random block; let it load in
+	fade(1, first and 3 or 1.2)
+	first = false
+	if humanoid then
+		humanoid.Died:Once(function()
+			task.wait(2.6)
+			if player.Character == character then
+				fade(0, 1.6)
+			end
+		end)
+	end
+end
+
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+-- Nobody's name and cash listed in the corner.
+task.spawn(function()
+	for _ = 1, 20 do
+		if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false) then
+			return
+		end
+		task.wait(0.5)
+	end
+end)
+
+return {}

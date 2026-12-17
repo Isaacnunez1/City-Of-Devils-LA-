@@ -6,6 +6,7 @@
 
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
@@ -134,10 +135,20 @@ local function makeTool(record)
 	tool:SetAttribute("Ammo", record.Ammo)
 	tool.ToolTip = "Ammo: " .. record.Ammo
 
-	local handle = Instance.new("Part")
+	local assets = ServerStorage:FindFirstChild("CityAssets")
+	local looks = assets and assets:FindFirstChild(record.Kind)
+	local handle
+	if looks then
+		handle = looks:Clone()
+		handle.Anchored = false
+		handle.Massless = true
+		tool.GripPos = Vector3.new(0, -0.14, 0.4) -- the hand goes around the grip
+	else
+		handle = Instance.new("Part")
+		handle.Size = Vector3.new(0.4, 0.8, 1.6)
+		handle.Color = Color3.fromRGB(30, 30, 30)
+	end
 	handle.Name = "Handle"
-	handle.Size = Vector3.new(0.4, 0.8, 1.6)
-	handle.Color = Color3.fromRGB(30, 30, 30)
 	handle.CanCollide = false
 	handle.Parent = tool
 	return tool

@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(script.Parent.Remotes)
@@ -17,7 +18,6 @@ local Death = require(script.Parent.Death)
 local Feedback = require(script.Parent.Feedback)
 local Admin = require(script.Parent.Admin)
 local World = require(script.Parent.World)
-local Guide = require(script.Parent.Guide)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -28,7 +28,6 @@ Death.init()
 Feedback.init()
 Admin.init()
 World.init()
-Guide.init()
 
 local function onPlayerAdded(player)
 	Moderation.load(player)
@@ -49,7 +48,11 @@ local function onPlayerAdded(player)
 		return
 	elseif problem == "error" then
 		Data.useTemporary(player)
-		Remotes.notify(player, "Saving is offline right now: progress in this session won't be kept.")
+		if RunService:IsStudio() then
+			warn("Saving is off in this Studio test (Game Settings > Security > API access).")
+		else
+			Remotes.notify(player, "Saving is offline right now: progress in this session won't be kept.")
+		end
 	end
 
 	Inventory.refresh(player)
@@ -65,10 +68,6 @@ local function onPlayerAdded(player)
 		end
 	end)
 	Death.spawn(player)
-	if player.Presence ~= Enum.PlayerPresence.Connected then
-		player:GetPropertyChangedSignal("Presence"):Wait() -- still loading, or watching an ad
-	end
-	Guide.welcome(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -85,7 +84,6 @@ Players.PlayerRemoving:Connect(function(player)
 	Combat.cleanup(player)
 	Feedback.cleanup(player)
 	World.cleanup(player)
-	Guide.cleanup(player)
 end)
 
 game:BindToClose(function()

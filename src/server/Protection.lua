@@ -41,17 +41,17 @@ function Protection.apply(player)
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = TAG_NAME
-	gui.Size = UDim2.fromOffset(180, 22)
+	gui.Size = UDim2.fromOffset(150, 16)
 	gui.StudsOffset = Vector3.new(0, 2.4, 0)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 60
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.BuilderSansBold
 	label.TextScaled = true
-	label.TextColor3 = Color3.fromRGB(140, 220, 255)
-	label.TextStrokeTransparency = 0.4
+	label.TextColor3 = Color3.fromRGB(196, 190, 178)
+	label.TextStrokeTransparency = 0.7
 	label.Text = "New player · protected"
 	label.Parent = gui
 	gui.Parent = head

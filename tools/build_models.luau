@@ -1,6 +1,8 @@
 --[[
 	Rebuilds ServerStorage.CityAssets (cars, truck, props, plants) and the city's
 	surfaces from the assets uploaded to the owner's Roblox account.
+	The Dealer (a rigged character) can't be rebuilt from here: he's saved only in the
+	place, in ServerStorage.CityAssets.
 	Only needed if they go missing from the place. Run it in Studio's command bar
 	while logged in as the owner, then run the CityBuilder stages.
 ]]
@@ -11,7 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local V, rgb = Vector3.new, Color3.fromRGB
 
--- name, mesh, texture, size, paint tint (optional)
+-- name, mesh, texture, size, paint tint (optional), true = exact collisions (porches, doorways)
 local MODELS = {
 	{ "Car1", 110941938139312, 93299251968594, V(6.6, 4.8, 13.8) },
 	{ "Car2", 110941938139312, 93299251968594, V(6.6, 4.8, 13.8), rgb(70, 96, 140) },
@@ -22,7 +24,7 @@ local MODELS = {
 	{ "Car7", 91222547758001, 115004976742246, V(7, 4.6, 13.8) },
 	{ "Car8", 91222547758001, 115004976742246, V(7, 4.6, 13.8), rgb(120, 90, 110) },
 	{ "BoxTruck", 92520789868797, 130602373488744, V(9, 11.5, 19.5) },
-	{ "Dumpster", 70835448125432, 109567059023411, V(6.6, 4.9, 4.4) },
+	{ "Dumpster", 70835448125432, 109567059023411, V(6.6, 4.9, 4.4), rgb(140, 112, 128) },
 	{ "Dumpster2", 70835448125432, 109567059023411, V(6.6, 4.9, 4.4), rgb(150, 120, 190) },
 	{ "WindowAC", 131671233449550, 91735067331606, V(2.6, 1.8, 1.7) },
 	{ "TrashPile", 82640211496760, 115053383272593, V(4.4, 2.6, 3) },
@@ -37,6 +39,19 @@ local MODELS = {
 	{ "Pickup2", 139105074287089, 83011634627361, V(6.8, 6.2, 13.43), rgb(104, 84, 68) },
 	{ "Wreck", 87318457388183, 137813977071782, V(6.32, 4.8, 11.34), rgb(104, 112, 112) },
 	{ "Junk", 104132148091712, 113057468238940, V(5.16, 5, 3.61), rgb(170, 162, 150) },
+	{ "Bungalow", 75908229905989, 86184000206849, V(28.08, 15.45, 28), nil, true },
+	{ "Craftsman", 83621458383565, 125914760847920, V(18.71, 17, 22.44), nil, true },
+	{ "Duplex", 130565093868629, 98832586953917, V(16.65, 13, 14.73), nil, true },
+	{ "Dingbat", 113062319002102, 108254771819066, V(28.78, 26, 28.71), nil, true },
+	{ "BrickWalkup", 87378317471111, 71656030387125, V(33.12, 38.11, 30), nil, true },
+	{ "BusStop", 121445254743840, 96084384049451, V(9.33, 9, 4.42), nil, true },
+	{ "TacoTruck", 88187894269583, 133919741363701, V(10, 10.37, 15.12) },
+	{ "Hydrant", 110451763209781, 76261274027989, V(1.6, 2.8, 1.4) },
+	{ "TrashCan", 89643022535177, 80714881313806, V(2.74, 3.8, 2.57) },
+	{ "Cart", 95988914306778, 134297114341637, V(2.06, 4, 2.32) },
+	{ "Bench", 90401212883001, 136505669658492, V(4.86, 2.99, 2.6) },
+	{ "Laurel", 130159113732929, 135776889038482, V(18.12, 25.28, 17.42), rgb(172, 150, 126) },
+	{ "Pistol", 84497490162312, 95454867542647, V(0.2, 0.95, 1.25), rgb(112, 110, 108) }, -- the gun in your hand
 }
 
 -- name, mesh, size, where the trunk meets the ground (made by build_art.luau)
@@ -83,14 +98,19 @@ local function add(name, mesh, size, fidelity)
 end
 
 for _, m in MODELS do
-	local part = add(m[1], m[2], m[4], Enum.CollisionFidelity.Default)
+	local part = add(m[1], m[2], m[4], m[6] and Enum.CollisionFidelity.PreciseConvexDecomposition or Enum.CollisionFidelity.Default)
 	part.TextureID = asset(m[3])
-	if m[5] then
-		local paint = Instance.new("SurfaceAppearance")
-		paint.ColorMap = asset(m[3])
-		paint.Color = m[5]
-		paint.Parent = part
+	-- Every model carries its own paint layer and copies only change its tint.
+	-- (Making a new layer per copy hits Roblox's upload limit and shows up white.)
+	local paint = Instance.new("SurfaceAppearance")
+	paint.ColorMap = asset(m[3])
+	paint.Color = m[5] or rgb(176, 168, 158) -- fades the factory-fresh paint
+	paint.Parent = part
+	if m[1] == "Laurel" then
+		part.CanCollide = false
+		part:SetAttribute("Foot", V(0, 0, 0))
 	end
+	task.wait(1)
 end
 
 for _, p in PLANTS do

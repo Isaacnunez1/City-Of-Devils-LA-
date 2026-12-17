@@ -44,11 +44,12 @@ local function makePrompt(part, actionText, objectText, holdSeconds, key)
 	prompt.HoldDuration = holdSeconds or 0
 	prompt.MaxActivationDistance = Config.PromptDistance
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by the Prompts client module
 	if key then
 		prompt.KeyboardKeyCode = key
 		if key == Enum.KeyCode.R then
 			prompt.GamepadKeyCode = Enum.KeyCode.ButtonY -- so both choices work on a controller
-			prompt.UIOffset = Vector2.new(0, -80) -- sits under the E button instead of on top of it
+			prompt.UIOffset = Vector2.new(0, -46) -- sits under the E label instead of on top of it
 		end
 	end
 	prompt.Parent = part
@@ -64,22 +65,14 @@ local function onUse(prompt, part, handler)
 	end)
 end
 
--- Remembers a first-time step for the objective guide.
-local function markStep(player, step)
-	local data = Data.get(player)
-	if data then
-		data.Guide[step] = true
-	end
-end
-
 -- Run job ---------------------------------------------------------------------
 local function setupJob()
 	local pickup = workspace:WaitForChild("JobPickup")
 	local dropoff = workspace:WaitForChild("JobDropoff")
 
-	onUse(makePrompt(pickup, "Pick up box", "Run job"), pickup, function(player)
+	onUse(makePrompt(pickup, "Pick up box", "Cash job"), pickup, function(player)
 		if player:GetAttribute("CarryingBox") then
-			Remotes.notify(player, "You already have a box. Take it to the drop-off.")
+			Remotes.notify(player, "You already got one. Diablo Freight, 7th and Diablo.")
 			return
 		end
 		local root = player.Character:FindFirstChild("HumanoidRootPart")
@@ -90,6 +83,7 @@ local function setupJob()
 		box.Name = "CarriedBox"
 		box.Size = Vector3.new(1.6, 1.2, 1.6)
 		box.Color = Color3.fromRGB(150, 105, 60)
+		box.Material = Enum.Material.Cardboard
 		box.CanCollide = false
 		box.Massless = true
 		box.CFrame = root.CFrame * CFrame.new(0, 0, -1.6)
@@ -101,12 +95,12 @@ local function setupJob()
 
 		player:SetAttribute("CarryingBox", true)
 		pickupTimes[player] = os.clock()
-		Remotes.notify(player, "Take the box to the drop-off for $" .. Config.JobPay)
+		Remotes.notify(player, "Take it to Diablo Freight, 7th and Diablo. $" .. Config.JobPay .. " cash.")
 	end)
 
-	onUse(makePrompt(dropoff, "Deliver box", "Drop-off"), dropoff, function(player)
+	onUse(makePrompt(dropoff, "Drop it off", "Diablo Freight"), dropoff, function(player)
 		if not player:GetAttribute("CarryingBox") then
-			Remotes.notify(player, "Pick up a box first.")
+			Remotes.notify(player, "You got nothing to drop off.")
 			return
 		end
 		if os.clock() - (pickupTimes[player] or 0) < Config.MinDeliverySeconds then
@@ -119,8 +113,7 @@ local function setupJob()
 			box:Destroy()
 		end
 		Inventory.addCash(player, Config.JobPay, "Run job", true)
-		markStep(player, "Delivered")
-		Remotes.notify(player, "+$" .. Config.JobPay .. " (carried, not safe yet)")
+		Remotes.notify(player, "$" .. Config.JobPay .. " cash.")
 	end)
 end
 
@@ -130,7 +123,6 @@ local function setupATM()
 	onUse(makePrompt(atm, "Deposit all", "ATM", 1, Enum.KeyCode.E), atm, function(player)
 		local amount = Inventory.deposit(player)
 		if amount > 0 then
-			markStep(player, "Banked")
 			Remotes.notify(player, "Deposited $" .. amount)
 		else
 			Remotes.notify(player, "You have no cash to deposit.")
@@ -163,7 +155,7 @@ local function setupDealer()
 		end
 		data.Contacts.BlackMarket = true
 		player:SetAttribute("HasDealerContact", true)
-		Remotes.notify(player, "New contact saved: Black Market. Press P for your phone.")
+		Remotes.notify(player, "New contact: Black Market")
 		dealerText(player, "Save this number. I don't stay in one spot. Text me when you need me.")
 	end
 
@@ -171,7 +163,7 @@ local function setupDealer()
 		if Inventory.takeCash(player, price, what) then
 			return true
 		end
-		Remotes.notify(player, "You need $" .. price .. " in cash. Withdraw at the ATM.")
+		Remotes.notify(player, "$" .. price .. ", cash. You're short.")
 		return false
 	end
 
@@ -186,7 +178,7 @@ local function setupDealer()
 		Inventory.addWeapon(player, "Pistol", pistol.StartAmmo)
 		Protection.crime(player, "bought from the Black Market")
 		saveContact(player)
-		Remotes.notify(player, "No serial, no questions. Press its number to equip, click to shoot.")
+		Remotes.notify(player, "No serial, no questions.")
 	end)
 
 	onUse(makePrompt(dealerPart, "Buy " .. Config.AmmoPerBuy .. " rounds", "Black Market  $" .. Config.AmmoPrice, 0.5, Enum.KeyCode.R), dealerPart, function(player)
@@ -229,20 +221,9 @@ local function setupDealer()
 			return -- no DealerSpots folder: he stays where you built him
 		end
 		currentSpot = choices[math.random(1, #choices)]
-		local target = currentSpot.CFrame * CFrame.new(0, 3, 0)
+		local target = currentSpot.CFrame * CFrame.new(0, dealer:GetAttribute("StandHeight") or 3, 0)
 		if dealer:IsA("Model") then
-			-- Work out every part's new position first, then apply them, so it
-			-- works for loose block NPCs and jointed rigs alike.
-			local shift = target * dealerPart.CFrame:Inverse()
-			local moves = {}
-			for _, part in dealer:GetDescendants() do
-				if part:IsA("BasePart") then
-					moves[part] = shift * part.CFrame
-				end
-			end
-			for part, cframe in moves do
-				part.CFrame = cframe
-			end
+			dealer:PivotTo(target)
 		else
 			dealerPart.CFrame = target
 		end
@@ -251,12 +232,19 @@ local function setupDealer()
 
 	moveDealer()
 
-	-- A street tip for the objective guide: the area, never the exact spot.
-	function World.dealerHint()
-		return {
-			Text = currentSpot and currentSpot:GetAttribute("Hint") or "somewhere in the back alleys",
-			Area = currentSpot and currentSpot:GetAttribute("Area") or dealerPart.Position,
-		}
+	-- He breathes and shifts his weight instead of standing like a statue.
+	local humanoid = dealer:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+		animator.Parent = humanoid
+		local idle = Instance.new("Animation")
+		idle.AnimationId = "rbxassetid://507766388"
+		local ok, track = pcall(animator.LoadAnimation, animator, idle)
+		if ok then
+			track.Looped = true
+			track.Priority = Enum.AnimationPriority.Idle
+			track:Play()
+		end
 	end
 
 	-- Day clock
@@ -301,7 +289,6 @@ local function setupDealer()
 			dealerText(player, "Same spot as always.")
 		end
 		Remotes.Waypoint:FireClient(player, dealerPart.Position, "Black Market")
-		markStep(player, "Texted")
 	end)
 end
 

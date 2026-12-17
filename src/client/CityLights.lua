@@ -7,7 +7,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 
-local LAMP = Color3.fromRGB(255, 168, 84) -- old orange sodium bulbs
+local LAMP = Color3.fromRGB(240, 132, 52) -- old orange sodium bulbs
 local WINDOWS = { Color3.fromRGB(255, 205, 130), Color3.fromRGB(255, 226, 180), Color3.fromRGB(190, 215, 255) }
 
 local saved = {} -- how each part looks in daytime

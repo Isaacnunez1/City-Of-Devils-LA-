@@ -24,6 +24,7 @@ local Moderation = require(script.Parent.Moderation)
 
 local Death = {}
 
+local living = {} -- [player] = { position, look, description }: kept because a leaving player's character is already gone
 local bodies = {} -- [bodyId] = { ownerId, ownerName, model, part, cash, weapons, viewers }
 
 local bodiesFolder = Instance.new("Folder")
@@ -109,12 +110,12 @@ local function floorBelow(position, ignore)
 	return result and result.Position.Y or (position.Y - 3)
 end
 
--- Makes a still copy of the character lying on the ground (or a simple bag if
--- the character is gone).
-local function makeBodyModel(player, character, lastPosition)
+-- Makes a still copy of the character lying on the ground. If the character is
+-- already gone (they quit), it's rebuilt from what they were wearing.
+local function makeBodyModel(player, character, lastPosition, life)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local position = root and root.Position or lastPosition or Vector3.zero
-	local look = root and root.CFrame.LookVector or Vector3.new(0, 0, -1)
+	local look = root and root.CFrame.LookVector or life and life.look or Vector3.new(0, 0, -1)
 	local flat = Vector3.new(look.X, 0, look.Z)
 	if flat.Magnitude < 0.1 then
 		flat = Vector3.new(0, 0, -1)
@@ -131,6 +132,13 @@ local function makeBodyModel(player, character, lastPosition)
 		character.Archivable = true
 		local ok, copy = pcall(function()
 			return character:Clone()
+		end)
+		if ok and copy then
+			model = copy
+		end
+	elseif life and life.description then
+		local ok, copy = pcall(function()
+			return Players:CreateHumanoidModelFromDescriptionAsync(life.description, Enum.HumanoidRigType.R15)
 		end)
 		if ok and copy then
 			model = copy
@@ -188,8 +196,8 @@ local function lootRange(player, body)
 		and (root.Position - body.part.Position).Magnitude <= Config.LootRange + 4
 end
 
-local function createBody(player, character, carried, lastPosition)
-	local model, part = makeBodyModel(player, character, lastPosition)
+local function createBody(player, character, carried, lastPosition, life)
+	local model, part = makeBodyModel(player, character, lastPosition, life)
 	if not part then
 		model:Destroy()
 		return
@@ -213,6 +221,7 @@ local function createBody(player, character, carried, lastPosition)
 	prompt.HoldDuration = Config.LootOpenSeconds
 	prompt.MaxActivationDistance = Config.LootRange
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.Parent = part
 	prompt.Triggered:Connect(function(looter)
@@ -223,22 +232,10 @@ local function createBody(player, character, carried, lastPosition)
 		Remotes.LootOpen:FireClient(looter, id, contents(body))
 	end)
 
-	task.delay(Config.BodySeconds, removeBody, id)
-end
-
--- Your newest body that still has something on it (used by the objective guide).
-function Death.ownBody(player)
-	local best
-	for _, body in bodies do
-		if body.ownerId == player.UserId and (body.cash > 0 or #body.weapons > 0)
-			and (not best or body.expires > best.expires) then
-			best = body
-		end
+	if player.Parent and (body.cash > 0 or #body.weapons > 0) then
+		Remotes.Waypoint:FireClient(player, part.Position, "Your body", Config.BodySeconds)
 	end
-	return best and {
-		Position = best.part.Position,
-		Seconds = math.max(0, best.expires - os.clock()),
-	}
+	task.delay(Config.BodySeconds, removeBody, id)
 end
 
 local function take(looter, id, what)
@@ -306,14 +303,14 @@ end
 
 -- Dying ---------------------------------------------------------------------
 local function onDied(player, character)
+	living[player] = nil
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local lastPosition = root and root.Position
 	local carried = Inventory.clearCarried(player, "Died")
 	local killer = Combat.lastAttacker(player)
 	Moderation.log("Death", killer and (killer.Name .. " killed " .. player.Name) or (player.Name .. " died"))
 	if carried.Cash > 0 or #carried.Weapons > 0 then
-		Remotes.notify(player, "You died. Everything you carried is on your body for "
-			.. math.floor(Config.BodySeconds / 60) .. " minutes.")
+		Remotes.notify(player, "Everything you had is still on your body.")
 	end
 
 	task.delay(1, function()
@@ -350,7 +347,11 @@ local function onCharacterAdded(player, character)
 		end)
 	end
 
+	humanoid.NameDisplayDistance = 22 -- you only know who someone is up close
+	humanoid.HealthDisplayDistance = 0
+
 	local field = Instance.new("ForceField")
+	field.Visible = false
 	field.Parent = character
 	task.delay(Config.RespawnProtectSeconds, function()
 		if field.Parent then
@@ -363,6 +364,17 @@ local function onCharacterAdded(player, character)
 		Inventory.syncTools(player)
 	end
 	Protection.apply(player)
+
+	local life = { position = root and root.Position }
+	living[player] = life
+	task.spawn(function()
+		if not player:HasAppearanceLoaded() then
+			player.CharacterAppearanceLoaded:Wait()
+		end
+		if humanoid.Parent then
+			life.description = humanoid:GetAppliedDescription()
+		end
+	end)
 
 	local died = false
 	humanoid.Died:Connect(function()
@@ -382,17 +394,32 @@ end
 
 -- Leaving in the middle of a fight = dying.
 function Death.onLeaving(player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 or not Combat.inCombat(player) then
+	local life = living[player]
+	living[player] = nil
+	if not life or not Combat.inCombat(player) then
 		return
 	end
 	local carried = Inventory.clearCarried(player, "Left mid-fight")
 	Moderation.log("Death", player.Name .. " left mid-fight and died")
-	createBody(player, character, carried, nil)
+	local character = player.Character
+	if character and not character:FindFirstChild("HumanoidRootPart") then
+		character = nil
+	end
+	task.spawn(createBody, player, character, carried, life.position, life)
 end
 
 function Death.init()
+	task.spawn(function()
+		while true do
+			for player, life in living do
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root then
+					life.position, life.look = root.Position, root.CFrame.LookVector
+				end
+			end
+			task.wait(0.25)
+		end
+	end)
 	Security.on(Remotes.LootTake, { rate = 6, burst = 8, types = { "string", "string" } }, take)
 	Security.on(Remotes.LootClose, { rate = 4, burst = 6, types = { "string" } }, function(player, id)
 		local body = bodies[id]

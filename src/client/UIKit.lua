@@ -6,13 +6,13 @@ local Players = game:GetService("Players")
 
 local UIKit = {}
 
-UIKit.WHITE = Color3.new(1, 1, 1)
-UIKit.DARK = Color3.fromRGB(15, 15, 18)
-UIKit.PANEL = Color3.fromRGB(35, 35, 40)
-UIKit.GREY = Color3.fromRGB(150, 150, 150)
-UIKit.RED = Color3.fromRGB(220, 50, 50)
-UIKit.BLUE = Color3.fromRGB(40, 110, 220)
-UIKit.GREEN = Color3.fromRGB(40, 160, 80)
+UIKit.WHITE = Color3.fromRGB(232, 228, 220)
+UIKit.DARK = Color3.fromRGB(13, 13, 14)
+UIKit.PANEL = Color3.fromRGB(33, 32, 32)
+UIKit.GREY = Color3.fromRGB(168, 163, 154)
+UIKit.RED = Color3.fromRGB(150, 46, 38)
+UIKit.BLUE = Color3.fromRGB(62, 76, 92)
+UIKit.GREEN = Color3.fromRGB(66, 92, 62)
 
 function UIKit.make(className, props, parent)
 	local object = Instance.new(className)
@@ -24,7 +24,7 @@ function UIKit.make(className, props, parent)
 end
 
 function UIKit.round(object, radius)
-	UIKit.make("UICorner", { CornerRadius = UDim.new(0, radius or 8) }, object)
+	UIKit.make("UICorner", { CornerRadius = UDim.new(0, radius or 4) }, object)
 	return object
 end
 
@@ -32,7 +32,7 @@ end
 function UIKit.edge(object)
 	UIKit.make("UIStroke", {
 		Color = UIKit.WHITE,
-		Transparency = 0.84,
+		Transparency = 0.9,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, object)
 	return object
@@ -53,7 +53,7 @@ function UIKit.button(text, color, parent, props)
 		Size = UDim2.fromOffset(120, 36),
 		BackgroundColor3 = color or UIKit.PANEL,
 		TextColor3 = UIKit.WHITE,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		TextSize = 14,
 		Text = text,
 		AutoButtonColor = true,
@@ -69,7 +69,7 @@ function UIKit.label(text, parent, props)
 		Size = UDim2.new(1, 0, 0, 20),
 		BackgroundTransparency = 1,
 		TextColor3 = UIKit.WHITE,
-		Font = Enum.Font.Gotham,
+		Font = Enum.Font.BuilderSans,
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
@@ -105,12 +105,11 @@ UIKit.make("UIListLayout", {
 
 function UIKit.barButton(text, order)
 	local button = UIKit.button(text, UIKit.DARK, UIKit.bar, {
-		Size = UDim2.fromOffset(112, 36),
-		TextSize = 14,
+		Size = UDim2.fromOffset(86, 30),
+		TextSize = 15,
 		LayoutOrder = order,
-		BackgroundTransparency = 0.25,
+		BackgroundTransparency = 0.45,
 	})
-	UIKit.edge(button)
 	return button
 end
 
@@ -130,16 +129,6 @@ function UIKit.screen(frame)
 	return frame
 end
 
--- True when an open screen reaches up into the top of the display.
-function UIKit.topCovered(pixels)
-	for _, frame in screens do
-		if frame.Visible and frame.AbsolutePosition.Y < pixels then
-			return true
-		end
-	end
-	return false
-end
-
 -- A centered window with a title and a close button. Returns frame, body, close button, title label.
 function UIKit.window(title, width, height)
 	local frame = UIKit.round(UIKit.make("Frame", {
@@ -148,13 +137,13 @@ function UIKit.window(title, width, height)
 		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundColor3 = UIKit.DARK,
 		Visible = false,
-	}, gui), 10)
+	}, gui), 5)
 	UIKit.screen(frame)
 	UIKit.edge(frame)
 	local titleLabel = UIKit.label(title, frame, {
 		Size = UDim2.new(1, -60, 0, 40),
 		Position = UDim2.fromOffset(14, 0),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		TextSize = 18,
 	})
 	local close = UIKit.button("X", UIKit.PANEL, frame, {

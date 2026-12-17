@@ -45,6 +45,31 @@ function Combat.lastAttacker(victim)
 	return nil
 end
 
+-- The shot itself: a flash and a crack you can hear a few blocks away.
+local function gunshot(handle)
+	local flash = Instance.new("PointLight")
+	flash.Color = Color3.fromRGB(255, 190, 110)
+	flash.Brightness, flash.Range = 5, 14
+	flash.Parent = handle
+	Debris:AddItem(flash, 0.05)
+
+	local sound = Instance.new("AudioPlayer")
+	sound.Asset = "rbxassetid://92011177452282"
+	sound.PlaybackSpeed = 0.95 + math.random() * 0.1
+	local emitter = Instance.new("AudioEmitter")
+	emitter:SetDistanceAttenuation({ [0] = 1, [40] = 0.7, [150] = 0.25, [450] = 0 })
+	emitter.Parent = sound
+	local wire = Instance.new("Wire")
+	wire.SourceInstance, wire.TargetInstance = sound, emitter
+	wire.Parent = sound
+	-- an emitter plays from the part it's in
+	emitter.Parent = handle
+	sound.Parent = handle
+	sound:Play()
+	Debris:AddItem(sound, 4)
+	Debris:AddItem(emitter, 4)
+end
+
 local function drawTracer(from, to)
 	local distance = (to - from).Magnitude
 	if distance < 0.1 then
@@ -57,7 +82,7 @@ local function drawTracer(from, to)
 	tracer.CanTouch = false
 	tracer.Material = Enum.Material.Neon
 	tracer.Color = Color3.fromRGB(255, 200, 80)
-	tracer.Size = Vector3.new(0.08, 0.08, distance)
+	tracer.Size = Vector3.new(0.04, 0.04, distance)
 	tracer.CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -distance / 2)
 	tracer.Parent = workspace
 	Debris:AddItem(tracer, 0.06)
@@ -85,7 +110,7 @@ local function shoot(player, target)
 	lastShot[player] = now
 
 	if record.Ammo <= 0 then
-		Remotes.notify(player, "Out of ammo. The Black Market dealer sells more.")
+		Remotes.notify(player, "Empty.")
 		return
 	end
 	Inventory.setAmmo(player, id, record.Ammo - 1)
@@ -103,6 +128,7 @@ local function shoot(player, target)
 	local result = workspace:Raycast(origin, direction, params)
 	local hitPosition = result and result.Position or (origin + direction)
 	local handle = tool:FindFirstChild("Handle")
+	gunshot(handle or head)
 	drawTracer(handle and handle.Position or origin, hitPosition)
 
 	if not result then

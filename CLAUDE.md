@@ -6,7 +6,7 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 - The owner is a solo, first-time Roblox developer. They are a **3D modeler and designer** who knows **no code**, works on a low budget, and has played hood games like The Bronx 3 and Drill City for years.
 - **Roles:** the owner does design, concept and playtesting. **You do all the coding, and as much of the building and 3D work as you can**, as realistically as you can. Ask for their modeling help only where it really matters (signature models, characters).
 - Talk in plain language. Never ask them to edit code or follow long technical guides. Build it yourself in their open Studio (Roblox_Studio MCP), playtest it yourself, and fix your own errors before handing it over.
-- They judge the game by **how it looks and feels when they press Play**. A grey-box map with no guidance reads as broken to them.
+- They judge the game by **how it looks and feels when they press Play**. "Looks like a game from 2015" is their worst verdict: no stock Roblox pop-ups, prompts, block figures or bright UI.
 
 ## The game in one paragraph
 **City Of Devils (LA)** is an open-world Roblox crime game set in **Los Diablos**, a made-up city based on Los Angeles. You start broke in the hood, work small jobs, buy an unmarked gun from a **Black Market** dealer who moves around and texts you his address, rent any house, and grow a desert plant (**Diablo Thorn**) into **Redline**: illegal street-race fuel, sold in cans and drums to racers, chop shops and the border organization. Players build **organizations** (Kingpin → Underboss → Captain → Crew Chief → Soldier → Lookout → Associate) that work across servers, take over territory live, extort shops, fight rival crews, and dodge police raids. Death is harsh: you lose everything you carry, and your body can be looted. It's a hood/crime life sim in the spirit of The Bronx 3, Drill City, Schedule I (production) and FiveM roleplay servers (organizations). Make everything **original**: never copy another game's map, names, art or assets.
@@ -14,7 +14,8 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 ## Look and feel
 - **LA, at street level:** wide asphalt streets with lane markings and curbs, cracked sidewalks, stucco apartments and bungalows, strip malls, corner stores, taco trucks, chain-link fences, alleys, graffiti, palm trees, power lines (shoes get hung on them; see the design doc), freeway overpasses, warehouses by the port.
 - **Mood:** gritty, crude and run-down, never shiny, bright or happy. Mood benchmarks: The Bronx 3 and Drill City (mood only, never their assets). Faded dirty colors, smog, trash, boarded windows, bars, old beat-up cars, layered hand-sprayed graffiti (never typed fonts or clean bright colors). Dim smoggy sunsets, orange sodium streetlights at night, light fog or haze. Use Roblox materials, lighting (Future), Atmosphere and color correction well.
-- **A new player must always know what to do next:** an on-screen objective with an arrow or waypoint, labels over important places, short pop-ups. No reading a guide to understand the game.
+- **No tutorial, no welcome notice, no objective card** (owner's decision, 2026-12-16). Like The Bronx 3, you spawn without knowing what's going on. Guidance lives in the world: signs, addresses, people talking, texts, small prompts when you're close. The only markers are ones you earned (the dealer's text, your own body).
+- **Realism:** use detailed models for anything players see up close, not boxes built from parts. `generate_mesh` in Studio works well; add results to `tools/build_models.luau`.
 - Phone-based UI fits the theme: contacts, texts, waypoints, notifications.
 
 ## Hard rules
@@ -32,4 +33,5 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 
 ## Where we are
 - Phase 0 (test loop) and Phase 1 (foundations: saving, inventory, death and looting, new-player protection, anti-cheat, admin panel, feedback button) are written. The owner tried the place on 2026-12-17 and found it **ugly and confusing**.
-- **Current priority:** add an objective guide and make the starter area look like a real LA neighborhood, then playtest. After that comes Phase 2 (Redline v1: rentable house, supplier, machine placement, planter → press → canning bench).
+- The Flats is built as a gritty LA neighborhood, with the no-tutorial opening, our own interface and city sound. Tested solo and with 2 players (`StudioTestService`).
+- **Current step:** waiting for the owner's feedback on this version. Only after they approve comes Phase 2 (Redline v1: rentable house, supplier, machine placement, planter → press → canning bench).

@@ -2,7 +2,7 @@
 
 An open-world Roblox crime game set in **Los Diablos**, a made-up city based on Los Angeles. You start broke, rent any house, grow and refine **Redline** (illegal street-race fuel), buy guns from the Black Market, and build a crew that takes over the city. Inspired by The Bronx 3 and Drill City.
 
-**Status:** Phase 1 (foundations) built: saving, inventory, death and looting, new-player protection, anti-cheat, admin panel, feedback button. Also built: an on-screen objective guide and a full city map. The up-to-date game is the cloud place **City Of Devils (LA)** in Roblox Studio.
+**Status:** Phase 1 (foundations) built: saving, inventory, death and looting, new-player protection, anti-cheat, admin panel, feedback button. Also built: a full city map, city sound, and our own small interface (no tutorial, on purpose: you fade in on a random block and figure it out). The up-to-date game is the cloud place **City Of Devils (LA)** in Roblox Studio.
 
 | File | What it is |
 |---|---|
@@ -10,13 +10,13 @@ An open-world Roblox crime game set in **Los Diablos**, a made-up city based on 
 | [docs/ROADMAP.md](docs/ROADMAP.md) | What we build, in what order |
 | [docs/TEST-MAP.md](docs/TEST-MAP.md) | What the first test map includes and how to judge it |
 | [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) | Step-by-step guide to building it in Roblox Studio as a beginner |
-| [place/CityOfDevilsLA-Test.rbxlx](place/CityOfDevilsLA-Test.rbxlx) | The old grey-box test map (out of date: no city, no objective guide). ([top-down map](docs/test-map.svg)) |
-| [src/server/](src/server) | Server scripts: saving, inventory, combat, death and looting, protection, security, moderation, admin, feedback, the map's job/ATM/dealer, the objective guide's steps |
-| [src/client/](src/client) | Player-side scripts: phone, loot window, feedback box, admin panel, gun clicks, objective card and marker, night lights |
+| [place/CityOfDevilsLA-Test.rbxlx](place/CityOfDevilsLA-Test.rbxlx) | The old grey-box test map (out of date: no city). ([top-down map](docs/test-map.svg)) |
+| [src/server/](src/server) | Server scripts: saving, inventory, combat, death and looting, protection, security, moderation, admin, feedback, the map's job/ATM/dealer |
+| [src/client/](src/client) | Player-side scripts: the fade-in, messages, button prompts, money display, phone, loot window, feedback box, admin panel, gun clicks, night lights, city sound |
 | [src/shared/](src/shared) | `Config` (every tweakable number) and `Items` |
 | [tools/build_city.luau](tools/build_city.luau) | Builds the city map. Copy of `ServerStorage.CityBuilder` in the place |
 | [tools/build_art.luau](tools/build_art.luau) | Makes the palms, trees, bushes and ground/wall surfaces. Copy of `ServerStorage.CityArt`. |
-| [tools/build_models.luau](tools/build_models.luau) | Rebuilds the models in `ServerStorage.CityAssets` (cars, truck, ATM, plants) and the surfaces from their Roblox asset IDs. The city builder needs them |
+| [tools/build_models.luau](tools/build_models.luau) | Rebuilds the models in `ServerStorage.CityAssets` (houses, apartments, cars, taco truck, street props, plants, gun) and the surfaces from their Roblox asset IDs. The city builder needs them |
 
 ## Rebuilding part of the city
 
