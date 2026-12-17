@@ -85,6 +85,9 @@ local COP_KIND = { name = "Cop", face = { "Serious", "Squint", "Neutral", "Tired
 	Shoes = { "BlackKicks" }, Bottom = { "DutyPants" }, Top = { "DutyShirt" }, Layer = { "DutyVest", "DutyVest", "DutyPouches", false }, Hat = { false, false, "DutyCap" },
 	Carry = { "DutyBelt" }, Hair = { "Buzz", "Waves", "Taper" } } }
 
+local INMATE_KIND = { name = "Inmate", face = { "Tired", "Scar", "Squint", "Goatee", "OldTear", "TearTattoo", "FaceTattoo", "Bruised" }, wear = {
+	Shoes = { "Slides", "OldSneakers" }, Bottom = { "JailPants" }, Top = { "JailShirt", "JailShirt", "DirtyTank", "WhiteTank" }, Hair = { "Bald", "Buzz", "Cornrows", "ShortDreads", "Waves", "FadeDreads" } } }
+
 local function chosen(pick, list)
 	return list[pick:NextInteger(1, #list)]
 end
@@ -207,6 +210,24 @@ local function hang(accessory)
 	end
 end
 
+-- County clothes are the plain white ones, dyed.
+local function dye(accessory, wear)
+	if not accessory:IsA("Accessory") then
+		return
+	end
+	for _, slot in { "Top", "Bottom" } do
+		local item = Threads.Items[wear[slot] or ""]
+		if item and (item.Tint or accessory:GetAttribute("Dyed")) and accessory.AccessoryType == Enum.AccessoryType[item.Parts[1][2]] then
+			local handle = accessory:WaitForChild("Handle", 5)
+			local skin = handle and handle:FindFirstChildOfClass("SurfaceAppearance")
+			if skin then
+				skin.Color = item.Tint or Color3.new(1, 1, 1) -- your own pants can be the same piece, so it comes off again
+				accessory:SetAttribute("Dyed", item.Tint ~= nil or nil)
+			end
+		end
+	end
+end
+
 -- Copies of people lose the fit: this puts it back.
 function Looks.refit(model)
 	for _, child in model:GetChildren() do
@@ -259,6 +280,7 @@ local function finish(character, wear, face)
 	Looks.paint(character, face)
 	for _, child in character:GetChildren() do
 		task.spawn(hang, child)
+		task.spawn(dye, child, wear)
 	end
 	if not character:GetAttribute("Dressed") then
 		character:SetAttribute("Dressed", true)
@@ -314,9 +336,19 @@ function Looks.closet(player)
 	return data.Closet
 end
 
+-- What they have on right now: in jail you wear what everybody in jail wears.
+local function wearing(player)
+	local data = Data.get(player)
+	local own = Looks.closet(player).Wear
+	if data and data.Jail then
+		return { Shoes = "Slides", Bottom = "JailPants", Top = "JailShirt", Hair = own.Hair }
+	end
+	return own
+end
+
 -- Puts the player in the world looking like they live here.
 function Looks.spawn(player)
-	local wear, skin = Looks.closet(player).Wear, skinOf(player)
+	local wear, skin = wearing(player), skinOf(player)
 	if not player.Parent then
 		return
 	end
@@ -336,7 +368,7 @@ function Looks.change(player)
 	if not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	local wear = Looks.closet(player).Wear
+	local wear = wearing(player)
 	local ok, err = pcall(humanoid.ApplyDescriptionAsync, humanoid, describe(MAN, skinOf(player), wear, Looks.faceOf(player)))
 	if not ok then
 		warn("Could not change " .. player.Name .. "'s clothes: " .. tostring(err))
@@ -347,12 +379,12 @@ function Looks.change(player)
 end
 
 function Looks.masked(player)
-	return Looks.closet(player).Wear.Mask ~= nil
+	return wearing(player).Mask ~= nil
 end
 
 -- How a witness would describe them.
 function Looks.describe(player)
-	local wear = Looks.closet(player).Wear
+	local wear = wearing(player)
 	local words = {}
 	for _, slot in { wear.Layer and "Layer" or "Top", "Bottom", wear.Mask and "Mask" or "Hat", "Carry" } do
 		local item = Threads.Items[wear[slot] or ""]
@@ -363,7 +395,7 @@ function Looks.describe(player)
 	return #words > 0 and table.concat(words, ", ") or "Couldn't see their clothes"
 end
 
--- A person for the map. who = a name from CAST, "Cop", or nil for a random stranger.
+-- A person for the map. who = a name from CAST, "Cop", "Inmate", or nil for a random stranger.
 -- calm = "him" or "her": somebody who runs a shop, so no masks.
 -- turn = a number that goes up, so a crowd gets some of every kind.
 function Looks.npc(who, seed, calm, turn)
@@ -380,6 +412,9 @@ function Looks.npc(who, seed, calm, turn)
 	end
 	if who == "Cop" then
 		woman, kind = calm == "her", COP_KIND
+	end
+	if who == "Inmate" then
+		woman, kind = false, INMATE_KIND
 	end
 	local wear = cast and cast.wear or outfit(pick, kind)
 	if who == "Cop" and woman then

@@ -57,7 +57,7 @@ Everything later depends on these, so they come first, done properly.
 ## Phase 6: police
 - [x] **Wanted levels** and cameras (Round 15)
 - [x] **NPC cops** with personalities and bribes (Round 15)
-- **Jail** (15 min to 2 hours)
+- [x] **Jail** (15 min to 2 hours) (Round 16)
 - **Player cops**
 
 ## Phase 7: raids

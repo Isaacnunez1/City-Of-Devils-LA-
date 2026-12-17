@@ -205,6 +205,11 @@ function showChat(contact)
 end
 
 local function togglePhone()
+	if player:GetAttribute("NoPhone") then
+		phone.Visible = false
+		Messages.popup("They took your phone.")
+		return
+	end
 	phone.Visible = not phone.Visible
 	if phone.Visible then
 		showContacts()
@@ -229,6 +234,9 @@ function App.app(name, onShow)
 		end
 	end
 	function app.show()
+		if player:GetAttribute("NoPhone") then
+			return
+		end
 		phone.Visible = true
 		openContact = nil
 		chatPage.Visible, contactsPage.Visible = false, false
@@ -240,6 +248,15 @@ function App.app(name, onShow)
 end
 
 phoneButton.Activated:Connect(togglePhone)
+local function taken()
+	local gone = player:GetAttribute("NoPhone") == true
+	phoneButton.Visible = not gone
+	if gone then
+		phone.Visible = false
+	end
+end
+player:GetAttributeChangedSignal("NoPhone"):Connect(taken)
+taken()
 backButton.Activated:Connect(showContacts)
 player:GetAttributeChangedSignal("Contacts"):Connect(function()
 	if contactsPage.Visible then

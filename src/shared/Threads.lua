@@ -7,6 +7,7 @@
 	  Hood   = covers hair and hats
 	  Full   = a mask over the whole head: covers hair and hats
 	  Loose  = a hat that long hair hangs out of (Hangs = hair that does)
+	  Tint   = dyed this colour
 	  Start  = what people down here already have on
 ]]
 
@@ -77,6 +78,10 @@ local Threads = {
 		Puffer = { Slot = "Layer", Name = "Black puffer", Price = 380, Parts = one(139508069797711, "Jacket"), Sleeve = rgb(26, 26, 28) },
 		Leather = { Slot = "Layer", Name = "Leather jacket", Price = 520, Parts = one(7192549218, "Jacket"), Sleeve = rgb(34, 33, 33) },
 		WhiteJacket = { Slot = "Layer", Name = "White designer jacket", Price = 950, Parts = one(131073534875640, "Sweater"), Sleeve = rgb(220, 218, 212) },
+
+		-- County issue
+		JailShirt = { Slot = "Top", Name = "County shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(172, 90, 44), Duty = true },
+		JailPants = { Slot = "Bottom", Name = "County pants", Price = 0, Parts = one(107677980027566, "Pants"), Tint = rgb(255, 158, 92), Duty = true },
 
 		-- Police issue (Duty = never for sale)
 		DutyShirt = { Slot = "Top", Name = "Duty shirt", Price = 0, Parts = one(119414264449567, "Shirt"), Duty = true },

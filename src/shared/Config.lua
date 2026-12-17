@@ -86,6 +86,7 @@ return {
 		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out." } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
+		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },
 		Tino = { Name = "Tino", Asks = { "You need anything?" } },
 		Marv = { Name = "Big Marv", Asks = { "You need anything?" } },
 		Lupe = { Name = "Lupe", Asks = { "You need anything?" } },

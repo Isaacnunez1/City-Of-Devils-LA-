@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Goods = require(ReplicatedStorage.Shared.Goods)
+local County = require(ReplicatedStorage.Shared.County)
+local Data = require(script.Parent.Data)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
@@ -31,9 +33,11 @@ end
 
 local function offer(player)
 	local total = 0
+	local data = Data.get(player)
+	local base = Config.WholesalePrice * (data and data.Vouched and County.VouchPay or 1) -- somebody in County put in a word
 	for _, entry in Inventory.goods(player) do
 		if entry.K == "Can" then
-			total += Supplier.canPrice(Config.WholesalePrice, entry.Q or 90) * entry.N
+			total += Supplier.canPrice(base, entry.Q or 90) * entry.N
 		end
 	end
 	return total, Goods.count(Inventory.goods(player), "Can")

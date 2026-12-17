@@ -51,6 +51,8 @@ local function randomSpawn()
 	return points[math.random(1, #points)]
 end
 
+Death.held = function() end -- (player) -> CFrame: Server.Jail says where they have to be
+
 function Death.spawn(player)
 	if not player.Parent then
 		return
@@ -378,7 +380,10 @@ local function onCharacterAdded(player, character)
 	humanoid.BreakJointsOnDeath = false
 	humanoid.WalkSpeed = Config.WalkSpeed
 	player:SetAttribute("CarryingBox", false)
-	player:SetAttribute("Inside", nil)
+	local held = Death.held(player) -- in jail, you wake up in jail
+	if not held then
+		player:SetAttribute("Inside", nil)
+	end
 
 	local point = randomSpawn()
 	local root = character:WaitForChild("HumanoidRootPart", 5)
@@ -386,7 +391,7 @@ local function onCharacterAdded(player, character)
 		Security.allowTeleport(player, 2)
 		task.defer(function()
 			if character.Parent then
-				character:PivotTo(point.CFrame + Vector3.new(0, 4, 0))
+				character:PivotTo(held or point.CFrame + Vector3.new(0, 4, 0))
 			end
 		end)
 	end

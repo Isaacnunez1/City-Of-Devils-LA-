@@ -2320,4 +2320,10 @@ function B.streaming()
 	return count .. " far parts always loaded"
 end
 
+-- The same tools, for the builders of other places (JailBuilder).
+B.tools = {
+	solid = solid, deco = deco, cyl = cyl, ghost = ghost, tag = tag, words = words, at = at, turn = turn, picture = picture, grime = grime,
+	model = model, prop = prop, stage = stage, streetLamp = streetLamp, fence = fence, weeds = weeds, scrawl = scrawl, graffiti = graffiti,
+}
+
 return B

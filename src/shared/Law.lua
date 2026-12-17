@@ -24,6 +24,7 @@ Law.Crimes = {
 	Firing = { Name = "firing a gun", Heat = 34 },
 	Shooting = { Name = "a shooting", Heat = 58 },
 	Cop = { Name = "shooting at the police", Heat = 90 },
+	Escape = { Name = "breaking out of County", Heat = 120 },
 	CopDown = { Name = "killing a cop", Heat = 170 },
 }
 

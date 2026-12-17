@@ -146,7 +146,9 @@ local function search(player)
 	return found
 end
 
--- Server.Jail can take over what happens after this.
+Police.marked = function() end -- (player, level, why) the second they're caught for good
+
+-- Server.Jail takes over what happens after this.
 Police.booked = function(player, level)
 	local points = workspace.SpawnPoints:GetChildren()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -159,17 +161,12 @@ end
 local function book(player, unit)
 	local level = math.max(Wanted.level(player), 1)
 	local why = player:GetAttribute("WantedFor") or "nothing"
+	Police.marked(player, level, why)
 	player:SetAttribute("Booked", true) -- the screen goes dark
 	task.wait(1.2)
 	local found = search(player)
 	local fine = math.min(Law.Fine[level], Inventory.bank(player) + Inventory.cash(player))
-	local fromBank = math.min(fine, Inventory.bank(player))
-	if fromBank > 0 then
-		Inventory.addBank(player, -fromBank, "Fine: " .. why)
-	end
-	if fine > fromBank then
-		Inventory.takeCash(player, fine - fromBank, "Fine: " .. why)
-	end
+	Inventory.payBill(player, fine, "Fine: " .. why)
 	Wanted.drop(player)
 	Remotes.big(player, "Booked for " .. why .. ".", (#found > 0 and "They took " .. table.concat(found, ", ") .. ". " or "") .. (fine > 0 and "$" .. fine .. " fine." or "You had nothing to pay the fine with."))
 	Moderation.log("Police", "Arrested for " .. why .. " by " .. unit.who.Name, player)
@@ -637,6 +634,7 @@ end
 function Police.leaving(player)
 	if held[player] then
 		search(player) -- no getting out of it that way
+		Police.marked(player, math.max(Wanted.level(player), 1), player:GetAttribute("WantedFor") or "running from the police")
 		Wanted.drop(player)
 	end
 	held[player], still[player] = nil, nil

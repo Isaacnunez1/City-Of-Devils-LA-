@@ -9,8 +9,41 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. The rest of Phase 6: jail, then player cops
+1. The last piece of Phase 6: player cops
 2. The rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 16 (Dec 17, 2026): County jail
+
+### What's in
+- **Getting booked sends you to Los Diablos County Jail:** a two-story cell block and a walled yard, far outside the city. You get an orange uniform, they take your phone, and the time left shows above your cash.
+- **15, 30, 60 or 120 minutes,** depending on how badly they wanted you. It only counts while you're playing, and leaving the game in handcuffs doesn't get you out of it.
+- **Ways to shorten it:** fold laundry (25 seconds off and $3 a load), pay bail at the window (it gets cheaper as you do your time), or pay off a deputy. Not every deputy takes it, and you only get one try.
+- **Your crew can pay.** Call them from the payphone and they get a text from Sal, the bail bondsman. Whoever answers can pay it, from the Street Fund if they're running things.
+- **Six inmates and three deputies** who walk around and talk. Wires sells a smuggled phone, Big Tito sells bolt cutters, and Old Man Cruz is Chuy's uncle: fold six loads and Chuy pays you 15% more for cans, for good.
+- **Breaking out:** there's a storm drain behind the handball wall. You need the cutters and 10 seconds with no deputy looking. Get caught and you lose the cutters and get 5 more minutes. Get out and every cop knows it.
+
+### How to test it
+1. Get arrested (take a gun out near a cop, then stand still).
+2. Fold a load of laundry at the west end, then look at the bail price at the east end.
+3. Talk to everyone in the yard.
+4. Buy the cutters and try the drain, once with a deputy looking and once without.
+
+### What I checked
+- **By playing alone:** a real arrest that ended in a cell, laundry, bail paid from the bank, the phone being taken and bought back, every inmate's main conversation, a deputy turning down a bribe, caught at the drain, a clean breakout, dying in jail (you wake up in a cell) and finishing a sentence.
+- **The drain** was out of the deputies' sight for 10 seconds or more about half the time I watched it, so it takes patience but not luck.
+- No script errors, and 60 frames a second back in the city after the breakout.
+
+I fixed these along the way: **police fines from last round never came out of your bank,** only out of your pockets, and your own sweatpants stayed orange after you got out.
+
+**Not checked:** the payphone and crew bail (that needs two players in one organization), a deputy who says yes, Chuy's better price at the counter, still being in jail after you rejoin (saving is off in Studio), and phones.
+
+### Choices I made
+- **You keep your cash in jail,** because you need it in there. They still take your guns and Redline at booking.
+- **Folding laundry nonstop gets you out of a 15-minute sentence in about 3 minutes.** If that's too soft, change it in `Shared.County`, with every other jail number.
+- **Bail** starts at $600, $1,800, $5,000 or $12,000, on top of the fine.
+- **No money for a player who breaks out,** just the clothes they were arrested in.
 
 ---
 

@@ -73,7 +73,7 @@ end
 function Phone.init()
 	Security.on(Remotes.PhoneAsk, { rate = 1, burst = 4, types = { "string", "number" } }, function(player, contact, index)
 		local info = Config.Contacts[contact]
-		if not info or not info.Asks[index] or not handlers[contact] or not Phone.has(player, contact) then
+		if player:GetAttribute("NoPhone") or not info or not info.Asks[index] or not handlers[contact] or not Phone.has(player, contact) then
 			return
 		end
 		local mine = lastText[player] or {}

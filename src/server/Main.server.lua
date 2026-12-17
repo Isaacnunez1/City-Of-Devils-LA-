@@ -40,6 +40,7 @@ local Happenings = require(script.Parent.Happenings)
 local Preferences = require(script.Parent.Preferences)
 local Wanted = require(script.Parent.Wanted)
 local Police = require(script.Parent.Police)
+local Jail = require(script.Parent.Jail)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -77,6 +78,7 @@ Happenings.init()
 Preferences.init()
 Wanted.init()
 Police.init()
+Jail.init()
 Death.onDeath(Wanted.drop)
 
 local function onPlayerAdded(player)
