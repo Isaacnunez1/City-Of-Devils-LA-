@@ -100,8 +100,19 @@ return {
 	CareOctane = 10, -- extra octane for a plant that never went dry
 
 	-- The supplier
-	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3" },
+	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone" },
 	WholesalePrice = 30, -- per can at 90 octane
+	-- Drone runs over the border fence (Server.Drones, Shared.Border)
+	Drone = {
+		Load = 4, -- cans it can carry
+		Pay = 74, -- for one 90 octane can at the drop (more for better octane, like Chuy pays)
+		Battery = 110, -- seconds of flying
+		Speed = 30, Climb = 14, -- studs a second
+		Health = 100, -- a pistol round does about 25
+		SpotSeconds = 1.2, -- this long in a light and they've seen it
+		Burn = 38, -- damage a second while they're shooting at it
+		Grab = 150, -- seconds a downed drone stays to be picked up
+	},
 	OctaneBonus = 0.03, -- +3% price per octane point above 90
 
 	-- People in your phone, and what you can text them

@@ -19,7 +19,7 @@ local EVENTS = {
 	"Org", "OrgDo", "Dialog", "DialogPick", "WorldSound",
 	"StockOpen", "StockBuy", "Closet", "ClosetWear", "Mirror", "UseItem",
 	"LootOpen", "LootTake", "LootClose",
-	"Hands", "CarOut", "Horn", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings",
+	"Hands", "CarOut", "Horn", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings", "Drone",
 }
 for _, name in EVENTS do
 	local remote = Instance.new("RemoteEvent")
@@ -33,6 +33,12 @@ local stance = Instance.new("UnreliableRemoteEvent")
 stance.Name = "Stance"
 stance.Parent = folder
 Remotes.Stance = stance
+
+-- The stick while you fly a drone (Server.Drones), many times a second.
+local stick = Instance.new("UnreliableRemoteEvent")
+stick.Name = "DroneStick"
+stick.Parent = folder
+Remotes.DroneStick = stick
 
 local adminGet = Instance.new("RemoteFunction")
 adminGet.Name = "AdminGet"

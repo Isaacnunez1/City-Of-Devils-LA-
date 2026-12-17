@@ -101,11 +101,12 @@ duck.Activated:Connect(function()
 	crouch(not crouching)
 end)
 local function settle()
-	button.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	button.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch and not player:GetAttribute("Flying") -- (Client.Drone has its own)
 	duck.Visible = button.Visible
 end
 settle()
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(settle)
+player:GetAttributeChangedSignal("Flying"):Connect(settle)
 
 -- Weight. Takes what the keys, stick or thumb ask for and turns it into what a body
 -- can do. Runs right after Roblox reads the controls.

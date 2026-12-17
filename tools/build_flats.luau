@@ -1845,9 +1845,71 @@ function F.farCity()
 	end))
 end
 
+-- Drone runs: a pad in every Fence Row yard, the patrol's towers and the drops on the other side --
+function F.droneRuns()
+	local Border = require(game:GetService("ReplicatedStorage").Shared.Border)
+	return tostring(stage("S_DroneRuns", function(f)
+		local WOOD = rgb(122, 96, 66)
+		for _, h in ROW do
+			local c = at(h[1] + 20, CURB, 452)
+			for k = -1, 1 do -- a pallet
+				solid(f, V(4.2, 0.2, 1.1), c * at(0, 0.5, k * 1.5), WOOD:Lerp(rgb(90, 80, 70), rng:NextNumber() * 0.4), M.WoodPlanks)
+			end
+			for _, x in { -1.8, 0, 1.8 } do
+				solid(f, V(0.6, 0.4, 4.2), c * at(x, 0.2, 0), WOOD, M.Wood)
+			end
+			local pad = deco(f, V(3.6, 0.1, 3.6), c * at(0, 0.65, 0), WHITE)
+			pad.Transparency = 1
+			pad.Name = "DronePad"
+			pad:SetAttribute("Address", h[3] .. " Frontera St")
+			CollectionService:AddTag(pad, "DronePad")
+			solid(f, V(1.6, 1, 1.1), c * at(2.6, 0.5, 1.6) * turn(0.3), rgb(40, 40, 44), M.Plastic) -- the case it came in
+		end
+		-- the towers: steel legs, a booth, a light that sweeps the dirt
+		for i in Border.LIGHTS do
+			local top = Border.head(i)
+			local c = at(top.X, 0, top.Z)
+			local legs = top.Y - 3
+			for _, x in { -3, 3 } do
+				for _, z in { -3, 3 } do
+					solid(f, V(0.6, legs, 0.6), c * at(x, legs / 2, z), rgb(84, 86, 82), M.Metal)
+				end
+			end
+			for y = 6, legs - 2, 7 do
+				solid(f, V(6.6, 0.3, 0.3), c * at(0, y, -3), rgb(84, 86, 82), M.Metal)
+				solid(f, V(0.3, 0.3, 6.6), c * at(-3, y, 0), rgb(84, 86, 82), M.Metal)
+			end
+			solid(f, V(8, 0.6, 8), c * at(0, legs, 0), rgb(70, 72, 70), M.DiamondPlate)
+			solid(f, V(6, 5, 6), c * at(0, legs + 3, 1.4), rgb(176, 170, 150), M.Metal)
+			deco(f, V(5, 1.6, 0.2), c * at(0, legs + 3.6, -1.65), rgb(30, 36, 40), M.Glass)
+			local head = deco(f, V(2, 1.6, 2.6), CFrame.lookAt(top, Border.aim(i, 0)), rgb(36, 36, 38), M.Metal)
+			head.Name = "Head"
+			head:SetAttribute("Index", i)
+			CollectionService:AddTag(head, "BorderLight")
+			deco(f, V(1.7, 1.3, 0.1), head.CFrame * at(0, 0, -1.32), rgb(255, 240, 210), M.Neon)
+			local light = Instance.new("SpotLight")
+			light.Face, light.Angle, light.Range, light.Brightness, light.Color = Enum.NormalId.Front, 24, 60, 4, rgb(255, 236, 200)
+			light.Parent = head
+			solid(f, V(0.4, 8, 0.4), c * at(3.4, legs + 4, 3.4), rgb(60, 60, 60), M.Metal) -- the sensor mast
+			deco(f, V(1.2, 0.8, 0.8), c * at(3.4, legs + 8.4, 3.4), rgb(220, 220, 214), M.Plastic)
+		end
+		-- the drops: a truck that doesn't look like it's waiting for anything, a red light on the ground
+		for _, d in Border.DROPS do
+			local c = at(d.X, 0, d.Z)
+			prop(f, "Wreck", c * at(9, 0, 0) * turn(rng:NextNumber(0, 6)), nil, true)
+			local mark = deco(f, V(0.5, 0.5, 0.5), c * at(0, 0.6, 0), rgb(255, 40, 30), M.Neon)
+			mark.Name = "DropPoint"
+			local glow = Instance.new("PointLight")
+			glow.Color, glow.Range, glow.Brightness = rgb(255, 50, 40), 14, 2.4
+			glow.Parent = mark
+			solid(f, V(3, 1.4, 2.4), c * at(-3, 0.7, 2) * turn(0.4), rgb(96, 82, 60), M.Fabric) -- tarp over something
+		end
+	end))
+end
+
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow", "farCity" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow", "farCity", "droneRuns" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

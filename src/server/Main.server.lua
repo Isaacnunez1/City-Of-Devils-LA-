@@ -53,6 +53,7 @@ local Traffic = require(script.Parent.Traffic)
 local Patrol = require(script.Parent.Patrol)
 local Needs = require(script.Parent.Needs)
 local Deliveries = require(script.Parent.Deliveries)
+local Drones = require(script.Parent.Drones)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -105,6 +106,7 @@ Traffic.init()
 Patrol.init()
 Needs.init()
 Deliveries.init()
+Drones.init()
 Death.onDeath(Wanted.drop)
 
 local function onPlayerAdded(player)
@@ -167,6 +169,7 @@ for _, player in Players:GetPlayers() do -- anyone who joined before this script
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	Drones.leaving(player)
 	Cars.leaving(player)
 	Police.leaving(player)
 	Badge.leaving(player)

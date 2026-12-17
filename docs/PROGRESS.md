@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), and drone runs
+   - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -21,6 +21,54 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 39 (Dec 17, 2026): drone runs over the border
+
+### Pictures
+- docs/shots/r39-drone-flying.jpg: flying over Fence Row at night, with the battery bar and the keys
+- docs/shots/r39-drone-drop.jpg: at the drop on the other side, "+$261 Drone drop", a patrol light sweeping behind
+
+### What's in
+- **Chuy sells a drone** ($1,400), with his other gear.
+- **Every Fence Row house has a pad in its back yard** (a pallet with the drone's case next to it). Rent the house, stand at the pad and hold E: the drone takes off with up to **4 Redline cans** from your pockets, the best octane first.
+- **You fly it, the server moves it.** WASD (or the thumbstick) flies where the camera looks, Space and Ctrl go up and down, E lands it where it is. On a phone there are Up, Down and Land buttons. You stand in the yard holding the controller the whole time, so anybody can walk up on you.
+- **The drop**: a red light by a parked car on the other side, marked on your Maps app. Fly low over it and the cans are dropped: about $74 a can at 90 octane, more for better octane (3 cans of 96 paid $261). It goes through your crew's cut like any crime money.
+- **Bring it home**: fly back to your pad and it lands by itself, back in your pockets with anything you didn't drop.
+- **The risks**:
+  - Over the fence there are **3 border patrol towers** whose lights sweep the dirt (you can see the beams at night). Stay in a beam about a second and they've seen it: it's a crime (smuggling, heat with the police), and they shoot at it while it's in the light.
+  - **Wind** pushes it, much harder in a storm or the hot wind.
+  - **The battery** lasts about 2 minutes (less when it's carrying).
+  - **Anybody can shoot it** down.
+  - Shot down or out of battery, the drone is gone and the cans land with it. On your side of the fence anybody can grab them; past the fence they're lost. If you land it yourself (E), it comes down whole and anybody can pick it up.
+- You have to fly over the fence: it's taller than the yards' junk, so you can't sneak through the gaps.
+
+### How to test it
+- Rent any house on Frontera St (they're cheap), buy the drone from Chuy, put a few cans in your pockets, go out back and hold E at the pad.
+- Go up, over the fence, follow the mark to the red light, come down on it. Then fly back to the pad.
+- Try it at night to see the patrol beams, and try flying into one.
+
+### What I checked
+- A full run: launch, over the fence, the drop ($261 for 3 cans), back on the pad, the drone back in my pockets.
+- Flying into a light: seen, the crime counted, shot down, the cans left on the ground with a "Pick up" prompt.
+- Landing it in the yard with E and picking it back up.
+- The real keys (Space, W, E), the phone buttons on an emulated Galaxy A06, and no errors.
+
+### Not checked yet
+- Another player shooting it down, or picking up the cans (needs two players).
+- The drone's own sound: it's silent for now, like other things waiting on your sound pass.
+
+### Fixed along the way
+- The patrol lights could see a drone sitting in your own yard. They only watch the fence and their side now.
+- They kept shooting for a moment after the drone left the light. Now they only hit it while it's lit.
+- On a phone, the Run and Duck buttons showed while flying. They hide now.
+
+### Choices I made
+- "Street cans only": I read that as Redline cans (not drums), any octane. Tell me if you meant only the cheap Street blend.
+- The price ($1,400), pay ($74 a can at 90 octane, Chuy pays $30) and the 4-can load are my guesses for "quick money, small amounts". All of them are in Config (`Drone`).
+- Only the house you rent can launch from its pad.
+- The drone's picture in your pockets is made from the same shape as the real one (ReplicatedStorage.ItemModels.Drone, from `Border.drone`).
 
 ---
 

@@ -257,6 +257,7 @@ return {
 	Blend = { Kind = "Good", Name = "Redline blend", Weight = 0.8 },
 	Parcel = { Kind = "Good", Name = "Sealed package", Weight = 2.5, Note = "Not yours to open", Look = { "Parcel", Color3.fromRGB(158, 122, 82) } },
 	Can = { Kind = "Good", Name = "Redline can", Weight = 1 },
+	Drone = { Kind = "Good", Name = "Drone", Price = 1400, Weight = 6, Note = "Carries 4 cans over the border. Fly it from your yard on Fence Row" },
 
 	-- Jugs for the mixing drum. Boost = octane, one jug covers Config.JugCovers of raw
 	Additive = { Kind = "Good", Name = "Fuel additive", Price = 35, Weight = 1.5, Boost = 3, Note = "Mixing drum: +3 octane for 12" },

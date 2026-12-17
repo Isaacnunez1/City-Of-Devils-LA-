@@ -36,6 +36,7 @@ Law.Crimes = {
 	Stabbing = { Name = "a stabbing", Heat = 46 },
 	Cop = { Name = "attacking the police", Heat = 90 },
 	Escape = { Name = "breaking out of County", Heat = 120 },
+	Smuggling = { Name = "smuggling over the border", Heat = 40, Every = 60 },
 	CopDown = { Name = "killing a cop", Heat = 170 },
 }
 
