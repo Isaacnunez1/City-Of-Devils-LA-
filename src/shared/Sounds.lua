@@ -40,6 +40,9 @@ return {
 	Gear = { Ids = { 9116362330 }, Vol = 0.7, Reach = 18, Region = { 0.2, 0.7 } },
 	Cloth = { Ids = { 9119079222, 9114883390 }, Vol = 0.7, Reach = 14, Region = { 0, 0.7 } },
 
+	-- Weather (the loops are in Client.CitySound)
+	ThunderCrack = { Ids = { 9114710079 }, Vol = 1.6, Reach = 900, Speed = { 0.26, 0.34 }, Cut = 5000 },
+
 	-- What a bullet lands in
 	HitHard = { Ids = { 9114115198 }, Vol = 0.5, Reach = 70 },
 	HitDirt = { Ids = { 9113480915 }, Vol = 0.5, Reach = 45, Speed = { 1.7, 2 } },

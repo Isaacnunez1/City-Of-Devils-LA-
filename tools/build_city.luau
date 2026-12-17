@@ -2125,7 +2125,10 @@ function B.lighting()
 	L.ColorShift_Top = Color3.new()
 	L.Ambient = rgb(84, 80, 77)
 	L.OutdoorAmbient = rgb(146, 141, 135)
-	for name, base in { CityAsphalt = M.Asphalt, CityConcrete = M.Concrete, CityStucco = M.Plaster, CityBrick = M.Brick } do
+	for name, base in {
+		CityAsphalt = M.Asphalt, CityConcrete = M.Concrete, CityStucco = M.Plaster, CityBrick = M.Brick, CityMetal = M.Metal, CityRust = M.CorrodedMetal,
+		CityPlanks = M.WoodPlanks, CityWood = M.Wood, CityDirt = M.Ground, CityGrass = M.Grass,
+	} do
 		game:GetService("MaterialService"):SetBaseMaterialOverride(base, name)
 	end
 	L.ShadowSoftness = 0.25
@@ -2139,6 +2142,63 @@ function B.lighting()
 	clouds.Cover, clouds.Density, clouds.Color = 0.86, 0.6, rgb(150, 145, 138)
 	clouds.Parent = workspace.Terrain
 	return "lighting set"
+end
+
+-- Shops stand on the same slab as the sidewalk, which gets rained on. Give each one its own dry floor.
+function B.floors()
+	local made = 0
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.City }
+	for _, shop in workspace.Shops:GetChildren() do
+		local old = shop:FindFirstChild("DryFloor")
+		if old then
+			old:Destroy()
+		end
+		local cf = shop:IsA("Model") and shop:GetPivot() or shop.CFrame
+		for _, way in { -cf.LookVector, cf.LookVector } do
+			local from = cf.Position + way * 9 + Vector3.new(0, 2, 0)
+			local roof = workspace:Raycast(from, Vector3.yAxis * 30, params)
+			local ground = workspace:Raycast(from, Vector3.yAxis * -6, params)
+			if roof and ground then
+				local eye = Vector3.new(from.X, roof.Position.Y - 1.2, from.Z) -- over the shelves
+				local reach = {}
+				for i, d in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+					local hit = workspace:Raycast(eye, d * 60, params)
+					reach[i] = hit and hit.Distance or 9 -- the open side is the storefront, 9 studs back
+				end
+				if math.min(table.unpack(reach)) > 2 then
+					local floor = Instance.new("Part")
+					floor.Name = "DryFloor"
+					floor.Anchored, floor.CanCollide, floor.CanTouch, floor.CastShadow = true, false, false, false
+					floor.Material, floor.MaterialVariant, floor.Color = M.Concrete, "CityConcrete", rgb(112, 106, 98)
+					floor.Size = Vector3.new(reach[1] + reach[2], 0.04, reach[3] + reach[4])
+					floor.Position = Vector3.new(from.X + (reach[1] - reach[2]) / 2, ground.Position.Y - 0.01, from.Z + (reach[3] - reach[4]) / 2)
+					floor.Parent = shop
+					made += 1
+					break
+				end
+			end
+		end
+	end
+	return made .. " dry floors"
+end
+
+-- Plain painted things get grime. Only bigger parts: you'd never see it on a screw.
+function B.grime()
+	local count = 0
+	for _, place in { workspace.City, workspace.Shops } do
+		for _, part in place:GetDescendants() do
+			if part:IsA("BasePart") and not part:IsA("MeshPart") and part.Material == M.SmoothPlastic and part.MaterialVariant == "" and part.Transparency < 0.1 then
+				local s = part.Size
+				if math.max(s.X, s.Y, s.Z) > 2 and s.X + s.Y + s.Z - math.max(s.X, s.Y, s.Z) > 0.7 then
+					part.MaterialVariant = "CityPaint"
+					count += 1
+				end
+			end
+		end
+	end
+	return count .. " parts dirtied"
 end
 
 return B

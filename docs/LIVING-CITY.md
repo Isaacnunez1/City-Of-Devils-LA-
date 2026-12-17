@@ -28,7 +28,7 @@ Each stage only leans on the ones above it.
 - **A. Foundations (built, Round 9):** settings screen (graphics, camera shake, head movement), pooled effects, one sound module with acoustics.
 - **B. Gun system v2 (built, Round 9):** weapons as data, four classes, recoil, accuracy, crouch and lean, reloads shared by first and third person, hits by material.
 - **C. Movement (built, Round 10):** momentum, footsteps by surface, body weight, natural camera in third person.
-- **D. Weather, light and materials:** rain, fog, wind, wet streets, our own surfaces, dim interiors.
+- **D. Weather, light and materials (built, Round 11):** rain, fog, wind, wet streets, our own surfaces, dim interiors.
 - **E. People with lives:** one brain, many people. Names, jobs, schedules, traits, memory, relationships, reactions. Far away they're only numbers; close up they're bodies.
 - **F. The neighborhood:** usable objects, shops with stock and fortunes, events, streaming.
 - **G. Vehicles:** joins Phase 8 (cars). Traffic needs E and F first.

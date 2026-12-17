@@ -9,10 +9,39 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Stage D: weather, light and our own worn surfaces
-2. Stage E: people with names, schedules, memories and relationships
-3. Stage F: usable objects, shops with good and bad weeks, street events, streaming
-4. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+1. Stage E: people with names, schedules, memories and relationships
+2. Stage F: usable objects, shops with good and bad weeks, street events, streaming
+3. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 11 (Dec 17, 2026): weather, wet streets and worn surfaces
+
+### What's in
+- **Eight kinds of weather** that fade into each other: smog (most days), clear, morning fog off the ocean, overcast, drizzle, rain, thunderstorm, and a hot dusty desert wind. Everybody in the server gets the same sky.
+- **Rain that lands on things.** It stops at roofs and awnings, splashes on the ground, leans with the wind, and never falls indoors.
+- **Wet streets.** The road and sidewalks darken, puddles form in the low spots and reflect the sky, and it all dries over about four minutes. Your steps sound wet.
+- **Storms:** lightning that lights up the block, thunder that arrives after it, and street lamps that come on when it gets dark enough.
+- **Wind:** palms and trees sway, and trash and dust blow down the street on windy days.
+- **Darker rooms.** Step inside and your eyes take a second to adjust.
+- **Our own worn surfaces** instead of stock Roblox ones: chipped rusting metal, rust, sun-bleached boards, packed dirt, half-dead lawns, and grime on about 1,750 painted parts.
+- **Rain and wind sounds,** muffled by walls, with rain on the roof when you're inside.
+
+### How to test it
+1. Press Play and wander. Each kind of weather lasts about 1 to 5 minutes.
+2. When it rains, step into a shop, then look back out at the street.
+3. Settings > Graphics: Low draws less rain and stops the trees moving.
+
+### What I checked
+- **By looking:** rain and a storm by day, a storm at night, fog, hot wind and normal smog on the street, and the pawn shop in a storm (it stays dry).
+- **By numbers:** a storm ran at 60 frames a second on this PC at Medium, lightning and thunder fire, palms tilt, Low draws fewer squares of rain, and everything goes back to normal once it dries.
+
+**Not checked:** how the rain, wind and thunder sound (I can only see that they play and how loud they're set), clear and drizzle weather by eye, the last color change to the hot wind, the other ten shop floors, a phone or a slow PC, and two players at once.
+
+### Choices I made
+- **Rain is uncommon,** about 1 in 7 changes of weather by day, a bit more at night. The odds are in `Shared.Skies`.
+- **Weather is only looks and sound for now.** People don't run from the rain yet: that comes with Stage E.
+- **Shops got their own dry floor,** because they stood on the same slab as the sidewalk and had puddles inside.
 
 ---
 

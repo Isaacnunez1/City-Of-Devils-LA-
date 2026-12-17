@@ -25,10 +25,11 @@ local values = { Graphics = touch and 1 or 2, Shake = 0.8, Bob = 0.7, Fov = 78, 
 --   Particles = share of them    Marks = bullet holes kept    Shells = brass on the floor
 --   Chips = pieces that fly off  Shadows = gunfire throws shadows
 --   Echo = real acoustics        People = how far away bodies get the full treatment
+--   Rain = how far around you it rains (squares)   Sway = how far away trees move
 local LEVELS = {
-	{ Particles = 0.45, Marks = 24, Shells = 10, Chips = 0, Shadows = false, Echo = false, People = 80 },
-	{ Particles = 0.8, Marks = 70, Shells = 24, Chips = 2, Shadows = true, Echo = true, People = 140 },
-	{ Particles = 1.15, Marks = 160, Shells = 48, Chips = 4, Shadows = true, Echo = true, People = 200 },
+	{ Particles = 0.45, Marks = 24, Shells = 10, Chips = 0, Shadows = false, Echo = false, People = 80, Rain = 3, Sway = 0 },
+	{ Particles = 0.8, Marks = 70, Shells = 24, Chips = 2, Shadows = true, Echo = true, People = 140, Rain = 5, Sway = 130 },
+	{ Particles = 1.15, Marks = 160, Shells = 48, Chips = 4, Shadows = true, Echo = true, People = 200, Rain = 6, Sway = 260 },
 }
 
 function Settings.get(name)

@@ -1,0 +1,93 @@
+--[[
+	Weather: decides what the sky is doing for everybody in the server, how wet
+	the ground is, and when lightning strikes. Players' devices draw it.
+	Other systems can ask Weather.raining() or Weather.kind().
+]]
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Skies = require(ReplicatedStorage.Shared.Skies)
+
+local Weather = {}
+
+local HOUR = Config.DayLengthMinutes * 60 / 24 -- seconds in a game hour
+local rng = Random.new()
+local now, left, wet, nextBolt = Config.FirstWeather, 0, 0, 0
+local bearing = rng:NextNumber(0, math.pi * 2)
+
+function Weather.kind()
+	return now
+end
+
+function Weather.raining()
+	return Skies[now].Rain > 0
+end
+
+local function start(kind)
+	now = kind
+	left = rng:NextNumber(Skies[kind].Hours[1], Skies[kind].Hours[2]) * HOUR
+	nextBolt = rng:NextNumber(15, 30)
+	bearing += rng:NextNumber(-0.8, 0.8)
+	workspace:SetAttribute("Weather", kind)
+end
+
+local function pick()
+	local hour = Lighting.ClockTime
+	local part = (hour >= 5 and hour < 10) and 1 or (hour >= 10 and hour < 17) and 2 or (hour >= 17 and hour < 21) and 3 or 4
+	local total, list = 0, {}
+	for kind, sky in Skies do
+		if kind ~= now then
+			total += sky.Odds[part]
+			table.insert(list, { kind, sky.Odds[part] })
+		end
+	end
+	local roll = rng:NextNumber(0, total)
+	for _, choice in list do
+		roll -= choice[2]
+		if roll <= 0 then
+			return choice[1]
+		end
+	end
+	return "Smog"
+end
+
+function Weather.init()
+	start(now)
+	if RunService:IsStudio() then -- for testing: set this on the server to change the sky
+		workspace:GetAttributeChangedSignal("ForceWeather"):Connect(function()
+			local kind = workspace:GetAttribute("ForceWeather")
+			if Skies[kind] then
+				start(kind)
+			end
+		end)
+	end
+	task.spawn(function()
+		local wind = Skies[now].Wind
+		while true do
+			task.wait(1)
+			left -= 1
+			if left <= 0 then
+				start(pick())
+			end
+			local sky = Skies[now]
+			-- rain soaks in over about a minute; the sun needs a few to dry it up
+			wet = math.clamp(wet + (sky.Rain > 0 and sky.Rain / Config.SoakSeconds or -(sky.Gloom > 0.3 and 0.5 or 1) / Config.DrySeconds), 0, sky.Rain > 0 and math.max(wet, sky.Rain) or 1)
+			workspace:SetAttribute("Wet", math.round(wet * 100) / 100)
+			wind += (sky.Wind - wind) * 0.04
+			local gust = wind * (0.75 + 0.5 * math.noise(os.clock() * 0.11, 3.7))
+			workspace.GlobalWind = Vector3.new(math.cos(bearing), 0, math.sin(bearing)) * gust * 24
+			if sky.Thunder then
+				nextBolt -= 1
+				if nextBolt <= 0 then
+					nextBolt = rng:NextNumber(Config.BoltEvery[1], Config.BoltEvery[2])
+					workspace:SetAttribute("Bolt", rng:NextNumber(0.3, 1)) -- how close it hit
+				end
+			end
+		end
+	end)
+end
+
+return Weather

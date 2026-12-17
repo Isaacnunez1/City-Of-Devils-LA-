@@ -432,26 +432,140 @@ function Art.cloth()
 end
 
 -- The parts are tinted with their own Color, so these stay close to white.
-function Art.asphalt()
+-- wet: nothing = dry, 1 = damp and dark, 2 = standing water in the low spots
+local function soak(wet, low, r, g, b, h, k)
+	if not wet then
+		return r, g, b, h, k
+	end
+	local dark = wet == 1 and 0.72 or 0.6
+	local pool = wet == 2 and smooth(0.5, 0.57, low) or 0
+	local function mix(x, water) -- standing water is a mirror, so it takes the color of the sky
+		return x * dark * (1 - pool) + water * pool
+	end
+	return mix(r, 0.72), mix(g, 0.75), mix(b, 0.78), h * (1 - pool) + 0.25 * pool, (wet == 1 and k * 0.72 or k * 0.5) * (1 - pool) + 0.05 * pool, pool * 0.95
+end
+local WET = { "Damp", "Wet" }
+
+function Art.asphalt(wet)
 	local big, mid, grit, fine = layers(11, 3, 3), layers(21, 5, 4), noise(31, 256), noise(32, 512)
-	return surface("CityAsphalt", Enum.Material.Asphalt, 18, 2.2, function(u, v)
+	local low = layers(35, 2, 4)
+	return surface("CityAsphalt" .. (WET[wet] or ""), Enum.Material.Asphalt, 18, 2.2, function(u, v)
 		local speck = grit(u, v) * 0.55 + fine(u, v) * 0.45
 		local crackLine = math.abs(mid(u, v) - 0.5)
 		local crack = (1 - smooth(0.002, 0.0065, crackLine)) * smooth(0.5, 0.62, big(v, u))
 		local worn = big(u, v)
 		local c = 0.72 + (worn - 0.5) * 0.38 + (speck - 0.5) * 0.36 + smooth(0.8, 0.95, speck) * 0.22 - crack * 0.12
-		return c, c * 0.995, c * 0.985, speck * 0.5 - crack * 0.3, 0.9 - smooth(0.6, 0.8, worn) * 0.16
-	end)
+		return soak(wet, low(u, v), c, c * 0.995, c * 0.985, speck * 0.5 - crack * 0.3, 0.9 - smooth(0.6, 0.8, worn) * 0.16)
+	end, wet == 2)
 end
 
-function Art.concrete()
+function Art.concrete(wet)
 	local big, mid, grit, fine = layers(41, 3, 4), layers(51, 4, 5), noise(61, 200), noise(62, 512)
-	return surface("CityConcrete", Enum.Material.Concrete, 16, 1.6, function(u, v)
+	local low = layers(65, 2, 4)
+	return surface("CityConcrete" .. (WET[wet] or ""), Enum.Material.Concrete, 16, 1.6, function(u, v)
 		local stain = smooth(0.52, 0.75, big(u, v))
 		local pore = smooth(0.9, 0.98, grit(u, v))
 		local crack = (1 - smooth(0.0015, 0.005, math.abs(mid(u, v) - 0.5))) * smooth(0.55, 0.66, big(v, u))
 		local c = 0.9 + (mid(v, u) - 0.5) * 0.2 + (fine(u, v) - 0.5) * 0.09 - stain * 0.05 - pore * 0.16 - crack * 0.07
-		return c, c * 0.99, c * 0.965, fine(u, v) * 0.22 - pore * 0.6 - crack * 0.2, 0.86 + fine(u, v) * 0.08
+		return soak(wet, low(u, v) - 0.04, c, c * 0.99, c * 0.965, fine(u, v) * 0.22 - pore * 0.6 - crack * 0.2, 0.86 + fine(u, v) * 0.08)
+	end, wet == 2)
+end
+
+-- Old painted metal: chalky, chipped, rust bleeding down from the chips. rusty = 0..1
+local function worn(name, base, rusty, seed)
+	local big, mid, fine = layers(seed, 2, 5), layers(seed + 10, 24, 4), noise(seed + 20, 400)
+	local run = noise(seed + 30, 60)
+	return surface(name, base, 9, 1.5, function(u, v)
+		local eaten = mid(u, v) * 0.5 + big(u, v) * 0.5 + rusty * 0.22
+		local chip = smooth(0.65, 0.68, eaten)
+		local bleed = math.min(smooth(0.5, 0.72, eaten) * (0.2 + run(u, 0.4) * 0.4) + rusty * 0.75, 1) * (1 - chip)
+		local c = 0.88 + (big(v, u) - 0.5) * 0.24 + (fine(u, v) - 0.5) * 0.06
+		local rust = 0.55 + (mid(v, u) - 0.5) * 0.7 + (fine(u, v) - 0.5) * 0.25
+		local r, g, b = c, c * 0.99, c * 0.97
+		local t = math.clamp(chip * 0.92 + bleed * 0.6, 0, 1)
+		r, g, b = r + (rust * 0.92 - r) * t, g + (rust * 0.6 - g) * t, b + (rust * 0.42 - b) * t
+		return r, g, b, 0.5 - chip * 0.3 + chip * fine(u, v) * 0.3, 0.62 + t * 0.32 + (big(u, v) - 0.5) * 0.15
+	end)
+end
+function Art.metal()
+	return worn("CityMetal", Enum.Material.Metal, 0.02, 211)
+end
+function Art.rust()
+	return worn("CityRust", Enum.Material.CorrodedMetal, 0.62, 251)
+end
+
+-- Plain painted things: signs, trim, plastic, walls nobody washes.
+function Art.paint()
+	local big, mid, fine = layers(301, 2, 5), layers(311, 14, 3), noise(321, 480)
+	local run, cut = noise(331, 70), scratches(341, 60, 0.2)
+	return surface("CityPaint", Enum.Material.SmoothPlastic, 12, 0.7, function(u, v)
+		local grime = smooth(0.48, 0.78, big(u, v)) * 0.2 + smooth(0.6, 0.95, run(u, 0.3)) * big(v, u) * 0.12
+		local c = 0.97 - grime + (mid(u, v) - 0.5) * 0.1 + (fine(u, v) - 0.5) * 0.04 - cut(u, v) * 0.08
+		return c, c * 0.985, c * 0.955, mid(u, v) * 0.5 + fine(u, v) * 0.1 - cut(u, v) * 0.15, 0.78 + (big(u, v) - 0.5) * 0.25
+	end)
+end
+
+-- Sun-bleached boards. boards = how many across one tile (0 = one solid piece)
+local function timber(name, base, boards, seed)
+	local warp, pores, big, fine = layers(seed, 4, 3), noise(seed + 10, 400), layers(seed + 20, 3, 4), noise(seed + 30, 512)
+	local rng = Random.new(seed)
+	local tone, shift = {}, {}
+	for i = 0, math.max(boards, 1) do
+		tone[i], shift[i] = rng:NextNumber(0.76, 1.08), rng:NextNumber()
+	end
+	return surface(name, base, 8, 2.2, function(u, v)
+		local n = math.max(boards, 1)
+		local at = u * n
+		local board = math.floor(at) % n
+		local edge = boards > 0 and math.min(at % 1, 1 - at % 1) or 1
+		local gap = 1 - smooth(0.012, 0.035, edge)
+		local y = (v + shift[board]) % 1
+		local ring = math.sin((u * 26 + warp(u, y * 0.3) * 5) * pi * 2) * 0.5 + 0.5
+		local pore = smooth(0.66, 0.95, pores(u, y * 0.06))
+		local grey = smooth(0.4, 0.7, big(u, v))
+		local c = (0.74 + ring * 0.13 - pore * 0.2 + (fine(u, v) - 0.5) * 0.08) * tone[board] * (1 - gap * 0.75)
+		return c, c * (0.95 + grey * 0.03), c * (0.88 + grey * 0.08), 0.6 - pore * 0.4 - gap * 0.6 + ring * 0.1, 0.84 + pore * 0.1
+	end)
+end
+function Art.planks()
+	return timber("CityPlanks", Enum.Material.WoodPlanks, 8, 401)
+end
+function Art.wood()
+	return timber("CityWood", Enum.Material.Wood, 0, 441)
+end
+
+-- Packed dirt with pebbles, and the dead lawns around here.
+function Art.dirt2()
+	local big, mid, peb, fine = layers(501, 2, 5), layers(511, 16, 4), noise(521, 90), noise(522, 512)
+	return surface("CityDirt", Enum.Material.Ground, 22, 3, function(u, v)
+		local stone = smooth(0.82, 0.9, peb(u, v)) * smooth(0.4, 0.6, mid(v, u))
+		local c = 0.78 + (big(u, v) - 0.5) * 0.4 + (mid(u, v) - 0.5) * 0.28 + (fine(u, v) - 0.5) * 0.2 + stone * 0.16
+		return c, c * (0.95 + stone * 0.03), c * (0.86 + stone * 0.1), mid(u, v) * 0.4 + stone * 0.5 + fine(u, v) * 0.1, 0.95
+	end)
+end
+function Art.lawn()
+	local N = 1024
+	local blades = buffer.create(N * N)
+	local rng = Random.new(601)
+	for _ = 1, 52000 do -- short blades, every way
+		local x, y, a = rng:NextNumber(0, N), rng:NextNumber(0, N), rng:NextNumber(0, pi * 2)
+		local tone = rng:NextInteger(60, 255)
+		for i = 1, rng:NextInteger(7, 17) do
+			a += rng:NextNumber(-0.12, 0.12)
+			x += math.cos(a)
+			y += math.sin(a)
+			buffer.writeu8(blades, (math.floor(y) % N) * N + math.floor(x) % N, math.floor(tone * (0.55 + i / 34)))
+		end
+	end
+	local big, mid = layers(611, 3, 5), layers(621, 20, 3)
+	return surface("CityGrass", Enum.Material.Grass, 13, 2.6, function(u, v)
+		local blade = buffer.readu8(blades, math.floor(v * N) * N + math.floor(u * N)) / 255
+		local dead = 0.45 + smooth(0.35, 0.7, big(u, v)) * 0.45 -- burnt patches
+		local bare = smooth(0.56, 0.72, big(v, u)) * (1 - blade * 0.75) * 0.8
+		local c = 0.46 + blade * 0.46 + (mid(u, v) - 0.5) * 0.24
+		local r, g, b = c * (0.86 + dead * 0.5), c * (1 + dead * 0.16), c * (0.66 + dead * 0.2)
+		local d = 0.62 + (mid(v, u) - 0.5) * 0.3
+		return r + (d * 1.02 - r) * bare, g + (d * 0.9 - g) * bare, b + (d * 0.72 - b) * bare, blade * 0.7 * (1 - bare * 0.7), 0.94
 	end)
 end
 
@@ -842,6 +956,80 @@ function Art.dirt(name, keep)
 		return id
 	end
 	return image
+end
+
+-- Weather -------------------------------------------------------------------------------
+-- Little see-through pictures for rain, splashes and things blowing down the street.
+local WEATHER = {
+	RainStreak = function(put)
+		for y = 0, 127 do
+			local t = y / 127
+			for x = -3, 3 do
+				put(64 + x, y, 255, math.sin(t * pi) ^ 0.7 * math.exp(-x * x / 1.6) * 0.8)
+			end
+		end
+	end,
+	RainSheet = function(put, rng)
+		for _ = 1, 46 do
+			local x, from, long, power = rng:NextNumber(6, 121), rng:NextNumber(0, 100), rng:NextNumber(12, 34), rng:NextNumber(0.2, 0.75)
+			for y = 0, long do
+				put(math.floor(x), math.floor(from + y), 255, math.sin(y / long * pi) * power)
+			end
+		end
+	end,
+	RainSplash = function(put, rng)
+		for i = 1, 16 do -- drops thrown up and out, over a flat ring
+			local a = i / 16 * pi
+			local reach = rng:NextNumber(26, 52)
+			local x, y = 64 + math.cos(a) * reach, 84 - math.sin(a) * reach * 0.9
+			local r = rng:NextNumber(1.6, 3.6)
+			for dx = -4, 4 do
+				for dy = -4, 4 do
+					put(math.floor(x + dx), math.floor(y + dy), 255, math.clamp(r - math.sqrt(dx * dx + dy * dy), 0, 1) * 0.9)
+				end
+			end
+		end
+		for i = 0, 720 do
+			local a = i / 720 * pi * 2
+			put(math.floor(64 + math.cos(a) * 44), math.floor(90 + math.sin(a) * 11), 255, 0.5)
+		end
+	end,
+	Scrap = function(put, rng)
+		local edge = {}
+		for i = 0, 63 do
+			edge[i] = rng:NextNumber(0.86, 1)
+		end
+		for y = 0, 127 do
+			for x = 0, 127 do
+				local dx, dy = (x - 64) / 50, (y - 64) / 34
+				local a = math.atan2(dy, dx)
+				local r = math.max(math.abs(dx), math.abs(dy)) / edge[math.floor((a + pi) / (2 * pi) * 63)]
+				local fold = math.sin(x * 0.11 + y * 0.07) > 0.2 and 1 or 0.8
+				put(x, y, 255 * fold, r < 1 and 1 or 0)
+			end
+		end
+	end,
+}
+
+function Art.weather(name)
+	local N = 128
+	local px = buffer.create(N * N * 4)
+	for i = 0, N * N - 1 do
+		buffer.writeu32(px, i * 4, 0x00FFFFFF)
+	end
+	WEATHER[name](function(x, y, tone, alpha)
+		if x >= 0 and x < N and y >= 0 and y < N then
+			local at = (y * N + x) * 4
+			local a = math.max(buffer.readu8(px, at + 3), math.floor(alpha * 255))
+			tone = math.floor(tone)
+			buffer.writeu32(px, at, tone + tone * 256 + tone * 65536 + a * 16777216)
+		end
+	end, Random.new(#name * 7))
+	local image = AssetService:CreateEditableImage({ Size = Vector2.new(N, N) })
+	image:WritePixelsBuffer(Vector2.zero, Vector2.new(N, N), px)
+	local id = upload(image, Enum.AssetType.Image, "CityOfDevils_" .. name)
+	image:Destroy()
+	return id
 end
 
 -- Faces -------------------------------------------------------------------------------

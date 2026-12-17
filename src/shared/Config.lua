@@ -14,6 +14,14 @@ return {
 	-- Day cycle and the Black Market dealer
 	DayLengthMinutes = 10,
 	DealerMoveEveryDays = 2,
+
+	-- Weather (each kind is in Shared.Skies)
+	FirstWeather = "Smog", -- what a new server starts with
+	SoakSeconds = 70, -- hard rain: this long until there's water standing in the street
+	DrySeconds = 240,
+	BoltEvery = { 14, 45 }, -- seconds between lightning in a storm
+
+	-- Texting
 	TextReplySeconds = 2,
 	TextCooldown = 8,
 	WaypointArriveDistance = 15,

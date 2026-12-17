@@ -7,7 +7,7 @@
 local modules = {
 	"Intro", "UIKit", "Settings", "Messages", "Prompts", "Audio", "Fx", "Guns", "Bodies", "Climb", "Movement", "View", "Steps", "Hotbar", "Phone", "Crew", "Turf", "Dialog", "Loot",
 	"Stock", "Pockets", "Placement", "Shop", "Homes",
-	"Talk", "FeedbackUI", "AdminUI", "CityLights", "CitySound", "HUD",
+	"Talk", "FeedbackUI", "AdminUI", "Sky", "Rain", "Ground", "Breeze", "CityLights", "CitySound", "HUD",
 }
 
 for _, name in modules do

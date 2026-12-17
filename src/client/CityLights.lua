@@ -1,11 +1,13 @@
 --[[
-	CityLights: turns street lamps, lit windows and neon signs on at night and
-	tints the sky through the day. It only runs on your own screen, so it costs
+	CityLights: turns street lamps, lit windows and neon signs on at night
+	and in bad weather. It only runs on your own screen, so it costs
 	the server nothing. Parts are found by their tags (set by the city builder).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+
+local Sky = require(script.Parent.Sky)
 
 local LAMP = Color3.fromRGB(236, 168, 72) -- old sodium bulbs, gone a sick yellow
 local LAMP_LIGHT = Color3.fromRGB(255, 184, 92)
@@ -65,35 +67,6 @@ end
 
 local TAGS = { "StreetLamp", "NightWindow", "NightNeon" }
 
--- hour, Ambient, OutdoorAmbient, haze color, haze amount
-local KEYS = {
-	{ 0, Color3.fromRGB(74, 74, 90), Color3.fromRGB(102, 103, 126), Color3.fromRGB(30, 30, 38), 1.6 },
-	{ 5.5, Color3.fromRGB(74, 74, 90), Color3.fromRGB(102, 103, 126), Color3.fromRGB(48, 46, 54), 1.8 },
-	{ 7, Color3.fromRGB(82, 76, 73), Color3.fromRGB(140, 131, 124), Color3.fromRGB(206, 146, 108), 2.8 },
-	{ 10, Color3.fromRGB(86, 83, 81), Color3.fromRGB(148, 144, 140), Color3.fromRGB(206, 160, 126), 2.4 },
-	{ 15, Color3.fromRGB(84, 80, 77), Color3.fromRGB(146, 141, 135), Color3.fromRGB(214, 158, 120), 2.6 },
-	{ 18, Color3.fromRGB(76, 66, 62), Color3.fromRGB(128, 111, 103), Color3.fromRGB(206, 126, 80), 3 },
-	{ 19.5, Color3.fromRGB(64, 60, 73), Color3.fromRGB(94, 88, 108), Color3.fromRGB(66, 54, 62), 2.2 },
-	{ 24, Color3.fromRGB(74, 74, 90), Color3.fromRGB(102, 103, 126), Color3.fromRGB(30, 30, 38), 1.6 },
-}
-
-local function tint(hour)
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	for i = 1, #KEYS - 1 do
-		local a, b = KEYS[i], KEYS[i + 1]
-		if hour >= a[1] and hour <= b[1] then
-			local t = (hour - a[1]) / (b[1] - a[1])
-			Lighting.Ambient = a[2]:Lerp(b[2], t)
-			Lighting.OutdoorAmbient = a[3]:Lerp(b[3], t)
-			if atmosphere then
-				atmosphere.Color = a[4]:Lerp(b[4], t)
-				atmosphere.Haze = a[5] + (b[5] - a[5]) * t
-			end
-			return
-		end
-	end
-end
-
 for _, tag in TAGS do
 	CollectionService:GetInstanceAddedSignal(tag):Connect(function(part)
 		setPart(part, night == true)
@@ -109,8 +82,8 @@ end
 task.spawn(function()
 	while true do
 		local hour = Lighting.ClockTime
-		tint(hour)
-		local isNight = hour >= 18.3 or hour < 6.2
+		local dark = Sky.now.Gloom > (night and 0.45 or 0.65) -- they come on in a storm too
+		local isNight = hour >= 18.3 or hour < 6.2 or dark
 		if isNight ~= night then
 			night = isNight
 			local count = 0
