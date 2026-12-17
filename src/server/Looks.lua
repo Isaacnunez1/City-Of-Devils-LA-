@@ -46,7 +46,7 @@ local WOMEN_HAIR = { "LongBraids", "Straight", "Fluffy", "Cornrows" }
 
 -- The people who run things.
 local CAST = {
-	Dealer = { skin = 1, face = "Serious", wear = { Shoes = "BlackKicks", Bottom = "RipGrey", Top = "BlackTee", Layer = "PufferHood", Mask = "HalfMask", Chain = "CrossChain" } },
+	Dealer = { skin = 1, face = "Serious", wear = { Shoes = "DutyBoots", Bottom = "LooseCargos", Layer = "DealerHood", Over = "UtilityVest", Gloves = "CutGloves", Mask = "ChinMask", Carry = "Duffel" } },
 	Ray = { skin = 6, face = "Tired", wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "WhiteTee", Layer = "WorkJacket", Hat = "FrontCap", Chain = "GoldCross" } },
 	Supplier = { skin = 5, face = "OldTear", wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "DirtyTank", Layer = "WorkJacket", Hat = "Beanie" } },
 }
@@ -254,6 +254,17 @@ local function dye(accessory, wear)
 		local handle = accessory:WaitForChild("Handle", 5)
 		if handle and handle:IsA("MeshPart") then
 			handle.TextureID, handle.Color, handle.Material = "", carry.Plain, Enum.Material.Fabric
+		end
+	end
+	for _, slot in { "Over", "Gloves" } do -- worn on top of a jacket, and the catalog says they're jackets too
+		local item = Threads.Items[wear[slot] or ""]
+		if item and string.find(accessory.Name, item.Called, 1, true) then
+			local handle = item.Tint and accessory:WaitForChild("Handle", 5)
+			local skin = handle and handle:FindFirstChildOfClass("SurfaceAppearance")
+			if skin then
+				skin.Color = item.Tint
+			end
+			return
 		end
 	end
 	for _, slot in { "Top", "Bottom", "Layer", "Shoes" } do

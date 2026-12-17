@@ -10,17 +10,113 @@ local Lighting = game:GetService("Lighting")
 local Hoods = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Hoods"))
 local Sky = require(script.Parent.Sky)
 
-local LAMP = Color3.fromRGB(236, 168, 72) -- old sodium bulbs, gone a sick yellow
-local LAMP_LIGHT = Color3.fromRGB(255, 184, 92)
-local WINDOWS = { Color3.fromRGB(255, 205, 130), Color3.fromRGB(255, 226, 180), Color3.fromRGB(190, 215, 255) }
+local LAMP = Color3.fromRGB(255, 168, 78) -- orange sodium bulbs
+local LAMP_LIGHT = Color3.fromRGB(255, 166, 86)
+local GLOW = "rbxassetid://122534088213523" -- tools/art/glow.js
+-- lit rooms: mostly warm, a few with the TV on
+local WINDOWS = { Color3.fromRGB(255, 178, 84), Color3.fromRGB(255, 190, 104), Color3.fromRGB(255, 206, 136), Color3.fromRGB(255, 186, 96), Color3.fromRGB(255, 198, 120), Color3.fromRGB(140, 168, 226) }
+-- what color each kind of shop's sign burns at night, by the words on it
+local BLUE, RED, PURPLE = Color3.fromRGB(50, 130, 255), Color3.fromRGB(255, 50, 34), Color3.fromRGB(186, 70, 255)
+local YELLOW, PINK, GREEN = Color3.fromRGB(255, 205, 50), Color3.fromRGB(255, 60, 150), Color3.fromRGB(70, 225, 120)
+local NEON = {
+	{ "LAUNDR", BLUE }, { "POLICE", BLUE }, { "BARBER", BLUE }, { "TACO", RED }, { "BBQ", RED }, { "GAS", RED }, { "PHONE", PURPLE }, { "RECORDS", PURPLE }, { "THREADS", PURPLE },
+	{ "CASH", YELLOW }, { "PAWN", YELLOW }, { "PLAZA", YELLOW }, { "REG", YELLOW }, { "PANADERIA", YELLOW }, { "DONUTS", PINK }, { "MOTEL", PINK }, { "ATM", GREEN }, { "MART", GREEN },
+	{ "MARKET", GREEN },
+}
 
 local saved = {} -- how each part looks in daytime
 local night = nil
 local out = nil -- the block with no power right now
 
+-- a soft ball of light around something bright
+local function halo(part, color, size, alpha)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Halo"
+	gui.Size = UDim2.fromScale(size, size)
+	gui.StudsOffset = Vector3.new(0, 0, 1.5)
+	gui.LightInfluence, gui.MaxDistance = 0, 420
+	gui.Brightness = 1.5
+	local image = Instance.new("ImageLabel")
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 1
+	image.Image, image.ImageColor3, image.ImageTransparency = GLOW, color, alpha
+	image.Parent = gui
+	gui.Parent = part
+	return gui
+end
+
+-- Shop signs: painted boards by day, neon by night, throwing their color on the street.
+local function setSign(part, on)
+	local old = saved[part]
+	if not old then
+		if not part:FindFirstChildWhichIsA("TextLabel", true) then
+			return -- its words haven't loaded in yet
+		end
+		old = { board = part.Color }
+		saved[part] = old
+		local sum, text = 0, ""
+		for _, gui in part:GetChildren() do
+			local label = gui:IsA("SurfaceGui") and gui:FindFirstChildWhichIsA("TextLabel", true)
+			if label then
+				text = label.Text
+				table.insert(old, { gui, label, gui.LightInfluence, gui.Brightness, label.TextColor3 })
+			end
+		end
+		old.color = Color3.fromRGB(255, 176, 96) -- plain old bulbs
+		for _, kind in NEON do
+			if string.find(text, kind[1], 1, true) then
+				old.color = kind[2]
+				break
+			end
+		end
+		for i = 1, #text do
+			sum += string.byte(text, i)
+		end
+		old.bad = sum % 5 == 0 -- this one buzzes and flickers
+	end
+	part.Color = on and old.color:Lerp(Color3.new(), 0.9) or old.board -- a dark board, or the letters drown
+	for _, s in old do
+		if type(s) ~= "table" then
+			continue
+		end
+		local gui, label = s[1], s[2]
+		gui.LightInfluence, gui.Brightness = on and 0 or s[3], on and 2.2 or s[4]
+		label.TextColor3 = on and old.color:Lerp(Color3.new(1, 1, 1), 0.3) or s[5]
+		local tube = gui:FindFirstChild("Tube") -- the neon line around the board
+		if on and not tube then
+			tube = Instance.new("Frame")
+			tube.Name = "Tube"
+			tube.BackgroundColor3, tube.BackgroundTransparency = old.color, 0.94
+			tube.AnchorPoint, tube.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			tube.Size = UDim2.new(1, -12, 1, -12)
+			tube.ZIndex = 0
+			local line = Instance.new("UIStroke")
+			line.Thickness, line.Color = 3, old.color:Lerp(Color3.new(1, 1, 1), 0.2)
+			line.Parent = tube
+			tube.Parent = gui
+			local shine = Instance.new("SurfaceLight")
+			shine.Name = "Shine"
+			shine.Face, shine.Angle = gui.Face, 140
+			shine.Color, shine.Brightness, shine.Range = old.color, 2.6, 24
+			shine.Parent = part
+		end
+		if tube then
+			tube.Visible = on
+		end
+	end
+	for _, light in part:GetChildren() do
+		if light.Name == "Shine" then
+			light.Enabled = on
+		end
+	end
+end
+
 local function setPart(part, on)
 	if not part:IsA("BasePart") then
 		return
+	end
+	if CollectionService:HasTag(part, "GlowSign") then
+		return setSign(part, on)
 	end
 	saved[part] = saved[part] or { part.Material, part.Color }
 	if on then
@@ -28,7 +124,7 @@ local function setPart(part, on)
 		if CollectionService:HasTag(part, "StreetLamp") then
 			part.Color = LAMP
 		elseif CollectionService:HasTag(part, "NightWindow") then
-			part.Color = WINDOWS[math.random(#WINDOWS)]:Lerp(Color3.new(), 0.74)
+			part.Color = WINDOWS[math.random(#WINDOWS)]:Lerp(Color3.new(), 0.28 + math.random() * 0.34)
 		end
 	else
 		part.Material, part.Color = saved[part][1], saved[part][2]
@@ -38,12 +134,19 @@ local function setPart(part, on)
 			light.Enabled = on
 			if CollectionService:HasTag(part, "StreetLamp") then
 				light.Color = LAMP_LIGHT
+				if light:IsA("SpotLight") then
+					light.Brightness, light.Range = 3.4, 50
+				end
 			end
-		elseif light:IsA("Beam") then
+		elseif light:IsA("Beam") or light.Name == "Halo" then
 			light.Enabled = on
 		end
 	end
-	if on and CollectionService:HasTag(part, "StreetLamp") and not part:FindFirstChild("Smog") then
+	if on and CollectionService:HasTag(part, "StreetLamp") and not part:FindFirstChild("Halo") then
+		if not part:FindFirstChildWhichIsA("SpotLight") then -- a lamp by a door: just its own glow
+			halo(part, LAMP_LIGHT, 5, 0.35)
+			return
+		end
 		-- the dirty air under the lamp
 		local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
 		top.Parent, bottom.Parent = part, part
@@ -64,6 +167,7 @@ local function setPart(part, on)
 			NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.35, 0.86), NumberSequenceKeypoint.new(1, 1),
 		})
 		smog.Parent = part
+		halo(part, LAMP_LIGHT, 11, 0.25)
 	end
 end
 
@@ -71,25 +175,53 @@ local function powered(part)
 	return not out or not part:IsA("BasePart") or Hoods.at(part.Position) ~= out
 end
 
-local TAGS = { "StreetLamp", "NightWindow", "NightNeon" }
+local TAGS = { "StreetLamp", "NightWindow", "NightNeon", "GlowSign" }
 
 for _, tag in TAGS do
 	CollectionService:GetInstanceAddedSignal(tag):Connect(function(part)
 		setPart(part, night == true and powered(part))
+		if tag == "GlowSign" then
+			task.delay(1.5, function() -- once its words are in
+				if part:HasTag(tag) and part:IsDescendantOf(workspace) then
+					setPart(part, night == true and powered(part))
+				end
+			end)
+		end
 	end)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(part)
 		if saved[part] then -- put it back, in case the same part streams in again
-			part.Material, part.Color = saved[part][1], saved[part][2]
+			setPart(part, false)
 			saved[part] = nil
 		end
 	end)
 end
 
+-- Tired neon: now and then a bad sign stutters.
+task.spawn(function()
+	while true do
+		task.wait(0.4 + math.random() * 2.5)
+		if night then
+			for part, old in saved do
+				if type(old) == "table" and old.bad and powered(part) and math.random() < 0.6 then
+					task.spawn(function()
+						for _ = 1, math.random(2, 5) do
+							setPart(part, false)
+							task.wait(0.04 + math.random() * 0.12)
+							setPart(part, night == true and powered(part))
+							task.wait(0.03 + math.random() * 0.2)
+						end
+					end)
+				end
+			end
+		end
+	end
+end)
+
 task.spawn(function()
 	while true do
 		local hour = Lighting.ClockTime
 		local dark = Sky.now.Gloom > (night and 0.45 or 0.65) -- they come on in a storm too
-		local isNight = hour >= 18.3 or hour < 6.2 or dark
+		local isNight = hour >= 17.7 or hour < 6.3 or dark
 		if isNight ~= night then
 			night = isNight
 			local count = 0

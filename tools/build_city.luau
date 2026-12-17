@@ -105,6 +105,9 @@ local function words(p, text, color, font, face, glow)
 	label.Font = font or Enum.Font.GothamBlack
 	label.Parent = gui
 	gui.Parent = p
+	if glow and math.max(p.Size.X, p.Size.Z) > 5 then
+		game:GetService("CollectionService"):AddTag(p, "GlowSign") -- Client.CityLights lights it up at night
+	end
 	return p
 end
 
@@ -1536,17 +1539,18 @@ function B.gameplay()
 	dealer.Parent = workspace
 
 	local spots = {
-		["1187 Calle Ceniza (back alley)"] = { at(8, y, -140) * WEST, V(0, 4, -140), "in an alley off Calle Ceniza, behind the pawn shop" },
-		["42 Ash Alley"] = { at(140, y, -152) * SOUTH, V(140, 4, -140), "in Ash Alley, between the big apartment blocks" },
-		["Behind 900 Flats Ave"] = { at(-136, y, 146) * NORTH, V(-144, 4, 140), "in the lot behind 900 Flats Ave, by the Palm Motel" },
-		["Under the loading dock, 7th & Diablo"] = { at(110, y, 158) * WEST, V(118, 4, 140), "around the loading docks at 7th and Diablo" },
-		["Behind the warehouse on Rust St"] = { at(-155, y, -119) * SOUTH, V(-150, 4, -112), "by the box truck at the warehouse on Rust St. Keep it down, the cops are right around the corner" },
+		["1187 Calle Ceniza (back alley)"] = { at(8, y, -140) * WEST, V(0, 4, -140), "in an alley off Calle Ceniza, behind the pawn shop", V(-10, 0, 3), 90 },
+		["42 Ash Alley"] = { at(140, y, -152) * SOUTH, V(140, 4, -140), "in Ash Alley, between the big apartment blocks", V(3, 0, 9), 180 },
+		["Behind 900 Flats Ave"] = { at(-136, y, 146) * NORTH, V(-144, 4, 140), "in the lot behind 900 Flats Ave, by the Palm Motel", V(-4, 0, -10), 0 },
+		["Under the loading dock, 7th & Diablo"] = { at(110, y, 158) * WEST, V(118, 4, 140), "around the loading docks at 7th and Diablo", V(0, 0, -9), 0 },
+		["Behind the warehouse on Rust St"] = { at(-155, y, -119) * SOUTH, V(-150, 4, -112), "by the box truck at the warehouse on Rust St. Keep it down, the cops are right around the corner", V(10, 0, 2), 270 },
 	}
 	for name, s in spots do
 		local p = workspace.DealerSpots[name]
 		p.CFrame = s[1]
 		p:SetAttribute("Area", s[2])
 		p:SetAttribute("Hint", s[3])
+		p:SetAttribute("Car", at(s[1].X + s[4].X, 0.67, s[1].Z + s[4].Z) * CFrame.Angles(0, math.rad(s[5]), 0)) -- his sedan, trunk toward him
 	end
 
 	local points = { { -94, 18 }, { 18, -94 }, { 94, -20 }, { -20, 94 }, { 94, 22 }, { -94, 120 }, { 18, -186 }, { 186, -18 } }

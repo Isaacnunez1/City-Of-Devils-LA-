@@ -15,7 +15,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local pick = remotes:WaitForChild("DialogPick")
 
 local frame = UIKit.round(make("Frame", {
-	Name = "Dialog", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Size = UDim2.fromOffset(430, 160),
+	Name = "Dialog", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(430, 160),
 	AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.18, Visible = false,
 }, UIKit.gui), 5)
 UIKit.edge(frame)
@@ -68,6 +68,7 @@ for index, key in KEYS do
 end
 
 frame:GetPropertyChangedSignal("Visible"):Connect(function()
+	Players.LocalPlayer:SetAttribute("Talking", frame.Visible or nil) -- takes the item bar's place (Hotbar), so you can see their face
 	if not frame.Visible and current then -- opened something else instead
 		pick:FireServer(current, "leave")
 		shut()

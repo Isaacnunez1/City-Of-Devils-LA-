@@ -17,16 +17,35 @@ local Sky = { night = 0, flash = 0, indoors = 0 }
 
 local BLEND = 14 -- seconds to get most of the way to new weather
 
--- hour, Ambient, OutdoorAmbient, haze color, haze amount
+-- The light through a day. Everything between two of these is blended, so it never jumps.
+-- The two looks to match are docs/art/flats-corner-golden-hour.png and flats-corner-night.png.
+--   Inside, Outside = light in the shadows    Haze, Decay = the air, toward and away from the sun
+--   Thick = how much haze    Glare = how far the sun's color spreads    Offset = how hazy near things get
+--   Sun = how strong    Warm = color added where the sun lands    Expose = the camera's exposure
+--   Tint, Color, Contrast = the final grade    Cloud = the clouds' color (by CloudBy)    Open = fewer clouds
+--   Bloom = glow around bright things
+local DAY = {
+	Inside = rgb(86, 82, 79), Outside = rgb(148, 143, 138), Haze = rgb(210, 160, 126), Decay = rgb(190, 130, 90), Thick = 2.5,
+	Glare = 0, Offset = 0.6, Sun = 2.3, Warm = rgb(0, 0, 0), Expose = 0.45, Tint = rgb(252, 242, 226), Color = -0.25, Contrast = 0.08,
+	Cloud = rgb(156, 148, 138), CloudBy = 0, Open = 1, Bloom = 0.3,
+}
+local GOLDEN = {
+	Inside = rgb(100, 76, 64), Outside = rgb(176, 126, 106), Haze = rgb(240, 146, 114), Decay = rgb(222, 96, 60), Thick = 2.3,
+	Glare = 0.35, Offset = 0.56, Sun = 4.8, Warm = rgb(140, 58, 0), Expose = 0.2, Tint = rgb(255, 232, 208), Color = 0.04, Contrast = 0.12,
+	Cloud = rgb(245, 140, 134), CloudBy = 1, Open = 0.7, Bloom = 0.45,
+}
+local DUSK = { -- the sun is down, the sky still burns
+	Inside = rgb(78, 62, 72), Outside = rgb(128, 96, 110), Haze = rgb(196, 98, 104), Decay = rgb(150, 70, 84), Thick = 2.3,
+	Glare = 0.3, Offset = 0.5, Sun = 2, Warm = rgb(60, 20, 20), Expose = 0.2, Tint = rgb(255, 236, 228), Color = 0.02, Contrast = 0.12,
+	Cloud = rgb(190, 96, 116), CloudBy = 1, Open = 0.7, Bloom = 0.6,
+}
+local NIGHT = {
+	Inside = rgb(72, 65, 80), Outside = rgb(96, 93, 130), Haze = rgb(26, 32, 62), Decay = rgb(20, 24, 48), Thick = 1.7,
+	Glare = 0, Offset = 0.5, Sun = 1.5, Warm = rgb(0, 0, 0), Expose = 0.85, Tint = rgb(250, 244, 244), Color = -0.06, Contrast = 0.08,
+	Cloud = rgb(48, 52, 82), CloudBy = 0.85, Open = 0.8, Bloom = 0.8,
+}
 local KEYS = {
-	{ 0, rgb(74, 74, 90), rgb(102, 103, 126), rgb(30, 30, 38), 1.6 },
-	{ 5.5, rgb(74, 74, 90), rgb(102, 103, 126), rgb(48, 46, 54), 1.8 },
-	{ 7, rgb(82, 76, 73), rgb(140, 131, 124), rgb(206, 146, 108), 2.8 },
-	{ 10, rgb(86, 83, 81), rgb(148, 144, 140), rgb(206, 160, 126), 2.4 },
-	{ 15, rgb(84, 80, 77), rgb(146, 141, 135), rgb(214, 158, 120), 2.6 },
-	{ 18, rgb(76, 66, 62), rgb(128, 111, 103), rgb(206, 126, 80), 3 },
-	{ 19.5, rgb(64, 60, 73), rgb(94, 88, 108), rgb(66, 54, 62), 2.2 },
-	{ 24, rgb(74, 74, 90), rgb(102, 103, 126), rgb(30, 30, 38), 1.6 },
+	{ 0, NIGHT }, { 5.3, NIGHT }, { 6.1, DUSK }, { 6.7, GOLDEN }, { 8, DAY }, { 15.6, DAY }, { 17, GOLDEN }, { 17.65, GOLDEN }, { 18.25, DUSK }, { 19.2, NIGHT }, { 24, NIGHT },
 }
 
 local NUMBERS = { "Cover", "Thick", "Fog", "Haze", "TintBy", "Sun", "Shade", "Color", "Gloom", "Rain", "Wind", "Litter" }
@@ -36,11 +55,11 @@ Sky.now = now
 local air = Lighting:WaitForChild("Atmosphere", 10)
 local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
 local shine = Lighting.EnvironmentSpecularScale
-local sunlight, color = Lighting.Brightness, grade and grade.Saturation or 0
 
-local function paint()
-	local hour = Lighting.ClockTime
+local light = {} -- the hour's look, blended
+local function hourLook(hour)
 	local a, b = KEYS[1], KEYS[2]
 	for i = 1, #KEYS - 1 do
 		if hour >= KEYS[i][1] and hour <= KEYS[i + 1][1] then
@@ -49,6 +68,17 @@ local function paint()
 		end
 	end
 	local t = (hour - a[1]) / (b[1] - a[1])
+	t = t * t * (3 - 2 * t) -- ease in and out
+	for name, from in a[2] do
+		local to = b[2][name]
+		light[name] = typeof(from) == "Color3" and from:Lerp(to, t) or from + (to - from) * t
+	end
+end
+
+local function paint()
+	local hour = Lighting.ClockTime
+	hourLook(hour)
+	local fair = 1 - math.min(now.Gloom * 1.6, 1) -- a grey sky has no golden hour
 	Sky.night = math.clamp(hour < 12 and (7 - hour) / 1.5 or (hour - 18) / 1.5, 0, 1)
 	local flash = Sky.flash * (1 - Sky.indoors * 0.7)
 	-- at night low clouds throw the city's orange glow back down, so a storm is never pitch black
@@ -58,23 +88,31 @@ local function paint()
 	local function dim(c, by)
 		return Color3.new(math.min(c.R * by + flash * 0.5, 1), math.min(c.G * by + flash * 0.53, 1), math.min(c.B * by + flash * 0.6, 1))
 	end
-	Lighting.Ambient = dim(a[2]:Lerp(b[2], t), shade)
-	local sky = a[3]:Lerp(b[3], t)
+	Lighting.Ambient = dim(light.Inside, shade)
+	local sky = light.Outside
 	Lighting.OutdoorAmbient = dim(Color3.new(sky.R * glow.R, sky.G * glow.G, sky.B * glow.B), open)
-	Lighting.Brightness = sunlight * now.Sun
+	Lighting.Brightness = light.Sun * now.Sun
+	Lighting.ColorShift_Top = Color3.new():Lerp(light.Warm, fair)
+	Lighting.ExposureCompensation = light.Expose
 	Lighting.EnvironmentSpecularScale = shine + (0.8 - shine) * math.min((workspace:GetAttribute("Wet") or 0) * 2, 1) -- wet streets mirror the sky
 	if air then
-		air.Color = dim(a[4]:Lerp(b[4], t):Lerp(now.Tint:Lerp(Color3.new(), Sky.night * 0.76), now.TintBy), 1)
-		air.Decay = rgb(190, 130, 90):Lerp(now.Tint, now.TintBy):Lerp(Color3.new(), Sky.night * 0.6)
-		air.Haze = math.max(a[5] + (b[5] - a[5]) * t + now.Haze, 0)
+		local grey = now.Tint:Lerp(rgb(20, 24, 44), Sky.night * 0.8)
+		air.Color = dim(light.Haze:Lerp(grey, now.TintBy), 1)
+		air.Decay = light.Decay:Lerp(grey, now.TintBy)
+		air.Haze = math.max(light.Thick + now.Haze, 0)
+		air.Glare, air.Offset = light.Glare * fair, light.Offset
 		air.Density = now.Fog
 	end
 	if clouds then
-		clouds.Cover, clouds.Density = now.Cover, now.Thick
-		clouds.Color = dim(now.Cloud, 1)
+		clouds.Cover, clouds.Density = now.Cover * (1 + (light.Open - 1) * fair), now.Thick
+		clouds.Color = dim(now.Cloud:Lerp(light.Cloud, light.CloudBy * math.max(fair, Sky.night)), 1)
 	end
 	if grade then
-		grade.Saturation = color + now.Color
+		grade.TintColor = light.Tint
+		grade.Saturation, grade.Contrast = light.Color + now.Color, light.Contrast
+	end
+	if bloom then
+		bloom.Intensity = light.Bloom
 	end
 end
 

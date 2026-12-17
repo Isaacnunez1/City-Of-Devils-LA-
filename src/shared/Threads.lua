@@ -1,6 +1,6 @@
 --[[
 	Threads: everything you can wear, and what it costs. Slots go on in this order:
-	Shoes, Bottom, Top, Layer, and then Hat, Mask, Carry, Chain and Hair.
+	Shoes, Bottom, Top, Layer, Over (a vest), Gloves, and then Hat, Mask, Carry, Chain and Hair.
 	  Parts  = the catalog pieces it's made of
 	  Sleeve = colour of the sleeve you see in first person (nil = bare arms)
 	  Shod   = pants that come with their own shoes
@@ -9,6 +9,7 @@
 	  Loose  = a hat that long hair hangs out of (Hangs = hair that does)
 	  Plain  = its own picture comes off (a logo on it) and it's plain cloth in this colour
 	  Tint   = dyed this colour (HoodTint = the hood, when it's its own piece)
+	  Called = what the catalog calls it, when two pieces of the same kind are worn at once
 	  Closed = zipped or pulled over: no shirt underneath, so it sits close to the body
 	  Own    = our own model in ServerStorage.Wear, on the head (from tools/build_wear.luau)
 	  Bare   = what this turns into when there's no hood over it
@@ -25,7 +26,7 @@ local function one(id, kind)
 end
 
 local Threads = {
-	Slots = { "Shoes", "Bottom", "Top", "Layer", "Hat", "Mask", "Carry", "Chain", "Hair" },
+	Slots = { "Shoes", "Bottom", "Top", "Layer", "Over", "Gloves", "Hat", "Mask", "Carry", "Chain", "Hair" },
 	Items = {
 		-- Shoes
 		Slides = { Slot = "Shoes", Name = "Slides and socks", Price = 10, Parts = pair(128623061036928, 128174516701494), Start = true },
@@ -98,6 +99,14 @@ local Threads = {
 
 		SwatVest = { Slot = "Layer", Name = "Tactical vest", Price = 0, Parts = one(122231500272137, "Jacket"), Sleeve = rgb(18, 20, 22), Duty = true },
 		SwatHelmet = { Slot = "Hat", Name = "Tactical helmet", Price = 0, Parts = one(85900570982103, "Hat"), Duty = true },
+
+		-- The Black Market dealer's own (docs/art/black-market-dealer.png)
+		DealerHood = { Slot = "Layer", Name = "Charcoal hoodie, beanie under the hood", Price = 0, Parts = { { 122877300643098, "Jacket" }, { 15548473139, "Hat" } }, Sleeve = rgb(52, 52, 55), Tint = rgb(88, 88, 92), Hood = true, Closed = true, Duty = true },
+		UtilityVest = { Slot = "Over", Name = "Olive utility vest", Price = 0, Parts = one(131991408757153, "Jacket"), Called = "Vest", Tint = rgb(176, 168, 120), Duty = true },
+		CutGloves = { Slot = "Gloves", Name = "Fingerless gloves", Price = 0, Parts = one(10954568687, "Jacket"), Called = "Gloves", Duty = true },
+		ChinMask = { Slot = "Mask", Name = "Black mask, pulled down", Price = 0, Parts = one(80421174749161, "Face"), Duty = true },
+		LooseCargos = { Slot = "Bottom", Name = "Worn black cargo pants", Price = 0, Parts = one(17163024759, "Pants"), Duty = true },
+		Duffel = { Slot = "Carry", Name = "Heavy black duffel", Price = 0, Parts = one(17174260778, "Shoulder"), Duty = true },
 
 		-- Hats
 		Durag = { Slot = "Hat", Name = "Black durag", Price = 12, Parts = one(12805077075, "Hat") },

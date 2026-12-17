@@ -186,7 +186,7 @@ RunService.Heartbeat:Connect(function(dt)
 	since += dt
 	if since > 0.1 then
 		since = 0
-		bar.Visible = not player:GetAttribute("InCar") -- no guns from behind the wheel
+		bar.Visible = not player:GetAttribute("InCar") and not player:GetAttribute("Talking") -- no guns from behind the wheel
 		refresh()
 	end
 end)

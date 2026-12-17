@@ -118,6 +118,8 @@ local ACTS = {
 	Low = { V3(0.3, -0.5, -1.36), V3(-0.34, -0.62, -1.3) }, -- crouched, arms over the knees
 	Arms = { V3(-0.42, 0.28, -0.98), V3(0.42, 0.1, -0.86) },
 	Phone = { V3(0.28, 0.12, -1.3), nil, rad(-28) },
+	Burner = { V3(0.3, 0.1, -1.25), V3(-0.62, -0.92, -0.3), rad(-28) }, -- checking an old flip phone, the other hand in a pocket
+	Watch = { V3(0.62, -0.92, -0.3), V3(-0.62, -0.92, -0.3), sweep = true }, -- hands in pockets, eyes on both ends of the street
 	Push = { V3(0.5, -0.5, -1.35), V3(-0.5, -0.5, -1.35) },
 	Cuffed = { V3(0.2, -0.95, 0.92), V3(-0.2, -0.95, 0.92), rad(-14) },
 	HandsUp = { V3(1.02, 1.95, -0.28), V3(-1.02, 1.95, -0.28) },
@@ -135,6 +137,21 @@ local function screen(person, on) -- the phone in their hand
 		local glow = Instance.new("PointLight")
 		glow.Color, glow.Range, glow.Brightness = Color3.fromRGB(176, 200, 232), 3.5, 0.5
 		glow.Parent = part
+		if person.character:GetAttribute("Flip") then -- an old one that folds
+			part.Size = V3(0.34, 0.44, 0.07)
+			local lid = part:Clone()
+			lid:ClearAllChildren()
+			lid.Name, lid.Size = "Lid", V3(0.34, 0.44, 0.05)
+			local glass = lid:Clone()
+			glass.Name, glass.Size, glass.Color, glass.Material = "Glass", V3(0.26, 0.28, 0.02), Color3.fromRGB(112, 140, 150), Enum.Material.Neon
+			for i, piece in { lid, glass } do
+				local hinge = Instance.new("Weld")
+				hinge.Part0, hinge.Part1 = part, piece
+				hinge.C0 = CF(0, 0.22, 0.03) * ANG(rad(-28), 0, 0) * CF(0, 0.22, i == 2 and 0.03 or 0)
+				hinge.Parent = piece
+				piece.Parent = part
+			end
+		end
 		part.Parent = person.character
 		person.phone = part
 	elseif not on and person.phone then
@@ -465,6 +482,8 @@ RunService.PreSimulation:Connect(function(dt)
 				local doing = ACTS[character:GetAttribute("Act")]
 				if doing and doing[3] and math.noise(now * 0.2, person.phase) < 0.25 then
 					yaw, pitch = 0, doing[3] -- reading something
+				elseif doing and doing.sweep and math.abs(yaw) < 0.2 then
+					yaw = clamp(math.noise(now * 0.38, person.phase + 3) * 2.6, -1.1, 1.1)
 				end
 				person.headYaw, person.headPitch = ease(person.headYaw, yaw, 6, dt), ease(person.headPitch, pitch, 6, dt)
 				-- the head stays up when the back bends
@@ -515,7 +534,7 @@ RunService.PreSimulation:Connect(function(dt)
 			local doing = not armed and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
 			person.act = ease(person.act or 0, doing and 1 or 0, 6, dt)
 			person.doing = doing or person.doing
-			screen(person, doing == ACTS.Phone)
+			screen(person, doing == ACTS.Phone or doing == ACTS.Burner)
 			if person.act > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then
 				local a, b = ends(person.waist)
 				local c, d = ends(person.middle)

@@ -227,6 +227,15 @@ local function setupDealer()
 	local spotsFolder = workspace:FindFirstChild("DealerSpots")
 	local currentSpot = nil
 
+	-- what he keeps with him: a heavy bag by his feet, and an old dark sedan with the trunk open
+	local assets = game:GetService("ServerStorage").CityAssets
+	local bag = assets.Duffel:Clone()
+	bag.Parent = workspace
+	local car = assets:FindFirstChild("DealerCar") and assets.DealerCar:Clone()
+	local lantern = assets.Lantern:Clone() -- his one warm light, on after sundown
+	lantern.Parent = workspace
+	local glow = lantern:FindFirstChildWhichIsA("PointLight", true)
+
 	local function moveDealer()
 		local choices = {}
 		for _, spot in spotsFolder and spotsFolder:GetChildren() or {} do
@@ -244,14 +253,47 @@ local function setupDealer()
 		else
 			dealerPart.CFrame = target
 		end
+		bag:PivotTo(currentSpot.CFrame * CFrame.new(1.9, bag.Size.Y / 2 - 0.05, -0.5) * CFrame.Angles(0, 1.2, 0))
+		lantern:PivotTo(currentSpot.CFrame * CFrame.new(-1.2, 0.07, -2.4) * CFrame.Angles(0, 0.5, 0))
+		local park = currentSpot:GetAttribute("Car") -- where his car fits, trunk toward him
+		if car then
+			car.Parent = park and workspace or nil
+			if park then
+				car:PivotTo(park)
+			end
+		end
 		Remotes.Waypoint:FireAllClients(nil, "Black Market") -- old directions are wrong now
 	end
 
 	moveDealer()
 
 	Use.idle(dealer)
+	dealer:SetAttribute("Flip", true) -- an old flip phone
+	task.spawn(function() -- checks his phone, then both ends of the street
+		while true do
+			local hour = game:GetService("Lighting").ClockTime
+			glow.Enabled = hour > 17.6 or hour < 6.4
+			glow.Parent.Material = glow.Enabled and Enum.Material.Neon or Enum.Material.Glass
+			dealer:SetAttribute("Act", "Burner")
+			task.wait(math.random(5, 11))
+			dealer:SetAttribute("Act", "Watch")
+			task.wait(math.random(7, 16))
+		end
+	end)
 
 	-- Day clock
+	-- { part of the day gone, hour }: evenings take their time, so golden hour isn't over in half a minute
+	local CLOCK = { { 0, 0 }, { 0.17, 5.5 }, { 0.25, 7 }, { 0.58, 16.4 }, { 0.8, 18.7 }, { 1, 24 } }
+	local function hourAt(part)
+		for i = 2, #CLOCK do
+			local a, b = CLOCK[i - 1], CLOCK[i]
+			if part <= b[1] then
+				return a[2] + (b[2] - a[2]) * (part - a[1]) / (b[1] - a[1])
+			end
+		end
+		return 0
+	end
+	local BEGIN = 0.57 -- each server starts late in the afternoon, just before golden hour
 	local clockStart = os.clock()
 	local currentDay = 1
 	workspace:SetAttribute("Day", currentDay)
@@ -259,7 +301,8 @@ local function setupDealer()
 		while true do
 			task.wait(0.5)
 			local days = (os.clock() - clockStart) / (Config.DayLengthMinutes * 60)
-			Lighting.ClockTime = (8 + days * 24) % 24 -- each server starts at 8 AM
+			local force = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("ForceHour") -- for tests
+			Lighting.ClockTime = force or hourAt((BEGIN + days) % 1) % 24
 			local day = math.floor(days) + 1
 			if day ~= currentDay then
 				currentDay = day

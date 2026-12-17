@@ -11,10 +11,43 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
-1. Golden hour and night lighting, the four building kit models, and the Black Market dealer
-2. After you OK the map plan: the starter corner, the dealer's hidden spots and the rest of The Flats
-3. Then the rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, traffic and car damage
-4. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
+2. While I wait for that: the rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, traffic and car damage
+3. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+
+---
+
+## Round 25 (Dec 17, 2026): golden hour, neon nights, the building kit and the dealer
+
+Pictures from the game are in `docs/shots`: `golden-hour.jpg`, `night-rain.jpg`, `night-neon.jpg` and `dealer-night.jpg`.
+
+### What's in
+- **Golden hour:** a low warm sun with a pink-orange hazy sky. The day slows down for it, so it lasts about two minutes of the ten-minute day, and the light moves smoothly on to dusk and night. Every server starts in the late afternoon, just before it.
+- **Night:** orange streetlights with a glow around them, 25 shop signs that light up as neon (pink, blue, purple, yellow, green, red), and warm lit windows. A few old signs flicker. In a power cut the neon goes dark with everything else.
+- **Rain at night:** streetlights and signs leave long streaks of light on the wet street.
+- **The building kit:** bungalow, courtyard apartments, corner store and four-unit strip mall, from `flats-building-kit.png`, each in several sun-faded colors. The bungalow and apartment units have real rooms with clear floor for machines. They're stored, **not on the map yet**.
+- **The Black Market dealer:** hood up over a beanie, mask under his chin, olive vest, cargo pants, boots and fingerless gloves. He checks a flip phone, then looks up and down the street.
+- **What he brings along:** an old dark sedan with the trunk open and loaded, a duffel at his feet, and a battery lantern that comes on after sundown. They move with him to all five spots he has now.
+- **Talking to people:** the box now sits at the bottom of the screen, in the item bar's place, so it covers less of the person.
+
+### How to test it
+1. Press Play and wait. Golden hour comes about half a minute in, and night a few minutes later.
+2. After dark, walk past the strip mall and look at the signs. If it rains, look at the street.
+3. Find the dealer (text him if you have his number). Look at him, his car and the lantern.
+
+### What I checked
+- Golden hour, dusk, night, rainy night, dawn and midday, from the same angle as your pictures.
+- The dealer on both poses, at all five spots: his car fits without touching a wall. Talking to him opens his shelves.
+- A power cut at the plaza: streetlights, windows and neon all went out.
+- The inside of the bungalow and the apartment walkway, standing in them.
+
+**Not checked:** how the street reflections run on a real phone, and walking up the apartment stairs.
+
+### Choices I made
+- His light is a lantern on the ground, because the trunk light alone left his face black.
+- The car is our own sedan joined to an open trunk made from your sheet. Up close the back fender looks patched, which suits it.
+- The doors in the kit don't open yet. That comes when the buildings go on the map.
+- The old dealer is kept as `Dealer_ThirdVersion` in case you want him back.
 
 ---
 
