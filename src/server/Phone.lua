@@ -50,6 +50,14 @@ function Phone.add(player, contact)
 	return true
 end
 
+function Phone.remove(player, contact)
+	local data = Data.get(player)
+	if data and data.Contacts[contact] then
+		data.Contacts[contact] = nil
+		publish(player)
+	end
+end
+
 function Phone.onAsk(contact, handler)
 	handlers[contact] = handler
 end

@@ -28,6 +28,12 @@ return {
 	RichSoil = { Kind = "Good", Name = "Black compost", Price = 28, Weight = 3, Octane = 6, Note = "Good for 3 harvests, better octane" },
 	EmptyCan = { Kind = "Good", Name = "Empty can", Price = 3, Weight = 0.4, Note = "For the canning bench" },
 
+	-- Shoes for the wire. Line = how many people wait, Every = seconds between them,
+	-- Pay = for a 90 octane can, Want = cans each, Octane = the least they'll take
+	Shoes1 = { Kind = "Good", Name = "Beat-up high-tops", Price = 40, Weight = 1, Note = "Hang them up to open a corner", Shoes = { Line = 2, Every = { 16, 28 }, Pay = 46, Want = { 1, 2 }, Octane = 0 } },
+	Shoes2 = { Kind = "Good", Name = "Fresh white lows", Price = 180, Weight = 1, Note = "More people. They want 88 octane", Shoes = { Line = 3, Every = { 11, 20 }, Pay = 54, Want = { 1, 3 }, Octane = 88 } },
+	Shoes3 = { Kind = "Good", Name = "Designer high-tops", Price = 650, Weight = 1, Note = "People with money. 94 octane", Shoes = { Line = 4, Every = { 8, 15 }, Pay = 64, Want = { 2, 5 }, Octane = 94 } },
+
 	-- What you make
 	Pods = { Kind = "Good", Name = "Thorn pods", Weight = 0.4 },
 	Resin = { Kind = "Good", Name = "Thorn resin", Weight = 0.8 },

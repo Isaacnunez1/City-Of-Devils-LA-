@@ -3,6 +3,7 @@
 	Works with keyboard, controller and touch (tap it, or hold it).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
@@ -139,5 +140,18 @@ ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 		gui:Destroy()
 	end)
 end)
+
+-- Some choices are only for one person (your own corner, your own customer).
+local function private(prompt)
+	local me = Players.LocalPlayer.UserId
+	local only, never = prompt:GetAttribute("OnlyFor"), prompt:GetAttribute("NotFor")
+	if only and only ~= me or never and never == me then
+		prompt.Enabled = false
+	end
+end
+CollectionService:GetInstanceAddedSignal("Private"):Connect(private)
+for _, prompt in CollectionService:GetTagged("Private") do
+	private(prompt)
+end
 
 return {}

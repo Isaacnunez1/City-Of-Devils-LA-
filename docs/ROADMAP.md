@@ -30,7 +30,7 @@ Everything later depends on these, so they come first, done properly.
 - **3 machines:** planter → press → canning bench, with octane quality
 - **Hidden stash** upgrade
 
-## Phase 3: selling, and the first smart NPCs
+## Phase 3: selling, and the first smart NPCs (built, waiting for your test)
 - **Shoes on the wire** to open shop
 - **Smart NPC buyers** who walk up, queue and flee danger. This is our first real test of how far NPC AI can go on Roblox.
 - **Phone orders** with deliveries

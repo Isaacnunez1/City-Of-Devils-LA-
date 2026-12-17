@@ -1,0 +1,326 @@
+--[[
+	People: everybody on the street who isn't a player. They walk the sidewalks
+	on their own, wait in line, talk, and run for it when somebody starts
+	shooting. Corner, Orders and lookouts all use people from here.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local PathfindingService = game:GetService("PathfindingService")
+local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(script.Parent.Remotes)
+local Looks = require(script.Parent.Looks)
+
+local People = {}
+
+local ANIMATIONS = { Idle = 2510197257, Walk = 2510202577, Run = 2510198475 }
+local FACES = 12 -- different people made when the server starts
+
+local folder = Instance.new("Folder")
+folder.Name = "People"
+folder.Parent = workspace
+
+local templates = {}
+local everyone = {} -- [model] = person
+local walkers = 0
+local rng = Random.new()
+
+-- They bump into you, but not into each other (or a line would jam).
+PhysicsService:RegisterCollisionGroup("People")
+PhysicsService:CollisionGroupSetCollidable("People", "People", false)
+
+-- Every sidewalk corner in the neighborhood.
+local CORNERS = {}
+for ix = -1, 1 do
+	for iz = -1, 1 do
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				table.insert(CORNERS, Vector3.new(ix * 140 + sx * 46.5, 0.6, iz * 140 + sz * 46.5))
+			end
+		end
+	end
+end
+
+local Person = {}
+Person.__index = Person
+
+local function play(self, name)
+	if self.playing == name then
+		return
+	end
+	self.playing = name
+	for key, track in self.tracks do
+		if key == name then
+			track:Play(0.25)
+		elseif track.IsPlaying then
+			track:Stop(0.25)
+		end
+	end
+end
+
+-- Makes somebody. who = a seed, so the same customer always looks the same. Yields a moment.
+function People.make(position, who)
+	local model
+	if who then
+		model = Looks.npc(nil, who)
+	else
+		while #templates == 0 do
+			task.wait(0.5)
+		end
+		model = templates[rng:NextInteger(1, #templates)]:Clone()
+	end
+	model.Name = "Person"
+	local humanoid, root = model:FindFirstChildOfClass("Humanoid"), model.HumanoidRootPart
+	humanoid.BreakJointsOnDeath = false
+	humanoid.WalkSpeed = 7
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = "People"
+		end
+	end
+	model:PivotTo(CFrame.new(position + Vector3.new(0, (model:GetAttribute("StandHeight") or 3) + 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
+	model.Parent = folder
+	root:SetNetworkOwner(nil)
+	CollectionService:AddTag(model, "Person")
+
+	local self = setmetatable({ model = model, humanoid = humanoid, root = root, tracks = {}, trip = 0, pace = rng:NextNumber(6.2, 8) }, Person)
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoid)
+	for name, id in ANIMATIONS do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = "rbxassetid://" .. id
+		local track = animator:LoadAnimation(animation)
+		track.Looped = true
+		track.Priority = name == "Idle" and Enum.AnimationPriority.Idle or Enum.AnimationPriority.Movement
+		self.tracks[name] = track
+	end
+	play(self, "Idle")
+	humanoid.Running:Connect(function(speed)
+		play(self, speed > 11 and "Run" or speed > 0.8 and "Walk" or "Idle")
+		self.tracks.Walk:AdjustSpeed(math.clamp(speed / 7, 0.6, 1.5))
+	end)
+	humanoid.Died:Once(function()
+		self:fall()
+	end)
+	everyone[model] = self
+	return self
+end
+
+function Person:alive()
+	return self.model.Parent ~= nil and self.humanoid.Health > 0
+end
+
+function Person:remove()
+	everyone[self.model] = nil
+	self.trip += 1
+	self.model:Destroy()
+end
+
+-- Dropped: goes limp, and somebody takes them away after a while.
+function Person:fall()
+	self.trip += 1
+	everyone[self.model] = nil
+	for _, track in self.tracks do
+		track:Stop(0)
+	end
+	for _, prompt in self.model:GetDescendants() do
+		if prompt:IsA("ProximityPrompt") then
+			prompt:Destroy()
+		end
+	end
+	if self.onFall then
+		task.spawn(self.onFall)
+	end
+	task.delay(45, self.model.Destroy, self.model)
+end
+
+-- Walks there around things. Returns true if they made it.
+function Person:go(goal, speed)
+	self.trip += 1
+	local trip = self.trip
+	self.humanoid.WalkSpeed = speed or self.pace
+	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = false, AgentCanClimb = false, WaypointSpacing = 10 })
+	local ok = pcall(path.ComputeAsync, path, self.root.Position, goal)
+	local points = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or { { Position = goal } }
+	for i, point in points do
+		if i > 1 or #points == 1 then
+			local started = os.clock()
+			local far = (point.Position - self.root.Position).Magnitude
+			self.humanoid:MoveTo(point.Position)
+			while self.trip == trip and self:alive() do
+				local offset = (point.Position - self.root.Position) * Vector3.new(1, 0, 1)
+				if offset.Magnitude < (i == #points and 1.6 or 2.2) then
+					break
+				end
+				local spent = os.clock() - started
+				if spent > far / self.humanoid.WalkSpeed * 1.6 + 2 then
+					if self.trip == trip then
+						return false -- stuck
+					end
+				elseif spent % 5 > 4.9 then
+					self.humanoid:MoveTo(point.Position) -- Roblox forgets after 8 seconds
+				end
+				task.wait(0.1)
+			end
+			if self.trip ~= trip or not self:alive() then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+function Person:face(position)
+	local from = self.root.Position
+	local flat = Vector3.new(position.X, from.Y, position.Z)
+	if (flat - from).Magnitude > 0.5 then
+		self.root.CFrame = CFrame.lookAt(from, flat)
+	end
+end
+
+function Person:say(text)
+	if self:alive() then
+		Remotes.Say:FireAllClients(self.model, text)
+	end
+end
+
+-- A corner nobody can watch them appear on.
+function People.hiddenCorner(near, least, most)
+	local best, bestScore
+	for _, corner in CORNERS do
+		local away = (corner - near).Magnitude
+		if away >= least and away <= most then
+			local score = rng:NextNumber(0, 60)
+			for _, player in Players:GetPlayers() do
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root then
+					score += math.min((root.Position - corner).Magnitude, 120)
+				end
+			end
+			if not bestScore or score > bestScore then
+				best, bestScore = corner, score
+			end
+		end
+	end
+	return best or CORNERS[rng:NextInteger(1, #CORNERS)]
+end
+
+-- Walks off somewhere and is gone.
+function Person:leave(speed)
+	if self.leaving then
+		return
+	end
+	self.leaving = true
+	task.spawn(function()
+		self:go(People.hiddenCorner(self.root.Position, 70, 220), speed)
+		if self:alive() then
+			self:remove()
+		end
+	end)
+end
+
+local SCARED = { "Oh my God!", "They shooting!", "Nah, I'm out.", "Run!", "Get down!" }
+
+-- Something bad happened here: everybody close runs the other way.
+local listeners = {}
+function People.onDanger(fn)
+	table.insert(listeners, fn)
+end
+
+function People.danger(position, range)
+	for _, self in everyone do
+		local offset = self:alive() and (self.root.Position - position) * Vector3.new(1, 0, 1)
+		if offset and offset.Magnitude < range and not self.brave and not self.leaving then
+			if rng:NextNumber() < 0.35 then
+				self:say(SCARED[rng:NextInteger(1, #SCARED)])
+			end
+			if self.onScare then
+				self.onScare()
+			end
+			local away
+			for _, corner in CORNERS do -- the corner most directly away from the noise
+				local way = corner - self.root.Position
+				if way.Magnitude > 60 and way.Magnitude < 190 then
+					local score = offset.Magnitude > 0.5 and way.Unit:Dot(offset.Unit) or rng:NextNumber()
+					if not away or score > away[1] then
+						away = { score, corner }
+					end
+				end
+			end
+			self.leaving = true
+			task.spawn(function()
+				task.wait(rng:NextNumber(0.05, 0.5)) -- nobody reacts in the same instant
+				self:go(away and away[2] or CORNERS[1], rng:NextNumber(17, 20))
+				if self:alive() then
+					self:remove()
+				end
+			end)
+		end
+	end
+	for _, fn in listeners do
+		task.spawn(fn, position, range)
+	end
+end
+
+-- Combat asks: did that bullet hit one of ours?
+function People.hit(model, amount)
+	local self = everyone[model]
+	if not self or self.safe then
+		return false
+	end
+	self.humanoid:TakeDamage(amount)
+	return true
+end
+
+-- Just people, going places.
+local function stroll()
+	walkers += 1
+	local start = People.hiddenCorner(Vector3.zero, 0, 400)
+	local self = People.make(start)
+	for _ = 1, rng:NextInteger(3, 8) do
+		if not self:alive() or self.leaving then
+			break
+		end
+		local choices = {}
+		for _, corner in CORNERS do
+			local away = (corner - self.root.Position).Magnitude
+			if away > 20 and away < 110 then
+				table.insert(choices, corner)
+			end
+		end
+		self:go(choices[rng:NextInteger(1, #choices)] + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3)))
+		if rng:NextNumber() < 0.4 then
+			task.wait(rng:NextNumber(2, 9))
+		end
+	end
+	if self:alive() and not self.leaving then
+		self:leave()
+	end
+	while self.model.Parent do
+		task.wait(1)
+	end
+	walkers -= 1
+end
+
+function People.init()
+	task.spawn(function()
+		for i = 1, FACES do
+			local ok, model = pcall(Looks.npc, nil, i * 37)
+			if ok then
+				table.insert(templates, model)
+			else
+				warn("Could not make a person: " .. tostring(model))
+			end
+			task.wait(0.3)
+		end
+		while #templates > 0 do
+			if walkers < Config.Walkers then
+				task.spawn(stroll)
+			end
+			task.wait(4)
+		end
+	end)
+end
+
+return People

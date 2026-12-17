@@ -59,7 +59,7 @@ return {
 	CareOctane = 10, -- extra octane for a plant that never went dry
 
 	-- The supplier
-	SupplierStock = { "Planter", "Press", "CanningBench", "Shelf", "Stash", "Seeds", "Soil", "RichSoil", "EmptyCan" },
+	SupplierStock = { "Planter", "Press", "CanningBench", "Shelf", "Stash", "Seeds", "Soil", "RichSoil", "EmptyCan", "Shoes1", "Shoes2", "Shoes3" },
 	WholesalePrice = 30, -- per can at 90 octane
 	OctaneBonus = 0.03, -- +3% price per octane point above 90
 
@@ -68,6 +68,32 @@ return {
 		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out." } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
+		Tino = { Name = "Tino", Asks = { "You need anything?" } },
+		Marv = { Name = "Big Marv", Asks = { "You need anything?" } },
+		Lupe = { Name = "Lupe", Asks = { "You need anything?" } },
+		Cass = { Name = "Cass", Asks = { "You need anything?" } },
+		Rey = { Name = "Rey", Asks = { "You need anything?" } },
+		Dee = { Name = "Dee", Asks = { "You need anything?" } },
+	},
+
+	-- The corner
+	Shoes = { "Shoes1", "Shoes2", "Shoes3" }, -- worst to best
+	BuyerPatience = 45, -- seconds at the front of the line
+	CornerHotSeconds = 75, -- nobody comes for this long after a shooting
+	GunshotRange = 95, -- how far people run from a shot
+	LookoutPrice = 60, -- for one in-game day
+	Walkers = 7, -- people just walking around
+
+	-- Phone orders
+	OrderEvery = { 150, 300 }, -- seconds between texts
+	OrderSeconds = 420, -- how long they wait
+	Customers = { -- Looks = which face they have, always the same one
+		Tino = { Looks = 101, Pay = 60, Octane = 0, Hello = "This Tino. Save it." },
+		Marv = { Looks = 214, Pay = 64, Octane = 88, Hello = "Marv. I run the shop on Mission. I go through a lot of this." },
+		Lupe = { Looks = 333, Pay = 62, Octane = 0, Hello = "Lupe. Don't call, just text." },
+		Cass = { Looks = 478, Pay = 72, Octane = 94, Hello = "Cass. I race Thursdays, so don't bring me garbage." },
+		Rey = { Looks = 590, Pay = 66, Octane = 90, Hello = "Rey. From the wash." },
+		Dee = { Looks = 655, Pay = 60, Octane = 0, Hello = "its dee. u good people" },
 	},
 
 	-- Saving
@@ -83,7 +109,7 @@ return {
 	KicksBeforeBan = 3, -- suspicion kicks within KickWindowDays that lead to a ban
 	KickWindowDays = 7,
 	FirstBanSeconds = 7 * 24 * 60 * 60, -- first ban: 1 week; any later ban: permanent
-	MaxEarnPerHour = 20000, -- earning faster than this flags the account for review
+	MaxEarnPerHour = 60000, -- earning faster than this flags the account for review
 
 	-- Feedback
 	FeedbackCooldown = 60,

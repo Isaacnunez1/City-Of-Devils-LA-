@@ -13,6 +13,7 @@ local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
+local People = require(script.Parent.People)
 
 local Combat = {}
 
@@ -204,7 +205,10 @@ local function shoot(player, target)
 	end
 	if victim then
 		hurt(player, victim, amount)
+	elseif model and flesh and People.hit(model, damageFor(def, part)) then
+		Protection.crime(player, "shot somebody")
 	end
+	People.danger(origin, Config.GunshotRange)
 end
 
 local function reload(player)

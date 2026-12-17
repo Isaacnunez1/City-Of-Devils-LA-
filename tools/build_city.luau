@@ -1685,6 +1685,48 @@ function B.supplier()
 	return "supplier placed"
 end
 
+-- Corners you can open: a wire across the street between two poles. The game hangs
+-- the shoes at "Wire"; buyers line up along the sidewalk from the pole.
+local SHOE_SPOTS = { -- address, which way the street runs, the street, how far along it, side
+	{ "Flats Ave, by the 900 building", "V", -70, 144, -1 },
+	{ "Flats Ave, across from the plaza", "V", -70, 2, -1 },
+	{ "Diablo Ave, by Ash Alley", "V", 70, -136, 1 },
+	{ "Diablo Ave, by the plaza", "V", 70, 0, -1 },
+	{ "Ash St, by the pawn shop", "H", -70, 10, -1 },
+	{ "7th St, by Diablo Freight", "H", 70, 136, 1 },
+	{ "7th St, by the gas station", "H", 70, 0, 1 },
+	{ "Ash St, by the warehouse", "H", -70, -135, -1 },
+}
+function B.shoeSpots()
+	local old = workspace:FindFirstChild("ShoeSpots")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "ShoeSpots"
+	for _, s in SHOE_SPOTS do
+		local road, along, side = s[3], s[4], s[5]
+		local function point(across, y)
+			return s[2] == "V" and V(road + across, y, along) or V(along, y, road + across)
+		end
+		local near, far = point(side * 19.6, CURB), point(-side * 19.6, CURB)
+		local spot = deco(folder, V(1.4, 6, 1.4), CFrame.lookAt(near, V(far.X, near.Y, far.Z)) * at(0, 3, 0), DARK)
+		spot.Name = s[1]
+		spot.Transparency = 1
+		spot:SetAttribute("Address", s[1])
+		local tops = {}
+		for _, foot in { near, far } do
+			local pole = model(spot, "WirePole")
+			cyl(pole, 21, 0.7, CFrame.new(foot) * at(0, 10.5, 0), rgb(92, 74, 58), M.Wood)
+			deco(pole, V(0.5, 0.5, 0.5), CFrame.new(foot) * at(0, 20.6, 0), STEEL, M.Metal)
+			table.insert(tops, foot + V(0, 20.4, 0))
+		end
+		spot:SetAttribute("Wire", wire(spot, tops[1], tops[2]))
+	end
+	folder.Parent = workspace
+	return #SHOE_SPOTS .. " corners"
+end
+
 function B.lighting()
 	local L = game:GetService("Lighting")
 	local function effect(class, props)

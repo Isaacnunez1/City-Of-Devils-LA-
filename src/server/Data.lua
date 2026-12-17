@@ -29,6 +29,7 @@ local function defaults()
 		Weapons = {}, -- { { Id, Kind, Ammo } }
 		Protected = true, -- new-player protection until the first crime
 		Contacts = {},
+		Customers = {}, -- { [name] = { N = orders you came through on } }
 		Goods = {}, -- { { K, N, Q } }: what's in your pockets
 		Impound = { Items = {}, Cash = 0 }, -- your stuff after an eviction
 		-- Home = { Address, Size, Left, Late, Machines, Boxes } once you rent a place

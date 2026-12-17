@@ -4,12 +4,46 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Needs you
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
+- **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
-1. Phase 3: shoes on the wire, smart buyers, phone orders, lookouts
-2. Phase 4: organizations
+1. Phase 4: organizations
+2. Phase 5: territory and the street
 3. Then the rest of [ROADMAP.md](ROADMAP.md) in order
+
+---
+
+## Round 3 (Dec 16, 2026): Phase 3, shoes on the wire
+
+### What's in
+- **People live here now.** They walk the sidewalks, stop, talk, and run when somebody shoots. They can be shot, and they go down and stay down for a while.
+- **Shoes on the wire:** 8 corners have a pole and a wire over the street. Throw a pair up and that corner's yours.
+- **Buyers** walk up, wait in line and ask for cans. They get bored if you're slow, walk if you're dry, and turn down weak octane.
+- **3 pairs at Chuy's:** beat-up high-tops ($40), white lows ($180, buyers want 88 octane), designer high-tops ($650, 94 octane). Better shoes bring more people and better money.
+- **Anyone can cut your shoes down** (4 seconds) and take the corner.
+- **Gunfire clears the line** and nobody comes back until the block cools off.
+- **Phone orders:** some buyers leave you their number. Later they text you how many cans they need and an address, and come outside when you get there. They order more the more you come through. Too late and they buy somewhere else.
+- **A lookout** ($60 a day) stands by your corner and shouts when another player walks up, or has a gun out, and from which side.
+
+### How to test it
+1. Buy shoes from Chuy. Go to Flats Ave across from the plaza and look for the wooden pole with a wire over the street. Hold **E**.
+2. Stay close with some cans and sell to the people who line up. Hold **R** at the pole to post a lookout.
+3. Fire your gun and watch the block empty.
+4. When a buyer gives you their number, wait for the text and bring the cans.
+5. With a second player: have them walk up with a gun out, then cut your shoes down.
+
+### What I checked
+Solo: hanging shoes, the line, a sale, the lookout, the block going hot, somebody getting dropped, a full phone order, buying shoes. With two players: you can't touch or sell from somebody else's corner, weak cans refused and good ones sold, the lookout's shouts, shooting a person, cutting shoes down and taking the corner, shoes handed back when you leave, no false cheat flags.
+
+**Not checked:** a corner running for a long time, the two better tiers for money balance, customers' numbers after a rejoin (needs saving on), phones and controllers.
+
+### Choices I made
+- **6 regulars with names** (Tino, Marv, Lupe, Cass, Rey, Dee) always look the same. If one gets killed, you lose their number.
+- **Buyers only come while you're at the corner.** No selling while you're away.
+- **Your shoes go back in your pockets** when you leave the game.
+- **One corner per player.** Organizations will hold more.
+- **Lookouts only shout for now.** They'll call out police once police exist.
 
 ---
 
