@@ -1,6 +1,6 @@
 --[[
 	Stock: what's on the shelf in front of you, and your closet. Buying something
-	to wear puts it on right away, so you can see it on yourself.
+	to wear puts it on right away, and the camera turns around so you can see yourself.
 ]]
 
 local Players = game:GetService("Players")
@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Items = require(Shared.Items)
 local Stock = require(Shared.Stock)
 local Threads = require(Shared.Threads)
+local Facing = require(script.Parent.Facing)
 local UIKit = require(script.Parent.UIKit)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -21,16 +22,66 @@ module.changed = changed.Event
 local frame, body, _, title = UIKit.window("", 330, 360)
 frame.AnchorPoint, frame.Position = Vector2.new(1, 0.5), UDim2.new(1, -24, 0.5, 0) -- off to the side, so you can see yourself
 local list = UIKit.list(body)
+local grid = UIKit.grid(body, { Size = UDim2.fromScale(1, 1), Visible = false }) -- clothes and haircuts
 local open, from, tags = nil, nil, {} -- tags[id] = { price today, how many are left }
+
+-- The catalog already has a photo of everything you can wear.
+function module.photo(picture, item)
+	local part = item.Parts[1]
+	if part then
+		UIKit.make("ImageLabel", {
+			BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit, ImageColor3 = item.Tint or Color3.new(1, 1, 1),
+			Image = ("rbxthumb://type=Asset&id=%d&w=150&h=150"):format(part[1]),
+		}, picture)
+	else
+		UIKit.icon(item.Slot == "Hair" and "person" or "horns", picture, { Size = UDim2.fromOffset(44, 44), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ImageColor3 = UIKit.GREY })
+	end
+end
+
+local function drawWear(wear)
+	local at = grid.CanvasPosition
+	UIKit.clear(grid)
+	for i, id in wear do
+		local item = Threads.Items[id]
+		local price, left = item.Price, nil
+		if tags[id] then
+			price, left = tags[id][1], tags[id][2]
+		end
+		local on = module.wear[item.Slot] == id
+		local mine = item.Slot ~= "Hair" and module.own[id]
+		local out = left == 0 and not mine and not on
+		local picture = UIKit.tile(grid, i, item.Name, on, nil, function()
+			if mine then
+				Remotes.ClosetWear:FireServer(id) -- again takes it off
+			elseif not on and not out then
+				Remotes.StockBuy:FireServer(open, id)
+			end
+		end)
+		module.photo(picture, item)
+		local tag = UIKit.round(UIKit.label(on and "Got it on" or mine and "Yours" or out and "None left" or left == 1 and "Last one  $" .. price or "$" .. price, picture, {
+			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 18), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3), ZIndex = 3,
+			BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.15, FontFace = UIKit.BOLD, TextSize = 13, TextWrapped = false, TextColor3 = (on or mine or out) and UIKit.GREY or UIKit.WHITE,
+		}), 3)
+		UIKit.make("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }, tag)
+	end
+	task.defer(function()
+		grid.CanvasPosition = at
+	end)
+end
 
 local function draw()
 	if not open then
 		return
 	end
-	UIKit.clear(list)
 	local stock = Stock[open]
-	for i, id in stock.Items or stock.Wear do
-		local def = stock.Items and Items[id] or Threads.Items[id]
+	list.Visible, grid.Visible = stock.Wear == nil, stock.Wear ~= nil
+	if stock.Wear then
+		drawWear(stock.Wear)
+		return
+	end
+	UIKit.clear(list)
+	for i, id in stock.Items do
+		local def = Items[id]
 		local price, left = def.Price, nil
 		if tags[id] then
 			price, left = tags[id][1], tags[id][2]
@@ -49,16 +100,10 @@ local function draw()
 				TextColor3 = UIKit.GREY, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
 			})
 		end
-		local on = def.Slot and module.wear[def.Slot] == id
-		local mine = def.Slot and def.Slot ~= "Hair" and module.own[id]
-		UIKit.button(on and "Got it on" or mine and "Wear" or left == 0 and "Out" or "$" .. price, (on or left == 0 and not mine) and UIKit.PANEL or mine and UIKit.GREEN or UIKit.BLUE, line, {
+		UIKit.button(left == 0 and "Out" or "$" .. price, left == 0 and UIKit.PANEL or UIKit.BLUE, line, {
 			Size = UDim2.fromOffset(78, 30), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
 		}).Activated:Connect(function()
-			if on or left == 0 and not mine then
-				return
-			elseif mine then
-				Remotes.ClosetWear:FireServer(id)
-			else
+			if left ~= 0 then
 				Remotes.StockBuy:FireServer(open, id)
 			end
 		end)
@@ -79,10 +124,18 @@ Remotes:WaitForChild("StockOpen").OnClientEvent:Connect(function(name, position,
 		return
 	end
 	open, from, tags = name, position, now or {}
-	title.Text = Stock[name].Name
-	frame.Size = UDim2.fromOffset(330, math.min(60 + #(Stock[name].Items or Stock[name].Wear) * 54, 380))
+	local stock = Stock[name]
+	title.Text = stock.Name
+	grid.CanvasPosition = Vector2.zero
+	frame.Size = stock.Wear and UDim2.fromOffset(372, math.min(60 + math.ceil(#stock.Wear / 3) * 134, 450)) or UDim2.fromOffset(330, math.min(60 + #stock.Items * 54, 380))
 	frame.Visible = true
 	draw()
+	if stock.Wear then
+		local slot = Threads.Items[stock.Wear[1]].Slot
+		Facing.start(frame, function()
+			return slot == "Hair" or slot == "Chain" or slot == "Hat"
+		end)
+	end
 end)
 frame:GetPropertyChangedSignal("Visible"):Connect(function()
 	if not frame.Visible then

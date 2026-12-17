@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Selves = require(ReplicatedStorage.Shared.Selves)
 local Threads = require(ReplicatedStorage.Shared.Threads)
 local Data = require(script.Parent.Data)
 
@@ -23,24 +24,20 @@ local MAN = {
 }
 local WOMAN = table.clone(MAN)
 WOMAN.WidthScale, WOMAN.DepthScale = 0.73, 0.82
+local BODIES = { Broad = MAN, Lean = WOMAN }
 -- Everyone shares one blank head with a face drawn on it (ServerStorage.CityArt draws them).
 local BLANK = 94191288988769
-local FACES = {
-	Neutral = 103859338760011, Serious = 106607730410667, Angry = 74674774384113, Squint = 76886933487351,
-	Tired = 115996032455196, Goatee = 120241202603477, Scar = 123655659493621, FaceTattoo = 138523012814453,
-	TearTattoo = 87563142876414, BrowCut = 84687560151436, Bruised = 90915270942321, OldTear = 104198936417306,
-	HerCalm = 118922562344072, HerHard = 96108918638302, HerTired = 88826392272497,
-}
+local FACES = {}
+for name, face in Selves.Faces do
+	FACES[name] = face.Image
+end
 local PLAYER_FACES = { "Neutral", "Serious", "Angry", "Squint", "Tired", "Goatee", "Scar", "TearTattoo", "BrowCut" }
 local MOVES = {
 	IdleAnimation = 2510235063, WalkAnimation = 2510242378, RunAnimation = 2510238627,
 	JumpAnimation = 2510236649, FallAnimation = 2510233257, ClimbAnimation = 2510230574, SwimAnimation = 2510240941,
 }
 local PARTS = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" }
-local SKIN = {
-	Color3.fromRGB(112, 77, 57), Color3.fromRGB(124, 86, 64), Color3.fromRGB(138, 96, 70),
-	Color3.fromRGB(150, 104, 74), Color3.fromRGB(176, 128, 96), Color3.fromRGB(194, 148, 116),
-}
+local SKIN = table.move(Selves.Skins, 1, 6, 1, {}) -- what the neighborhood picks from
 local LAYERED = { LeftShoe = true, RightShoe = true, Pants = true, Shorts = true, TShirt = true, Shirt = true, Jacket = true, Sweater = true }
 local WOMEN_HAIR = { "LongBraids", "Straight", "Fluffy", "Cornrows" }
 
@@ -362,7 +359,18 @@ end
 
 local skins = setmetatable({}, { __mode = "k" }) -- [player] = their skin, asked for once
 
-local function skinOf(player)
+-- What they picked in a mirror: { Face, Skin, Build }.
+local function picked(player)
+	local closet = Looks.closet(player)
+	closet.Me = closet.Me or {}
+	return closet.Me
+end
+
+local function skinOf(player, own)
+	local pick = not own and Selves.Skins[picked(player).Skin or 0]
+	if pick then
+		return pick
+	end
 	if not skins[player] then
 		local ok, desc = pcall(Players.GetHumanoidDescriptionFromUserIdAsync, Players, player.UserId)
 		skins[player] = ok and realSkin(desc.HeadColor) and lit(desc.HeadColor) or SKIN[Random.new(math.abs(player.UserId)):NextInteger(1, #SKIN)]
@@ -370,9 +378,15 @@ local function skinOf(player)
 	return skins[player]
 end
 
--- Your face is always the same one.
+-- Also returns the skin they came with.
+function Looks.me(player)
+	return picked(player), skinOf(player, true)
+end
+
+-- Until you pick one, it's always the same one.
 function Looks.faceOf(player)
-	return PLAYER_FACES[math.abs(player.UserId) % #PLAYER_FACES + 1]
+	local face = picked(player).Face
+	return FACES[face or ""] and face or PLAYER_FACES[math.abs(player.UserId) % #PLAYER_FACES + 1]
 end
 
 -- What a player has on. New people get whatever was on the floor.
@@ -409,10 +423,11 @@ end
 -- Puts the player in the world looking like they live here.
 function Looks.spawn(player)
 	local wear, skin = wearing(player), skinOf(player)
+	local body = BODIES[picked(player).Build] or MAN
 	if not player.Parent then
 		return
 	end
-	local ok, err = pcall(player.LoadCharacterWithHumanoidDescriptionAsync, player, describe(MAN, skin, wear, Looks.faceOf(player)))
+	local ok, err = pcall(player.LoadCharacterWithHumanoidDescriptionAsync, player, describe(body, skin, wear, Looks.faceOf(player)))
 	if not ok and player.Parent then
 		warn("Could not dress " .. player.Name .. ": " .. tostring(err))
 		player:LoadCharacterWithHumanoidDescriptionAsync(describe(MAN, skin, {}))
@@ -423,19 +438,36 @@ function Looks.spawn(player)
 end
 
 -- Changes clothes on the spot.
-function Looks.change(player)
+local changing = setmetatable({}, { __mode = "k" }) -- [player] = "busy" or "again"
+local function change(player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
 		return
 	end
 	local wear = wearing(player)
-	local ok, err = pcall(humanoid.ApplyDescriptionAsync, humanoid, describe(MAN, skinOf(player), wear, Looks.faceOf(player)))
+	local ok, err = pcall(humanoid.ApplyDescriptionAsync, humanoid, describe(BODIES[picked(player).Build] or MAN, skinOf(player), wear, Looks.faceOf(player)))
 	if not ok then
 		warn("Could not change " .. player.Name .. "'s clothes: " .. tostring(err))
 	end
 	if player.Character then
 		finish(player.Character, wear, Looks.faceOf(player))
 	end
+end
+
+-- One at a time: somebody clicking through the rack ends up in the last thing they clicked.
+function Looks.change(player)
+	if changing[player] then
+		changing[player] = "again"
+		return
+	end
+	repeat
+		changing[player] = "busy"
+		local ok, err = pcall(change, player)
+		if not ok then
+			warn("Looks.change: " .. tostring(err))
+		end
+	until changing[player] ~= "again"
+	changing[player] = nil
 end
 
 function Looks.masked(player)
@@ -451,6 +483,10 @@ function Looks.describe(player)
 		if item then
 			table.insert(words, #words == 0 and item.Name or item.Name:lower())
 		end
+	end
+	local face = Selves.Faces[Looks.faceOf(player)]
+	if face.Seen and not wear.Mask then
+		table.insert(words, face.Seen)
 	end
 	return #words > 0 and table.concat(words, ", ") or "Couldn't see their clothes"
 end

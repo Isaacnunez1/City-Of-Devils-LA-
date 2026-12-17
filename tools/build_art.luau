@@ -1053,6 +1053,19 @@ local FACES = {
 	HerCalm = { brow = { -62, -80 }, lid = 0.26, tilt = 0.14, her = true },
 	HerHard = { brow = { -48, -86 }, lid = 0.42, tilt = 0.34, her = true, frown = 9 },
 	HerTired = { brow = { -66, -70 }, lid = 0.5, tilt = 0.04, her = true, bags = true },
+	-- more to choose from in the mirror
+	Easy = { brow = { -74, -80 }, lid = 0.3, tilt = 0.02, smirk = 1 },
+	Stubble = { brow = { -60, -76 }, lid = 0.32, tilt = 0.18, stubble = true },
+	Moustache = { brow = { -62, -74 }, lid = 0.36, tilt = 0.14, stache = true },
+	Beard = { brow = { -58, -76 }, lid = 0.36, tilt = 0.2, beard = true, bushy = 1.15 },
+	ChinStrap = { brow = { -56, -80 }, lid = 0.34, tilt = 0.26, strap = true },
+	Heavy = { brow = { -48, -66 }, lid = 0.44, tilt = 0.18, bushy = 1.45, stubble = true },
+	Bandage = { brow = { -50, -80 }, lid = 0.38, tilt = 0.3, plaster = true, nick = true },
+	Elder = { brow = { -62, -62 }, lid = 0.52, tilt = -0.04, beard = true, grey = true, bags = true, lines = true },
+	HerSmirk = { brow = { -56, -88 }, lid = 0.34, tilt = 0.28, her = true, smirk = -1 },
+	HerCut = { brow = { -52, -84 }, lid = 0.38, tilt = 0.3, her = true, cut = true, nick = true },
+	HerTear = { brow = { -50, -84 }, lid = 0.4, tilt = 0.32, her = true, tear = true },
+	HerSoft = { brow = { -70, -76 }, lid = 0.16, tilt = 0.06, her = true, frown = 3 },
 }
 
 function Art.face(name, keep)
@@ -1117,7 +1130,7 @@ function Art.face(name, keep)
 		end
 		for k = 1, 12 do
 			if not (f.cut and side == 1 and (k == 8 or k == 10)) then
-				local thick = f.her and 0.5 or 1
+				local thick = f.her and 0.5 or f.bushy or 1
 				c.line(path[k].X, path[k].Y, (19 - k * 0.75) * thick, path[k + 1].X, path[k + 1].Y, (18.3 - k * 0.75) * thick, INK, 0.95)
 			end
 		end
@@ -1130,21 +1143,69 @@ function Art.face(name, keep)
 		cloud(512, 752, 92, 50, { 112, 44, 42 }, 0.9)
 		cloud(512, 770, 70, 34, { 138, 62, 56 }, 0.7)
 	end
-	stroke({ V2(434, 745 + drop), V2(472, 745), V2(512, 743), V2(552, 745), V2(590, 745 + drop) }, 7.5, 7.5, INK, 0.92)
+	local up = f.smirk or 0 -- one corner pulled up
+	stroke({ V2(434, 745 + drop - math.max(-up, 0) * 22), V2(472, 745), V2(512, 743), V2(552, 745), V2(590, 745 + drop - math.max(up, 0) * 22) }, 7.5, 7.5, INK, 0.92)
 	cloud(512, 778, 62, 16, SHADE, 0.35)
 
-	if f.goatee then
-		local rng = c.rng
-		local function hairs(count, fn)
-			for _ = 1, count do
-				local x, y, dx, dy = fn()
-				c.line(x, y, 2.6, x + dx, y + dy, 1.6, INK, 0.62)
-			end
+	local rng = c.rng
+	local function hairs(count, fn, alpha)
+		for _ = 1, count do
+			local x, y, dx, dy = fn()
+			local col = f.grey and rng:NextNumber() < 0.62 and { 150, 144, 136 } or INK
+			c.line(x, y, 2.6, x + dx, y + dy, 1.6, col, alpha or 0.62)
 		end
-		hairs(330, function() -- moustache
+	end
+	if f.goatee or f.stache or f.beard then
+		hairs(f.goatee and 330 or 480, function() -- moustache
 			local t = rng:NextNumber(-1, 1)
 			return 512 + t * 92, 712 + t * t * 20 + rng:NextNumber(-11, 11), t * 9, 11
 		end)
+	end
+	if f.beard or f.strap or f.stubble then -- along the jaw, thinner up the cheeks
+		local function jaw(t) -- t: -1 = one ear, 1 = the other
+			local a = t * math.pi / 2
+			return 512 + math.sign(a) * math.abs(math.sin(a)) ^ 0.55 * 262, 600 + math.cos(a) ^ 0.5 * 262
+		end
+		local thick = f.beard and 128 or f.strap and 26 or 135
+		if f.stubble or f.beard then -- the shadow of it, under the hairs
+			for k = -14, 14 do
+				local x, y = jaw(k / 15)
+				cloud(x + (512 - x) * 0.18, y - 42 * math.cos(k / 15 * math.pi / 2), 66, 60, f.grey and { 70, 66, 62 } or SHADE, f.beard and 0.34 or 0.16)
+			end
+		end
+		hairs(f.beard and 3600 or f.strap and 1300 or 2600, function()
+			for _ = 1, 20 do
+				local t = rng:NextNumber(-1, 1)
+				local x, y = jaw(t)
+				local deep = rng:NextNumber() ^ (f.beard and 0.9 or 1.1) * thick
+				y -= deep * math.cos(t * math.pi / 2) -- inwards from the jaw
+				x -= deep * 0.6 * math.sin(t * math.pi / 2)
+				if not (math.abs(x - 512) < 96 and y > 722 and y < 782) then -- not over the mouth
+					return x, y, -t * 5 + rng:NextNumber(-2, 2), f.stubble and 3 or 13
+				end
+			end
+			return 512, 850, 0, 8
+		end, f.stubble and 0.22 or 0.6)
+	end
+	if f.lines then
+		for k = 0, 2 do
+			stroke({ V2(400, 362 - k * 34), V2(460, 354 - k * 34), V2(512, 358 - k * 34), V2(566, 354 - k * 34), V2(624, 362 - k * 34) }, 3, 3, SHADE, 0.34)
+		end
+		for side = -1, 1, 2 do
+			stroke({ V2(512 + side * 78, 668), V2(512 + side * 112, 716) }, 4, 3, SHADE, 0.4)
+			stroke({ V2(512 + side * 172, 500), V2(512 + side * 204, 486) }, 3, 2, SHADE, 0.4)
+			stroke({ V2(512 + side * 172, 512), V2(512 + side * 206, 516) }, 3, 2, SHADE, 0.4)
+		end
+	end
+	if f.plaster then -- across the nose
+		for _, at in { { { 120, 84, 60 }, 27 }, { { 198, 160, 122 }, 24 } } do
+			stroke({ V2(436, 622), V2(512, 612), V2(588, 622) }, at[2], at[2], at[1], 1)
+		end
+		for k = -1, 1 do
+			c.line(512 + k * 14, 606, 3, 512 + k * 14, 620, 3, { 150, 112, 80 }, 0.7)
+		end
+	end
+	if f.goatee then
 		for side = -1, 1, 2 do
 			hairs(120, function()
 				return 512 + side * rng:NextNumber(84, 102), rng:NextNumber(728, 812), -side * 3, 13

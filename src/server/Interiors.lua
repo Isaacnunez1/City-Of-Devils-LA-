@@ -231,6 +231,20 @@ function Interiors.build(address, sizeName, origin)
 		light.Parent = bulb
 	end
 
+	-- a cracked bathroom mirror by the door
+	local glass = origin * at(-w / 2 + 0.12, 5.1, -d / 2 + 2.6)
+	local back = part(room, V(0.14, 3.5, 2.5), glass, rgb(70, 62, 52), M.Wood)
+	local mirror = part(room, V(0.12, 3.2, 2.2), glass * at(0.05, 0, 0), rgb(96, 104, 106), M.Glass)
+	mirror.Reflectance = 0.35
+	mirror:AddTag("Mirror")
+	for k, crack in { { 0.5, 1.4, 35 }, { 0.15, 1.1, -20 }, { 0.75, 0.7, 70 } } do
+		local line = part(room, V(0.02, crack[2], 0.025), glass * at(0.12, 1.1 - crack[1], 0.55 - k * 0.16) * CFrame.Angles(math.rad(crack[3]), 0, 0), rgb(40, 42, 44), M.SmoothPlastic)
+		line.CanCollide, line.CanQuery = false, false
+	end
+	for _, p in { back, mirror } do
+		p.CanCollide = false
+	end
+
 	-- covered window on the back wall, with a little street light leaking in
 	local window = prop(room, "BlindWindow", origin * at(-w * 0.1, 3.2, d / 2 - 0.1), false)
 	if window then

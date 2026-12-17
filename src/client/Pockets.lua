@@ -104,7 +104,9 @@ function Pockets.draw()
 		nothing(list, "Nothing else on you.")
 	end
 	-- and what's in your closet
-	UIKit.label("Your clothes", list, { Size = UDim2.new(1, 0, 0, 26), TextColor3 = UIKit.GREY, TextSize = 13, LayoutOrder = 100 })
+	row(list, 100, "How you look", "Change", UIKit.BLUE, function()
+		require(script.Parent.Mirror).open()
+	end)
 	local order = 100
 	for _, slot in Threads.Slots do
 		for _, id in Threads.inSlot(slot) do

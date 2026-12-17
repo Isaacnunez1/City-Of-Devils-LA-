@@ -253,9 +253,34 @@ function UIKit.list(parent, props)
 	return scroll
 end
 
+-- A scrolling wall of tiles, and one tile: a picture with its name under it.
+function UIKit.grid(parent, props)
+	local scroll = UIKit.make("ScrollingFrame", {
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	}, parent)
+	for key, value in props do
+		scroll[key] = value
+	end
+	UIKit.make("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingBottom = UDim.new(0, 4) }, scroll)
+	UIKit.make("UIGridLayout", { CellSize = UDim2.fromOffset(107, 128), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
+	return scroll
+end
+function UIKit.tile(grid, order, name, on, color, pressed)
+	local button = UIKit.round(UIKit.make("TextButton", { Name = name, Text = "", AutoButtonColor = true, BackgroundColor3 = UIKit.PANEL, LayoutOrder = order }, grid), 6)
+	UIKit.make("UIStroke", { Color = on and UIKit.HOT or UIKit.LINE, Transparency = on and 0 or 0.6, Thickness = on and 2 or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
+	local picture = UIKit.round(UIKit.make("Frame", {
+		Name = "Picture", BackgroundColor3 = color or Color3.fromRGB(62, 61, 60), Size = UDim2.new(1, -8, 1, -32), Position = UDim2.fromOffset(4, 4), ClipsDescendants = true,
+	}, button), 4)
+	UIKit.label(name, button, {
+		Size = UDim2.new(1, -8, 0, 24), Position = UDim2.new(0, 4, 1, -26), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	button.Activated:Connect(pressed)
+	return picture
+end
+
 function UIKit.clear(container)
 	for _, child in container:GetChildren() do
-		if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+		if not child:IsA("UIListLayout") and not child:IsA("UIGridLayout") and not child:IsA("UIPadding") then
 			child:Destroy()
 		end
 	end

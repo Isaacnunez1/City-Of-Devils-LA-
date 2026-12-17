@@ -2049,7 +2049,9 @@ end
 local function mirror(f, c, x, z, w2, degrees)
 	local m = c * at(x, 5.2, z) * turn(math.rad(degrees))
 	deco(f, V(w2 + 0.3, 4.3, 0.1), m, rgb(60, 52, 44), M.Wood)
-	deco(f, V(w2, 4, 0.12), m * at(0, 0, -0.03), rgb(62, 68, 70), M.Glass).Reflectance = 0.35
+	local glass = deco(f, V(w2, 4, 0.12), m * at(0, 0, -0.03), rgb(62, 68, 70), M.Glass)
+	glass.Reflectance = 0.35
+	return glass
 end
 
 local function seats(f, c, x, z, n, degrees) -- a row of cheap chairs
@@ -2183,7 +2185,7 @@ local function threads(f, c, w, spot)
 		cap.Size = V(0.8, 0.8, 0.8)
 	end
 	stock(f, c, "Hats", W - 2, 3, 9.4)
-	mirror(f, c, W - 0.1, 5, 2.6, RIGHT_WALL)
+	mirror(f, c, W - 0.1, 5, 2.6, RIGHT_WALL):AddTag("Mirror") -- look at yourself (Server.Mirror)
 end
 
 local function phones(f, c, w, spot)

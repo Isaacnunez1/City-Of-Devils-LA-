@@ -12,8 +12,49 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
 1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-2. While I wait for that: choosing your own face, hair, skin and clothes
-3. The rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 and 10 that don't need new districts
+2. While I wait for that: the rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 and 10 that don't need new districts
+
+---
+
+## Round 29 (Dec 17, 2026): choosing your own face, hair, skin and clothes
+
+Pictures are in `docs/shots`: `r29-mirror-face.jpg`, `r29-mirror-hair.jpg`, `r29-clothes-shop.jpg`, `r29-barber.jpg` and `r29-new-faces.jpg`.
+
+### What's in
+- **The mirror:** the camera turns around so you see your own character, and what you pick goes right on you. It has five tabs: Face, Skin, Hair, Build and Clothes.
+- **Where it is:** press G, then "Change" next to "How you look". There's also a mirror by the door in every studio and house, and one in Crown Threads. Nothing pops up when you join.
+- **26 faces to pick from.** 12 are new drawings: stubble, full beard, gray beard, moustache, chin strap, thick brows, a busted nose, half a smile and four new women's faces.
+- **10 skin tones,** plus your own avatar's.
+- **Two builds:** Broad is the body everybody has now, Lean is a bit narrower.
+- **Hair:** the first cut is free, with five minutes to change your mind. After that it's Fade Kings Barber, for cash.
+- **Shops look better:** clothes, chains and haircuts now show a picture and a price instead of a text list, and you see yourself while you try them on.
+- **Witnesses notice your face:** a beard, a scar or a tattoo is now part of how people describe you, unless you have a mask on.
+
+### How to test it
+1. Press G, then Change. Go through all five tabs, and use the arrows to turn around.
+2. Walk away. The mirror should close and the camera go back behind you.
+3. Buy pants at Crown Threads and get a haircut at Fade Kings.
+4. Rent a place and look in the mirror by the door.
+5. Take a gun out, then open the mirror.
+
+### What I checked
+- A face, skin tones, a build and a hairstyle chosen in the mirror, with real clicks or straight from the player's side. Choices that aren't allowed are refused.
+- The look stays after dying, and your body on the ground has the same face and skin.
+- You can't change your face while police are looking for you.
+- Buying pants, opening the barber, the mirror at Crown Threads and the one in a studio.
+- A gun still fires after the change, and your hands in first person have your skin color.
+
+### Not checked
+- **Saving between visits.** The choices go in the same save as your clothes, but saving is off in Studio tests until you allow it (Game Settings > Security > API access).
+- The new look in jail and on duty, the mirror in a house, a second player watching you change, phones and controllers.
+
+### Fixed along the way
+- With a gun out, the mouse stayed stuck in the middle when a window was open, so I couldn't click anything in my pockets. It's free now.
+
+### Choices I made
+- Changing your face, skin and build is free, as often as you want. If that makes it too easy to hide after a crime, I can make it cost money.
+- You can't change them while you're wanted, or with your hands up or in cuffs. Changing clothes still works then, like before.
+- Any face goes with any build and hair.
 
 ---
 

@@ -518,6 +518,9 @@ local function step(dt)
 	local busy = screenOpen()
 	mouseFree.Visible = busy
 	UserInputService.MouseIconEnabled = busy
+	if busy then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default -- first person holds it in the middle, and then you can't click anything
+	end
 	if not busy then
 		if wantFire then
 			wantFire = false
