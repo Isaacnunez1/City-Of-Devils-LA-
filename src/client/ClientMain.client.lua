@@ -1,0 +1,16 @@
+--[[
+	ClientMain: runs on each player's own device. It only draws screens and
+	tells the server what you clicked. It never decides money, health or
+	items: the server does that.
+]]
+
+local modules = {
+	"UIKit", "Messages", "Guns", "Phone", "Loot", "FeedbackUI", "AdminUI",
+}
+
+for _, name in modules do
+	local ok, err = pcall(require, script.Parent:WaitForChild(name))
+	if not ok then
+		warn("Client module " .. name .. " failed: " .. tostring(err))
+	end
+end

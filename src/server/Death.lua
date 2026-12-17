@@ -1,0 +1,390 @@
+--[[
+	Death: spawning, dying and looting bodies.
+
+	  * You respawn at a random spot in the city after a few seconds.
+	  * When you die you lose EVERYTHING you carry (cash and weapons). It stays
+	    on your body for 2 minutes. Anyone can hold E on the body to search it
+	    and take items one by one, or "Take all" (up to their carry limit).
+	  * Leaving the game in the middle of a fight counts as dying: your body
+	    stays behind with everything you carried.
+]]
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Items = require(ReplicatedStorage.Shared.Items)
+local Remotes = require(script.Parent.Remotes)
+local Security = require(script.Parent.Security)
+local Inventory = require(script.Parent.Inventory)
+local Protection = require(script.Parent.Protection)
+local Combat = require(script.Parent.Combat)
+local Moderation = require(script.Parent.Moderation)
+
+local Death = {}
+
+local bodies = {} -- [bodyId] = { ownerId, ownerName, model, part, cash, weapons, viewers }
+
+local bodiesFolder = Instance.new("Folder")
+bodiesFolder.Name = "Bodies"
+bodiesFolder.Parent = workspace
+
+-- Spawning ------------------------------------------------------------------
+local function randomSpawn()
+	local folder = workspace:FindFirstChild("SpawnPoints")
+	if not folder then
+		return nil
+	end
+	local points = {}
+	for _, part in folder:GetChildren() do
+		if part:IsA("BasePart") then
+			table.insert(points, part)
+		end
+	end
+	if #points == 0 then
+		return nil
+	end
+	return points[math.random(1, #points)]
+end
+
+function Death.spawn(player)
+	if not player.Parent then
+		return
+	end
+	local ok, err = pcall(function()
+		player:LoadCharacter()
+	end)
+	if not ok then
+		warn("Could not spawn " .. player.Name .. ": " .. tostring(err))
+	end
+end
+
+-- Bodies ----------------------------------------------------------------------
+local function contents(body)
+	local weapons = {}
+	for _, record in body.weapons do
+		local def = Items[record.Kind]
+		table.insert(weapons, { Id = record.Id, Name = def and def.Name or record.Kind, Ammo = record.Ammo })
+	end
+	return { Owner = body.ownerName, Cash = body.cash, Weapons = weapons, Seconds = math.max(0, math.floor(body.expires - os.clock())) }
+end
+
+local function sendToViewers(id)
+	local body = bodies[id]
+	if not body then
+		return
+	end
+	local data = contents(body)
+	for viewer in body.viewers do
+		if viewer.Parent then
+			Remotes.LootOpen:FireClient(viewer, id, data)
+		else
+			body.viewers[viewer] = nil
+		end
+	end
+end
+
+local function removeBody(id)
+	local body = bodies[id]
+	if not body then
+		return
+	end
+	bodies[id] = nil
+	for viewer in body.viewers do
+		if viewer.Parent then
+			Remotes.LootClose:FireClient(viewer, id)
+		end
+	end
+	if body.model then
+		body.model:Destroy()
+	end
+end
+
+local function floorBelow(position, ignore)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	local result = workspace:Raycast(position, Vector3.new(0, -50, 0), params)
+	return result and result.Position.Y or (position.Y - 3)
+end
+
+-- Makes a still copy of the character lying on the ground (or a simple bag if
+-- the character is gone).
+local function makeBodyModel(player, character, lastPosition)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local position = root and root.Position or lastPosition or Vector3.zero
+	local look = root and root.CFrame.LookVector or Vector3.new(0, 0, -1)
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.1 then
+		flat = Vector3.new(0, 0, -1)
+	end
+	local ignore = { bodiesFolder }
+	if character then
+		table.insert(ignore, character)
+	end
+	local floorY = floorBelow(position, ignore)
+	local ground = Vector3.new(position.X, floorY + 0.7, position.Z)
+
+	local model
+	if character then
+		character.Archivable = true
+		local ok, copy = pcall(function()
+			return character:Clone()
+		end)
+		if ok and copy then
+			model = copy
+		end
+	end
+
+	if model then
+		for _, item in model:GetDescendants() do
+			if item:IsA("Script") or item:IsA("LocalScript") or item:IsA("ModuleScript")
+				or item:IsA("Tool") or item:IsA("ForceField") or item:IsA("BillboardGui")
+				or item:IsA("Sound") then
+				item:Destroy()
+			end
+		end
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanTouch = false
+			end
+		end
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		end
+		model.Name = player.Name .. "_Body"
+		model.Parent = bodiesFolder
+		-- lie face down
+		model:PivotTo(CFrame.lookAt(ground, ground + flat) * CFrame.Angles(-math.pi / 2, 0, 0))
+	else
+		model = Instance.new("Model")
+		model.Name = player.Name .. "_Body"
+		local bag = Instance.new("Part")
+		bag.Name = "HumanoidRootPart"
+		bag.Size = Vector3.new(2, 1, 4)
+		bag.Color = Color3.fromRGB(45, 45, 50)
+		bag.Anchored = true
+		bag.CanCollide = false
+		bag.CFrame = CFrame.lookAt(ground, ground + flat)
+		bag.Parent = model
+		model.PrimaryPart = bag
+		model.Parent = bodiesFolder
+	end
+
+	local part = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChildWhichIsA("BasePart", true)
+	return model, part
+end
+
+local function lootRange(player, body)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return root ~= nil and humanoid ~= nil and humanoid.Health > 0 and body.part ~= nil
+		and (root.Position - body.part.Position).Magnitude <= Config.LootRange + 4
+end
+
+local function createBody(player, character, carried, lastPosition)
+	local model, part = makeBodyModel(player, character, lastPosition)
+	if not part then
+		model:Destroy()
+		return
+	end
+	local id = HttpService:GenerateGUID(false)
+	local body = {
+		ownerId = player.UserId,
+		ownerName = player.DisplayName,
+		model = model,
+		part = part,
+		cash = carried.Cash or 0,
+		weapons = carried.Weapons or {},
+		viewers = {},
+		expires = os.clock() + Config.BodySeconds,
+	}
+	bodies[id] = body
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Search body"
+	prompt.ObjectText = player.DisplayName
+	prompt.HoldDuration = Config.LootOpenSeconds
+	prompt.MaxActivationDistance = Config.LootRange
+	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.Parent = part
+	prompt.Triggered:Connect(function(looter)
+		if not bodies[id] or not lootRange(looter, body) then
+			return
+		end
+		body.viewers[looter] = true
+		Remotes.LootOpen:FireClient(looter, id, contents(body))
+	end)
+
+	task.delay(Config.BodySeconds, removeBody, id)
+end
+
+local function take(looter, id, what)
+	local body = bodies[id]
+	if not body or not lootRange(looter, body) then
+		return
+	end
+	local isOwn = looter.UserId == body.ownerId
+	local took = false
+	local full = false
+
+	local function takeCash()
+		if body.cash > 0 then
+			Inventory.addCash(looter, body.cash, "Looted body of " .. body.ownerName, false)
+			Remotes.notify(looter, "Took $" .. body.cash)
+			body.cash = 0
+			took = true
+		end
+	end
+
+	local function takeWeapon(index)
+		local record = body.weapons[index]
+		if not record then
+			return false
+		end
+		if Inventory.weaponCount(looter) >= Config.MaxWeapons then
+			full = true
+			return false
+		end
+		if Inventory.addWeapon(looter, record.Kind, record.Ammo, record.Id) then
+			table.remove(body.weapons, index)
+			took = true
+			return true
+		end
+		return false
+	end
+
+	if what == "cash" then
+		takeCash()
+	elseif what == "all" then
+		takeCash()
+		while #body.weapons > 0 and takeWeapon(1) do
+			-- keep taking until the body is empty or hands are full
+		end
+	else
+		for index, record in body.weapons do
+			if record.Id == what then
+				takeWeapon(index)
+				break
+			end
+		end
+	end
+
+	if full then
+		Remotes.notify(looter, "You can't carry more than " .. Config.MaxWeapons .. " weapons.")
+	end
+	if took and not isOwn then
+		Protection.crime(looter, "looted " .. body.ownerName .. "'s body")
+	end
+	if took then
+		Moderation.log("Loot", looter.Name .. " looted " .. body.ownerName .. "'s body (" .. what .. ")")
+	end
+	sendToViewers(id)
+end
+
+-- Dying ---------------------------------------------------------------------
+local function onDied(player, character)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local lastPosition = root and root.Position
+	local carried = Inventory.clearCarried(player, "Died")
+	local killer = Combat.lastAttacker(player)
+	Moderation.log("Death", killer and (killer.Name .. " killed " .. player.Name) or (player.Name .. " died"))
+	if carried.Cash > 0 or #carried.Weapons > 0 then
+		Remotes.notify(player, "You died. Everything you carried is on your body for "
+			.. math.floor(Config.BodySeconds / 60) .. " minutes.")
+	end
+
+	task.delay(1, function()
+		createBody(player, character.Parent and character or nil, carried, lastPosition)
+		if character.Parent then
+			-- hide the original so only the body copy is left
+			for _, part in character:GetDescendants() do
+				if part:IsA("BasePart") or part:IsA("Decal") then
+					part.Transparency = 1
+				end
+			end
+		end
+	end)
+	task.delay(Config.RespawnSeconds, function()
+		if player.Parent and player.Character == character then
+			Death.spawn(player)
+		end
+	end)
+end
+
+local function onCharacterAdded(player, character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.BreakJointsOnDeath = false
+	player:SetAttribute("CarryingBox", false)
+
+	local point = randomSpawn()
+	local root = character:WaitForChild("HumanoidRootPart", 5)
+	if point and root then
+		Security.allowTeleport(player, 2)
+		task.defer(function()
+			if character.Parent then
+				character:PivotTo(point.CFrame + Vector3.new(0, 4, 0))
+			end
+		end)
+	end
+
+	local field = Instance.new("ForceField")
+	field.Parent = character
+	task.delay(Config.RespawnProtectSeconds, function()
+		if field.Parent then
+			field:Destroy()
+		end
+	end)
+
+	local backpack = player:WaitForChild("Backpack", 5)
+	if backpack then
+		Inventory.syncTools(player)
+	end
+	Protection.apply(player)
+
+	local died = false
+	humanoid.Died:Connect(function()
+		if died then
+			return
+		end
+		died = true
+		onDied(player, character)
+	end)
+end
+
+function Death.setup(player)
+	player.CharacterAdded:Connect(function(character)
+		onCharacterAdded(player, character)
+	end)
+end
+
+-- Leaving in the middle of a fight = dying.
+function Death.onLeaving(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 or not Combat.inCombat(player) then
+		return
+	end
+	local carried = Inventory.clearCarried(player, "Left mid-fight")
+	Moderation.log("Death", player.Name .. " left mid-fight and died")
+	createBody(player, character, carried, nil)
+end
+
+function Death.init()
+	Security.on(Remotes.LootTake, { rate = 6, burst = 8, types = { "string", "string" } }, take)
+	Security.on(Remotes.LootClose, { rate = 4, burst = 6, types = { "string" } }, function(player, id)
+		local body = bodies[id]
+		if body then
+			body.viewers[player] = nil
+		end
+	end)
+end
+
+return Death

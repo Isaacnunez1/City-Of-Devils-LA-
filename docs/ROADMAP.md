@@ -11,7 +11,7 @@ Earn cash, get robbed, bank it, find the Black Market dealer, buy a gun. Its job
 - [x] Box runs, ATM, dealer with gun and ammo, phone contact, waypoint, moving dealer, saving
 - [ ] Your solo test and 2-player robbery test (see [TEST-MAP.md](TEST-MAP.md))
 
-## Phase 1: foundations
+## Phase 1: foundations (built, waiting for your test)
 Everything later depends on these, so they come first, done properly.
 - A server-owned **inventory** (weapons, ammo, cash, Redline)
 - **Saving with session locking** (no duplication) and a **money ledger**

@@ -4,7 +4,7 @@ Writes default.project.json: the first test map, described in code.
   python3 tools/build_project.py
   rojo build default.project.json -o place/CityOfDevilsLA-Test.rbxlx
 
-Rojo (https://rojo.space) turns the project file + the scripts in roblox/
+Rojo (https://rojo.space) turns the project file + the scripts in src/
 into a place file that Roblox Studio opens directly.
 Ground level is Y = 0. Positions are the CENTER of each part.
 """
@@ -55,7 +55,7 @@ for x in (-50, 50):
     for z in (-50, 50):
         add_numbered("Sidewalk", part((x, 0.15, z), (44, 0.3, 44), (150, 150, 150), "Concrete"))
 
-# Spawn (3-second spawn protection) ---------------------------------------
+# Fallback spawn (the scripts normally pick a random SpawnPoint instead) ----
 add("SpawnLocation", {
     "$className": "SpawnLocation",
     "$properties": {
@@ -63,7 +63,7 @@ add("SpawnLocation", {
         "Size": [8, 1, 8],
         "CFrame": {"CFrame": {"position": [-120, 0.5, 120],
                               "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}},
-        "Duration": 3,
+        "Duration": 0,  # the scripts add the 3-second force field
         "Color": rgb(90, 30, 30),
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -137,20 +137,32 @@ for name, (x, z) in {
                        Transparency=1, CanCollide=False, CanQuery=False, CanTouch=False)
 add("DealerSpots", spots)
 
+# Random respawn spots around the city (invisible). Add more by copying one.
+points = {"$className": "Folder"}
+for i, (x, z) in enumerate([(-120, 120), (0, -110), (110, 0), (-100, -20),
+                            (20, 110), (130, -130), (15, -15), (-60, 110)], 1):
+    points[f"Point{i:02d}"] = part((x, 0.1, z), (4, 0.2, 4), (0, 200, 255),
+                                   Transparency=1, CanCollide=False, CanQuery=False, CanTouch=False)
+add("SpawnPoints", points)
+
 project = {
     "name": "CityOfDevilsLA-Test",
     "tree": {
         "$className": "DataModel",
         "Workspace": workspace,
+        "ReplicatedStorage": {
+            "$className": "ReplicatedStorage",
+            "Shared": {"$path": "src/shared"},
+        },
         "ServerScriptService": {
             "$className": "ServerScriptService",
-            "GameServer": {"$path": "roblox/GameServer.server.lua"},
+            "Server": {"$path": "src/server"},
         },
         "StarterPlayer": {
             "$className": "StarterPlayer",
             "StarterPlayerScripts": {
                 "$className": "StarterPlayerScripts",
-                "ClientMain": {"$path": "roblox/ClientMain.client.lua"},
+                "Client": {"$path": "src/client"},
             },
         },
     },

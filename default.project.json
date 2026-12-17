@@ -264,7 +264,7 @@
               ]
             }
           },
-          "Duration": 3,
+          "Duration": 0,
           "Color": [
             0.35294117647058826,
             0.11764705882352941,
@@ -2101,20 +2101,421 @@
             "CanTouch": false
           }
         }
+      },
+      "SpawnPoints": {
+        "$className": "Folder",
+        "Point01": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  -120,
+                  0.1,
+                  120
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        },
+        "Point02": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  0,
+                  0.1,
+                  -110
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        },
+        "Point03": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  110,
+                  0.1,
+                  0
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        },
+        "Point04": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  -100,
+                  0.1,
+                  -20
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        },
+        "Point05": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  20,
+                  0.1,
+                  110
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        },
+        "Point06": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  130,
+                  0.1,
+                  -130
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        },
+        "Point07": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  15,
+                  0.1,
+                  -15
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        },
+        "Point08": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [
+              4,
+              0.2,
+              4
+            ],
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  -60,
+                  0.1,
+                  110
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            },
+            "Color": [
+              0.0,
+              0.7843137254901961,
+              1.0
+            ],
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Transparency": 1,
+            "CanCollide": false,
+            "CanQuery": false,
+            "CanTouch": false
+          }
+        }
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/shared"
       }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "GameServer": {
-        "$path": "roblox/GameServer.server.lua"
+      "Server": {
+        "$path": "src/server"
       }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "ClientMain": {
-          "$path": "roblox/ClientMain.client.lua"
+        "Client": {
+          "$path": "src/client"
         }
       }
     }

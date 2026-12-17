@@ -1,0 +1,73 @@
+--[[
+	Protection: new players can't be hurt until they commit their first crime.
+	Crimes (for now): shooting at someone, looting someone else's body,
+	buying from the Black Market.
+]]
+
+local Data = require(script.Parent.Data)
+local Remotes = require(script.Parent.Remotes)
+local Moderation = require(script.Parent.Moderation)
+
+local Protection = {}
+
+local TAG_NAME = "ProtectedTag"
+
+function Protection.isProtected(player)
+	local data = Data.get(player)
+	return data ~= nil and data.Protected == true
+end
+
+local function removeTag(player)
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	local tag = head and head:FindFirstChild(TAG_NAME)
+	if tag then
+		tag:Destroy()
+	end
+end
+
+-- Called on every spawn: shows the "protected" tag above the head.
+function Protection.apply(player)
+	local protected = Protection.isProtected(player)
+	player:SetAttribute("Protected", protected)
+	removeTag(player)
+	if not protected then
+		return
+	end
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = TAG_NAME
+	gui.Size = UDim2.fromOffset(180, 22)
+	gui.StudsOffset = Vector3.new(0, 2.4, 0)
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = 60
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(140, 220, 255)
+	label.TextStrokeTransparency = 0.4
+	label.Text = "New player · protected"
+	label.Parent = gui
+	gui.Parent = head
+end
+
+-- The first crime ends protection, for good.
+function Protection.crime(player, what)
+	local data = Data.get(player)
+	if not data or not data.Protected then
+		return
+	end
+	data.Protected = false
+	player:SetAttribute("Protected", false)
+	removeTag(player)
+	Remotes.big(player, "You've chosen this life.", "Now deal with the consequences...")
+	Moderation.log("Crime", "First crime (" .. what .. "): protection ended", player)
+end
+
+return Protection

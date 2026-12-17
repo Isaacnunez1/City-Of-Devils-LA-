@@ -31,9 +31,12 @@ The distances matter:
 | Black Market | E: $250 from **carried** cash buys an unmarked pistol with 12 rounds (25 damage, 4 hits to kill). R: $30 for 12 more rounds. You lose the gun and its ammo when you die. |
 | Dealer contact | Your first purchase saves "Black Market" in your phone (P key). Every 2 in-game days (20 real minutes) he moves to a random spot in the `DealerSpots` folder. Texting "Where you stay at?" gets his address and a waypoint, which disappears when you reach him. The contact saves with your account. |
 | Day and night | One in-game day lasts 10 real minutes, starting at 8 AM. |
-| Robbing | When you die, all your carried cash drops as a green bag. Anyone can hold E for half a second to grab it. The bag disappears after 60 seconds. |
-| Spawn protection | 3-second force field (a SpawnLocation setting) |
-| Saving | Cash and Bank save automatically. The gun does not. |
+| Death | You lose **everything** you carry (cash and weapons). It stays on your body for 2 minutes. Anyone can hold E for 3 seconds to search it and take items one by one, or Take all (3 weapons max). |
+| Respawn | After 5 seconds, at one of 8 random spots in the city, with a 3-second force field. |
+| Leaving mid-fight | Leaving within 30 seconds of shooting or being shot counts as dying: your body stays with everything on it. |
+| New players | Can't be hurt until their first crime (shooting someone, looting someone else's body, buying from the Black Market). Then: "You've chosen this life." |
+| Saving | Cash, Bank, guns (with ammo), contacts and protection save automatically, once the place is saved to Roblox with API access on. A save can only be open in one server at a time, which blocks duplication. |
+| Security | Every request is checked. Moving too fast snaps you back. Cheat tools trip hidden traps (instant ban). The Admin button shows players, logs, ledgers and feedback. |
 
 ## Questions this test should answer
 
@@ -43,8 +46,11 @@ The distances matter:
 4. Do 3 seconds of spawn protection stop spawn-killing?
 5. Is the dealer too easy or too hard to find? Should he move more or less often?
 
-Write the answers in this file after each play session, then change the numbers at the top of `GameServer.server.lua`.
+Write the answers in this file after each play session. The numbers live in `ReplicatedStorage → Shared → Config`.
+
+6. Is 2 minutes long enough to get back to your body? Is 3 seconds of holding E too long or too short?
+7. Did anyone get snapped back or kicked while playing normally? (That means the anti-cheat needs loosening.)
 
 ## Not in this test (on purpose)
 
-Cars, phone, crews, block claiming, NPCs, the feedback button, real models and art. Basic grey blocks are fine.
+Cars, crews, block claiming, NPC buyers, Redline, real models and art. Basic grey blocks are fine.

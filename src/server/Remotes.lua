@@ -1,0 +1,48 @@
+--[[
+	Remotes: every channel between players' devices and the server.
+	Also creates "trap" remotes: no real player ever fires them, so anyone who
+	does is using a cheat tool. That's hard proof, so it means an instant ban.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = { Traps = {} }
+
+local folder = Instance.new("Folder")
+folder.Name = "Remotes"
+folder.Parent = ReplicatedStorage
+
+local EVENTS = {
+	"Shoot", "Notify", "BigMessage",
+	"PhoneAsk", "PhoneMessage", "Waypoint",
+	"LootOpen", "LootTake", "LootClose",
+	"SendFeedback", "AdminAction",
+}
+for _, name in EVENTS do
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = name
+	remote.Parent = folder
+	Remotes[name] = remote
+end
+
+local adminGet = Instance.new("RemoteFunction")
+adminGet.Name = "AdminGet"
+adminGet.Parent = folder
+Remotes.AdminGet = adminGet
+
+for _, name in { "GiveCash", "AddMoney", "SetBank", "AdminCommand", "DupeItem" } do
+	local trap = Instance.new("RemoteEvent")
+	trap.Name = name
+	trap.Parent = folder
+	table.insert(Remotes.Traps, trap)
+end
+
+function Remotes.notify(player, text)
+	Remotes.Notify:FireClient(player, text)
+end
+
+function Remotes.big(player, title, text)
+	Remotes.BigMessage:FireClient(player, title, text)
+end
+
+return Remotes
