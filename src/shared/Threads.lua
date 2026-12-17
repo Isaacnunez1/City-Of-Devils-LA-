@@ -54,7 +54,7 @@ local Threads = {
 
 		-- Over the top
 		GreyHoodie = { Slot = "Layer", Name = "Grey hoodie", Price = 45, Parts = one(107542157497974, "Jacket"), Sleeve = rgb(118, 120, 122), Start = true },
-		HoodUp = { Slot = "Layer", Name = "Black hoodie, hood up", Price = 60, Parts = one(16094950806, "Jacket"), Sleeve = rgb(20, 20, 21), Hood = true },
+		HoodUp = { Slot = "Layer", Name = "Black hoodie, hood up", Price = 60, Parts = { { 88473821300242, "Sweater" }, { 100150060490708, "Hat" } }, Sleeve = rgb(20, 20, 21), Hood = true },
 		ZipHoodie = { Slot = "Layer", Name = "Black zip hoodie", Price = 55, Parts = one(7192553841, "Jacket"), Sleeve = rgb(40, 40, 43) },
 		PlaidShirt = { Slot = "Layer", Name = "Open plaid shirt", Price = 40, Parts = one(9130428195, "Jacket"), Sleeve = rgb(92, 70, 58), Start = true },
 		BlackHoodie = { Slot = "Layer", Name = "Heavy black hoodie", Price = 80, Parts = one(88473821300242, "Sweater"), Sleeve = rgb(20, 20, 21) },

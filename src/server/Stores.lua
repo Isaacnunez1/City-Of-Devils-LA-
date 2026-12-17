@@ -125,7 +125,7 @@ local function raise(character, look, seconds, drink)
 	ik.ChainRoot, ik.EndEffector, ik.Target = arm, hand, goal
 	ik.SmoothTime, ik.Priority = 0.12, 1
 	ik.Parent = humanoid
-	local mouth = root.CFrame:PointToObjectSpace(head.Position) + Vector3.new(0.18, -0.35, -0.85)
+	local mouth = root.CFrame:PointToObjectSpace(head.Position) + Vector3.new(0.2, 0, -0.9)
 	local chest = mouth + Vector3.new(0.35, -0.9, -0.15)
 	local till = os.clock() + seconds
 	while os.clock() < till and humanoid.Health > 0 and character.Parent do

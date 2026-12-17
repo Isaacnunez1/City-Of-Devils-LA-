@@ -1,6 +1,6 @@
 --[[
 	Looks: what people in Los Diablos look like. Everyone, players and NPCs, is an
-	R15 body with a lean, normal build and real 3D street clothes (Shared.Threads),
+	R15 body with the same build and real 3D street clothes (Shared.Threads),
 	so nobody looks like they came from a different game. You start in whatever
 	was on the floor; better clothes cost money.
 ]]
@@ -13,19 +13,17 @@ local Data = require(script.Parent.Data)
 
 local Looks = {}
 
+-- Everybody has the same build, from the owner's sheet: blocky rounded head, big
+-- shoulders, curled hands, wide legs and feet, a bit under 5 heads tall.
 local MAN = {
-	Torso = 79418338717280, LeftArm = 77458402169586, RightArm = 121594678924210, LeftLeg = 84512788424940, RightLeg = 113243143782428,
-	Head = 94012089976203, HeightScale = 1.08, WidthScale = 1.09, DepthScale = 1.09, HeadScale = 0.86,
+	Torso = 27112025, LeftArm = 27112052, RightArm = 27112039, LeftLeg = 27112056, RightLeg = 27112068,
+	HeightScale = 1.05, WidthScale = 0.92, DepthScale = 0.95, HeadScale = 0.9,
 }
-local WOMAN = {
-	Torso = 11584241181, LeftArm = 11584231502, RightArm = 11584238141, LeftLeg = 11584235843, RightLeg = 11584239464,
-	Head = 78508778200321, HeightScale = 1.08, WidthScale = 1.07, DepthScale = 1.07, HeadScale = 0.86,
-}
--- Roblox's own body, in case the one above can't be loaded.
-local SPARE = {
-	Torso = 11572083496, LeftArm = 11572074613, RightArm = 11572079320, LeftLeg = 11572076845, RightLeg = 11572081357,
-	Head = 10725826963, HeightScale = 1.05, WidthScale = 1.05, DepthScale = 1.05, HeadScale = 0.9,
-}
+local WOMAN = table.clone(MAN)
+WOMAN.WidthScale, WOMAN.DepthScale = 0.85, 0.9
+local FACES = { 71095911697165, 77236221140497, 122775567666476, 129167281893942 }
+local GRILLS = { 78070183557532, 90371192893423 }
+local WOMEN_FACES = { 89240294630952, 10725626210, 116306994154128 }
 local MOVES = {
 	IdleAnimation = 2510235063, WalkAnimation = 2510242378, RunAnimation = 2510238627,
 	JumpAnimation = 2510236649, FallAnimation = 2510233257, ClimbAnimation = 2510230574, SwimAnimation = 2510240941,
@@ -40,8 +38,8 @@ local WOMEN_HAIR = { "LongBraids", "Straight", "Fringe", "Fluffy", "Cornrows" }
 
 -- The people who run things.
 local CAST = {
-	Dealer = { skin = 1, wear = { Shoes = "BlackKicks", Bottom = "BlackSweats", Top = "BlackTee", Layer = "HoodUp", Chain = "CrossChain" } },
-	Supplier = { skin = 5, wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "DirtyTank", Layer = "PlaidShirt", Hat = "Beanie" } },
+	Dealer = { skin = 1, face = 77236221140497, wear = { Shoes = "BlackKicks", Bottom = "BlackSweats", Top = "BlackTee", Layer = "HoodUp", Chain = "CrossChain" } },
+	Supplier = { skin = 5, face = 122775567666476, wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "DirtyTank", Layer = "PlaidShirt", Hat = "Beanie" } },
 }
 
 local function chosen(pick, list)
@@ -82,7 +80,7 @@ local function pieces(wear)
 	return list
 end
 
-local function describe(body, skin, wear)
+local function describe(body, skin, wear, face)
 	local desc = Instance.new("HumanoidDescription")
 	for name, value in body do
 		desc[name] = value
@@ -90,6 +88,7 @@ local function describe(body, skin, wear)
 	for name, id in MOVES do
 		desc[name] = id
 	end
+	desc.Head = face or 0 -- 0 = Roblox's plain head
 	desc.BodyTypeScale, desc.ProportionScale = 0, 0
 	for _, name in PARTS do
 		desc[name .. "Color"] = skin
@@ -98,8 +97,37 @@ local function describe(body, skin, wear)
 	return desc
 end
 
+-- Chains are made for a thinner chest: let them out so they hang over the clothes.
+local CHAIN = Vector3.new(1.22, 1.05, 1.3)
+local function hang(accessory)
+	local handle = accessory:IsA("Accessory") and accessory:WaitForChild("Handle", 5)
+	local neck = handle and handle:FindFirstChild("NeckAttachment")
+	if not neck then
+		return
+	end
+	task.wait() -- Roblox scales it to the body first, and again every time you change
+	local out = accessory:GetAttribute("LetOut")
+	if out and (handle.Size - out).Magnitude < 0.01 then
+		return
+	end
+	handle.Size *= CHAIN
+	accessory:SetAttribute("LetOut", handle.Size)
+	neck.Position *= CHAIN
+	local weld = handle:FindFirstChild("AccessoryWeld") -- people who aren't players still use the old kind
+	if weld then
+		weld.C0 = weld.C0.Rotation + weld.C0.Position * CHAIN
+	end
+end
+
 local function finish(character, wear)
 	local layer = Threads.Items[wear.Layer or ""]
+	for _, child in character:GetChildren() do
+		task.spawn(hang, child)
+	end
+	if not character:GetAttribute("Dressed") then
+		character:SetAttribute("Dressed", true)
+		character.ChildAdded:Connect(hang) -- new clothes can land a moment later
+	end
 	character:SetAttribute("Sleeve", layer and layer.Sleeve)
 end
 
@@ -123,6 +151,11 @@ local function skinOf(player)
 		skins[player] = ok and realSkin(desc.HeadColor) and lit(desc.HeadColor) or SKIN[Random.new(math.abs(player.UserId)):NextInteger(1, #SKIN)]
 	end
 	return skins[player]
+end
+
+-- Your face is always the same one.
+local function faceOf(player)
+	return FACES[math.abs(player.UserId) % #FACES + 1]
 end
 
 -- What a player has on. New people get whatever was on the floor.
@@ -149,10 +182,10 @@ function Looks.spawn(player)
 	if not player.Parent then
 		return
 	end
-	local ok, err = pcall(player.LoadCharacterWithHumanoidDescriptionAsync, player, describe(MAN, skin, wear))
+	local ok, err = pcall(player.LoadCharacterWithHumanoidDescriptionAsync, player, describe(MAN, skin, wear, faceOf(player)))
 	if not ok and player.Parent then
 		warn("Could not dress " .. player.Name .. ": " .. tostring(err))
-		player:LoadCharacterWithHumanoidDescriptionAsync(describe(SPARE, skin, {}))
+		player:LoadCharacterWithHumanoidDescriptionAsync(describe(MAN, skin, {}))
 	end
 	if player.Character then
 		finish(player.Character, wear)
@@ -166,7 +199,7 @@ function Looks.change(player)
 		return
 	end
 	local wear = Looks.closet(player).Wear
-	local ok, err = pcall(humanoid.ApplyDescriptionAsync, humanoid, describe(MAN, skinOf(player), wear))
+	local ok, err = pcall(humanoid.ApplyDescriptionAsync, humanoid, describe(MAN, skinOf(player), wear, faceOf(player)))
 	if not ok then
 		warn("Could not change " .. player.Name .. "'s clothes: " .. tostring(err))
 	end
@@ -204,9 +237,10 @@ function Looks.npc(who, seed)
 		end
 	end
 	local skin = SKIN[cast and cast.skin or pick:NextInteger(1, #SKIN)]
-	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(woman and WOMAN or MAN, skin, wear), Enum.HumanoidRigType.R15)
+	local face = cast and cast.face or chosen(pick, woman and WOMEN_FACES or pick:NextNumber() < 0.12 and GRILLS or FACES)
+	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(woman and WOMAN or MAN, skin, wear, face), Enum.HumanoidRigType.R15)
 	if not ok then
-		model = Players:CreateHumanoidModelFromDescriptionAsync(describe(SPARE, skin, {}), Enum.HumanoidRigType.R15)
+		model = Players:CreateHumanoidModelFromDescriptionAsync(describe(MAN, skin, {}), Enum.HumanoidRigType.R15)
 	end
 	finish(model, wear)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")

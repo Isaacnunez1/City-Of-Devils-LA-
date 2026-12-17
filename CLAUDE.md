@@ -40,5 +40,6 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 - Phase 3 (2026-12-16) is built: people on the sidewalks, shoes on the wire with buyers in line, phone orders, tier-1 lookouts.
 - Phase 4 (2026-12-16) is built: organizations on the phone (Crew tab), the cut, Vault, Street Fund, acting boss, promotions.
 - Phase 5 (2026-12-16) is built: claiming blocks, 11 shops with owners who pay protection, fear/respect/resentment, asking around, street reputation, the Map tab.
-- Round 6 (2026-12-17): all 11 shops have real interiors where you buy things (`Shared.Stock`, `Server.Stores`), everyone has a lean, normal build with low-end hood clothes (`Shared.Threads`), and Crown Threads sells better ones.
+- Round 6 (2026-12-17): all 11 shops have real interiors where you buy things (`Shared.Stock`, `Server.Stores`), everyone has low-end hood clothes (`Shared.Threads`), and Crown Threads sells better ones.
+- **Body shape (owner's sheet, 2026-12-17):** everyone, players and NPCs, is the Robloxian 2.0 shape set in `Looks.MAN`: blocky rounded head, big shoulders, curled hands, wide legs and feet, about 4.8 heads tall. Never small bodies with big realistic heads ("funko pops"). Check new clothes on this body: most catalog items are made for thinner ones.
 - **Current step:** the owner asked (2026-12-16) for the roadmap to be built phase by phase without waiting. `docs/PROGRESS.md` says what's done, what's next and what they still have to test.

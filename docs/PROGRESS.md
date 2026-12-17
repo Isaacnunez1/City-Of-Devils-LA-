@@ -14,6 +14,31 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
+## Round 7 (Dec 17, 2026): your body shape on everybody
+
+### What's in
+- **The body from your sheet,** on players, people on the street, shop owners, the dealer and the supplier: blocky rounded head, big shoulders, curled hands, wide legs, big feet. About 4.8 heads tall, like the sheet says.
+- **New faces** made for that head. A few people on the street have grills.
+- **Clothes checked on it:** every hairstyle, hat, jacket, pants and shoe. The "hood up" hoodie got a new hood that fits, and chains hang over your clothes now instead of disappearing inside them.
+
+### How to test it
+1. Press Play and look at yourself, then at people walking by.
+2. Find the dealer in the alley between Ash St and Calle Ceniza.
+3. Buy a chain at Crown Threads and put it on with a hoodie.
+
+### What I checked
+Solo: walking, drinking, the gun in first person and in somebody's hands, changing clothes, dying and coming back.
+
+**Not checked:** two players. On a dead body, a chain shrinks back and can hide under the shirt.
+
+### Choices I made
+- **It's Roblox's own Robloxian 2.0 body,** the closest match to your sheet. Your sheet is a bit smoother, with legs that flare more. If you want it exact, model it and I'll put it in.
+- **Women have the same shape,** a little narrower.
+- **In first person you still see the realistic hands** around the gun, because you liked that clip.
+- **Your face is picked for you** and stays the same.
+
+---
+
 ## Round 6 (Dec 17, 2026): walk-in shops, new bodies, real clothes
 
 ### What's in
@@ -22,7 +47,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **You can buy what they sell.** Walk up to a shelf, fridge or rack and press **E**.
   - Food and drinks go to your mouth and do something: food heals you, coffee and energy drinks help you run longer, bandages patch you up.
   - The pawn shop and phone store sell a flashlight and a speaker. Buy a record and the speaker plays it out loud for everyone around you.
-- **New bodies.** No more skinny legs. Players and people on the street have the same lean, normal build, with real faces and hair.
+- **New bodies** (replaced in Round 7).
 - **You start in low-end clothes:** dirty tanks, stained jeans, old sneakers, slides.
 - **Better clothes cost money.** Crown Threads (it used to be Crown Nails) sells shirts, pants, jackets, kicks, hats and chains, up to a $950 jacket and a $2,400 chain. The barber does haircuts for $10 to $80. What you own is in your **Pockets (G)**, where you can put it on or take it off. Clothes stay yours when you die.
 - **People on the street walk into the shops too.**
