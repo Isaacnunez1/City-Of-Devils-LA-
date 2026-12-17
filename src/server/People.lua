@@ -48,6 +48,7 @@ function People.onKill(fn) -- fn(player, position)
 	table.insert(killHooks, fn)
 end
 
+People.places = function() end -- shops fill this in
 People.onStroller = function() end -- runs for everybody who's just walking around
 
 local Person = {}
@@ -324,6 +325,14 @@ local function stroll()
 		end
 		if not self:alive() or self.leaving then
 			break
+		end
+		if rng:NextNumber() < 0.25 then -- in to buy something
+			local inside, counter = People.places()
+			if inside and (inside - self.root.Position).Magnitude < 160 and self:go(inside) then
+				self:face(counter)
+				task.wait(rng:NextNumber(6, 14))
+				continue
+			end
 		end
 		local choices = {}
 		for _, corner in CORNERS do

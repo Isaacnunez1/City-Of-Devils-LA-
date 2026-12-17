@@ -1,0 +1,111 @@
+--[[
+	Threads: everything you can wear, and what it costs. Slots go on in this order:
+	Shoes, Bottom, Top, Layer, and then Hat, Chain and Hair.
+	  Parts  = the catalog pieces it's made of
+	  Sleeve = colour of the sleeve you see in first person (nil = bare arms)
+	  Shod   = pants that come with their own shoes
+	  Hood   = covers hair and hats
+	  Start  = what people down here already have on
+]]
+
+local rgb = Color3.fromRGB
+
+local function pair(left, right)
+	return { { left, "LeftShoe" }, { right, "RightShoe" } }
+end
+local function one(id, kind)
+	return { { id, kind } }
+end
+
+local Threads = {
+	Slots = { "Shoes", "Bottom", "Top", "Layer", "Hat", "Chain", "Hair" },
+	Items = {
+		-- Shoes
+		Slides = { Slot = "Shoes", Name = "Slides and socks", Price = 10, Parts = pair(128623061036928, 128174516701494), Start = true },
+		OldSneakers = { Slot = "Shoes", Name = "Worn grey sneakers", Price = 20, Parts = pair(7193165925, 7193166879), Start = true },
+		BlackKicks = { Slot = "Shoes", Name = "Scuffed black sneakers", Price = 25, Parts = pair(131151355602923, 139251884094327), Start = true },
+		CanvasHighs = { Slot = "Shoes", Name = "Black canvas high-tops", Price = 45, Parts = pair(95560295830764, 90262301119541), Start = true },
+		WhiteCanvas = { Slot = "Shoes", Name = "White canvas high-tops", Price = 45, Parts = pair(95506040116996, 94033929154650) },
+		BlackSocks = { Slot = "Shoes", Name = "Black sneakers, white socks", Price = 90, Parts = pair(88729204668152, 88425709000032) },
+		WhiteSocks = { Slot = "Shoes", Name = "White sneakers, white socks", Price = 95, Parts = pair(99544832767469, 103233389943683) },
+		WhiteLows = { Slot = "Shoes", Name = "Clean white lows", Price = 160, Parts = pair(9482987287, 9482991343) },
+		WhiteHighs = { Slot = "Shoes", Name = "Fresh white high-tops", Price = 280, Parts = pair(9542380884, 9542391112) },
+
+		-- Bottoms
+		GreyJeans = { Slot = "Bottom", Name = "Faded grey baggy jeans", Price = 30, Parts = one(15714392030, "Pants"), Start = true },
+		StainJeans = { Slot = "Bottom", Name = "Stained black jeans", Price = 20, Parts = one(15715415144, "Pants"), Start = true },
+		GreySweats = { Slot = "Bottom", Name = "Grey sweatpants", Price = 25, Parts = one(107677980027566, "Pants"), Start = true },
+		BlackSweats = { Slot = "Bottom", Name = "Black sweatpants", Price = 25, Parts = one(126135883970838, "Pants"), Start = true },
+		BlackJorts = { Slot = "Bottom", Name = "Black baggy jorts", Price = 35, Parts = one(78910671422828, "Shorts"), Start = true },
+		BlueJorts = { Slot = "Bottom", Name = "Blue baggy jorts", Price = 35, Parts = one(127865893104781, "Shorts"), Start = true },
+		SagBlue = { Slot = "Bottom", Name = "Sagging blue jeans", Price = 60, Parts = one(102662145005516, "Pants") },
+		SagBlack = { Slot = "Bottom", Name = "Sagging black jeans", Price = 60, Parts = one(71597524246131, "Pants") },
+		WhiteSweats = { Slot = "Bottom", Name = "White sweatpants", Price = 70, Parts = one(130503417556547, "Pants") },
+		Cargos = { Slot = "Bottom", Name = "Black cargos and sneakers", Price = 150, Parts = one(78616333121549, "Pants"), Shod = true },
+		WashedJeans = { Slot = "Bottom", Name = "Washed baggy jeans and sneakers", Price = 190, Parts = one(76887080705630, "Pants"), Shod = true },
+
+		-- Tops
+		DirtyTank = { Slot = "Top", Name = "Dirty white tank", Price = 8, Parts = one(18249305858, "TShirt"), Start = true },
+		BlackTank = { Slot = "Top", Name = "Black tank", Price = 12, Parts = one(18249165929, "TShirt"), Start = true },
+		GreyTee = { Slot = "Top", Name = "Washed-out grey tee", Price = 15, Parts = one(80799301666486, "Shirt"), Start = true },
+		BlackTee = { Slot = "Top", Name = "Big black tee", Price = 20, Parts = one(88041229843281, "Shirt"), Start = true },
+		WhiteTank = { Slot = "Top", Name = "Clean white tank", Price = 18, Parts = one(18249231739, "TShirt") },
+		WhiteTee = { Slot = "Top", Name = "Big white tee", Price = 25, Parts = one(133353705271750, "Shirt") },
+
+		-- Over the top
+		GreyHoodie = { Slot = "Layer", Name = "Grey hoodie", Price = 45, Parts = one(107542157497974, "Jacket"), Sleeve = rgb(118, 120, 122), Start = true },
+		HoodUp = { Slot = "Layer", Name = "Black hoodie, hood up", Price = 60, Parts = one(16094950806, "Jacket"), Sleeve = rgb(20, 20, 21), Hood = true },
+		ZipHoodie = { Slot = "Layer", Name = "Black zip hoodie", Price = 55, Parts = one(7192553841, "Jacket"), Sleeve = rgb(40, 40, 43) },
+		PlaidShirt = { Slot = "Layer", Name = "Open plaid shirt", Price = 40, Parts = one(9130428195, "Jacket"), Sleeve = rgb(92, 70, 58), Start = true },
+		BlackHoodie = { Slot = "Layer", Name = "Heavy black hoodie", Price = 80, Parts = one(88473821300242, "Sweater"), Sleeve = rgb(20, 20, 21) },
+		Denim = { Slot = "Layer", Name = "Denim jacket", Price = 110, Parts = one(8516609675, "Jacket"), Sleeve = rgb(112, 132, 152) },
+		Track = { Slot = "Layer", Name = "Black track jacket", Price = 170, Parts = one(85462052945673, "Jacket"), Sleeve = rgb(24, 24, 26) },
+		Varsity = { Slot = "Layer", Name = "Varsity jacket", Price = 260, Parts = one(9040843755, "Jacket"), Sleeve = rgb(206, 204, 198) },
+		Puffer = { Slot = "Layer", Name = "Black puffer", Price = 380, Parts = one(139508069797711, "Jacket"), Sleeve = rgb(26, 26, 28) },
+		Leather = { Slot = "Layer", Name = "Leather jacket", Price = 520, Parts = one(7192549218, "Jacket"), Sleeve = rgb(34, 33, 33) },
+		WhiteJacket = { Slot = "Layer", Name = "White designer jacket", Price = 950, Parts = one(131073534875640, "Sweater"), Sleeve = rgb(220, 218, 212) },
+
+		-- Hats
+		Durag = { Slot = "Hat", Name = "Black durag", Price = 12, Parts = one(12805077075, "Hat") },
+		Beanie = { Slot = "Hat", Name = "Worn black beanie", Price = 12, Parts = one(12092086350, "Hat") },
+		BackCap = { Slot = "Hat", Name = "Black cap, backwards", Price = 35, Parts = one(87288010402245, "Hat") },
+
+		-- Chains
+		SilverChain = { Slot = "Chain", Name = "Silver chain", Price = 650, Parts = one(17509989216, "Neck") },
+		CrossChain = { Slot = "Chain", Name = "Silver chain with a cross", Price = 900, Parts = one(110314182697395, "Neck") },
+		SilverCuban = { Slot = "Chain", Name = "Heavy silver link", Price = 1500, Parts = one(15058238195, "Neck") },
+		GoldCuban = { Slot = "Chain", Name = "Heavy gold link", Price = 2400, Parts = one(15058312012, "Neck") },
+
+		-- Hair: paid every time, because it's a haircut
+		Bald = { Slot = "Hair", Name = "All off", Price = 10, Parts = {} },
+		Buzz = { Slot = "Hair", Name = "Buzz cut", Price = 15, Parts = one(18156853677, "Hair"), Start = true },
+		Waves = { Slot = "Hair", Name = "Waves and a fade", Price = 25, Parts = one(5153072488, "Hair"), Start = true },
+		Taper = { Slot = "Hair", Name = "Sponge top, low taper", Price = 25, Parts = one(135443922739388, "Hair"), Start = true },
+		Curls = { Slot = "Hair", Name = "Curls, taper fade", Price = 30, Parts = one(116581653150487, "Hair"), Start = true },
+		Freeforms = { Slot = "Hair", Name = "Sponged fro", Price = 30, Parts = one(75858623823215, "Hair"), Start = true },
+		Cornrows = { Slot = "Hair", Name = "Cornrows", Price = 50, Parts = one(17750359523, "Hair"), Start = true },
+		ShortDreads = { Slot = "Hair", Name = "Short dreads", Price = 60, Parts = one(137340581600610, "Hair"), Start = true },
+		FadeDreads = { Slot = "Hair", Name = "Dreads, taper fade", Price = 70, Parts = one(16830468957, "Hair"), Start = true },
+		LongBraids = { Slot = "Hair", Name = "Long braids", Price = 80, Parts = one(138685096898796, "Hair") },
+		Straight = { Slot = "Hair", Name = "Long and straight", Price = 60, Parts = one(87549044824881, "Hair") },
+		Fringe = { Slot = "Hair", Name = "Long with bangs", Price = 60, Parts = one(104772504057431, "Hair") },
+		Fluffy = { Slot = "Hair", Name = "Big curls", Price = 45, Parts = one(11523758418, "Hair") },
+	},
+}
+
+-- Everything in a slot, cheapest first. startOnly = just what broke people wear.
+function Threads.inSlot(slot, startOnly)
+	local list = {}
+	for id, item in Threads.Items do
+		if item.Slot == slot and (item.Start or not startOnly) then
+			table.insert(list, id)
+		end
+	end
+	table.sort(list, function(a, b)
+		local x, y = Threads.Items[a].Price, Threads.Items[b].Price
+		return x == y and a < b or x < y
+	end)
+	return list
+end
+
+return Threads

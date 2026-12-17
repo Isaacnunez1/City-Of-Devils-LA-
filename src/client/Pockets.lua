@@ -9,7 +9,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Items = require(Shared.Items)
 local Goods = require(Shared.Goods)
+local Threads = require(Shared.Threads)
 local UIKit = require(script.Parent.UIKit)
+local Stock = require(script.Parent.Stock)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StoreMove = Remotes:WaitForChild("StoreMove")
@@ -75,14 +77,34 @@ function Pockets.draw()
 	setWeight(weightText, weightFill, Pockets.goods, Config.CarryLimit)
 	UIKit.clear(list)
 	for i, entry in Pockets.goods do
-		local machine = Items[entry.K] and Items[entry.K].Kind == "Machine"
-		row(list, i, entry.N .. "x  " .. Goods.name(entry), machine and "Set up" or nil, UIKit.GREEN, function()
+		local def = Items[entry.K]
+		local machine = def and def.Kind == "Machine"
+		local use = def and def.Use
+		row(list, i, entry.N .. "x  " .. Goods.name(entry), machine and "Set up" or use and use.Verb or nil, machine and UIKit.GREEN or UIKit.BLUE, function()
+			if use then
+				Remotes.UseItem:FireServer(entry.K)
+				return
+			end
 			frame.Visible = false
 			require(script.Parent.Placement).start(entry.K)
 		end)
 	end
 	if #Pockets.goods == 0 then
 		nothing(list, "Nothing on you.")
+	end
+	-- and what's in your closet
+	UIKit.label("Your clothes", list, { Size = UDim2.new(1, 0, 0, 26), TextColor3 = UIKit.GREY, TextSize = 13, LayoutOrder = 100 })
+	local order = 100
+	for _, slot in Threads.Slots do
+		for _, id in Threads.inSlot(slot) do
+			if Stock.own[id] then
+				order += 1
+				local on = Stock.wear[slot] == id
+				row(list, order, Threads.Items[id].Name, on and (slot == "Bottom" and "On" or "Take off") or "Wear", on and UIKit.PANEL or UIKit.GREEN, function()
+					Remotes.ClosetWear:FireServer(id)
+				end)
+			end
+		end
 	end
 end
 
@@ -161,6 +183,12 @@ Remotes:WaitForChild("Goods").OnClientEvent:Connect(function(goods)
 	end
 	drawStore()
 	changed:Fire()
+end)
+
+Stock.changed:Connect(function()
+	if frame.Visible then
+		Pockets.draw()
+	end
 end)
 
 -- G, or the button, or D-pad up on a controller

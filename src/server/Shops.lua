@@ -94,7 +94,7 @@ local function piece(shop, size, offset, color, material, class)
 	return part
 end
 
--- Paint on the glass goes when the glass goes.
+-- Paint and posters on the glass go when the glass goes.
 local function paint(shop, on)
 	if not shop.paint then
 		shop.paint = {}
@@ -102,14 +102,15 @@ local function paint(shop, on)
 			local part = (look:IsA("SurfaceGui") or look:IsA("Decal")) and look.Parent
 			if part and part:IsA("BasePart") and math.min(part.Size.X, part.Size.Z) < 0.2 then
 				local at = shop.spot.CFrame:PointToObjectSpace(part.Position)
-				if math.abs(at.X + 2.2) < (shop.width - 7.5) / 2 and at.Y > 2 and at.Y < 9 and at.Z < -0.6 and at.Z > -0.9 then
-					table.insert(shop.paint, { look, look:IsA("Decal") and look.Transparency })
+				if math.abs(at.X + 2.2) < (shop.width - 7.5) / 2 and at.Y > 2 and at.Y < 9 and at.Z < -0.3 and at.Z > -0.95 then
+					table.insert(shop.paint, { look, look:IsA("Decal") and look.Transparency, part, part.Transparency })
 				end
 			end
 		end
 	end
 	for _, entry in shop.paint do
 		local look, was = entry[1], entry[2]
+		entry[3].Transparency = on and entry[4] or 1
 		if was then
 			look.Transparency = on and was or 1
 		else
@@ -122,6 +123,13 @@ local function fix(shop)
 	if shop.broken then
 		paint(shop, true)
 	end
+	if shop.glass then
+		shop.glass.Transparency, shop.glass.CanCollide = shop.clear, true
+	end
+	for part, cf in shop.fallen do
+		part.CFrame = cf
+	end
+	table.clear(shop.fallen)
 	shop.mess:ClearAllChildren()
 	shop.broken, shop.wrecked, shop.boards = nil, nil, nil
 end
@@ -137,13 +145,15 @@ local function breakWindow(shop)
 	local width = shop.width - 7.5
 	local middle = CFrame.new(-2.2, 5.3, 0)
 	sound("Glass", (shop.spot.CFrame * middle).Position)
-	piece(shop, Vector3.new(width, 7.4, 0.1), middle * CFrame.new(0, 0, -0.5), Color3.fromRGB(9, 9, 10), Enum.Material.SmoothPlastic)
+	if shop.glass then -- you can climb right in
+		shop.glass.Transparency, shop.glass.CanCollide = 1, false
+	end
 	-- what's left of the glass, still in the frame
 	for i = 0, math.floor(width / 1.1) do
 		for _, top in { true, false } do
 			local tall = rng:NextNumber(0.4, top and 2.6 or 1.5)
 			local wedge = piece(shop, Vector3.new(0.06, tall, rng:NextNumber(0.6, 1.3)),
-				middle * CFrame.new(-width / 2 + 0.5 + i * 1.1, top and 3.7 - tall / 2 or -3.7 + tall / 2, -0.6)
+				middle * CFrame.new(-width / 2 + 0.5 + i * 1.1, top and 3.7 - tall / 2 or -3.7 + tall / 2, -0.06)
 					* CFrame.Angles(0, math.rad(rng:NextNumber() < 0.5 and 90 or -90), 0) * CFrame.Angles(top and math.pi or 0, 0, 0),
 				GLASS, Enum.Material.SmoothPlastic, "WedgePart")
 			wedge.Transparency = 0.45
@@ -170,23 +180,68 @@ local function board(shop) -- somebody nails plywood over the hole
 	end
 end
 
-local function wreck(shop)
+local LITTER = {
+	{ Color3.fromRGB(126, 100, 72), Enum.Material.Cardboard }, { Color3.fromRGB(112, 60, 50), Enum.Material.Metal },
+	{ Color3.fromRGB(70, 84, 74), Enum.Material.SmoothPlastic }, { Color3.fromRGB(150, 144, 130), Enum.Material.SmoothPlastic },
+}
+
+local function wreck(shop) -- everything that can go over goes over
 	shop.wrecked = os.clock()
-	local from = shop.spot.CFrame * CFrame.new(shop.width / 2 - 3.1, 3, -1)
-	sound("Wood", from.Position)
-	task.delay(0.6, sound, "Glass", from.Position)
-	for i = 1, 12 do -- what used to be on the shelves
-		local size = i <= 4 and Vector3.new(1.5, 1, 1.2) or Vector3.new(0.5, 0.7, 0.5) * rng:NextNumber(0.7, 1.3)
-		local part = piece(shop, size, CFrame.new(shop.width / 2 - 3.1, 3 + i * 0.1, -1.4) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0),
-			i <= 4 and Color3.fromRGB(126, 100, 72) or pick({ Color3.fromRGB(112, 60, 50), Color3.fromRGB(70, 84, 74), Color3.fromRGB(150, 144, 130) }),
-			i <= 4 and Enum.Material.Cardboard or Enum.Material.Metal)
-		part.Anchored, part.CanCollide = false, true
-		part.CollisionGroup = "People"
-		part.AssemblyLinearVelocity = shop.spot.CFrame.LookVector * rng:NextNumber(8, 20) + Vector3.new(rng:NextNumber(-7, 7), rng:NextNumber(4, 11), rng:NextNumber(-7, 7))
-		task.delay(4, function()
-			part.Anchored, part.CanCollide = true, false
+	local stands = {}
+	for _, part in shop.spot:GetDescendants() do
+		if part:IsA("BasePart") and part:GetAttribute("Tips") then
+			table.insert(stands, part)
+		end
+	end
+	if #stands == 0 then
+		for _, part in shop.spot:GetDescendants() do
+			if part:IsA("BasePart") and part:GetAttribute("Stock") then
+				table.insert(stands, part)
+			end
+		end
+	end
+	for k, part in stands do
+		task.delay(k * 0.35, function()
+			if not shop.wrecked then
+				return
+			end
+			local half = part.Size / 2
+			if part:GetAttribute("Tips") and k % 4 ~= 0 then
+				shop.fallen[part] = part.CFrame
+				local foot = part.CFrame * CFrame.new(0, -half.Y, -half.Z)
+				part.CFrame = foot * CFrame.Angles(math.rad(-84), 0, 0) * CFrame.new(0, half.Y, half.Z)
+			end
+			sound(k % 2 == 0 and "Glass" or "Wood", part.Position)
+			for _ = 1, 5 do
+				local look = pick(LITTER)
+				local junk = piece(shop, Vector3.new(0.6, 0.5, 0.45) * rng:NextNumber(0.6, 1.5), CFrame.identity, look[1], look[2])
+				junk.CFrame = part.CFrame * CFrame.new(rng:NextNumber(-2, 2), 0.5, -half.Z - 0.6) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
+				junk.Anchored, junk.CanCollide = false, true
+				junk.CollisionGroup = "People"
+				junk.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-7, 7), rng:NextNumber(3, 8), rng:NextNumber(-7, 7))
+				task.delay(4, function()
+					junk.Anchored, junk.CanCollide = true, false
+				end)
+			end
 		end)
 	end
+end
+
+-- Why you can't buy anything here right now, or nil if you can.
+function Shops.shut(part)
+	for _, shop in shops do
+		if part:IsDescendantOf(shop.spot) then
+			if not shop.person or not shop.person:alive() then
+				return "Nobody's behind the counter."
+			elseif shop.wrecked then
+				return "Everything's on the floor."
+			elseif shop.hit and not shop.hit.by then
+				return "Not while that's going on."
+			end
+			return nil
+		end
+	end
+	return nil
 end
 
 -- Trouble -------------------------------------------------------------------------------
@@ -258,8 +313,12 @@ end
 
 -- The owner -----------------------------------------------------------------------------
 local function home(shop)
-	local at = shop.spot.CFrame * CFrame.new(shop.width / 2 - 6, 0, -3)
+	local at = shop.spot.CFrame * shop.home -- behind the counter
 	return Vector3.new(at.X, shop.spot.Position.Y + shop.floor, at.Z)
+end
+
+local function lookAt(shop) -- they watch the door
+	return (shop.spot.CFrame * CFrame.new(shop.width / 2 - 3.6, 0, 0)).Position
 end
 
 local talk
@@ -478,10 +537,10 @@ function opened(shop)
 	person.onFall = function(killer)
 		died(shop, killer)
 	end
-	person:face((shop.spot.CFrame * CFrame.new(shop.width / 2 - 6, 0, -30)).Position)
+	person:face(lookAt(shop))
 	shop.person = person
 	local prompt = Use.prompt(person.root, "Talk", shop.owner, 0)
-	prompt.MaxActivationDistance = 7
+	prompt.MaxActivationDistance = 8.5 -- across the counter
 	Use.on(prompt, person.root, function(player)
 		talk(shop, player)
 	end)
@@ -523,7 +582,7 @@ local function trouble(shop, org)
 	fool.onFall = function()
 		finish(true)
 	end
-	local at = home(shop) + shop.spot.CFrame.LookVector * 3.4
+	local at = home(shop) + shop.spot.CFrame.LookVector * 5
 	fool:go(at)
 	if not fool:alive() then
 		return
@@ -567,9 +626,14 @@ local function setup(spot)
 	local shop = {
 		name = spot:GetAttribute("Name"), spot = spot, chain = spot:GetAttribute("Chain"), width = spot:GetAttribute("Width"),
 		floor = spot:GetAttribute("Floor") or 0, hood = Hoods.at(spot.Position + spot.CFrame.LookVector * 3), pressure = {}, asked = {},
-		openAt = 0,
+		openAt = 0, fallen = {}, home = spot:GetAttribute("Home") or Vector3.new(spot:GetAttribute("Width") / 2 - 6, 0, 17),
 	}
 	shops[shop.name] = shop
+	for _, part in workspace.City:GetDescendants() do
+		if part.Name == "ShopGlass" and (part.Position - (spot.CFrame * CFrame.new(-2.2, 5.3, 0)).Position).Magnitude < 1 then
+			shop.glass, shop.clear = part, part.Transparency
+		end
+	end
 	shop.mess = Instance.new("Folder")
 	shop.mess.Name = "Mess"
 	shop.mess.Parent = spot
@@ -608,7 +672,7 @@ local function setup(spot)
 			shop.person:say(pick({ "My window!", "Are you crazy?", "You're paying for that!" }))
 		end
 	end)
-	shop.door = handle(CFrame.new(shop.width / 2 - 3.1, 3.6, -1), "Wreck the place", 6, function(player, org)
+	shop.door = handle(CFrame.new(shop.width / 2 - 4.6, 3.6, 8), "Wreck the place", 6, function(player, org)
 		if shop.wrecked or not shop.broken then
 			return
 		end
@@ -663,6 +727,20 @@ function Shops.init()
 	for _, spot in spots:GetChildren() do
 		setup(spot)
 	end
+	People.places = function() -- somewhere open to walk into, and where to stand in there
+		local open = {}
+		for _, shop in shops do
+			if shop.person and not shop.wrecked and not shop.hit then
+				table.insert(open, shop)
+			end
+		end
+		local shop = #open > 0 and pick(open)
+		if not shop then
+			return nil
+		end
+		local at = shop.spot.CFrame * CFrame.new(shop.width / 2 - rng:NextNumber(4, 6.5), 0, rng:NextNumber(4, 10))
+		return Vector3.new(at.X, shop.spot.Position.Y + shop.floor, at.Z), home(shop)
+	end
 	table.insert(Orgs.extras, function(player, view)
 		local org = Orgs.of(player)
 		if org then
@@ -698,11 +776,14 @@ function Shops.init()
 						shop.pressure[id] = math.max(value - 2 / DAY, 0)
 					end
 					local person = shop.person
-					if person and person:alive() and not person.walking and not person.humanoid.PlatformStand and (person.root.Position - home(shop)).Magnitude > 5 then
+					if person and person:alive() and not person.walking and not person.humanoid.PlatformStand and ((person.root.Position - home(shop)) * Vector3.new(1, 0, 1)).Magnitude > 1.8 then
 						person.walking = true
 						task.spawn(function()
 							person:go(home(shop))
-							person:face((shop.spot.CFrame * CFrame.new(shop.width / 2 - 6, 0, -30)).Position)
+							if person:alive() and ((person.root.Position - home(shop)) * Vector3.new(1, 0, 1)).Magnitude > 1.8 then -- stuck behind something
+								person.model:PivotTo(CFrame.new(home(shop) + Vector3.new(0, (person.model:GetAttribute("StandHeight") or 3) + 0.1, 0)))
+							end
+							person:face(lookAt(shop))
 							person.walking = nil
 						end)
 					end

@@ -14,6 +14,41 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
+## Round 6 (Dec 17, 2026): walk-in shops, new bodies, real clothes
+
+### What's in
+- **All 11 shops have an inside.** Walk in through the door. Each one is built for what it is: market, gas station, bakery, record store, barber, laundry, phones, pawn shop and clothes.
+- **The owner stands behind the counter**, not out on the sidewalk. Talking, roughing up and collecting all happen inside now. When you wreck the place, the shelves really go over.
+- **You can buy what they sell.** Walk up to a shelf, fridge or rack and press **E**.
+  - Food and drinks go to your mouth and do something: food heals you, coffee and energy drinks help you run longer, bandages patch you up.
+  - The pawn shop and phone store sell a flashlight and a speaker. Buy a record and the speaker plays it out loud for everyone around you.
+- **New bodies.** No more skinny legs. Players and people on the street have the same lean, normal build, with real faces and hair.
+- **You start in low-end clothes:** dirty tanks, stained jeans, old sneakers, slides.
+- **Better clothes cost money.** Crown Threads (it used to be Crown Nails) sells shirts, pants, jackets, kicks, hats and chains, up to a $950 jacket and a $2,400 chain. The barber does haircuts for $10 to $80. What you own is in your **Pockets (G)**, where you can put it on or take it off. Clothes stay yours when you die.
+- **People on the street walk into the shops too.**
+- **The dealer and the supplier** were remade with the same bodies and clothes.
+
+### How to test it
+1. Walk into El Gallo Market on the plaza. Press **E** at the fridge, buy something, then press **G** and drink it.
+2. Go to Crown Threads and buy a jacket. Look at yourself.
+3. Get a haircut at the barber on Calle Ceniza.
+4. Get a speaker and a record, and play it.
+5. Break a window from outside, then look at the shop from the street.
+
+### What I checked
+Solo: every owner at their counter, every room, buying food, clothes and a haircut, eating, drinking, healing, the speaker, the flashlight, breaking a window and wrecking a place, the gun in first person and from outside, dying and searching the body, people walking into shops.
+
+**Not checked:** two players with the new bodies, clothes after a rejoin (needs saving on), a troublemaker hitting a shop from the inside, how the music sounds, phones and controllers.
+
+### Choices I made
+- **Clothes aren't lost when you die.** Cash, guns and goods still are.
+- **Everybody uses the game's own bodies, faces and hair.** From your Roblox avatar we only keep the skin tone, so nobody walks in looking like a cartoon.
+- **Players all have the male body for now.** Women are on the street as people. Letting players choose would need a small character screen: tell me if you want it.
+- **No cigarettes or alcohol** on the shelves, to keep the age rating.
+- **The music** is licensed songs from Roblox's library.
+
+---
+
 ## Round 5 (Dec 16, 2026): Phase 5, territory and the street
 
 ### What's in

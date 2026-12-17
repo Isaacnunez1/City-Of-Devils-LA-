@@ -955,7 +955,7 @@ function B.blockNorthEast() -- big apartment blocks with Ash Alley between them
 		local c = at(140, CURB, -140)
 		ground(f, c, rgb(142, 140, 138), M.Asphalt)
 		building(f, c * at(-25.5, 0, 0) * WEST, 84, 33, { name = "DiabloArms", wall = rgb(188, 176, 156), mat = M.Plaster, trim = rgb(106, 60, 48), floors = 4, escape = 2,
-			shops = { { "EL GALLO MARKET", rgb(170, 48, 36) }, { "CROWN NAILS", rgb(166, 70, 116) }, { "SMOKEY'S BBQ", rgb(90, 50, 32) }, { "CHECKS CASHED", rgb(40, 110, 62) } } })
+			shops = { { "EL GALLO MARKET", rgb(170, 48, 36) }, { "CROWN THREADS", rgb(166, 70, 116) }, { "SMOKEY'S BBQ", rgb(90, 50, 32) }, { "CHECKS CASHED", rgb(40, 110, 62) } } })
 		building(f, c * at(25.5, 0, -22) * EAST, 40, 33, { name = "AshTowerA", wall = rgb(150, 146, 140), mat = M.Concrete, trim = rgb(80, 84, 90), floors = 6, entry = "PALMERA COURT" })
 		walkup(f, c * at(25.5, 0, 21) * EAST, V(41, 45, 33), rgb(250, 246, 244), "42 ASH ST")
 		dumpster(f, c * at(-5.6, 0, 12) * turn(pi / 2))
@@ -1727,40 +1727,383 @@ function B.shoeSpots()
 	return #SHOE_SPOTS .. " corners"
 end
 
--- Shops somebody runs, and can be made to pay. The game puts the owner by the door
--- and breaks the window; this only says where each front is.
-local SHOPS = { -- name, middle of the front, which way it faces (degrees), width, chain, how high the sidewalk is there
-	{ "Lucky Devil Pawn", V(-28.2, CURB, -98), 180, 27.6 },
-	{ "Panaderia Sol", V(0, CURB, -98), 180, 27.6 },
-	{ "Vinyl Saints Records", V(28.2, CURB, -98), 180, 27.6 },
-	{ "Fade Kings Barber", V(-28.2, CURB, -182), 0, 27.6 },
-	{ "Suds & Duds Laundry", V(28.2, CURB, -182), 0, 27.6 },
-	{ "El Gallo Market", V(98, CURB, -108.5), 90, 21 },
-	{ "Crown Nails", V(98, CURB, -129.5), 90, 21 },
-	{ "La Esquina Mini Mart", V(32.33, CURB, -16), 180, 19.3, false, 0.4 },
-	{ "Kwik Phones", V(-6.33, CURB, -16), 180, 19.3, true, 0.4 },
-	{ "Flats Donuts", V(-16, CURB, 10.5), -90, 21, true, 0.4 },
-	{ "Diablo Mart", V(18, CURB, 115), 90, 34, true, 0.07 },
-}
-function B.shops()
-	local old = workspace:FindFirstChild("Shops")
-	if old then
-		old:Destroy()
+-- Shops: every one is a real room you walk into off the sidewalk. The ground floor
+-- of the building gets carved out, the painted-on window becomes glass, the door is
+-- open, and the room gets furniture, light and things to buy. The game (Shops) puts
+-- the owner behind the counter and sells what's at each "Buy" spot.
+-- Coordinates inside: x across (the door is on the + side), z into the building.
+local SHOP_DEPTH, SHOP_HEIGHT = 20, 10.5
+local TILE, LINO, BOARDS = M.CeramicTiles, M.Concrete, M.WoodPlanks
+
+local function carve(part, spot, lo, hi) -- takes a box out of a solid block
+	local turned = spot:ToObjectSpace(part.CFrame)
+	local r, half = turned.Position, part.Size / 2
+	local e = V(
+		math.abs(turned.RightVector.X) * half.X + math.abs(turned.LookVector.X) * half.Z, half.Y,
+		math.abs(turned.RightVector.Z) * half.X + math.abs(turned.LookVector.Z) * half.Z)
+	local a, b = r - e, r + e
+	local function piece(from, to)
+		local size = to - from
+		if size.X < 0.05 or size.Y < 0.05 or size.Z < 0.05 then
+			return
+		end
+		local p = part:Clone()
+		local own = part.CFrame:VectorToObjectSpace(spot:VectorToWorldSpace(size))
+		p.Size = V(math.abs(own.X), math.abs(own.Y), math.abs(own.Z))
+		p.CFrame = part.CFrame.Rotation + spot:PointToWorldSpace((from + to) / 2)
+		for _, t in p:GetChildren() do
+			if t:IsA("Texture") then
+				t.OffsetStudsV += b.Y - to.Y -- keeps the dirt lined up
+			end
+		end
+		p.Parent = part.Parent
 	end
-	local folder = Instance.new("Folder")
+	local top = math.min(hi.Y, b.Y)
+	piece(V(a.X, top, a.Z), b)
+	piece(a, V(math.min(lo.X, b.X), top, b.Z))
+	piece(V(math.max(hi.X, a.X), a.Y, a.Z), V(b.X, top, b.Z))
+	piece(V(math.max(lo.X, a.X), a.Y, hi.Z), V(math.min(hi.X, b.X), top, b.Z))
+	part:Destroy()
+end
+
+local function near(a, b, slack)
+	return (a - b).Magnitude < (slack or 0.15)
+end
+
+local function openShop(spot, w, floorY, look)
+	local city = cityFolder()
+	local lo, hi = V(-w / 2 + 1, -0.1, -1), V(w / 2 - 1, SHOP_HEIGHT, SHOP_DEPTH)
+	local front = {} -- what's bolted to the front of this shop
+	for _, p in city:GetDescendants() do
+		if p:IsA("Part") then
+			local at0 = spot:PointToObjectSpace(p.Position)
+			if math.abs(at0.X) < 80 and at0.Z > -2 and at0.Z < 40 then
+				local e = spot:VectorToObjectSpace(p.CFrame:VectorToWorldSpace(p.Size))
+				local ex, ez = math.abs(e.X) / 2, math.abs(e.Z) / 2
+				if ez > 7 and at0.X - ex < hi.X - 0.5 and at0.X + ex > lo.X + 0.5 and at0.Z - ez < 5 and at0.Z - ez > -1.5 and at0.Z + ez > 10
+					and at0.Y - p.Size.Y / 2 < 9 and at0.Y + p.Size.Y / 2 > 0.3 then
+					carve(p, spot, lo, hi)
+				elseif math.abs(at0.Z) < 1 and math.abs(at0.X) < w / 2 then
+					table.insert(front, { p, at0 })
+				end
+			end
+		end
+	end
+	local glassW = w - 7.5
+	for _, f in front do
+		local p, r = f[1], f[2]
+		if near(r, V(0, 5.2, 0)) or near(r, V(w / 2 - 3.1, 4.3, -0.06)) or near(r, V(w / 2 - 4.3, 4, -0.4)) then
+			p:Destroy() -- the wall behind, the painted door and its handle
+		elseif near(r, V(-2.2, 5.3, -0.06)) and math.max(p.Size.X, p.Size.Z) > 5 then
+			game:GetService("CollectionService"):RemoveTag(p, "NightWindow")
+			p.Name = "ShopGlass"
+			p.Material, p.Color, p.Transparency, p.Reflectance = M.Glass, rgb(96, 108, 108), 0.87, 0.05
+			p.Size = V(glassW, 7.4, 0.12)
+			p.CanCollide, p.CanQuery = true, false
+		elseif near(r, V(-2.2, 0.85, -0.2)) then
+			p.CanCollide, p.CanQuery = true, true
+		end
+	end
+
+	local f = Instance.new("Folder")
+	f.Name = "Inside"
+	local c = spot * at(0, floorY, 0)
+	local mid = SHOP_DEPTH / 2
+	-- floor, walls, ceiling
+	picture(solid(f, V(w - 2, 0.5, SHOP_DEPTH + 0.5), c * at(0, -0.19, mid - 0.25), look.floor, look.ground), "GroundGrime", Enum.NormalId.Top, 22, 22, 0.35)
+	local h = SHOP_HEIGHT - floorY
+	local function wall(size, cf, face)
+		local p = deco(f, size, cf, look.wall, M.Plaster)
+		picture(p, "WallGrime", face, 20, h, 0.35)
+		return p
+	end
+	wall(V(w - 2, h, 0.12), c * at(0, h / 2, SHOP_DEPTH - 0.06), Enum.NormalId.Front)
+	wall(V(0.12, h, SHOP_DEPTH), c * at(-w / 2 + 1.06, h / 2, mid), Enum.NormalId.Right)
+	wall(V(0.12, h, SHOP_DEPTH), c * at(w / 2 - 1.06, h / 2, mid), Enum.NormalId.Left)
+	deco(f, V(w - 2, 1.2, 0.2), c * at(0, 0.6, SHOP_DEPTH - 0.12), look.trim, M.Wood)
+	for _, x in { -1, 1 } do
+		deco(f, V(0.2, 1.2, SHOP_DEPTH), c * at(x * (w / 2 - 1.12), 0.6, mid), look.trim, M.Wood)
+	end
+	deco(f, V(w - 2, 0.1, SHOP_DEPTH), c * at(0, h - 0.06, mid), rgb(156, 152, 140), M.Plaster)
+	for z = 4, SHOP_DEPTH - 2, 4 do -- the grid of a cheap dropped ceiling
+		deco(f, V(w - 2, 0.06, 0.12), c * at(0, h - 0.13, z), rgb(120, 118, 110), M.Metal)
+	end
+	for x = -w / 2 + 3, w / 2 - 2, 4 do
+		deco(f, V(0.12, 0.06, SHOP_DEPTH), c * at(x, h - 0.13, mid), rgb(120, 118, 110), M.Metal)
+	end
+	-- above the glass and the door, and the frame around the way in
+	solid(f, V(w - 2.6, h + floorY - 9, 0.4), spot * at(0, (SHOP_HEIGHT + 9) / 2, 0.1), DARK, M.Metal)
+	solid(f, V(0.35, 9, 0.5), spot * at(w / 2 - 5.9, 4.5, 0), DARK, M.Metal)
+	-- the door itself, propped open against the wall
+	local leaf = spot * at(w / 2 - 1.55, 4.3, 1.9)
+	local glass = deco(f, V(0.12, 7.2, 3), leaf, rgb(150, 168, 170), M.Glass)
+	glass.Transparency = 0.7
+	for _, e in { { V(0.2, 0.5, 3.4), at(0, 3.8, 0) }, { V(0.2, 0.7, 3.4), at(0, -3.7, 0) }, { V(0.2, 8, 0.3), at(0, 0, 1.6) }, { V(0.2, 8, 0.3), at(0, 0, -1.6) }, { V(0.3, 1.6, 0.12), at(-0.16, -0.3, 1.3) } } do
+		deco(f, e[1], leaf * e[2], rgb(70, 70, 70), M.Metal)
+	end
+	-- buzzing tubes
+	local n = w > 24 and 2 or 1
+	for ix = 1, n do
+		for _, z in { 5.5, 14.5 } do
+			local x = (ix - (n + 1) / 2) * (w - 4) / n
+			deco(f, V(4.6, 0.25, 0.9), c * at(x, h - 0.25, z), rgb(170, 168, 160), M.Metal)
+			local tube = deco(f, V(4.2, 0.12, 0.5), c * at(x, h - 0.42, z), look.light or rgb(226, 232, 210), M.Neon)
+			local light = Instance.new("SurfaceLight")
+			light.Face, light.Angle, light.Range, light.Brightness = Enum.NormalId.Bottom, 170, 17, 1.15
+			light.Color = look.light or rgb(226, 232, 210)
+			light.Parent = tube
+			local low = Instance.new("Attachment") -- what bounces back up to the ceiling
+			low.Position = V(0, -4.5, 0)
+			low.Parent = tube
+			local glow = Instance.new("PointLight")
+			glow.Range, glow.Brightness, glow.Color = 16, 0.55, light.Color
+			glow.Parent = low
+		end
+	end
+	return f, c
+end
+B.openShop = openShop
+
+local SHOPS
+function B.shops(only)
+	local folder = workspace:FindFirstChild("Shops") or Instance.new("Folder")
 	folder.Name = "Shops"
 	for _, s in SHOPS do
-		local spot = deco(folder, V(1, 1, 1), CFrame.new(s[2]) * turn(math.rad(s[3])), DARK)
-		spot.Name = s[1]
-		spot.Transparency = 1
-		spot:SetAttribute("Name", s[1])
-		spot:SetAttribute("Width", s[4])
-		spot:SetAttribute("Chain", s[5] or false)
-		spot:SetAttribute("Floor", s[6] or 0)
+		if not only or s[1] == only then
+			local old = folder:FindFirstChild(s[1])
+			if old then
+				old:Destroy()
+			end
+			local spot = deco(folder, V(1, 1, 1), CFrame.new(s[2]) * turn(math.rad(s[3])), DARK)
+			spot.Name = s[1]
+			spot.Transparency = 1
+			spot:SetAttribute("Name", s[1])
+			spot:SetAttribute("Width", s[4])
+			spot:SetAttribute("Chain", s[5] or false)
+			spot:SetAttribute("Floor", s[6] or 0)
+			local inside, c = openShop(spot.CFrame, s[4], s[6] or 0, s[7])
+			inside.Parent = spot
+			if s[8] then
+				s[8](inside, c, s[4], spot)
+			end
+		end
 	end
 	folder.Parent = workspace
 	return #SHOPS .. " shops"
 end
+
+-- What's in the rooms. Props stand with their front to the street unless turned.
+local LEFT_WALL, RIGHT_WALL = -90, 90 -- facing into the room from that side
+
+local function put(f, c, name, x, z, degrees, size, y, tips)
+	local p = game:GetService("ServerStorage").CityAssets[name]:Clone()
+	p.Size = size or p.Size
+	p.CFrame = c * at(x, (y or 0) + p.Size.Y / 2, z) * turn(math.rad(degrees or 0))
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, true, false, true
+	p:SetAttribute("Tips", tips or nil) -- goes over when somebody wrecks the place
+	p.Parent = f
+	return p
+end
+
+local function stock(f, c, name, x, y, z) -- where you stand to buy it
+	local p = deco(f, V(0.6, 0.6, 0.6), c * at(x, y, z), DARK)
+	p.Transparency = 1
+	p.Name = "Stock"
+	p:SetAttribute("Stock", name)
+end
+
+local function counter(f, c, spot, x, z, long, name, high)
+	put(f, c, name or "Counter", x, z, 0, V(long, high or 3.4, 2.2))
+	put(f, c, "Register", x + long / 2 - 1.3, z, 180, V(1.35, 1.3, 1.6), high or 3.4)
+	spot:SetAttribute("Home", V(x, 0, z + 2.5))
+end
+
+local function mirror(f, c, x, z, w2, degrees)
+	local m = c * at(x, 5.2, z) * turn(math.rad(degrees))
+	deco(f, V(w2 + 0.3, 4.3, 0.1), m, rgb(60, 52, 44), M.Wood)
+	deco(f, V(w2, 4, 0.12), m * at(0, 0, -0.03), rgb(62, 68, 70), M.Glass).Reflectance = 0.35
+end
+
+local function seats(f, c, x, z, n, degrees) -- a row of cheap chairs
+	local m = c * at(x, 0, z) * turn(math.rad(degrees))
+	for k = 1, n do
+		local s2 = m * at((k - (n + 1) / 2) * 2, 0, 0)
+		solid(f, V(1.7, 0.2, 1.6), s2 * at(0, 1.7, 0), rgb(98, 44, 38), M.Leather)
+		deco(f, V(1.7, 1.6, 0.2), s2 * at(0, 2.7, 0.75), rgb(98, 44, 38), M.Leather)
+		for _, lx in { -0.7, 0.7 } do
+			deco(f, V(0.12, 1.7, 1.4), s2 * at(lx, 0.85, 0), rgb(70, 70, 70), M.Metal)
+		end
+	end
+end
+
+local function cooler(f, c, x, z, n, degrees, key)
+	local m = turn(math.rad(degrees))
+	for k = 1, n do
+		local off = m * V((k - (n + 1) / 2) * 3.3, 0, 0)
+		put(f, c, "Fridge", x + off.X, z + off.Z, degrees, V(3.2, 7, 3))
+	end
+	local face = m * V(0, 0, -2)
+	stock(f, c, key or "Fridge", x + face.X, 3, z + face.Z)
+end
+
+local function mart(f, c, w, spot)
+	local W = w / 2 - 1.1
+	counter(f, c, spot, w / 2 - 7, 14.6, 7)
+	cooler(f, c, -W + 1.6, 8.6, w > 24 and 4 or 3, LEFT_WALL)
+	for r = 1, w > 24 and 2 or 1 do
+		local x = r == 1 and (w > 24 and -4.4 or -1.4) or 2.6
+		put(f, c, "SnackShelf", x - 0.95, 7, RIGHT_WALL, V(6, 4.6, 1.9), 0, true)
+		put(f, c, "SnackShelf", x + 0.95, 7, LEFT_WALL, V(6, 4.6, 1.9), 0, true)
+		stock(f, c, "Snacks", x + 2, 2.6, 7)
+	end
+	put(f, c, "Counter", -W + 3.6, 18.5, 0, V(6, 3.2, 2))
+	put(f, c, "CoffeeMachine", -W + 2.2, 18.6, 0, V(2, 2, 1.7), 3.2)
+	put(f, c, "BakeryCase", -W + 5, 18.6, 0, V(2.6, 2.4, 1.6), 3.2)
+	stock(f, c, "Deli", -W + 3.8, 3.4, 17)
+	put(f, c, "SnackShelf", w / 2 - 7, 19, 0, V(7, 3.4, 1.4), 4.2)
+	put(f, c, "Boxes", W - 1.8, 18.2, 20)
+end
+
+local function bakery(key)
+	return function(f, c, w, spot)
+		local W = w / 2 - 1.1
+		counter(f, c, spot, w / 2 - 6, 13.6, 5)
+		local n = w > 24 and 3 or 2
+		for k = 1, n do
+			put(f, c, "BakeryCase", w / 2 - 8.5 - (k - 0.5) * 4.1, 13.6, 0, V(4, 4.2, 2.3))
+		end
+		stock(f, c, key, w / 2 - 8.5 - n * 2.05, 2.8, 12)
+		put(f, c, "CoffeeMachine", w / 2 - 9, 18.7, 0, V(2.2, 2.2, 1.8), 3.2)
+		put(f, c, "Counter", w / 2 - 9, 18.6, 0, V(7, 3.2, 2))
+		put(f, c, "BakeryCase", -W + 1.2, 6, LEFT_WALL, V(5.4, 5, 2.2), 0, true)
+		stock(f, c, key, -W + 2.9, 2.8, 6)
+		for k = 0, n - 2 do -- tables by the window
+			local t = c * at(-1 + k * 5, 0, 4.4)
+			solid(f, V(2.8, 0.2, 2.8), t * at(0, 2.8, 0), rgb(150, 140, 124), M.Wood)
+			deco(f, V(0.4, 2.7, 0.4), t * at(0, 1.35, 0), rgb(50, 50, 50), M.Metal)
+			seats(f, c, -1 + k * 5, 6.9, 1, 0)
+		end
+	end
+end
+
+local function records(f, c, w, spot)
+	local W = w / 2 - 1.1
+	counter(f, c, spot, w / 2 - 7, 14.8, 6.5)
+	for r = 0, 1 do
+		for k = 0, 2 do
+			put(f, c, "RecordBin", -W + 3.2 + k * 4.6, 5.4 + r * 5, r * 180, V(4.2, 3, 2.6), 0, true)
+		end
+	end
+	stock(f, c, "Records", -W + 3.2, 3, 8)
+	stock(f, c, "Records", -W + 12.4, 3, 8)
+	put(f, c, "PawnShelf", -W + 2.6, 18.9, 0, V(4.6, 6, 1.8), 0, true)
+	local sleeves = { rgb(120, 44, 36), rgb(38, 52, 74), rgb(150, 112, 44), rgb(52, 70, 50), rgb(92, 60, 88), rgb(170, 160, 138), rgb(30, 30, 32), rgb(140, 74, 40) }
+	for k = 0, 11 do -- sleeves pinned to the wall
+		local p = deco(f, V(0.06, 1.7, 1.7), c * at(-W + 0.1, 5.2 + (k % 2) * 2, 3 + math.floor(k / 2) * 2.2) * turn(0), sleeves[k % #sleeves + 1], M.SmoothPlastic)
+		deco(f, V(0.08, 0.7, 0.7), p.CFrame, sleeves[(k + 3) % #sleeves + 1], M.SmoothPlastic)
+	end
+end
+
+local function barber(f, c, w, spot)
+	local W = w / 2 - 1.1
+	counter(f, c, spot, w / 2 - 6.5, 15, 5)
+	solid(f, V(1.6, 0.3, 14), c * at(-W + 0.8, 3, 8.6), rgb(78, 62, 50), M.Wood)
+	for k = 0, 2 do
+		local z = 4 + k * 4.6
+		put(f, c, "BarberChair", -W + 4.6, z, LEFT_WALL, V(2.8, 4.4, 4))
+		stock(f, c, "Haircut", -W + 5.6, 3, z)
+		mirror(f, c, -W + 0.1, z, 3.4, LEFT_WALL)
+		for b = 0, 3 do -- clippers, combs, spray
+			deco(f, V(0.24, 0.5 + b % 2 * 0.3, 0.24), c * at(-W + 0.7, 3.5, z - 1 + b * 0.55), ({ rgb(40, 40, 44), rgb(120, 130, 134), rgb(96, 40, 36), rgb(50, 66, 84) })[b + 1], M.SmoothPlastic)
+		end
+	end
+	seats(f, c, W - 1, 8.4, 3, RIGHT_WALL)
+end
+
+local function laundry(f, c, w, spot)
+	local W = w / 2 - 1.1
+	counter(f, c, spot, w / 2 - 6.5, 15.4, 5)
+	for k = 0, 5 do
+		put(f, c, "Washer", -W + 1.3, 3 + k * 2.75, LEFT_WALL, V(2.7, 3.7, 2.5))
+	end
+	for k = 0, 2 do
+		put(f, c, "Washer", -1.6, 4.6 + k * 2.75, RIGHT_WALL, V(2.7, 3.7, 2.5))
+		put(f, c, "Washer", 0.9, 4.6 + k * 2.75, LEFT_WALL, V(2.7, 3.7, 2.5))
+	end
+	put(f, c, "ClothesRack", -W + 5.4, 18.4, 0, V(5.4, 5.4, 2.1), 0, true)
+	stock(f, c, "LostFound", -W + 5.4, 3, 16.8)
+	cooler(f, c, W - 1.6, 9.6, 1, RIGHT_WALL, "Vending")
+end
+
+local function threads(f, c, w, spot)
+	local W = w / 2 - 1.1
+	counter(f, c, spot, w / 2 - 6, 15, 5)
+	local tints = { rgb(176, 170, 160), rgb(112, 114, 130), rgb(128, 110, 92) }
+	for k, key in { "Shirts", "Pants", "Jackets" } do
+		local x, z = k == 3 and 0.4 or -W + 1.4, k == 3 and 8 or 4.4 + (k - 1) * 5.8
+		put(f, c, "ClothesRack", x, z, LEFT_WALL, V(5.2, 5.4, 2.1), 0, true):FindFirstChildOfClass("SurfaceAppearance").Color = tints[k]
+		stock(f, c, key, x + 1.5, 3, z)
+	end
+	for k = 0, 1 do
+		put(f, c, "SneakerWall", -W + 2.6 + k * 4.4, 19.2, 0, V(4.3, 4.6, 1.2), 2.2)
+	end
+	stock(f, c, "Kicks", -W + 4.6, 3.6, 17.6)
+	solid(f, V(1.4, 3, 4), c * at(W - 0.8, 1.5, 9.4), rgb(84, 70, 56), M.Wood)
+	for k = 0, 4 do -- caps and beanies
+		local cap = deco(f, V(0.9, 0.5, 0.9), c * at(W - 0.8, 3.25, 7.9 + k * 0.75), ({ DARK, rgb(60, 60, 64), rgb(30, 36, 50) })[k % 3 + 1], M.Fabric)
+		cap.Shape = Enum.PartType.Ball
+		cap.Size = V(0.8, 0.8, 0.8)
+	end
+	stock(f, c, "Hats", W - 2, 3, 9.4)
+	mirror(f, c, W - 0.1, 5, 2.6, RIGHT_WALL)
+end
+
+local function phones(f, c, w, spot)
+	local W = w / 2 - 1.1
+	counter(f, c, spot, w / 2 - 7, 14.6, 6.5, "JewelCase", 3.6)
+	for k = 0, 1 do
+		put(f, c, "GadgetWall", -W + 0.5, 6 + k * 6.4, LEFT_WALL, V(6, 6, 0.9), 1.4)
+	end
+	stock(f, c, "Gadgets", -W + 1.8, 3.6, 9)
+	put(f, c, "GadgetWall", w / 2 - 7, 19.5, 0, V(6, 4.6, 0.8), 4)
+	put(f, c, "JewelCase", -1, 8, RIGHT_WALL, V(5, 3.2, 2.2))
+	put(f, c, "Boxes", -W + 2, 18, -15)
+end
+
+local function pawn(f, c, w, spot)
+	local W = w / 2 - 1.1
+	counter(f, c, spot, w / 2 - 7, 14.6, 7)
+	for k = -3, 3 do -- he's been robbed before
+		deco(f, V(0.12, 4.4, 0.12), c * at(w / 2 - 8.3 + k * 0.75, 5.8, 14.6), rgb(70, 70, 70), M.Metal)
+	end
+	deco(f, V(5, 0.14, 0.14), c * at(w / 2 - 8.3, 8, 14.6), rgb(70, 70, 70), M.Metal)
+	for k = 0, 2 do
+		put(f, c, "PawnShelf", -W + 1, 4 + k * 5.2, LEFT_WALL, V(5, 6.6, 1.9), 0, true)
+	end
+	stock(f, c, "Pawned", -W + 2.6, 3, 9.2)
+	put(f, c, "PawnShelf", -W + 5.4, 19, 0, V(5, 6.6, 1.8), 0, true)
+	for k = 0, 1 do
+		put(f, c, "JewelCase", -3.4 + k * 4.5, 8, 0, V(4.4, 3.3, 2.3))
+	end
+	stock(f, c, "Jewelry", -1.2, 3.4, 6.6)
+end
+
+local function room(wall, trim, floor, ground, light)
+	return { wall = wall, trim = trim, floor = floor, ground = ground, light = light }
+end
+SHOPS = { -- name, middle of the front, which way it faces (degrees), width, chain, how high the sidewalk is there, colours, what's inside
+	{ "Lucky Devil Pawn", V(-28.2, CURB, -98), 180, 27.6, false, 0, room(rgb(142, 132, 104), rgb(72, 58, 44), rgb(96, 84, 70), BOARDS), pawn },
+	{ "Panaderia Sol", V(0, CURB, -98), 180, 27.6, false, 0, room(rgb(190, 164, 122), rgb(120, 66, 48), rgb(158, 142, 118), TILE, rgb(244, 226, 190)), bakery("Bread") },
+	{ "Vinyl Saints Records", V(28.2, CURB, -98), 180, 27.6, false, 0, room(rgb(116, 104, 100), rgb(52, 44, 42), rgb(84, 66, 52), BOARDS, rgb(240, 214, 176)), records },
+	{ "Fade Kings Barber", V(-28.2, CURB, -182), 0, 27.6, false, 0, room(rgb(160, 158, 150), rgb(60, 44, 40), rgb(112, 110, 106), TILE), barber },
+	{ "Suds & Duds Laundry", V(28.2, CURB, -182), 0, 27.6, false, 0, room(rgb(146, 160, 158), rgb(84, 96, 98), rgb(142, 144, 138), TILE), laundry },
+	{ "El Gallo Market", V(98, CURB, -108.5), 90, 21, false, 0, room(rgb(176, 160, 124), rgb(120, 50, 40), rgb(142, 136, 122), TILE), mart },
+	{ "Crown Threads", V(98, CURB, -129.5), 90, 21, false, 0, room(rgb(150, 146, 142), rgb(48, 46, 46), rgb(92, 76, 60), BOARDS, rgb(244, 230, 204)), threads },
+	{ "La Esquina Mini Mart", V(32.33, CURB, -16), 180, 19.3, false, 0.4, room(rgb(170, 160, 132), rgb(78, 90, 70), rgb(138, 132, 118), TILE), mart },
+	{ "Kwik Phones", V(-6.33, CURB, -16), 180, 19.3, true, 0.4, room(rgb(166, 168, 170), rgb(52, 66, 88), rgb(120, 120, 120), LINO), phones },
+	{ "Flats Donuts", V(-16, CURB, 10.5), -90, 21, true, 0.4, room(rgb(184, 166, 146), rgb(130, 78, 74), rgb(152, 142, 128), TILE), bakery("Donuts") },
+	{ "Diablo Mart", V(18, CURB, 115), 90, 34, true, 0.07, room(rgb(172, 170, 160), rgb(112, 46, 40), rgb(148, 146, 138), TILE), mart },
+}
 
 function B.lighting()
 	local L = game:GetService("Lighting")

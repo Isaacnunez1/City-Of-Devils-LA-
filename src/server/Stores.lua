@@ -1,0 +1,327 @@
+--[[
+	Stores: buying what's on the shelves, trying on clothes, sitting down for a
+	haircut, and using what you bought (eating, drinking, a speaker, a flashlight).
+	Every shelf in the city is a part with a "Stock" attribute (see Shared.Stock).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Goods = require(ReplicatedStorage.Shared.Goods)
+local Items = require(ReplicatedStorage.Shared.Items)
+local Stock = require(ReplicatedStorage.Shared.Stock)
+local Threads = require(ReplicatedStorage.Shared.Threads)
+local Data = require(script.Parent.Data)
+local Inventory = require(script.Parent.Inventory)
+local Looks = require(script.Parent.Looks)
+local Remotes = require(script.Parent.Remotes)
+local Security = require(script.Parent.Security)
+local Shops = require(script.Parent.Shops)
+local Use = require(script.Parent.Use)
+
+local Stores = {}
+
+local shelves = {} -- [stock name] = { parts }
+local busy = setmetatable({}, { __mode = "k" }) -- [player] = when they're done chewing
+
+function Stores.sendCloset(player)
+	local closet = Looks.closet(player)
+	Remotes.Closet:FireClient(player, closet.Own, closet.Wear)
+end
+
+-- The shelf they're standing at, if the place is open.
+local function standing(player, name, quiet)
+	for _, part in shelves[name] or {} do
+		if Use.near(player, part) then
+			local why = Shops.shut(part)
+			if not why then
+				return part
+			elseif not quiet then
+				Remotes.notify(player, why)
+			end
+			return nil
+		end
+	end
+	return nil
+end
+
+local function sells(list, what)
+	return list ~= nil and table.find(list, what) ~= nil
+end
+
+local function coins(part)
+	Remotes.WorldSound:FireAllClients("Coins", part.Position)
+end
+
+local function buyGood(player, part, kind)
+	local def = Items[kind]
+	if Goods.room(Inventory.goods(player), Config.CarryLimit, kind) < 1 then
+		Remotes.notify(player, "You can't carry any more.")
+		return
+	end
+	if not Inventory.takeCash(player, def.Price, "Bought " .. def.Name) then
+		Remotes.notify(player, "$" .. def.Price .. ", cash. You're short.")
+		return
+	end
+	Inventory.addGoods(player, kind, 1)
+	coins(part)
+end
+
+local function wear(player, id)
+	local closet, item = Looks.closet(player), Threads.Items[id]
+	closet.Wear[item.Slot] = id
+	Stores.sendCloset(player)
+	Looks.change(player)
+end
+
+local function buyThread(player, part, id)
+	local closet, item = Looks.closet(player), Threads.Items[id]
+	if closet.Own[id] and item.Slot ~= "Hair" or closet.Wear[item.Slot] == id then
+		return
+	end
+	if not Inventory.takeCash(player, item.Price, (item.Slot == "Hair" and "Haircut: " or "Bought ") .. item.Name) then
+		Remotes.notify(player, "$" .. item.Price .. ", cash. You're short.")
+		return
+	end
+	coins(part)
+	if item.Slot ~= "Hair" then
+		closet.Own[id] = true
+	end
+	wear(player, id)
+end
+
+-- Using things ---------------------------------------------------------------------
+local SHAPES = {
+	Can = { Vector3.new(0.5, 0.3, 0.3), Enum.PartType.Cylinder, Enum.Material.Metal },
+	Bottle = { Vector3.new(0.8, 0.28, 0.28), Enum.PartType.Cylinder, Enum.Material.Glass },
+	Cup = { Vector3.new(0.48, 0.34, 0.34), Enum.PartType.Cylinder, Enum.Material.SmoothPlastic },
+	Packet = { Vector3.new(0.55, 0.45, 0.12), Enum.PartType.Block, Enum.Material.Foil },
+	Round = { Vector3.new(0.36, 0.36, 0.36), Enum.PartType.Ball, Enum.Material.Sand },
+	Roll = { Vector3.new(0.75, 0.28, 0.28), Enum.PartType.Cylinder, Enum.Material.Sand },
+}
+
+-- Hand up to the mouth with it, a couple of times.
+local function raise(character, look, seconds, drink)
+	local hand, humanoid, root = character:FindFirstChild("RightHand"), character:FindFirstChildOfClass("Humanoid"), character:FindFirstChild("HumanoidRootPart")
+	local head, arm = character:FindFirstChild("Head"), character:FindFirstChild("RightUpperArm")
+	if not (hand and humanoid and root and head and arm) then
+		return
+	end
+	local shape = SHAPES[look and look[1] or "Round"]
+	local thing = Instance.new("Part")
+	thing.Name = "InHand"
+	thing.Size, thing.Shape, thing.Material = shape[1], shape[2], shape[3]
+	thing.Color = look and look[2] or Color3.fromRGB(180, 140, 90)
+	thing.CanCollide, thing.CanQuery, thing.CanTouch, thing.Massless = false, false, false, true
+	thing.CFrame = hand.CFrame * CFrame.new(0, -0.35, -0.12) * CFrame.Angles(0, 0, math.pi / 2)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1, weld.Parent = hand, thing, thing
+	thing.Parent = character
+	local goal = Instance.new("Attachment")
+	goal.Name = "Mouth"
+	goal.Parent = root
+	local ik = Instance.new("IKControl")
+	ik.Type = Enum.IKControlType.Position
+	ik.ChainRoot, ik.EndEffector, ik.Target = arm, hand, goal
+	ik.SmoothTime, ik.Priority = 0.12, 1
+	ik.Parent = humanoid
+	local mouth = root.CFrame:PointToObjectSpace(head.Position) + Vector3.new(0.18, -0.35, -0.85)
+	local chest = mouth + Vector3.new(0.35, -0.9, -0.15)
+	local till = os.clock() + seconds
+	while os.clock() < till and humanoid.Health > 0 and character.Parent do
+		goal.Position = mouth
+		if drink then
+			Remotes.WorldSound:FireAllClients("Drink", head.Position)
+		end
+		task.wait(0.8)
+		goal.Position = chest
+		task.wait(0.5)
+	end
+	ik:Destroy()
+	goal:Destroy()
+	thing:Destroy()
+end
+
+local function consume(player, kind, use)
+	local character = player.Character
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if (busy[player] or 0) > os.clock() then
+		return
+	end
+	if character:FindFirstChildOfClass("Tool") then
+		Remotes.notify(player, "Put that away first.")
+		return
+	end
+	if use.Hold and humanoid.Health >= humanoid.MaxHealth then
+		Remotes.notify(player, "You're not hurt.")
+		return
+	end
+	if Inventory.takeGoods(player, kind, 1) < 1 then
+		return
+	end
+	local chewing = use.Hold and 3.5 or 2.4
+	busy[player] = os.clock() + chewing
+	task.spawn(raise, character, Items[kind].Look, chewing, use.Verb == "Drink")
+	task.delay(chewing, function()
+		if player.Character ~= character or humanoid.Health <= 0 then
+			return
+		end
+		if use.Wired then
+			character:SetAttribute("WiredUntil", math.max(character:GetAttribute("WiredUntil") or 0, workspace:GetServerTimeNow()) + use.Wired)
+		end
+		if use.Breath then
+			character:SetAttribute("Breath", (character:GetAttribute("Breath") or 0) + use.Breath)
+		end
+		for _ = 1, use.Seconds do
+			if humanoid.Health <= 0 then
+				return
+			end
+			humanoid.Health = math.min(humanoid.Health + use.Heal / use.Seconds, humanoid.MaxHealth)
+			task.wait(1)
+		end
+	end)
+end
+
+local function quiet(character)
+	local speaker = character and character:FindFirstChild("CarriedSpeaker")
+	if speaker then
+		speaker:Destroy()
+		return true
+	end
+	return false
+end
+
+local function music(player, use)
+	local character = player.Character
+	local root = character:FindFirstChild("LowerTorso")
+	if Goods.count(Inventory.goods(player), "Speaker") < 1 then
+		Remotes.notify(player, "You need a portable speaker.")
+		return
+	end
+	local playing = character:FindFirstChild("CarriedSpeaker")
+	local same = playing and playing:GetAttribute("Song") == use.Song
+	quiet(character)
+	if same or not root then
+		return
+	end
+	local speaker = game:GetService("ServerStorage").CityAssets:FindFirstChild("Speaker")
+	speaker = speaker and speaker:Clone() or Instance.new("Part")
+	speaker.Name = "CarriedSpeaker"
+	speaker.Size = speaker.Size * (1.15 / math.max(speaker.Size.X, speaker.Size.Y, speaker.Size.Z))
+	speaker.Anchored, speaker.CanCollide, speaker.CanQuery, speaker.CanTouch, speaker.Massless = false, false, false, false, true
+	speaker.CFrame = root.CFrame * CFrame.new(-0.95, -0.15, 0) * CFrame.Angles(0, math.pi / 2, 0)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1, weld.Parent = root, speaker, speaker
+	local sound = Instance.new("Sound")
+	sound.SoundId = "rbxassetid://" .. use.Song
+	sound.Looped, sound.Volume = true, 0.6
+	sound.RollOffMinDistance, sound.RollOffMaxDistance = 8, 75
+	sound.Parent = speaker
+	speaker:SetAttribute("Song", use.Song)
+	speaker.Parent = character
+	sound:Play()
+end
+
+local function light(player)
+	local head = player.Character:FindFirstChild("Head")
+	local on = head and head:FindFirstChild("Flashlight")
+	if on then
+		on:Destroy()
+	elseif head then
+		local beam = Instance.new("SpotLight")
+		beam.Name = "Flashlight"
+		beam.Face, beam.Angle, beam.Range, beam.Brightness = Enum.NormalId.Front, 48, 60, 3
+		beam.Color = Color3.fromRGB(255, 244, 220)
+		beam.Shadows = true
+		beam.Parent = head
+	end
+end
+
+function Stores.setup(player)
+	Stores.sendCloset(player)
+end
+
+function Stores.init()
+	local shops = workspace:FindFirstChild("Shops")
+	for _, part in shops and shops:GetDescendants() or {} do
+		local name = part:IsA("BasePart") and part:GetAttribute("Stock")
+		local stock = name and Stock[name]
+		if stock then
+			shelves[name] = shelves[name] or {}
+			table.insert(shelves[name], part)
+			local prompt = Use.prompt(part, stock.Verb, stock.Name)
+			prompt.MaxActivationDistance = 6.5
+			Use.on(prompt, part, function(player)
+				if standing(player, name) then
+					Remotes.StockOpen:FireClient(player, name, part.Position)
+				end
+			end)
+		end
+	end
+
+	Security.on(Remotes.StockBuy, { rate = 4, burst = 8, types = { "string", "string" } }, function(player, name, what)
+		local stock = Stock[name]
+		if not stock or not Use.alive(player) then
+			return
+		end
+		local part = standing(player, name)
+		if not part then
+			return
+		end
+		if sells(stock.Items, what) then
+			buyGood(player, part, what)
+		elseif sells(stock.Wear, what) then
+			buyThread(player, part, what)
+		end
+	end)
+
+	Security.on(Remotes.ClosetWear, { rate = 1.5, burst = 5, types = { "string" } }, function(player, id)
+		local item = Threads.Items[id]
+		if not item or item.Slot == "Hair" or not Use.alive(player) then
+			return
+		end
+		local closet = Looks.closet(player)
+		if closet.Wear[item.Slot] == id then
+			if item.Slot ~= "Bottom" then -- keep your pants on
+				closet.Wear[item.Slot] = nil
+				Stores.sendCloset(player)
+				Looks.change(player)
+			end
+		elseif closet.Own[id] then
+			wear(player, id)
+		end
+	end)
+
+	Security.on(Remotes.UseItem, { rate = 2, burst = 4, types = { "string" } }, function(player, kind)
+		local use = Items[kind] and Items[kind].Use
+		if not use or not Use.alive(player) or Goods.count(Inventory.goods(player), kind) < 1 then
+			return
+		end
+		if use.Keep == "Light" then
+			light(player)
+		elseif use.Keep == "Music" then
+			music(player, use)
+		elseif use.Keep == "Quiet" then
+			if not quiet(player.Character) then
+				Remotes.notify(player, "Pick a record to play.")
+			end
+		else
+			consume(player, kind, use)
+		end
+	end)
+
+	-- hand over the speaker or the flashlight and it goes off
+	Inventory.onGoods(function(player, goods)
+		local character = player.Character
+		if character and character:FindFirstChild("CarriedSpeaker") and Goods.count(goods, "Speaker") < 1 then
+			quiet(character)
+		end
+		local head = character and character:FindFirstChild("Head")
+		local beam = head and head:FindFirstChild("Flashlight")
+		if beam and Goods.count(goods, "Flashlight") < 1 then
+			beam:Destroy()
+		end
+	end)
+end
+
+return Stores

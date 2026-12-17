@@ -31,6 +31,7 @@ local Territory = require(script.Parent.Territory)
 local Reputation = require(script.Parent.Reputation)
 local Shops = require(script.Parent.Shops)
 local Street = require(script.Parent.Street)
+local Stores = require(script.Parent.Stores)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -59,6 +60,7 @@ Territory.init()
 Reputation.init()
 Street.init()
 Shops.init()
+Stores.init()
 
 local function onPlayerAdded(player)
 	Moderation.load(player)
@@ -102,6 +104,7 @@ local function onPlayerAdded(player)
 		end
 	end)
 	Death.spawn(player)
+	Stores.setup(player)
 	Orgs.setup(player)
 end
 

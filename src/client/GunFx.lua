@@ -18,6 +18,7 @@ GunFx.SOUNDS = {
 	Dry = { 9120407587 }, Draw = { 9114701864 },
 	Casing = { 9113631067, 9113631437, 9113631202 },
 	Metal = { 9114115198, 9113634065 },
+	Drink = { 9114172109, 9114172114 }, Coins = { 9113631067, 9113631437 },
 	Glass = { 9119913393 }, Wood = { 9120957636 }, Hit = { 9119330371 },
 }
 
@@ -215,7 +216,8 @@ end
 -- Things breaking out in the world.
 ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("WorldSound").OnClientEvent:Connect(function(kind, position)
 	if GunFx.SOUNDS[kind] and typeof(position) == "Vector3" then
-		GunFx.sound(kind, position, 1, kind == "Hit" and 60 or 160)
+		local close = kind == "Drink" or kind == "Coins"
+		GunFx.sound(kind, position, close and 0.5 or 1, close and 25 or kind == "Hit" and 60 or 160)
 	end
 end)
 

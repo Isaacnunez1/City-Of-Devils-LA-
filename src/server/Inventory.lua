@@ -185,9 +185,17 @@ function Inventory.showCrate(player)
 	end
 end
 
+local goodsHooks = {}
+function Inventory.onGoods(fn) -- fn(player, goods) whenever what they carry changes
+	table.insert(goodsHooks, fn)
+end
+
 function Inventory.sendGoods(player)
 	local data = Data.get(player)
 	if data then
+		for _, fn in goodsHooks do
+			task.spawn(fn, player, data.Goods)
+		end
 		Remotes.Goods:FireClient(player, data.Goods)
 		Inventory.showCrate(player)
 	end

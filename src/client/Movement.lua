@@ -21,6 +21,7 @@ player.CameraMinZoomDistance = 0.5
 local wantRun = false
 local breath = 1
 local winded = false
+local swallowed = setmetatable({}, { __mode = "k" })
 
 local context = UIKit.make("InputContext", { Name = "Moving", Enabled = true }, ReplicatedStorage)
 local action = UIKit.make("InputAction", { Name = "Run", Type = Enum.InputActionType.Bool }, context)
@@ -73,7 +74,13 @@ RunService.Heartbeat:Connect(function(dt)
 		winded = false
 	end
 	local running = wantRun and moving and not winded and not Guns.aiming
-	breath = math.clamp(breath + (running and -dt / Config.StaminaSeconds or dt / Config.StaminaRecoverSeconds), 0, 1)
+	local gulp = character:GetAttribute("Breath") or 0 -- water, coffee
+	if gulp > (swallowed[character] or 0) then
+		breath += gulp - (swallowed[character] or 0)
+		swallowed[character] = gulp
+	end
+	local wired = (character:GetAttribute("WiredUntil") or 0) > workspace:GetServerTimeNow() and 0.6 or 1
+	breath = math.clamp(breath + (running and -dt / Config.StaminaSeconds * wired or dt / Config.StaminaRecoverSeconds), 0, 1)
 	if character:GetAttribute("Sprinting") ~= running then
 		character:SetAttribute("Sprinting", running)
 	end
