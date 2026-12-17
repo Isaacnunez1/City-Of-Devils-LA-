@@ -9,11 +9,41 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Stage C: movement with weight and momentum, natural camera
-2. Stage D: weather, light and our own worn surfaces
-3. Stage E: people with names, schedules, memories and relationships
-4. Stage F: usable objects, shops with good and bad weeks, street events, streaming
-5. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+1. Stage D: weather, light and our own worn surfaces
+2. Stage E: people with names, schedules, memories and relationships
+3. Stage F: usable objects, shops with good and bad weeks, street events, streaming
+4. Phase 6: police, then the rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 10 (Dec 17, 2026): bodies with weight
+
+### What's in
+- **Momentum.** It takes a step to get going and a step or two to stop, and turning around at a full run swings wide.
+- **Climbing.** Jump at a low wall, a car hood or anything up to about your chin, and you go over it or up on it with your hands.
+- **No more moon jumps.** Jumps are knee height and cost a little breath. A hard landing bends your knees and slows you for a moment.
+- **A new camera.** It sits over your shoulder, trails you when you take off, dips when you land, and widens a little when you sprint. It stays out of walls.
+- **Everybody's body is alive:** breathing (harder after a run), hips turning into a sidestep, leaning into turns.
+- **People look at you.** Walk past somebody and they may turn their head and watch you go by.
+- **Badly hurt = limping,** hunched over and slower.
+- **Crouching is a real squat now,** feet on the ground.
+
+### How to test it
+1. Sprint down Ash St, then pull back the other way.
+2. Walk up to the hood of a parked car and press Space.
+3. Walk slowly past people on the sidewalk and watch their heads.
+4. If it feels too heavy or too loose, tell me. It's two numbers in `Config`: `Grip` (walking) and `SprintGrip` (running).
+
+### What I checked
+- **Solo:** running, stopping and turning (measured), jumping, climbing a car, a 14-stud drop, limping, crouching, leaning around a corner with the pistol, the camera in the street and inside the pawn shop.
+- **Two players, with a script firing for them:** player 2 saw player 1's shots and reload, and crouching and climbing reached the server. The pistol hurt player 2, the shotgun dropped them, and they came back. I only checked it in that direction, and by numbers rather than by looking at player 2's screen.
+
+**Not checked:** how it feels with a controller or on a phone, and whether climbing can get you somewhere you shouldn't be.
+
+### Choices I made
+- **Falling doesn't hurt you yet,** it only slows you down.
+- **You can climb over shop counters.** It fits the game, but tell me if you don't want it.
+- **Too winded to climb:** run out of breath and you can't get over anything until you recover.
 
 ---
 

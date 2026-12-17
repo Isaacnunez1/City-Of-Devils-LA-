@@ -324,8 +324,16 @@ function Combat.init()
 		end
 	end)
 
+	Security.on(Remotes.Climb, { rate = 2, burst = 4, types = {} }, function(player) -- only for show: other people see your hands go up
+		local character = player.Character
+		if character then
+			character:SetAttribute("Climbing", true)
+			task.delay(0.65, character.SetAttribute, character, "Climbing", nil)
+		end
+	end)
+
 	-- pitch, lean and aiming: only how you look to other people (and which side you lean out)
-	Remotes.Stance.OnServerEvent:Connect(function(player, pitch, lean, aiming)
+	Remotes.Stance.OnServerEvent:Connect(function(player, pitch, lean, aiming, yaw)
 		local character = player.Character
 		if not character or type(pitch) ~= "number" or type(lean) ~= "number" or type(aiming) ~= "boolean" or pitch ~= pitch or lean ~= lean then
 			return
@@ -333,6 +341,8 @@ function Combat.init()
 		character:SetAttribute("Pitch", math.round(math.clamp(pitch, -1.4, 1.4) * 50) / 50)
 		character:SetAttribute("Lean", math.round(math.clamp(lean, -1, 1) * 10) / 10)
 		character:SetAttribute("Aiming", aiming)
+		yaw = type(yaw) == "number" and yaw == yaw and math.clamp(yaw, -3.2, 3.2) or 0
+		character:SetAttribute("Yaw", math.round(yaw * 20) / 20)
 	end)
 
 	task.spawn(function()

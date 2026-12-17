@@ -3,7 +3,9 @@
 	they're really looking; low when they aren't aiming; and everybody leans
 	into a run and banks through a turn. Knees bend when they crouch. Reloads and
 	pumping are the same movements you see in your own hands (Shared.Weapons).
-	Also draws other people's gunshots.
+	Everybody breathes, looks at who's near them, twists into a sidestep, takes a
+	landing in the knees, limps when they're bleeding, and puts their hands on what
+	they climb. Also draws other people's gunshots.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -110,12 +112,12 @@ local function rig(person)
 	local character = person.character
 	local hand, chest, hips = character:FindFirstChild("RightHand"), character:FindFirstChild("UpperTorso"), character:FindFirstChild("LowerTorso")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
-	local middle = chest and chest:FindFirstChild("Waist")
+	local middle = person.middle
 	local right, left = arm(character, "Right", V3(0.75, -1, 0.35)), arm(character, "Left", V3(-0.75, -1, 0.35))
-	if not (grip and middle and person.waist and right and left) then
+	if not (grip and middle and hips and person.waist and right and left) then
 		return false
 	end
-	person.right, person.left, person.middle = right, left, middle
+	person.right, person.left = right, left
 	person.grip = grip.CFrame:Inverse()
 	-- how high the chest is when they just stand there
 	local a, b = ends(person.waist)
@@ -198,12 +200,13 @@ local function add(character)
 	if not (humanoid and root and hips and character.Parent) then
 		return
 	end
-	local person = { crouch = 0, character = character, humanoid = humanoid, root = root, hold = 0, raise = 0, lean = 0, bank = 0, look = root.CFrame.LookVector, speed = 0 }
-	for _, child in hips:GetChildren() do
-		if (child:IsA("AnimationConstraint") or child:IsA("Motor6D")) and child.Name == "Root" then
-			person.waist = child
-		end
-	end
+	local person = { crouch = 0, character = character, humanoid = humanoid, root = root, hold = 0, raise = 0, lean = 0, bank = 0, look = root.CFrame.LookVector, speed = 0,
+		twist = 0, climb = 0, squash = 0, falling = 0, stride = 0, limp = 0, effort = 0, headYaw = 0, headPitch = 0, phase = math.random() * 100 }
+	person.waist = hips:WaitForChild("Root", 10) -- joints can arrive a moment after the body
+	local chest, head = character:WaitForChild("UpperTorso", 10), character:WaitForChild("Head", 10)
+	person.middle = chest and chest:WaitForChild("Waist", 10)
+	person.neck = head and head:WaitForChild("Neck", 10)
+	person.player = Players:GetPlayerFromCharacter(character)
 	local legs = {} -- for crouching
 	for _, spot in { { "UpperLeg", "Hip" }, { "LowerLeg", "Knee" }, { "Foot", "Ankle" } } do
 		for _, side in { "Left", "Right" } do
@@ -214,7 +217,10 @@ local function add(character)
 	end
 	if legs.LeftHip and legs.RightHip and legs.LeftKnee and legs.RightKnee and legs.LeftAnkle and legs.RightAnkle then
 		person.legs = legs
-		person.shin = legs.LeftHip.Parent.Size.Y + legs.LeftKnee.Parent.Size.Y
+		local _, hip = ends(legs.LeftHip)
+		local knee0, knee1 = ends(legs.LeftKnee)
+		local ankle = ends(legs.LeftAnkle)
+		person.shin = hip.Y - knee0.Y + knee1.Y - ankle.Y -- hip to ankle, joint to joint
 	end
 	people[character] = person
 	character.AncestryChanged:Connect(function()
@@ -283,6 +289,35 @@ local function work(person, now)
 	return doing.Gun and small(Motion.at(doing.Gun, t)) or HOMEPOSE, left
 end
 
+-- Which way they're looking: players, wherever their camera points; everybody else,
+-- at whoever is close, now and then.
+local function gaze(person, now)
+	local character, root = person.character, person.root
+	if person.player then
+		return clamp(character:GetAttribute("Yaw") or 0, -1.1, 1.1) * (math.abs(character:GetAttribute("Yaw") or 0) > 2.3 and 0 or 1), clamp(character:GetAttribute("Pitch") or 0, -0.6, 0.5)
+	end
+	if math.noise(now * 0.16, person.phase) < -0.12 then
+		return 0, 0 -- minding their own business
+	end
+	local near, best = 15, nil
+	for _, player in Players:GetPlayers() do
+		local other = player.Character and player.Character:FindFirstChild("Head")
+		local away = other and (other.Position - root.Position).Magnitude or 99
+		if away < near then
+			near, best = away, other
+		end
+	end
+	if not best then
+		return math.noise(now * 0.3, person.phase + 7) * 0.9, 0
+	end
+	local to = root.CFrame:PointToObjectSpace(best.Position) - V3(0, 1.4, 0)
+	local yaw = math.atan2(-to.X, -to.Z)
+	if math.abs(yaw) > 1.75 then
+		return 0, 0
+	end
+	return clamp(yaw, -1.1, 1.1), clamp(math.atan2(to.Y, V3(to.X, 0, to.Z).Magnitude), -0.4, 0.4)
+end
+
 RunService.PreSimulation:Connect(function(dt)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local far, now = Settings.level().People, os.clock()
@@ -304,19 +339,57 @@ RunService.PreSimulation:Connect(function(dt)
 			local gaining = clamp((speed - person.speed) / math.max(dt, 1 / 240), -40, 40)
 			person.look, person.speed = look, ease(person.speed, speed, 12, dt)
 			local ahead = clamp(flat:Dot(look) / 20, -1, 1)
-			person.lean = ease(person.lean, rad(ahead * 7 + gaining * 0.12), 8, dt)
+			person.lean = ease(person.lean, rad(ahead * 7 + gaining * 0.08), 8, dt)
 			person.bank = ease(person.bank, rad(turning * 2.2) * clamp(speed / 12, 0, 1), 7, dt)
 			person.crouch = ease(person.crouch, character:GetAttribute("Crouching") and 1 or 0, 11, dt)
-			local tuck = rad(14) * person.crouch
+			-- climbing, landing, sidestepping
+			local climbing = character:GetAttribute("Climbing") == true
+			person.climb = ease(person.climb, climbing and 1 or 0, climbing and 16 or 9, dt)
+			if velocity.Y < -14 then
+				person.falling = math.max(person.falling, -velocity.Y)
+			elseif person.falling > 0 and velocity.Y > -4 then
+				person.squash = clamp((person.falling - 10) / 45, 0.15, 1)
+				person.falling = 0
+			end
+			person.squash = ease(person.squash, 0, 5.5, dt)
+			local side = 0
+			if speed > 2 and person.climb < 0.1 then
+				local going = root.CFrame:VectorToObjectSpace(flat)
+				side = math.atan2(-going.X, -going.Z)
+				if math.abs(side) > rad(100) then -- backing up
+					side -= math.sign(side) * math.pi
+				end
+				side = clamp(side, rad(-50), rad(50)) * 0.8
+			end
+			person.twist = ease(person.twist, side, 9, dt)
+			person.stride += speed * dt * 1.05
+			local hurt = humanoid.Health / humanoid.MaxHealth < Config.LimpBelow
+			person.limp = ease(person.limp, hurt and 1 or 0, 4, dt)
+			person.effort = ease(person.effort, (character:GetAttribute("Winded") or character:GetAttribute("Sprinting")) and 1 or 0, 0.8, dt)
+
+			local tuck = rad(14) * person.crouch + rad(26) * person.climb + rad(16) * person.squash + rad(7) * person.limp
+			local dip = person.squash * 0.75 + math.abs(math.sin(person.stride * 0.5)) * 0.12 * person.limp * clamp(speed / 5, 0, 1)
 			if person.waist then
 				local peek = character:GetAttribute("Lean") or 0
-				pose(person.waist, HOMEPOSE, ANG(-person.lean - tuck, 0, person.bank - rad(peek * 12)))
+				local wince = math.sin(person.stride * 0.5) * rad(7) * person.limp * clamp(speed / 5, 0, 1)
+				pose(person.waist, CF(0, -dip, 0) * ANG(0, person.twist, 0), ANG(-person.lean - tuck, 0, person.bank - rad(peek * 12) + wince))
 			end
-			if person.legs and person.crouch > 0.01 then -- knees out front, feet where they were
-				local bend = math.acos(clamp(1 - Config.CrouchDrop * person.crouch / person.shin, 0.2, 1))
-				for _, side in { "Left", "Right" } do
-					local hip, knee, ankle = person.legs[side .. "Hip"], person.legs[side .. "Knee"], person.legs[side .. "Ankle"]
-					pose(hip, ANG(bend + tuck, 0, rad(side == "Left" and -6 or 6) * person.crouch), HOMEPOSE)
+			if person.middle then
+				local breath = math.sin(now * (1.5 + person.effort * 2.6) + person.phase) * rad(1 + person.effort * 2.2)
+				pose(person.middle, ANG(0, -person.twist, 0), ANG(breath, 0, 0))
+			end
+			if person.neck then
+				local yaw, pitch = gaze(person, now)
+				person.headYaw, person.headPitch = ease(person.headYaw, yaw, 6, dt), ease(person.headPitch, pitch, 6, dt)
+				-- the head stays up when the back bends
+				pose(person.neck, ANG(0, person.headYaw * 0.8, 0) * ANG(person.headPitch * 0.75 + tuck * 0.7, 0, 0), HOMEPOSE)
+			end
+			local down = Config.CrouchDrop * math.max(person.crouch, person.climb * 0.85) + dip
+			if person.legs and down > 0.01 then -- knees out front, feet where they were
+				local bend = math.acos(clamp(1 - down / person.shin, 0.2, 1))
+				for _, leg in { "Left", "Right" } do
+					local hip, knee, ankle = person.legs[leg .. "Hip"], person.legs[leg .. "Knee"], person.legs[leg .. "Ankle"]
+					pose(hip, ANG(bend + tuck, 0, rad(leg == "Left" and -6 or 6) * person.crouch), HOMEPOSE)
 					pose(knee, ANG(-bend * 2, 0, 0), HOMEPOSE)
 					pose(ankle, ANG(bend, 0, 0), HOMEPOSE)
 				end
@@ -343,6 +416,13 @@ RunService.PreSimulation:Connect(function(dt)
 				end
 			end
 
+			if person.climb > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then -- hands on the edge
+				local a, b = ends(person.waist)
+				local c, d = ends(person.middle)
+				local torso = a * person.waist.Transform * b:Inverse() * c * person.middle.Transform * d:Inverse()
+				stretch(person.right, torso, V3(0.7, 0.15, -1.15), nil, person.climb)
+				stretch(person.left, torso, V3(-0.7, 0.15, -1.15), nil, person.climb)
+			end
 			if person.right then
 				person.hold = ease(person.hold, armed and 1 or 0, 12, dt)
 				local look = person.grips and person.grips.look or Weapons.Pistol

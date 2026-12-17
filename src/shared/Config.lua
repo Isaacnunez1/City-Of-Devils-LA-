@@ -33,6 +33,15 @@ return {
 	AimWalkSpeed = 6,
 	CrouchSpeed = 5,
 	CrouchDrop = 1.15, -- how much lower you get, in studs
+	Grip = 7.5, -- how quickly you get going, stop and turn at a walk (higher = snappier)
+	SprintGrip = 3, -- the same at a full run
+	LimpBelow = 0.35, -- this much health left and you limp
+	LimpSpeed = 0.78,
+	Jump = 32, -- about two and a half studs: a person, not a superhero
+	TiredJump = 22,
+	JumpBreath = 0.07, -- share of your breath
+	ClimbBreath = 0.12,
+	ClimbHeight = 4.5, -- the highest thing you can get over
 	StaminaSeconds = 14, -- sprinting flat out
 	StaminaRecoverSeconds = 9,
 

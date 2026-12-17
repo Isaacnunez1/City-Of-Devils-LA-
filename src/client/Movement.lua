@@ -1,7 +1,9 @@
 --[[
-	Movement: you walk like a person. Hold Shift to run, until you're out of
-	breath. C crouches (or hold Ctrl): smaller, slower, quieter, steadier. The
-	camera stays close behind you. Getting hit hurts to look at.
+	Movement: you walk like a person, with weight. It takes a step to get going and
+	a step to stop, and you can't turn on the spot at a run. Hold Shift to run,
+	until you're out of breath. C crouches (or hold Ctrl): smaller, slower, quieter,
+	steadier. Landing hard slows you down, and so does being badly hurt. Getting
+	hit hurts to look at. The camera is in View, climbing over things in Climb.
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -13,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Audio = require(script.Parent.Audio)
+local Climb = require(script.Parent.Climb)
 local Guns = require(script.Parent.Guns)
 local UIKit = require(script.Parent.UIKit)
 
@@ -103,6 +106,31 @@ end
 settle()
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(settle)
 
+-- Weight. Takes what the keys, stick or thumb ask for and turns it into what a body
+-- can do. Runs right after Roblox reads the controls.
+local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+local wish, glide = Vector3.zero, Vector3.zero
+local stumble = 0 -- 1 = just landed hard
+local climbed = 0
+RunService:BindToRenderStep("Weight", Enum.RenderPriority.Input.Value + 1, function(dt)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		wish, glide = Vector3.zero, Vector3.zero
+		return
+	end
+	local push = controls:GetMoveVector()
+	local look = workspace.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	look = look.Magnitude > 0.01 and look.Unit or workspace.CurrentCamera.CFrame.UpVector * Vector3.new(1, 0, 1)
+	wish = look * -push.Z + look:Cross(Vector3.yAxis) * push.X
+	wish = wish.Magnitude > 1 and wish.Unit or wish
+	local fast = math.clamp((humanoid.WalkSpeed - Config.WalkSpeed) / (Config.SprintSpeed - Config.WalkSpeed), 0, 1)
+	local rate = humanoid.FloorMaterial == Enum.Material.Air and 1.6 or Config.Grip + (Config.SprintGrip - Config.Grip) * fast
+	local change = wish - glide
+	glide = change.Magnitude <= rate * dt and wish or glide + change.Unit * rate * dt
+	player:Move(glide, false)
+end)
+
 -- A thin line that only shows while you're short of breath.
 local line = UIKit.make("Frame", {
 	Name = "Breath", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -74), Size = UDim2.fromOffset(120, 2),
@@ -115,7 +143,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	local moving = humanoid.MoveDirection.Magnitude > 0.1
+	local moving = wish.Magnitude > 0.1
 	if not moving and UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then
 		wantRun = false
 	end
@@ -124,7 +152,8 @@ RunService.Heartbeat:Connect(function(dt)
 	elseif breath > 0.25 then
 		winded = false
 	end
-	local running = wantRun and moving and not winded and not Guns.aiming
+	local ahead = not Guns.current() or wish:Dot(workspace.CurrentCamera.CFrame.LookVector) > 0.25 -- nobody sprints backwards
+	local running = wantRun and moving and ahead and not winded and not Guns.aiming
 	if running and crouching then
 		crouch(false) -- you can't run like that
 		running = not crouching
@@ -146,6 +175,14 @@ RunService.Heartbeat:Connect(function(dt)
 		character:SetAttribute("Sprinting", running)
 	end
 	local goal = running and Config.SprintSpeed or crouching and Config.CrouchSpeed or Guns.aiming and Config.AimWalkSpeed or Config.WalkSpeed
+	local hurt = humanoid.Health / humanoid.MaxHealth < Config.LimpBelow
+	stumble = math.max(stumble - dt * 1.8, 0)
+	goal *= (hurt and Config.LimpSpeed or 1) * (1 - stumble * 0.65)
+	if climbed ~= Climb.climbed then
+		climbed = Climb.climbed
+		breath -= Config.ClimbBreath
+	end
+	humanoid.JumpPower = (crouching or winded or hurt) and Config.TiredJump or Config.Jump
 	local now = humanoid.WalkSpeed
 	humanoid.WalkSpeed = now + math.clamp(goal - now, -40 * dt, 26 * dt) -- takes a step or two to get going
 	line.Size = UDim2.fromOffset(120 * breath, 2)
@@ -164,6 +201,26 @@ local function onCharacter(character)
 	local last = humanoid.Health
 	crouching, drop, stand = false, 0, nil
 	pain.Saturation, pain.TintColor, pain.Brightness = 0, Color3.new(1, 1, 1), 0
+	local falling = 0
+	humanoid.StateChanged:Connect(function(_, state)
+		if state == Enum.HumanoidStateType.Jumping then
+			breath -= Config.JumpBreath
+		elseif state == Enum.HumanoidStateType.Landed then
+			local root = character:FindFirstChild("HumanoidRootPart")
+			stumble = math.clamp((falling - 22) / 45, 0, 1)
+			if root and stumble > 0.1 then
+				humanoid.WalkSpeed *= 1 - stumble * 0.7
+			end
+			falling = 0
+		end
+	end)
+	humanoid.FreeFalling:Connect(function(falls)
+		while falls and humanoid.FloorMaterial == Enum.Material.Air and character.Parent do
+			local root = character:FindFirstChild("HumanoidRootPart")
+			falling = math.max(falling, root and -root.AssemblyLinearVelocity.Y or 0)
+			task.wait()
+		end
+	end)
 	humanoid.HealthChanged:Connect(function(health)
 		local weak = 1 - math.clamp(health / humanoid.MaxHealth / 0.5, 0, 1) -- the world goes grey as you bleed
 		if health < last - 1 then
