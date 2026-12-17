@@ -124,7 +124,23 @@ local function grower(kind)
 	local grow = Items[kind].Grow
 	local title = Items[kind].Name
 	local pods = grow.Plants * Config.PodsPerPlant
+	-- the steps, for a player's hands or somebody on your payroll (Server.Help)
+	local function fill(s, soil)
+		s.Soil, s.Add = Config.SoilHarvests, Items[soil].Octane
+	end
+	local function plant(s)
+		s.Seed, s.G, s.W, s.Wet = true, 0, grow.Auto and 1 or 0, 0
+	end
+	local function harvest(s) -- returns the octane
+		local care = math.clamp((s.Wet or 0) / Config.GrowSeconds, 0, 1)
+		s.Seed, s.G = nil, 0
+		if not grow.Auto then
+			s.Soil -= 1
+		end
+		return Config.BaseOctane + (grow.Octane or 0) + (s.Add or 0) + Config.CareOctane * care + math.random(0, 2)
+	end
 	return {
+		grow = grow, pods = pods, fill = fill, plant = plant, harvest = harvest,
 		look = function(live)
 			local s = live.record.S
 			local soil, grown = grow.Auto and 1 or s.Soil or 0, (s.G or 0) / Config.GrowSeconds
@@ -187,26 +203,21 @@ local function grower(kind)
 					Remotes.notify(player, "You need potting soil.")
 					return
 				end
-				s.Soil, s.Add = Config.SoilHarvests, Items[kind].Octane
+				fill(s, kind)
 			elseif not s.Seed then
 				if Goods.count(Inventory.goods(player), "Seeds") < grow.Plants then
 					Remotes.notify(player, grow.Plants > 1 and "You need " .. grow.Plants .. " thorn seeds." or "You need a thorn seed.")
 					return
 				end
 				Inventory.takeGoods(player, "Seeds", grow.Plants)
-				s.Seed, s.G, s.W, s.Wet = true, 0, grow.Auto and 1 or 0, 0
+				plant(s)
 			elseif s.G >= Config.GrowSeconds then
-				local care = math.clamp((s.Wet or 0) / Config.GrowSeconds, 0, 1)
-				local octane = Config.BaseOctane + (grow.Octane or 0) + (s.Add or 0) + Config.CareOctane * care + math.random(0, 2)
 				if Inventory.room(player, "Pods") < pods then
 					Remotes.notify(player, "You can't carry any more.")
 					return
 				end
+				local octane = harvest(s)
 				Inventory.addGoods(player, "Pods", pods, octane)
-				s.Seed, s.G = nil, 0
-				if not grow.Auto then
-					s.Soil -= 1
-				end
 				Remotes.notify(player, pods .. " thorn pods, " .. math.floor(octane + 0.5) .. " octane.")
 				took(player, live)
 			elseif not grow.Auto and (s.W or 0) < 0.6 then
@@ -271,8 +282,20 @@ local function worker(info)
 			end
 		end
 	end
+	-- take(kind, n) gets jugs from wherever the fuel came from. Returns what went in with it.
+	local function put(s, kind, taken, octane, take)
+		local more, names = 0, nil
+		if info.extras then
+			more, names = info.extras(take, taken)
+		end
+		octane = (octane or Config.BaseOctane) + (tier.Octane or 0) + more
+		local had = s.In or 0
+		s.InQ = ((s.InQ or 0) * had + octane * taken) / (had + taken)
+		s.In, s.InK = had + taken, kind
+		return names
+	end
 	return {
-		per = info.per, from = info.from, out = info.out,
+		per = info.per, from = info.from, out = info.out, holds = holds, also = info.also, put = put,
 		look = function(live)
 			local s = live.record.S
 			local waiting, done = s.In or 0, s.Out or 0
@@ -330,10 +353,12 @@ local function worker(info)
 				Inventory.takeGoods(player, info.also[1], count)
 			end
 			local taken, octane = Inventory.takeGoods(player, kind, count)
-			octane = (octane or Config.BaseOctane) + (tier.Octane or 0) + (info.extras and info.extras(player, taken) or 0)
-			local had = s.In or 0
-			s.InQ = ((s.InQ or 0) * had + octane * taken) / (had + taken)
-			s.In, s.InK = had + taken, kind
+			local names = put(s, kind, taken, octane, function(jug, n)
+				return (Inventory.takeGoods(player, jug, n))
+			end)
+			if names then
+				Remotes.notify(player, #names > 0 and "Mixed in: " .. table.concat(names, ", ") .. "." or "Nothing in it but fuel. Jugs would bring the octane up.")
+			end
 		end,
 		tick = function(live, dt)
 			local s = live.record.S
@@ -421,18 +446,17 @@ local dressMixer, mixerLook = heat(-0.5, 0, 7)
 KINDS.MixingDrum = worker({
 	kind = "MixingDrum", from = { "Raw" }, out = "Blend", per = 1, load = "Load raw Redline", busy = "Mixing", need = "You need raw Redline.",
 	outWord = same("blend"), dress = dressMixer, busyLook = mixerLook,
-	extras = function(player, count)
+	extras = function(take, count)
 		local octane, names = 0, {}
 		for _, kind in { "Additive", "Booster", "Stabilizer" } do
 			local needed = math.ceil(count / Config.JugCovers)
-			local used = Inventory.takeGoods(player, kind, needed)
+			local used = take(kind, needed)
 			if used > 0 then
 				octane += Items[kind].Boost * used / needed
 				table.insert(names, Items[kind].Name:lower())
 			end
 		end
-		Remotes.notify(player, #names > 0 and "Mixed in: " .. table.concat(names, ", ") .. "." or "Nothing in it but fuel. Jugs would bring the octane up.")
-		return octane
+		return octane, names
 	end,
 })
 
@@ -644,6 +668,18 @@ function Machines.dropTrunk(live)
 		if id == live.id then
 			closeStore(viewer)
 		end
+	end
+end
+
+-- For people on your payroll (Server.Help): what a machine does, and "I changed something in it".
+function Machines.info(kind)
+	return KINDS[kind]
+end
+
+function Machines.touch(live)
+	if not live.gone then
+		KINDS[live.record.K].look(live)
+		refreshStore(live)
 	end
 end
 

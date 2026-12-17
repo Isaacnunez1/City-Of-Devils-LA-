@@ -96,6 +96,7 @@ Police.init()
 Jail.init()
 Suspicion.init()
 Raids.init()
+require(script.Parent.Help).init()
 Badge.init()
 Holdup.init()
 Theft.init() -- before the cars: it puts the locks on them

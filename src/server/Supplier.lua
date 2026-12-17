@@ -17,6 +17,7 @@ local Protection = require(script.Parent.Protection)
 local Phone = require(script.Parent.Phone)
 local Use = require(script.Parent.Use)
 local Orgs = require(script.Parent.Orgs)
+local Help = require(script.Parent.Help)
 
 local Supplier = {}
 
@@ -68,6 +69,17 @@ function Supplier.init()
 			Phone.text(player, "Supplier", "Cash only. You carry it out yourself.")
 		end
 		open(player)
+	end)
+
+	Use.on(Use.prompt(stand, "I need some help", "Chuy", 0, Enum.KeyCode.R), stand, function(player)
+		local function say(line)
+			Remotes.Say:FireAllClients(npc, line)
+		end
+		if player:GetAttribute("OnDuty") then
+			say("Help? Call 911. Oh, wait.")
+			return
+		end
+		Help.ask(player, stand, say)
 	end)
 
 	Security.on(Remotes.ShopBuy, { rate = 5, burst = 10, types = { "string" } }, function(player, kind)

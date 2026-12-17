@@ -12,7 +12,48 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
 1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-2. While I wait for that: the rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 that don't need new districts (workers you pay, gun running)
+2. While I wait for that: the rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 that don't need new districts (gun running is next)
+
+---
+
+## Round 31 (Dec 17, 2026): workers you pay
+
+Pictures are in `docs/shots`: `r31-workers.jpg` and `r31-talk-to-them.jpg`.
+
+### What's in
+- **Chuy finds you people.** Walk up to him and press R, "I need some help". He knows three at a time, out of six: Nacho, Smiley, Rafa, Flaca, Mrs. Ortiz and Dre. Some are cheap and slow, some are fast, and some get better octane out of the plants.
+- **They do the whole job:** soil, seeds, water, harvest, press, refinery, mixing drum (with any jugs on the shelf) and canning. You see them walk around with a crate.
+- **They work off your metal shelf.** You bring seeds, soil and empty cans, they put the finished cans back on it. They never touch a floor stash, and they never buy or sell anything.
+- **Pay:** $90 to $240 for each in-game day (10 minutes). The first day is up front. It comes from your Street Fund if that's switched on, then your cash, then your bank.
+- **If you can't pay,** they sit down and text you. After 4 minutes they quit.
+- **How many:** 1 in a studio, 2 in a house, 4 in a warehouse bay.
+- **They text you** ("Your people" in your phone) when they run out of something, when the shelf is full, and when somebody kicks the door in, with what that person had on.
+- **Trouble:** they put their hands up for robbers and police. If one gets shot, they're gone. If a raid finds your setup, they get walked out in cuffs, but they never give your name.
+
+### How to test it
+1. Rent a place. Put a metal shelf, a raised bed, a press and a canning bench in it.
+2. Put seeds, soil and empty cans on the shelf.
+3. Go to Chuy behind the gas station, press R and pick somebody.
+4. Go home and watch. Talk to them to see what's on the shelf or to let them go.
+5. Leave for a few minutes. There should be more on the shelf when you come back.
+
+### What I checked
+- The chain from empty beds up to a blend in the mixing drum, with two people working.
+- Getting paid, not getting paid, starting again after you have money, being let go, and losing them when the police seal the place.
+- With two players: one kicked the door in while the other was away. The worker put their hands up, texted, went back to work after, and was gone for good once shot.
+
+### Not checked
+- The canning step and a full shelf, a studio and a warehouse with four people.
+- Workers still being there when you come back another day (saving is off in Studio).
+- A whole raid from start to finish with workers inside. I only tested the moment the place gets sealed.
+
+### Fixed along the way
+- Two workers stood on the same spot, one inside the other. Now they keep their distance and step aside when there's nothing to do.
+
+### Choices I made
+- They only work while you're in the city, like your machines. That's your "no offline production" rule.
+- They don't buy supplies. You still have to make the trip to Chuy.
+- The names, pay and speeds are my guesses. They're all in `Shared.Hire`.
 
 ---
 

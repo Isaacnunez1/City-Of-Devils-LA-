@@ -77,7 +77,7 @@ Everything later depends on these, so they come first, done properly.
 - **Truck runs** with 55-gallon drums across the desert: Hwy 66 and the checkpoint, or the back roads with patrols, dust, ambushes and breakdowns
 - **Gun running**
 - [x] **Warehouses** to rent
-- **NPC production workers**
+- [x] **NPC production workers** (built 2026-12-17)
 
 ## Phase 10: war
 - War declarations, server wars, **KOS**, **alliances**, **peace deals** (built 2026-12-17; splitting routes waits for smuggling)

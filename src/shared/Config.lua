@@ -110,6 +110,7 @@ return {
 		Beto = { Name = "Beto", Asks = { "Where you at?", "Anybody need something?" } },
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },
 		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
+		Help = { Name = "Your people", Asks = { "What's on the shelf?", "When do I owe you?" } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
 		Ray = { Name = "Ray's Autos", Asks = { "Where's my car?", "Bring me my car.", "Bring me my other one.", "What you got on the lot?" } },
 		Nando = { Name = "Nando", Asks = { "What you looking for?", "Where you at?" } },
