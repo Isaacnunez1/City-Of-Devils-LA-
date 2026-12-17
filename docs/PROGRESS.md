@@ -41,7 +41,7 @@ Pictures from the game are in `docs/shots`: `r27-phone-closed.jpg`, `r27-phone-o
 ### What I checked
 - A whole delivery: Beto, the text, Accept, the route in Maps, the hand-over and $55 paid.
 - Eating and drinking raise the bars, low bars turn red, and the warnings come up.
-- Every home screen app except Camera, Settings, Feedback and Admin opened on screen.
+- The Maps, Bank, Underground and Jobs apps on screen. I have not reopened Contacts, Crew, Garage, Camera, Settings, Feedback and Admin since the phone was rebuilt.
 - 20 drivers for several minutes: they stop at red lights, park, walk in and come back, with none stuck at the end and no slowdown.
 - Pulling a driver out and driving off, and breaking into a parked car. Both got the police after me.
 
