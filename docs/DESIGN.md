@@ -92,7 +92,7 @@ One big map that mixes Los Angeles, the LA port and the border towns, spread out
 - **The Hills:** mansions, and wild Diablo Thorn.
 - **La Línea:** a border town (border-city feel, like Tijuana or Calexico), a border fence and a checkpoint.
 - **The desert:** a long, empty drive with dirt back roads, canyons, dry washes, an abandoned gas station, a motel, a ranch, a hidden dirt airstrip. Smuggling by land: the long route in and out of the city is the risk.
-- Freeways connect it all. The map image prompt is in the chat history; save the image to `docs/art/` once it's made.
+- Freeways connect it all. The approved layout is `docs/art/los-diablos-map.png`.
 
 ## 3. Weapons: the Black Market
 
