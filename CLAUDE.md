@@ -1,0 +1,35 @@
+# City Of Devils (LA): brief for Claude
+
+Read this first, every session. The full design is in `docs/DESIGN.md`, the build order in `docs/ROADMAP.md`.
+
+## Who you're working with
+- The owner is a solo, first-time Roblox developer. They are a **3D modeler and designer** who knows **no code**, works on a low budget, and has played hood games like The Bronx 3 and Drill City for years.
+- **Roles:** the owner does design, concept and playtesting. **You do all the coding, and as much of the building and 3D work as you can**, as realistically as you can. Ask for their modeling help only where it really matters (signature models, characters).
+- Talk in plain language. Never ask them to edit code or follow long technical guides. Build it yourself in their open Studio (Roblox_Studio MCP), playtest it yourself, and fix your own errors before handing it over.
+- They judge the game by **how it looks and feels when they press Play**. A grey-box map with no guidance reads as broken to them.
+
+## The game in one paragraph
+**City Of Devils (LA)** is an open-world Roblox crime game set in **Los Diablos**, a made-up city based on Los Angeles. You start broke in the hood, work small jobs, buy an unmarked gun from a **Black Market** dealer who moves around and texts you his address, rent any house, and grow a desert plant (**Diablo Thorn**) into **Redline**: illegal street-race fuel, sold in cans and drums to racers, chop shops and the border organization. Players build **organizations** (Kingpin → Underboss → Captain → Crew Chief → Soldier → Lookout → Associate) that work across servers, take over territory live, extort shops, fight rival crews, and dodge police raids. Death is harsh: you lose everything you carry, and your body can be looted. It's a hood/crime life sim in the spirit of The Bronx 3, Drill City, Schedule I (production) and FiveM roleplay servers (organizations). Make everything **original**: never copy another game's map, names, art or assets.
+
+## Look and feel
+- **LA, at street level:** wide asphalt streets with lane markings and curbs, cracked sidewalks, stucco apartments and bungalows, strip malls, corner stores, taco trucks, chain-link fences, alleys, graffiti, palm trees, power lines (shoes get hung on them; see the design doc), freeway overpasses, warehouses by the port.
+- **Mood:** gritty and believable, not cartoony. Warm sunsets, orange sodium streetlights at night, light fog or haze. Use Roblox materials, lighting (Future), Atmosphere and color correction well.
+- **A new player must always know what to do next:** an on-screen objective with an arrow or waypoint, labels over important places, short pop-ups. No reading a guide to understand the game.
+- Phone-based UI fits the theme: contacts, texts, waypoints, notifications.
+
+## Hard rules
+- **Roblox rules:** no drugs, real or made-up. Redline is race fuel, never consumed, shown only as cans and drums. Say "octane", never "purity"; "mix" or "blend", never "cut". Never use "plug", "trap", "bag" or "re-up" in the UI. No alcohol (pushes the age rating to 18+). Carding is on hold. Details are in DESIGN.md section 14.
+- **The server decides everything** (money, items, damage, positions). Clients only ask. Validate every remote. Phase 1 already has the security layer (`src/server/Security.lua`): use `Security.on` for new remotes.
+- **Never lose player data:** use `Data` (session-locked) and `Inventory`. Log money moves in the ledger.
+- No offline production. NPC staff cost wages; players are free.
+
+## Code layout (Rojo)
+- `src/shared` → ReplicatedStorage.Shared (`Config` holds every tunable number, plus `Items`)
+- `src/server` → ServerScriptService.Server (`Main.server.lua` wires the modules)
+- `src/client` → StarterPlayerScripts.Client (`ClientMain.client.lua` loads the UI modules)
+- `tools/build_project.py` + `rojo build` → `place/CityOfDevilsLA-Test.rbxlx` (the grey-box test map)
+- Keep the repo and the Studio place in sync: whatever you build in Studio, export it back into `src/` (and the map builder, or a saved place) and commit it, so nothing exists only in Studio.
+
+## Where we are
+- Phase 0 (test loop) and Phase 1 (foundations: saving, inventory, death and looting, new-player protection, anti-cheat, admin panel, feedback button) are written. The owner tried the place on 2026-12-17 and found it **ugly and confusing**.
+- **Current priority:** add an objective guide and make the starter area look like a real LA neighborhood, then playtest. After that comes Phase 2 (Redline v1: rentable house, supplier, machine placement, planter → press → canning bench).
