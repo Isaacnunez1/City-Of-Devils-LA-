@@ -1672,9 +1672,182 @@ function F.fenceRow()
 	return tostring(a)
 end
 
+-- The rest of Los Diablos, far away (docs/MAP.md: "far away is cheap") ----------------------
+-- Plain shapes, always loaded, nothing to touch. When a district is really built, its shapes go.
+local FAR = {
+	-- name, x from / to, z from / to, what's there
+	{ "Downtown", -490, 350, -1050, -490, "towers" },
+	{ "Jade Row", -630, 350, -1610, -1190, "mid" },
+	{ "Kingsdale", -910, -490, -350, 210, "low" }, -- the first column is the far side of Kingsdale Ave, already there
+	{ "Barrio Ceniza", 490, 1050, -910, -210, "low" },
+	{ "East Side", 490, 1050, -210, 70, "sheds" },
+	{ "La Linea", 490, 1330, 70, 490, "low" },
+	{ "Industrial Belt", -1610, -1050, -1330, -490, "sheds" },
+}
+F.FAR = FAR
+
+function F.farCity()
+	local city = workspace.City
+	local old = city.Edge:FindFirstChild("Far")
+	for _, p in old and old:GetChildren() or {} do -- the old office towers where Kingsdale goes
+		if p:IsA("BasePart") and p.Name ~= "MapEdge" and p.Position.X < -381 then
+			p:Destroy()
+		end
+	end
+	local rr = Random.new(2245)
+	return tostring(stage("FarCity", function(f)
+		local m = model(f, "Skyline")
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		local function box(size, cf, color, mat, shape)
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			p.Size, p.CFrame, p.Color, p.Material = size, cf, color, mat or M.Concrete
+			if shape then
+				p.Shape = shape
+			end
+			p.Parent = m
+			return p
+		end
+		local function lump(x, z, w, h, d, color) -- a hill: half of a stretched ball
+			local p = box(V(w, h * 2, d), at(x, -2, z), color, M.Ground)
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = p
+			return p
+		end
+		local function palm(x, z, h)
+			T.palm(m, at(x, 0, z), h)
+		end
+		-- ground under all of it, a little below The Flats' own
+		for gx = -1, 1 do
+			for gz = -1, 0 do
+				box(V(2048, 1, 1600), at(88 + gx * 2048, -1, -709 + (gz + 0.5) * 1600), rgb(118, 108, 92), M.Ground)
+			end
+		end
+		local STUCCO = { rgb(176, 158, 136), rgb(160, 140, 118), rgb(188, 170, 146), rgb(150, 128, 108), rgb(170, 122, 96), rgb(140, 146, 132), rgb(196, 186, 164) }
+		local TOWER = { rgb(92, 96, 102), rgb(120, 116, 108), rgb(70, 78, 88), rgb(140, 132, 120), rgb(60, 66, 74), rgb(104, 110, 116) }
+		for _, d in FAR do
+			local x0, x1, z0, z1, kind = d[2], d[3], d[4], d[5], d[6]
+			for ix = math.ceil((x0 + 70) / 140), math.floor((x1 - 70) / 140) do
+				for iz = math.ceil((z0 + 70) / 140), math.floor((z1 - 70) / 140) do
+					local cx, cz = ix * 140, iz * 140
+					if kind == "towers" then
+						local heart = 1 - math.min(1, (V(cx, 0, cz) - V(-70, 0, -770)).Magnitude / 520)
+						for _ = 1, rr:NextInteger(2, 3) do
+							local w, dd = rr:NextNumber(24, 46), rr:NextNumber(24, 46)
+							local h = rr:NextNumber(50, 100) + heart * rr:NextNumber(60, 190)
+							local px, pz = cx + rr:NextNumber(-50 + w / 2, 50 - w / 2), cz + rr:NextNumber(-50 + dd / 2, 50 - dd / 2)
+							local glass = rr:NextNumber() < 0.45
+							local t = box(V(w, h, dd), at(px, h / 2, pz), TOWER[rr:NextInteger(1, #TOWER)], glass and M.Glass or M.Concrete)
+							t.Reflectance = glass and 0.04 or 0
+							if h > 110 then -- a narrower top, machinery on the roof
+								local th = rr:NextNumber(10, 30)
+								box(V(w * 0.7, th, dd * 0.7), at(px, h + th / 2, pz), t.Color:Lerp(rgb(40, 42, 46), 0.25), M.Concrete)
+								if h > 190 then
+									box(V(0.8, 30, 0.8), at(px, h + th + 15, pz), rgb(60, 60, 62), M.Metal)
+									box(V(1.4, 1.4, 1.4), at(px, h + th + 30.5, pz), rgb(255, 40, 30), M.Neon)
+								end
+							else
+								box(V(w * 0.3, 5, dd * 0.3), at(px + w * 0.2, h + 2.5, pz), rgb(80, 80, 82), M.Metal)
+							end
+						end
+					elseif kind == "mid" then
+						for _ = 1, rr:NextInteger(3, 4) do
+							local w, dd, h = rr:NextNumber(22, 44), rr:NextNumber(20, 36), rr:NextNumber(24, 64)
+							local px, pz = cx + rr:NextNumber(-50 + w / 2, 50 - w / 2), cz + rr:NextNumber(-50 + dd / 2, 50 - dd / 2)
+							box(V(w, h, dd), at(px, h / 2, pz), STUCCO[rr:NextInteger(1, #STUCCO)]:Lerp(rgb(70, 74, 80), 0.3), M.Concrete)
+							if rr:NextNumber() < 0.4 then -- a sign along the top
+								box(V(w * 0.8, 4, 0.6), at(px, h + 2, pz - dd / 2), ({ rgb(150, 40, 36), rgb(46, 100, 70), rgb(170, 130, 50) })[rr:NextInteger(1, 3)], M.Metal)
+							end
+						end
+					elseif kind == "low" then
+						-- houses and two-storey buildings around the edge of the block, a yard in the middle
+						for k = 1, rr:NextInteger(7, 10) do
+							local side = k % 4
+							local along = rr:NextNumber(-44, 44)
+							local w, dd = rr:NextNumber(14, 26), rr:NextNumber(14, 22)
+							local h = rr:NextNumber() < 0.25 and rr:NextNumber(20, 30) or rr:NextNumber(9, 14)
+							local px, pz
+							if side == 0 then px, pz = cx + along, cz - 40
+							elseif side == 1 then px, pz = cx + along, cz + 40
+							elseif side == 2 then px, pz = cx - 40, cz + along
+							else px, pz = cx + 40, cz + along end
+							box(V(w, h, dd), at(px, h / 2, pz), STUCCO[rr:NextInteger(1, #STUCCO)], M.Plaster)
+						end
+						if rr:NextNumber() < 0.45 then
+							palm(cx + rr:NextNumber(-60, 60), cz + rr:NextNumber(-60, 60), rr:NextNumber(26, 40))
+						end
+					elseif kind == "sheds" then
+						for _ = 1, 2 do
+							local w, dd, h = rr:NextNumber(40, 90), rr:NextNumber(30, 44), rr:NextNumber(18, 30)
+							local px, pz = cx + rr:NextNumber(-50 + w / 2, 50 - w / 2), cz + rr:NextNumber(-50 + dd / 2, 50 - dd / 2)
+							box(V(w, h, dd), at(px, h / 2, pz), ({ rgb(126, 122, 114), rgb(104, 100, 96), rgb(140, 120, 96) })[rr:NextInteger(1, 3)], M.Metal)
+						end
+						if d[1] == "Industrial Belt" and rr:NextNumber() < 0.3 then -- a smokestack
+							local h = rr:NextNumber(50, 90)
+							box(V(h, 6, 6), at(cx + rr:NextNumber(-40, 40), h / 2, cz + rr:NextNumber(-40, 40)) * CFrame.Angles(0, 0, pi / 2), rgb(140, 124, 110), M.Brick, Enum.PartType.Cylinder)
+						end
+					end
+				end
+			end
+		end
+		-- San Miguel Church in Barrio Ceniza: the one shape people should know from far away
+		local church = at(700, 0, -560)
+		box(V(34, 30, 64), church * at(0, 15, 0), rgb(222, 212, 190), M.Plaster)
+		for _, s in { -1, 1 } do
+			box(V(18.5, 1.5, 66), church * at(s * 8.6, 35, 0) * CFrame.Angles(0, 0, s * -0.55), rgb(150, 84, 62), M.Slate)
+			box(V(10, 52, 10), church * at(s * 17, 26, 34), rgb(228, 218, 196), M.Plaster)
+			box(V(9, 9, 9), church * at(s * 17, 56.5, 34), rgb(200, 190, 168), M.Plaster, Enum.PartType.Ball)
+			box(V(0.6, 6, 0.6), church * at(s * 17, 63, 34), rgb(60, 56, 50), M.Metal)
+			box(V(3, 0.6, 0.6), church * at(s * 17, 64, 34), rgb(60, 56, 50), M.Metal)
+		end
+		-- a water tower in La Linea
+		local tw = at(980, 0, 280)
+		for _, c in { { -6, -6 }, { 6, -6 }, { -6, 6 }, { 6, 6 } } do
+			box(V(1.2, 50, 1.2), tw * at(c[1], 25, c[2]), rgb(90, 86, 80), M.Metal)
+		end
+		box(V(18, 22, 22), tw * at(0, 61, 0) * CFrame.Angles(0, 0, pi / 2), rgb(170, 160, 140), M.Metal, Enum.PartType.Cylinder)
+		-- Port Diablo: the cranes over the docks, stacks of containers
+		for k = 0, 4 do
+			local c = at(-1300, 0, -300 + k * 150)
+			for _, z in { -12, 12 } do
+				for _, x in { -10, 10 } do
+					box(V(2.4, 70, 2.4), c * at(x, 35, z), rgb(168, 60, 44), M.Metal)
+				end
+			end
+			box(V(26, 6, 30), c * at(0, 72, 0), rgb(168, 60, 44), M.Metal)
+			box(V(120, 4, 5), c * at(-40, 76, 0), rgb(160, 56, 40), M.Metal)
+		end
+		local BOXES = { rgb(130, 56, 44), rgb(46, 84, 110), rgb(160, 120, 46), rgb(70, 100, 70), rgb(120, 120, 120) }
+		for _ = 1, 40 do
+			local h = rr:NextInteger(1, 4) * 8.5
+			box(V(40, h, 8), at(rr:NextNumber(-1700, -1180), h / 2, rr:NextNumber(-400, 400)), BOXES[rr:NextInteger(1, #BOXES)], M.Metal)
+		end
+		-- The Hills behind Downtown, and the observatory on top
+		for k = 0, 11 do
+			local x = -1800 + k * 210 + rr:NextNumber(-60, 60)
+			lump(x, rr:NextNumber(-2150, -1850), rr:NextNumber(380, 640), rr:NextNumber(140, 300), rr:NextNumber(300, 460), rgb(98, 92, 70):Lerp(rgb(120, 104, 78), rr:NextNumber()))
+		end
+		lump(-300, -1900, 520, 260, 380, rgb(104, 96, 72))
+		box(V(30, 14, 18), at(-300, 263, -1900), rgb(226, 222, 212), M.Plaster)
+		box(V(16, 16, 16), at(-300, 270, -1900), rgb(150, 156, 150), M.Metal, Enum.PartType.Ball)
+		for _, x in { -312, -288 } do
+			box(V(8, 8, 8), at(x, 270, -1900), rgb(150, 156, 150), M.Metal, Enum.PartType.Ball)
+		end
+		-- the desert to the east and the mountains past the border
+		for k = 0, 9 do
+			lump(rr:NextNumber(1650, 2050), -2000 + k * 270, rr:NextNumber(260, 420), rr:NextNumber(50, 110), rr:NextNumber(600, 900), rgb(150, 118, 86):Lerp(rgb(124, 100, 80), rr:NextNumber()))
+		end
+		for k = 0, 7 do
+			lump(-900 + k * 380 + rr:NextNumber(-80, 80), rr:NextNumber(900, 1050), rr:NextNumber(700, 1000), rr:NextNumber(50, 100), 260, rgb(140, 112, 86))
+		end
+	end))
+end
+
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow", "farCity" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

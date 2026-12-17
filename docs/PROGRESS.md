@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), the far edge of the city across R7, and drone runs
+   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), and drone runs
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -21,6 +21,37 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 38 (Dec 17, 2026): the rest of Los Diablos, far away
+
+### Pictures
+- docs/shots/r38-skyline-from-fence-row.jpg: from above Fence Row, looking north: The Flats, the hills, Downtown's towers behind
+- docs/shots/r38-downtown-golden-hour.jpg: Diablo Ave at golden hour, Downtown at the end of the street
+- docs/shots/r38-east-over-r7.jpg: over R7 to the east: Barrio Ceniza and La Línea, low and dusty, the desert ridges past them
+
+### What's in
+- **Far-away shapes of every district on the map plan**, in the right places, so The Flats is no longer an island in the haze:
+  - **Downtown** to the north: a skyline of towers, tallest in the middle, with red lights on the highest ones.
+  - **The Hills** behind it, with the observatory on top. **Jade Row** between them.
+  - **Kingsdale** to the west, **Barrio Ceniza** (with San Miguel Church's two bell towers) and **La Línea** (with a water tower) to the east, over R7.
+  - **The Industrial Belt** and the cranes of **Port Diablo** far to the west, desert ridges to the east, low mountains past the border.
+- They're plain shapes on purpose: nobody can reach them, they cost very little, and each district's shapes are replaced when that district is really built.
+
+### How to test it
+- Walk up Diablo Ave or Flats Ave at golden hour and look north. Climb onto something high, or look east from under R7.
+
+### What I checked
+- The views north, east and west in Studio, and Downtown at the end of the street in Play at golden hour; 60 fps on an emulated Galaxy A06; no errors.
+
+### Not checked yet
+- Night: the far city has no lit windows yet, so after dark it's a dark outline with a few red lights.
+
+### Choices I made
+- On the emulated budget phone the far shapes are hidden by the phone's own shorter view distance, so phones see haze there instead. That's Roblox saving the phone's power, and it's fine.
+- I took out the 7 old office towers west of Kingsdale Ave. Kingsdale is a neighborhood of houses on the map plan, so it now has low houses and palms instead.
+- I kept the old hills with the LOS DIABLOS sign north of The Flats. They stand where Downtown goes and will move when Downtown is built (map step 8).
 
 ---
 
