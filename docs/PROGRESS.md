@@ -8,9 +8,44 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
-1. Phase 4: organizations
-2. Phase 5: territory and the street
+1. Phase 5: territory and the street
+2. Phase 6: police
 3. Then the rest of [ROADMAP.md](ROADMAP.md) in order
+
+---
+
+## Round 4 (Dec 16, 2026): Phase 4, organizations
+
+### What's in
+- **A Crew tab on the phone.** Start an organization for $2,500, or say yes when somebody wants you in.
+- **All 7 ranks,** Associate to Kingpin. New people come in as Associates and prove themselves.
+- **The cut:** 20% of what you make from crime goes up (the Kingpin sets 10 to 30%). Most of it goes to the Vault, some to whoever runs things in that server, some to the Street Fund. Box runs are never cut.
+- **The Vault:** only the Kingpin and Underboss can use it.
+- **The Street Fund:** pays Chuy, the dealer and lookouts when the boss turns it on. It can't go in anyone's pocket. It goes back to the Vault when the last member leaves the server.
+- **Acting boss:** the highest rank in the server runs things, and hands over by himself when somebody higher comes in. The Kingpin can stop someone he doesn't trust from running things.
+- **Promotions:** bring in enough money and the Kingpin gets a request on his phone with Approve and Deny.
+- **Asking for money:** members ask, the top approves, it lands in their bank.
+- **Backup:** one button marks you for your people. They also get your location when you're killed.
+- **Names over your own people** when they're close.
+- **It works across servers,** with a history of who did what with the money.
+
+### How to test it
+1. Phone (**P**), **Crew**. Name it and start it.
+2. Look at **Money**: put some in, take some out, change the cut, turn the Street Fund on and buy something from Chuy.
+3. With a second player: bring them in, have them sell some cans, and watch the cut. At $1,500 their promotion shows up on your phone.
+
+### What I checked
+Two players, 30 checks: joining, the cut and shares, nobody touching the Vault or ranks without the rank, promotions, asking for money, backup, handing it over, leaving, closing it down. I also tested the saving on its own with two pretend servers, random save failures, a crash and an outage: the money came out exact every time.
+
+**Not checked:** two real servers with real saving (needs "Enable Studio Access to API Services", then a published test), phones and controllers.
+
+### Choices I made
+- **The Kingpin doesn't pay the cut** on what he makes himself.
+- **The cut isn't split at every single rank.** It goes to the Vault, the boss who's there and the Street Fund. Seven slices of a $50 sale would be pennies.
+- **What you need for the next rank:** $1,500, $4,000, $12,000, then $40,000. Underboss is only ever the Kingpin's pick.
+- **A "no" on a promotion** takes half their progress, so they have to earn it again.
+- **You can shoot your own people.** Betrayal should be possible.
+- **The Kingpin can't just leave.** He hands it to the Underboss, or closes it when he's alone.
 
 ---
 

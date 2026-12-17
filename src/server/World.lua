@@ -17,6 +17,7 @@ local Remotes = require(script.Parent.Remotes)
 local Data = require(script.Parent.Data)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
+local Orgs = require(script.Parent.Orgs)
 local Protection = require(script.Parent.Protection)
 local Phone = require(script.Parent.Phone)
 local Use = require(script.Parent.Use)
@@ -73,7 +74,7 @@ local function setupJob()
 		if box then
 			box:Destroy()
 		end
-		Inventory.addCash(player, Config.JobPay, "Run job", true)
+		Inventory.addCash(player, Config.JobPay, "Run job", "job")
 		Remotes.notify(player, "$" .. Config.JobPay .. " cash.")
 	end)
 end
@@ -117,7 +118,7 @@ local function setupDealer()
 	end
 
 	local function pay(player, price, what)
-		if Inventory.takeCash(player, price, what) then
+		if Orgs.payFor(player, price, what) then
 			return true
 		end
 		Remotes.notify(player, "$" .. price .. ", cash. You're short.")

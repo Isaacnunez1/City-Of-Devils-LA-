@@ -53,19 +53,42 @@ function Inventory.bank(player)
 	return data and data.Bank or 0
 end
 
--- earned = true for money made from work (counts toward the "impossible earnings" check)
+local cutHook = nil -- called with (player, amount) for crime money; returns what's left for you
+
+function Inventory.setCutHook(fn)
+	cutHook = fn
+end
+
+-- earned = "job" for honest work, "crime" for the rest: your organization takes its cut of that.
+-- Both count toward the "impossible earnings" check.
 function Inventory.addCash(player, amount, reason, earned)
 	local data = Data.get(player)
 	if not data or amount <= 0 or amount ~= amount then
 		return false
 	end
 	amount = math.floor(amount)
-	data.Cash += amount
-	Data.ledger(player, amount, reason)
-	Inventory.refresh(player)
 	if earned and earnHook then
 		earnHook(player, amount)
 	end
+	if earned == "crime" and cutHook then
+		amount = cutHook(player, amount)
+	end
+	data.Cash += amount
+	Data.ledger(player, amount, reason)
+	Inventory.refresh(player)
+	return true
+end
+
+-- Straight to the bank (your share, money sent to you).
+function Inventory.addBank(player, amount, reason)
+	local data = Data.get(player)
+	if not data or amount <= 0 or amount ~= amount then
+		return false
+	end
+	amount = math.floor(amount)
+	data.Bank += amount
+	Data.ledger(player, amount, reason)
+	Inventory.refresh(player)
 	return true
 end
 

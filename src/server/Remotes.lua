@@ -16,6 +16,7 @@ local EVENTS = {
 	"Say", "Shoot", "Reload", "ShotFx", "Notify", "BigMessage",
 	"PhoneAsk", "PhoneMessage", "Waypoint",
 	"Goods", "Place", "StoreOpen", "StoreMove", "StoreClose", "ShopOpen", "ShopBuy", "ShopSell",
+	"Org", "OrgDo",
 	"LootOpen", "LootTake", "LootClose",
 	"SendFeedback", "AdminAction",
 }

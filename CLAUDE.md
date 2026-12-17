@@ -38,4 +38,5 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 - Phase 2 (Redline v1) is built: rentable homes, landlord, supplier, machine placing, planter → press → canning bench, storage, break-ins.
 - Round 2 (2026-12-16): first-person gun, `Looks`, sprint and stamina, item bar, sick-yellow streetlights, chain-link fences. `docs/PROGRESS.md` has details.
 - Phase 3 (2026-12-16) is built: people on the sidewalks, shoes on the wire with buyers in line, phone orders, tier-1 lookouts.
+- Phase 4 (2026-12-16) is built: organizations on the phone (Crew tab), the cut, Vault, Street Fund, acting boss, promotions.
 - **Current step:** the owner asked (2026-12-16) for the roadmap to be built phase by phase without waiting. `docs/PROGRESS.md` says what's done, what's next and what they still have to test.

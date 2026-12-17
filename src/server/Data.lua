@@ -32,6 +32,7 @@ local function defaults()
 		Customers = {}, -- { [name] = { N = orders you came through on } }
 		Goods = {}, -- { { K, N, Q } }: what's in your pockets
 		Impound = { Items = {}, Cash = 0 }, -- your stuff after an eviction
+		-- Org = the ID of your organization, if you're in one (OrgStore has the rest)
 		-- Home = { Address, Size, Left, Late, Machines, Boxes } once you rent a place
 		Ledger = {},
 	}

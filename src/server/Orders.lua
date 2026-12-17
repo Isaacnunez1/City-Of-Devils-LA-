@@ -83,7 +83,7 @@ local function handOver(player, order)
 		return
 	end
 	order.want -= sold
-	Inventory.addCash(player, money, "Delivered " .. sold .. " cans to " .. order.who, true)
+	Inventory.addCash(player, money, "Delivered " .. sold .. " cans to " .. order.who, "crime")
 	Protection.crime(player, "delivered Redline")
 	Remotes.notify(player, sold .. (sold == 1 and " can" or " cans") .. ", $" .. money .. ".")
 	if order.want > 0 then

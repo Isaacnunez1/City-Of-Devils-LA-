@@ -25,11 +25,16 @@ local Supplier = require(script.Parent.Supplier)
 local People = require(script.Parent.People)
 local Orders = require(script.Parent.Orders)
 local Corner = require(script.Parent.Corner)
+local Orgs = require(script.Parent.Orgs)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
 
 Inventory.setEarnHook(Security.onEarn)
+Inventory.setCutHook(Orgs.takeCut)
+Death.onDeath(function(player, position)
+	Orgs.tell(player, player.DisplayName .. " got dropped.", position, player.DisplayName .. "'s body", Config.BodySeconds)
+end)
 Combat.init()
 Death.init()
 Feedback.init()
@@ -42,6 +47,7 @@ Supplier.init()
 People.init()
 Orders.init()
 Corner.init()
+Orgs.init()
 
 local function onPlayerAdded(player)
 	Moderation.load(player)
@@ -85,6 +91,7 @@ local function onPlayerAdded(player)
 		end
 	end)
 	Death.spawn(player)
+	Orgs.setup(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -97,6 +104,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Property.leaving(player)
 	Corner.leaving(player)
 	Orders.cleanup(player)
+	task.spawn(Orgs.leaving, player)
 	Data.save(player, true)
 	Data.remove(player)
 	Moderation.forget(player)
@@ -109,7 +117,11 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 game:BindToClose(function()
-	local waiting = 0
+	local waiting = 1
+	task.spawn(function()
+		Orgs.closeAll()
+		waiting -= 1
+	end)
 	for _, player in Players:GetPlayers() do
 		waiting += 1
 		task.spawn(function()

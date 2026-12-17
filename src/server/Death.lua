@@ -334,12 +334,20 @@ local function take(looter, id, what)
 end
 
 -- Dying ---------------------------------------------------------------------
+local deathHooks = {}
+function Death.onDeath(fn)
+	table.insert(deathHooks, fn)
+end
+
 local function onDied(player, character)
 	living[player] = nil
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local lastPosition = root and root.Position
 	local carried = Inventory.clearCarried(player, "Died")
 	local killer = Combat.lastAttacker(player)
+	for _, fn in deathHooks do
+		task.spawn(fn, player, lastPosition, killer)
+	end
 	Moderation.log("Death", killer and (killer.Name .. " killed " .. player.Name) or (player.Name .. " died"))
 	if carried.Cash > 0 or #carried.Weapons > 0 or #carried.Goods > 0 then
 		Remotes.notify(player, "Everything you had is still on your body.")

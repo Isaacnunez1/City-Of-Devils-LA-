@@ -38,7 +38,7 @@ Everything later depends on these, so they come first, done properly.
 
 **Milestone: first friends-only playtest.** It's worth getting real players in at this point.
 
-## Phase 4: organizations
+## Phase 4: organizations (built, waiting for your test)
 - Create an organization, invite members, ranks
 - **The cut** flowing up the chain, the **Vault** and the **Street Fund**
 - **Acting boss** rules in each server

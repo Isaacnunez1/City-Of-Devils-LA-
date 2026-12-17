@@ -14,6 +14,7 @@ local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
 local Phone = require(script.Parent.Phone)
 local Use = require(script.Parent.Use)
+local Orgs = require(script.Parent.Orgs)
 
 local Supplier = {}
 
@@ -70,7 +71,7 @@ function Supplier.init()
 			Remotes.notify(player, "You can't carry any more.")
 			return
 		end
-		if not Inventory.takeCash(player, def.Price, "Bought " .. def.Name) then
+		if not Orgs.payFor(player, def.Price, "Bought " .. def.Name) then
 			Remotes.notify(player, "$" .. def.Price .. ", cash. You're short.")
 			return
 		end
@@ -89,7 +90,7 @@ function Supplier.init()
 			return
 		end
 		Inventory.takeGoods(player, "Can", count)
-		Inventory.addCash(player, total, "Sold " .. count .. " cans to the supplier", true)
+		Inventory.addCash(player, total, "Sold " .. count .. " cans to the supplier", "crime")
 		Protection.crime(player, "sold Redline")
 		Remotes.notify(player, count .. (count == 1 and " can" or " cans") .. ", $" .. total .. ".")
 		open(player)

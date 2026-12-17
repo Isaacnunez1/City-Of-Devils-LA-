@@ -96,6 +96,18 @@ return {
 		Dee = { Looks = 655, Pay = 60, Octane = 0, Hello = "its dee. u good people" },
 	},
 
+	-- Organizations
+	OrgRanks = { "Associate", "Lookout", "Soldier", "Crew Chief", "Captain", "Underboss", "Kingpin" },
+	OrgTargets = { 1500, 4000, 12000, 40000 }, -- what you bring in before you're up for the next rank (Underboss is the Kingpin's pick)
+	OrgPrice = 2500, -- to start one
+	OrgMaxMembers = 50,
+	OrgCut = { 10, 30 }, -- lowest and highest cut, in percent
+	OrgBossShare = 0.2, -- of the cut: to whoever runs things here
+	OrgFundShare = 0.2, -- of the cut: to this server's Street Fund. The rest goes to the Vault
+	OrgMaxBudget = 10000,
+	OrgAmounts = { 100, 500, 1000, 5000 }, -- the money buttons
+	OrgSaveSeconds = 45,
+
 	-- Saving
 	AutosaveSeconds = 60,
 	SessionStaleSeconds = 900, -- a save lock older than this is treated as abandoned

@@ -24,6 +24,7 @@ local Supplier = require(script.Parent.Supplier)
 local Orders = require(script.Parent.Orders)
 local People = require(script.Parent.People)
 local Use = require(script.Parent.Use)
+local Orgs = require(script.Parent.Orgs)
 
 local Corner = {}
 
@@ -151,7 +152,7 @@ local function sell(corner, buyer, player)
 		return -- they'll give you a minute to find something better
 	end
 	buyer.served = true
-	Inventory.addCash(player, money, "Sold " .. sold .. " cans at " .. corner.address, true)
+	Inventory.addCash(player, money, "Sold " .. sold .. " cans at " .. corner.address, "crime")
 	Protection.crime(player, "sold Redline")
 	Remotes.notify(player, sold .. (sold == 1 and " can" or " cans") .. ", $" .. money .. ".")
 	person:face(player.Character.HumanoidRootPart.Position)
@@ -310,7 +311,7 @@ local function postLookout(corner, player)
 	if corner.lookout then
 		return
 	end
-	if not Inventory.takeCash(player, Config.LookoutPrice, "Paid a lookout") then
+	if not Orgs.payFor(player, Config.LookoutPrice, "Paid a lookout") then
 		Remotes.notify(player, "$" .. Config.LookoutPrice .. ", cash. You're short.")
 		return
 	end
@@ -336,7 +337,7 @@ local function postLookout(corner, player)
 		local off = os.clock() + Config.DayLengthMinutes * 60
 		while corner.lookout == person and person:alive() and os.clock() < off do
 			for _, other in Players:GetPlayers() do
-				local root = other ~= corner.owner and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+				local root = other ~= corner.owner and not Orgs.same(other, corner.owner) and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
 				local far = root and (root.Position - person.root.Position).Magnitude or math.huge
 				if far < 85 then
 					local tool = other.Character:FindFirstChildOfClass("Tool")
@@ -381,6 +382,9 @@ local function opened(corner)
 	private(corner, "cut", nil, owner.UserId, "Cut the shoes down", "Somebody's corner", 4, Enum.KeyCode.E, function(player)
 		local victim = corner.owner
 		if not victim or victim == player then
+			return
+		elseif Orgs.same(player, victim) then
+			Remotes.notify(player, "That's one of yours.")
 			return
 		end
 		Protection.crime(player, "cut somebody's shoes down")

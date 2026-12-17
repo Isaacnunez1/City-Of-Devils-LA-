@@ -44,11 +44,21 @@ local title = UIKit.label("Contacts", phone, {
 
 local function page()
 	return make("Frame", {
-		Size = UDim2.new(1, -28, 1, -84),
+		Size = UDim2.new(1, -28, 1, -122),
 		Position = UDim2.fromOffset(14, 68),
 		BackgroundTransparency = 1,
 	}, phone)
 end
+
+-- The row at the bottom: Contacts, and whatever other modules add with Phone.app.
+local tabs = make("Frame", {
+	Size = UDim2.new(1, -28, 0, 30),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 14, 1, -14),
+	BackgroundTransparency = 1,
+}, phone)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
+local apps = {} -- { page, button, show }
 
 -- Contacts page
 local contactsPage = page()
@@ -144,7 +154,15 @@ end
 
 local showChat
 
+local function only(app) -- nil = contacts
+	for _, other in apps do
+		other.page.Visible = other == app
+		other.button.BackgroundColor3 = other == app and UIKit.BLUE or UIKit.PANEL
+	end
+end
+
 local function showContacts()
+	only(nil)
 	title.Text = "Contacts"
 	openContact = nil
 	chatPage.Visible = false
@@ -173,6 +191,7 @@ local function showContacts()
 end
 
 function showChat(contact)
+	only(nil)
 	openContact = contact
 	title.Text = Config.Contacts[contact].Name
 	contactsPage.Visible = false
@@ -190,6 +209,34 @@ local function togglePhone()
 	if phone.Visible then
 		showContacts()
 	end
+end
+
+local App = {}
+
+local function tab(text, order)
+	return UIKit.button(text, UIKit.PANEL, tabs, { Size = UDim2.new(0.5, -3, 1, 0), LayoutOrder = order })
+end
+tab("Contacts", 0).Activated:Connect(showContacts)
+
+-- Adds a page to the phone. onShow runs each time it's opened. Returns { page, button, title }.
+function App.app(name, onShow)
+	local app = { page = page(), button = tab(name, #apps + 1) }
+	app.page.Visible = false
+	table.insert(apps, app)
+	function app.title(text)
+		if app.page.Visible then
+			title.Text = text
+		end
+	end
+	function app.show()
+		phone.Visible = true
+		openContact = nil
+		chatPage.Visible, contactsPage.Visible = false, false
+		only(app)
+		onShow()
+	end
+	app.button.Activated:Connect(app.show)
+	return app
 end
 
 phoneButton.Activated:Connect(togglePhone)
@@ -316,4 +363,4 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-return {}
+return App
