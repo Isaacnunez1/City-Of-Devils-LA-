@@ -201,6 +201,7 @@ local function setupDealer()
 			dealerPart.CFrame = target
 		end
 		bag:PivotTo(currentSpot.CFrame * CFrame.new(1.9, bag.Size.Y / 2 - 0.05, -0.5) * CFrame.Angles(0, 1.2, 0))
+		lantern.Parent = not currentSpot:GetAttribute("Lamp") and workspace or nil -- most spots have a lamp of their own
 		lantern:PivotTo(currentSpot.CFrame * CFrame.new(-1.2, 0.07, -2.4) * CFrame.Angles(0, 0.5, 0))
 		local park = currentSpot:GetAttribute("Car") -- where his car fits, trunk toward him
 		if car then

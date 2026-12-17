@@ -1547,22 +1547,34 @@ function B.gameplay()
 	if old then
 		old:Destroy()
 	end
-	dealer:PivotTo(at(8, y + dealer:GetAttribute("StandHeight"), -140) * WEST)
+	dealer:PivotTo(at(16.5, y + dealer:GetAttribute("StandHeight"), -148.5) * SOUTH)
 	dealer.Parent = workspace
 
+	-- where he hangs out (docs/art/dealer-hidden-spots.png): back to a wall, one warm lamp over him
+	-- (FlatsBuilder.hideouts dresses each one). Car = where his sedan fits, trunk toward him; none in the alleys.
 	local spots = {
-		["1187 Calle Ceniza (back alley)"] = { at(8, y, -140) * WEST, V(0, 4, -140), "in an alley off Calle Ceniza, behind the pawn shop", V(-10, 0, 3), 90 },
-		["42 Ash Alley"] = { at(140, y, -152) * SOUTH, V(140, 4, -140), "in Ash Alley, between the big apartment blocks", V(3, 0, 9), 180 },
-		["Behind 900 Flats Ave"] = { at(-136, y, 146) * NORTH, V(-144, 4, 140), "in the lot behind 900 Flats Ave, by the Palm Motel", V(-4, 0, -10), 0 },
-		["Under the loading dock, 7th & Diablo"] = { at(110, y, 158) * WEST, V(118, 4, 140), "around the loading docks at 7th and Diablo", V(0, 0, -9), 0 },
-		["Behind the warehouse on Rust St"] = { at(-155, y, -119) * SOUTH, V(-150, 4, -112), "by the box truck at the warehouse on Rust St. Keep it down, the cops are right around the corner", V(10, 0, 2), 270 },
+		["1187 Calle Ceniza (back alley)"] = { at(16.5, y, -148.5) * SOUTH, V(0, 4, -140), "in the alley behind 1187 Calle Ceniza, between the pawn shop and the laundromat" },
+		["Under the Ceniza Overpass"] = { at(438, 0.3, -241.2) * SOUTH, V(430, 4, -232), "under the freeway, where Calle Ceniza goes under R7. Look for his car", V(-14, 0, 4), 90 },
+		["Behind the warehouse on Rust St"] = { at(-157, y, -123.5) * SOUTH, V(-150, 4, -112), "by the loading doors of the warehouse on Rust St. Keep it down, the cops are right around the corner", V(12, 0, 5), 270 },
+		["42 Ash Alley"] = { at(132.6, y, -158) * EAST, V(140, 4, -150), "in Ash Alley, between the big apartment blocks" },
+		["Behind 900 Flats Ave"] = { at(-134.4, y, 150) * WEST, V(-140, 4, 146), "in the lot behind 900 Flats Ave, by the Palm Motel" },
 	}
+	for _, p in workspace.DealerSpots:GetChildren() do
+		if not spots[p.Name] then
+			p:Destroy()
+		end
+	end
 	for name, s in spots do
-		local p = workspace.DealerSpots[name]
+		local p = workspace.DealerSpots:FindFirstChild(name)
+		if not p then
+			p = deco(workspace.DealerSpots, V(4, 0.2, 4), s[1], DARK)
+			p.Name, p.Transparency = name, 1
+		end
 		p.CFrame = s[1]
 		p:SetAttribute("Area", s[2])
 		p:SetAttribute("Hint", s[3])
-		p:SetAttribute("Car", at(s[1].X + s[4].X, 0.67, s[1].Z + s[4].Z) * CFrame.Angles(0, math.rad(s[5]), 0)) -- his sedan, trunk toward him
+		p:SetAttribute("Lamp", true) -- the spot has its own light: no lantern
+		p:SetAttribute("Car", s[4] and at(s[1].X + s[4].X, 0.67, s[1].Z + s[4].Z) * CFrame.Angles(0, math.rad(s[5]), 0) or nil)
 	end
 
 	local points = { { -94, 18 }, { 18, -94 }, { 94, -20 }, { -20, 94 }, { 94, 22 }, { -94, 120 }, { 18, -186 }, { 186, -18 } }

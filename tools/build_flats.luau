@@ -1277,9 +1277,140 @@ function F.north()
 	return tostring(a) .. " / " .. tostring(b)
 end
 
+-- The Black Market dealer's spots (docs/art/dealer-hidden-spots.png) ------------------------
+-- CityBuilder says where they are (workspace.DealerSpots); this dresses each one: the wall he leans
+-- on, one warm lamp over him, and the mess around it. In each spot's own frame the wall is toward +Z.
+local AMBER = rgb(255, 166, 84)
+
+local function hideLamp(f, cf, hang) -- a caged wall light, or hung from a beam. Comes on with the street lights
+	local m = model(f, "HideoutLamp")
+	if hang then
+		deco(m, V(0.12, hang, 0.12), cf * at(0, hang / 2 + 0.6, 0), DARK, M.Metal)
+	else
+		deco(m, V(0.3, 0.3, 1.6), cf * at(0, 0.5, 0.8), DARK, M.Metal) -- the arm out of the wall
+	end
+	local shade = deco(m, V(1.6, 0.5, 1.2), cf * at(0, 0.6, 0), rgb(46, 44, 40), M.Metal)
+	local bulb = deco(m, V(0.9, 0.35, 0.6), cf * at(0, 0.2, 0), rgb(255, 214, 150), M.Glass)
+	bulb.Name = "Bulb"
+	for _, x in { -0.45, 0, 0.45 } do
+		deco(m, V(0.06, 0.5, 0.7), cf * at(x, 0.1, 0), DARK, M.Metal)
+	end
+	local light = Instance.new("PointLight")
+	light.Range, light.Brightness, light.Color, light.Enabled, light.Shadows = hang and 32 or 22, hang and 2.6 or 1.7, AMBER, false, true
+	light.Parent = bulb -- the bulb is what lights up at night (Client.CityLights), not the whole fixture
+	T.tag(bulb, "StreetLamp")
+	return m
+end
+
+local function meters(f, cf) -- three power meters and the pipes under them
+	for k = 0, 2 do
+		local box = solid(f, V(1.3, 1.9, 0.6), cf * at(k * 1.7, 0, 0), rgb(120, 122, 118), M.Metal)
+		cyl(f, 0.12, 0.5, box.CFrame * at(0, 0.3, -0.33) * CFrame.Angles(pi / 2, 0, 0), rgb(150, 154, 150), M.Glass)
+		cyl(f, 3, 0.22, cf * at(k * 1.7, -2.4, 0.05), rgb(96, 98, 96), M.Metal)
+	end
+	cyl(f, 5.2, 0.3, cf * at(-0.9, 0, 0.1) * CFrame.Angles(0, 0, pi / 2) * at(0, 0, 0), rgb(96, 98, 96), M.Metal).CFrame = cf * at(1.7, -3.8, 0.05) * CFrame.Angles(0, 0, pi / 2)
+	cyl(f, 9, 0.3, cf * at(-1.3, 2.6, 0.05), rgb(96, 98, 96), M.Metal)
+end
+
+local function bollard(f, cf)
+	cyl(f, 3.4, 0.8, cf * at(0, 1.7, 0), rgb(206, 160, 40), M.Metal)
+	deco(f, V(0.82, 0.3, 0.82), cf * at(0, 2.6, 0), rgb(40, 38, 36), M.Metal).Shape = Enum.PartType.Cylinder
+end
+
+local function pallet(f, cf)
+	for _, x in { -1.6, 0, 1.6 } do
+		solid(f, V(0.7, 0.5, 4), cf * at(x, 0.25, 0), rgb(138, 104, 68), M.WoodPlanks)
+	end
+	for z = -1.7, 1.7, 0.85 do
+		solid(f, V(4, 0.15, 0.6), cf * at(0, 0.57, z), rgb(150, 114, 76), M.WoodPlanks)
+	end
+end
+
+local function greenCase(f, cf) -- an old army-green storage case
+	solid(f, V(3.2, 1.8, 2), cf * at(0, 0.9, 0), rgb(76, 84, 58), M.Metal)
+	deco(f, V(3.3, 0.2, 2.1), cf * at(0, 1.5, 0), rgb(62, 68, 48), M.Metal)
+	for _, x in { -1, 1 } do
+		deco(f, V(0.5, 0.3, 0.1), cf * at(x, 1.2, -1.02), rgb(40, 40, 36), M.Metal)
+	end
+end
+
+local function puddle(f, cf, w, d) -- water that runs in under the bridge when it rains
+	local p = deco(f, V(w, 0.06, d), cf * at(0, 0.03, 0), rgb(92, 88, 84), M.Asphalt)
+	p.Transparency = 0.2
+	CollectionService:AddTag(p, "Outside")
+end
+
+function F.hideouts()
+	local spots = workspace:FindFirstChild("DealerSpots")
+	if not spots then
+		return "no DealerSpots"
+	end
+	local function spot(name)
+		local p = spots:FindFirstChild(name)
+		return p and p.CFrame * at(0, -p.Size.Y / 2, 0)
+	end
+	return stage("DealerHideouts", function(f)
+		local L = spot("1187 Calle Ceniza (back alley)") -- under a lamp by the meters, dumpster down the alley
+		if L then
+			hideLamp(f, L * at(-0.4, 10.2, 0.2))
+			meters(f, L * at(-5.6, 5.2, 1.2))
+			T.graffiti(f, L * at(4.2, 4.6, 1.42), 8, "Mess2")
+			prop(f, "TrashPile", L * at(4.4, 0, -0.4) * turn(0.4), 1.1)
+			bollard(f, L * at(-6, 0, -16))
+		end
+		L = spot("Under the Ceniza Overpass") -- his back to a pier, the car beside him
+		if L then
+
+			T.graffiti(f, L * at(0, 5.4, 1.06), 5.2, "ThrowSnoe")
+			T.graffiti(f, L * at(36, 4.6, 1.06), 5.2, "TagKasp")
+			T.graffiti(f, L * at(36, 4.6, 6.54) * turn(pi), 5.2, "Mess1")
+			hideLamp(f, L * at(6, 15.2, 3.8), 2.2)
+			for _, p in { { 4, -4, 7, 4 }, { 14, -8, 9, 5 }, { -3, -9, 5, 3 }, { 24, -3, 6, 6 } } do
+				puddle(f, L * at(p[1], 0, p[2]) * turn(p[1] * 0.1), p[3], p[4])
+			end
+			prop(f, "TrashPile", L * at(2.8, 0, 0.4) * turn(1), 0.9)
+			prop(f, "Cart", L * at(30, 0, -2) * turn(2.4), 1.1, true)
+			prop(f, "Mattress", L * at(28, 0, 4) * turn(0.2), nil, true)
+		end
+		L = spot("Behind the warehouse on Rust St") -- by the loading doors: pallets, cases, a yellow rail
+		if L then
+			hideLamp(f, L * at(0, 11.4, 0.3))
+			pallet(f, L * at(-3.8, 0, -2.6) * turn(0.1))
+			pallet(f, L * at(-3.8, 0.72, -2.6) * turn(-0.05))
+			pallet(f, L * at(-3.7, 1.44, -2.5) * turn(0.15))
+			greenCase(f, L * at(4.6, 0, -0.4) * turn(-0.08))
+			greenCase(f, L * at(4.4, 1.8, -0.5) * turn(0.1))
+			for _, x in { 7.5, 10.5, 13.5 } do
+				cyl(f, 3.6, 0.3, L * at(x, 1.8, -3.4), rgb(210, 166, 40), M.Metal)
+			end
+			for _, y in { 1.8, 3.5 } do
+				solid(f, V(6.3, 0.3, 0.3), L * at(10.5, y, -3.4), rgb(210, 166, 40), M.Metal)
+			end
+			T.graffiti(f, L * at(-1.2, 5, 1.0), 6, "ThrowAsh")
+		end
+		L = spot("42 Ash Alley") -- between the apartment blocks
+		if L then
+			hideLamp(f, L * at(0.4, 10.4, 0.2))
+			meters(f, L * at(4.4, 5.2, 1.3))
+			T.graffiti(f, L * at(-4.6, 4.8, 1.52), 8, "ThrowDvls")
+			prop(f, "TrashPile", L * at(4, 0, -0.8) * turn(2), 1)
+			bollard(f, L * at(-8, 0, -1.6))
+		end
+		L = spot("Behind 900 Flats Ave") -- the motel lot
+		if L then
+			hideLamp(f, L * at(0, 10.2, 0.2))
+			T.graffiti(f, L * at(-3.6, 4.6, 1.32), 7, "TagRip")
+			for x = -5, 5, 2.5 do
+				cyl(f, 12, 0.24, L * at(x * 0.1 - 6, 6, 1.2), rgb(92, 94, 92), M.Metal)
+			end
+			prop(f, "TrashPile", L * at(3.6, 0, -0.4) * turn(-1), 1)
+		end
+	end)
+end
+
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

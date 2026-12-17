@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), the dealer's new hidden spots, the B6 freeway, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
+   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), the B6 freeway, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -24,7 +24,44 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
-## Round 34 (Dec 17, 2026): map step 1, part 3: the north row of The Flats
+## Round 35 (Dec 17, 2026): the dealer's hidden spots, like your picture
+
+### Pictures
+- docs/shots/r35-1187-alley.jpg: 1187 Calle Ceniza (back alley), at night in the rain
+- docs/shots/r35-ceniza-overpass.jpg: Under the Ceniza Overpass, with his car
+- docs/shots/r35-rust-st-warehouse.jpg: Behind the warehouse on Rust St, in the rain
+- docs/shots/r35-ash-alley.jpg: 42 Ash Alley
+
+### What's in
+The Black Market dealer now moves between five spots built after docs/art/dealer-hidden-spots.png. At every one he leans with his back to a wall, his duffel at his feet, under **one warm lamp** that comes on at dusk:
+- **1187 Calle Ceniza (back alley):** power meters and pipes on the wall, tags, trash bags, a dumpster down the alley, a yellow post.
+- **Under the Ceniza Overpass** (new, instead of the loading dock at 7th & Diablo): against a pier of the R7 freeway where Calle Ceniza goes under it, **his sedan parked beside him**, a lamp hanging from the beam, tags on the piers, puddles that fill when it rains even though the bridge is over them.
+- **Behind the warehouse on Rust St:** between two loading doors, a stack of pallets, green cases, a yellow rail; his car parks there too.
+- **42 Ash Alley** and **Behind 900 Flats Ave:** the two extra corners, in the same style (lamp, tags, meters or pipes, trash).
+- The wet streets work at all of them: rain darkens the ground and puddles throw the lamp back.
+- The container yard spot waits for Port Diablo, as you asked.
+
+### How to test it
+- Text him "Where you stay at?" and go where he says, best after dark. He changes spots every 2 in-game days.
+- Look for his car under the freeway at Calle Ceniza and behind the Rust St warehouse.
+
+### What I checked
+- Four spots in Play at night (the alley and the warehouse also in rain): he stands against the wall under his lamp with the bag at his feet. Behind 900 Flats Ave I only checked by position (he starts there in one test); please have a look.
+- His car fits beside him under the freeway.
+- Nothing he stands by is in front of a door you can rent, and his prompt is far from any other.
+- No new errors.
+
+### Fixed along the way
+- The alley spot first put him inside the building and on top of a rental door: moved him 10 studs over, in the alley.
+- Ash Alley's meters were over a back door: moved to the other side of him.
+- The lamp's whole shade glowed: now only the bulb lights up.
+
+### Choices I made
+- His car only parks where a car could get in (under the freeway and behind the warehouse), never in the narrow alleys.
+- The old lantern he carried is gone where a spot has its own lamp (all five now), so each spot has exactly one warm light. It's kept for spots without one, like the container yard later.
+- The lamps at the spots stay lit at night even when he's somewhere else, like any light in an alley. Only he and his bag move.
+
+, 2026): map step 1, part 3: the north row of The Flats
 
 ### Pictures
 - docs/shots/r34-ceniza-courts.jpg, r34-ceniza-strip.jpg, r34-dry-lot.jpg, r34-sereno-st.jpg: the new blocks at golden hour
