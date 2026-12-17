@@ -41,7 +41,7 @@ Pictures from the game are in `docs/shots`: `golden-hour.jpg`, `night-rain.jpg`,
 - A power cut at the plaza: streetlights, windows and neon all went out.
 - The inside of the bungalow and the apartment walkway, standing in them.
 
-**Not checked:** how the street reflections run on a real phone, and walking up the apartment stairs.
+**Not checked:** how the street reflections run on a real phone, the flicker on the old signs, and walking up the apartment stairs.
 
 ### Choices I made
 - His light is a lantern on the ground, because the trunk light alone left his face black.
