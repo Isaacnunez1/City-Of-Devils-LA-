@@ -12,7 +12,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local player = Players.LocalPlayer
 local ROADS = { -210, -70, 70, 210 } -- the middle of every street, both ways
-local EDGE = 330 -- further out than this there's no street to follow
+local EDGE = 400 -- further out than this there's no street to follow
+local EAST = 380 -- the streets that cross Palmera go on to the freeway
 
 local Guide = { waypoints = {}, position = Vector3.zero }
 local changed = Instance.new("BindableEvent")
@@ -69,7 +70,7 @@ local function near(p) -- the two closest places you could step onto a street
 	local found = {}
 	for _, road in ROADS do
 		table.insert(found, { at = Vector2.new(road, math.clamp(p.Y, -210, 210)) })
-		table.insert(found, { at = Vector2.new(math.clamp(p.X, -210, 210), road) })
+		table.insert(found, { at = Vector2.new(math.clamp(p.X, -210, EAST), road) })
 	end
 	table.sort(found, function(a, b)
 		return (a.at - p).Magnitude < (b.at - p).Magnitude

@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: the starter corner from your picture, the rest of its blocks, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
+   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), the rest of its blocks, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -21,6 +21,55 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 32 (Dec 17, 2026): map step 1, part 1: the corner from your picture
+
+Pictures are in `docs/shots`: `r32-golden-corner.jpg` (compare it with `docs/art/flats-corner-golden-hour.png`), `r32-night-corner.jpg`, `r32-night-plaza.jpg`, `r32-market-fridge.jpg`, `r32-broken-window.jpg`, `r32-maps.jpg` and `r32-budget-phone.jpg`.
+
+### What's in
+- **The corner of Palmera and Ash, built from the building kit to match your picture.** La Esquina Market on the corner (payphone, ice box, bars on the windows), courtyard apartments behind it, and the Palmera Plaza strip mall across Ash with its lot, its tall street sign and a taco truck. Zebra crossings, red curbs, yellow ramps, a bus stop, power poles with shoes on the wire, and tall palms.
+- **The east side of The Flats goes all the way to the freeway now:** three long blocks between Palmera Blvd and the new River Freeway (R7), which stands on pillars with cars driving on it and lights at night. Under it: tents, a burnt car and junk.
+- **Morales Row:** four bungalows with chain-link yards on 7th St and Mission Rd. The two old houses on Palmera are now kit bungalows too.
+- **14 new places to rent:** 6 houses ($120 a day) and 8 studio apartments ($60, four of them upstairs).
+- **4 new shops with owners and real rooms:** La Esquina Market, Palmera Laundromat, Taco Spot and Palmera Phone Repair. Check Cashing is shut behind a gate.
+- **3 new blocks to take over** (Esquina Courts, Palmera Plaza, Morales Row), each with its own shoes-on-the-wire corner. They're on the Maps app, and its picture has been redrawn with the new buildings and the freeway.
+- **Golden hour looks like your picture:** a pink and orange sky, warm light, light haze. A far-off downtown skyline stands to the north.
+
+### How to test it
+1. Press Play, walk east to Palmera Blvd and look at the corner around 5 to 6 pm (game time).
+2. Go into La Esquina Market and buy a drink from the fridge.
+3. Rent a studio at 1400 Ash St (hold E for a second) and walk up the stairs.
+4. Wait for night and look at the plaza sign and the shop signs.
+5. Open Maps on your phone: the three new blocks have names.
+
+### What I checked
+- Everything builds, and the game starts with only the usual "saving is off" warnings. All 15 shops run.
+- Buying from the fridge (water ended up in my items). Breaking La Esquina's window: glass on the sidewalk, then it gets boarded up. The owners stand behind their counters.
+- Renting the upstairs apartment 1400 Ash St #6 with real keys, and getting inside.
+- Starting a crew and taking over Esquina Courts. It shows red on the Maps app.
+- Firing a gun after all the changes. People walk to and talk at the new places, and the freeway cars drive.
+- **On an emulated budget phone** (Samsung Galaxy A06, lowest graphics, its own memory, other apps using a lot): the corner reads well, 257 draw calls, and streaming stays within the phone's memory (it keeps about 512 studs around you). My computer can't tell me how fast a real phone runs.
+- Golden hour and night, compared with both pictures.
+
+### Not checked yet
+- Rain on the new streets and in the new shops.
+- A police raid on the new homes (raid vans are still kept inside the old part of the map).
+- NPC traffic near the new blocks, and parking there.
+- Two players at the new corner.
+
+### Fixed along the way
+- Shop glass doors swung out into the street. They open inward now.
+- The old fake skyline stood right behind the freeway. It's gone, and a hazier one is further away.
+- At night the plaza sign's posts covered its letters, the purple sign lit half the sidewalk, and the market's ceiling lights shone through its roof. All fixed: small signs now only light the ground near them.
+- The new blocks had no corner for shoes, so nobody could work them or take them over. Each has one now.
+
+### Choices I made
+- **The east blocks reach the freeway with no street at x 350.** That way nothing that's already built had to move. The plan still works.
+- **Loading distance stays at 1,024 studs for now.** The budget phone drops to about 512 by itself. I'll set it lower when the rest of the map is in.
+- **Downtown's skyline is behind the hills from The Flats today.** It moves into view when Downtown is built (step 8), and the hills move then.
+- I kept the apartment walls a softer orange than the picture: the bright orange looked plastic in the game.
 
 ---
 

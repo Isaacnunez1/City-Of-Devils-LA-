@@ -31,7 +31,7 @@ UIKit.SLANT = Font.new(FAMILY, Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 
 UIKit.ART = {
 	Icons = "rbxassetid://126100889504297", Bar = "rbxassetid://128311451106347", City = "rbxassetid://124302719633784",
-	Wall = "rbxassetid://82831526147359", Map = "rbxassetid://81867873323295", Cash = "rbxassetid://131120165172509",
+	Wall = "rbxassetid://82831526147359", Map = "rbxassetid://132457839780912", Cash = "rbxassetid://131120165172509",
 }
 -- where each icon is on the sheet (column, row)
 local ICONS = { clipboard = { 0,0 }, pin = { 1,0 }, pinline = { 2,0 }, camera = { 3,0 }, heart = { 4,0 }, phone = { 5,0 }, feedback = { 6,0 }, chat = { 7,0 }, bell = { 0,1 }, right = { 1,1 }, chevR = { 2,1 }, chevL = { 3,1 }, target = { 4,1 }, warn = { 5,1 }, bank = { 6,1 }, star = { 7,1 }, starline = { 0,2 }, body = { 1,2 }, box = { 2,2 }, x = { 3,2 }, lock = { 4,2 }, send = { 5,2 }, plus = { 6,2 }, minus = { 7,2 }, center = { 0,3 }, search = { 1,3 }, people = { 2,3 }, person = { 3,3 }, crown = { 4,3 }, gear = { 5,3 }, photo = { 6,3 }, clock = { 7,3 }, stopwatch = { 0,4 }, shield = { 1,4 }, map = { 2,4 }, run = { 3,4 }, up = { 4,4 }, pockets = { 5,4 }, hands = { 6,4 }, crouch = { 7,4 }, eye = { 0,5 }, horns = { 1,5 }, rank1 = { 2,5 }, rank2 = { 3,5 }, rank3 = { 4,5 }, binoculars = { 5,5 }, signal = { 6,5 }, battery = { 7,5 }, ticks = { 0,6 }, car = { 1,6 }, house = { 2,6 }, nav = { 3,6 }, diamond = { 4,6 }, note = { 5,6 }, check = { 6,6 }, badge = { 7,6 }, down = { 0,7 }, music = { 1,7 }, calendar = { 2,7 }, gun = { 3,7 }, drop = { 4,7 }, food = { 5,7 }, onion = { 6,7 }, again = { 7,7 } }

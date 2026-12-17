@@ -6,15 +6,18 @@
 local Hoods = {}
 
 Hoods.SIZE = 140
+Hoods.WEST, Hoods.NORTH = -1, -1 -- which block the first column and the first row are (0, 0 = the ATM)
 Hoods.GRID = {
-	{ "Rust St", "Calle Ceniza", "Ash Alley" },
-	{ "Ash St", "Flats Plaza", "Palmera Blvd" },
-	{ "900 Flats Ave", "7th St", "7th & Diablo" },
+	{ "Rust St", "Calle Ceniza", "Ash Alley", "Esquina Courts" },
+	{ "Ash St", "Flats Plaza", "Palmera Blvd", "Palmera Plaza" },
+	{ "900 Flats Ave", "7th St", "7th & Diablo", "Morales Row" },
 }
+-- The blocks by the freeway are deeper than the rest: this is how far east their sidewalks go.
+Hoods.DEEP = { Column = 2, East = 375 }
 
 function Hoods.at(position)
-	local column = math.clamp(math.floor(position.X / Hoods.SIZE + 0.5) + 2, 1, 3)
-	local row = math.clamp(math.floor(position.Z / Hoods.SIZE + 0.5) + 2, 1, 3)
+	local column = math.clamp(math.floor(position.X / Hoods.SIZE + 0.5) + 1 - Hoods.WEST, 1, #Hoods.GRID[1])
+	local row = math.clamp(math.floor(position.Z / Hoods.SIZE + 0.5) + 1 - Hoods.NORTH, 1, #Hoods.GRID)
 	return Hoods.GRID[row][column]
 end
 

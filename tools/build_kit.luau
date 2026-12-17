@@ -25,7 +25,7 @@ local TERRACOTTA, SAGE, TAN, CREAM = rgb(190, 98, 78), rgb(142, 160, 130), rgb(2
 local OCHRE, RED, GREY = rgb(220, 168, 94), rgb(172, 62, 54), rgb(160, 158, 152)
 Kit.Looks = {
 	Bungalow = { { TERRACOTTA, CREAM }, { SAGE, CREAM }, { TAN, CREAM }, { CREAM, rgb(150, 120, 96) } },
-	Apartments = { { rgb(206, 138, 100), RED }, { TERRACOTTA, CREAM }, { OCHRE, RED }, { TAN, rgb(122, 96, 78) }, { CREAM, TERRACOTTA } },
+	Apartments = { { rgb(194, 144, 114), RED }, { TERRACOTTA, CREAM }, { OCHRE, RED }, { TAN, rgb(122, 96, 78) }, { CREAM, TERRACOTTA } },
 	CornerStore = { { rgb(224, 186, 122), RED }, { CREAM, RED }, { CREAM, GREY } },
 	StripMall = { { rgb(214, 174, 124), RED }, { CREAM, TERRACOTTA }, { GREY, RED } },
 }
@@ -239,7 +239,11 @@ end
 local function bulb(f, c, color, range, power)
 	local p = deco(f, V(0.9, 0.35, 0.9), c, rgb(226, 214, 186), M.Glass)
 	local light = Instance.new("PointLight")
-	light.Range, light.Brightness, light.Color, light.Parent = range or 26, power or 0.9, color or rgb(255, 206, 146), p
+	light.Range, light.Brightness, light.Color = (range or 26) * 0.85, power or 0.9, color or rgb(255, 206, 146)
+	local low = Instance.new("Attachment") -- hung low, or it shines through onto the roof
+	low.Position = V(0, -4, 0)
+	low.Parent = p
+	light.Parent = low
 	return p
 end
 

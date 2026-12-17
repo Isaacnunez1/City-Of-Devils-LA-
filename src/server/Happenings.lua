@@ -264,7 +264,7 @@ box.FilterType = Enum.RaycastFilterType.Exclude
 local function pitch()
 	box.FilterDescendantsInstances = { workspace:FindFirstChild("People") }
 	for _ = 1, 60 do
-		local middle = V3(rng:NextInteger(-1, 1), 0, rng:NextInteger(-1, 1)) * Hoods.SIZE
+		local middle = V3(rng:NextInteger(-1, 2), 0, rng:NextInteger(-1, 1)) * Hoods.SIZE
 		local side = CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0)
 		local cf = CFrame.new(middle) * side * CFrame.new(47.5, 0.6, rng:NextNumber(-36, 36)) * CFrame.Angles(0, math.pi, 0)
 		local away = closest(cf.Position)

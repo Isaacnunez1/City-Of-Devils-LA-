@@ -104,7 +104,7 @@ local function paint(shop, on)
 			local part = (look:IsA("SurfaceGui") or look:IsA("Decal")) and look.Parent
 			if part and part:IsA("BasePart") and math.min(part.Size.X, part.Size.Z) < 0.2 then
 				local at = shop.spot.CFrame:PointToObjectSpace(part.Position)
-				if math.abs(at.X + 2.2) < (shop.width - 7.5) / 2 and at.Y > 2 and at.Y < 9 and at.Z < -0.3 and at.Z > -0.95 then
+				if math.abs(at.X - shop.paneAt) < shop.pane / 2 and at.Y > 2 and at.Y < 9 and at.Z < -0.3 and at.Z > -0.95 then
 					table.insert(shop.paint, { look, look:IsA("Decal") and look.Transparency, part, part.Transparency })
 				end
 			end
@@ -145,8 +145,8 @@ local function breakWindow(shop)
 	shop.broken = os.clock()
 	Trade.hurt(shop.name, 0.15)
 	paint(shop, false)
-	local width = shop.width - 7.5
-	local middle = CFrame.new(-2.2, 5.3, 0)
+	local width = shop.pane
+	local middle = CFrame.new(shop.paneAt, 5.3, 0)
 	sound("Glass", (shop.spot.CFrame * middle).Position)
 	if shop.glass then -- you can climb right in
 		shop.glass.Transparency, shop.glass.CanCollide = 1, false
@@ -166,7 +166,7 @@ local function breakWindow(shop)
 	-- and the rest, all over the sidewalk
 	for _ = 1, 26 do
 		local shard = piece(shop, Vector3.new(0.04, rng:NextNumber(0.2, 0.8), rng:NextNumber(0.15, 0.6)),
-			CFrame.new(-2.2 + rng:NextNumber(-width / 2, width / 2), shop.floor + 0.03, -1.2 - rng:NextNumber() ^ 1.6 * 4.5)
+			CFrame.new(shop.paneAt + rng:NextNumber(-width / 2, width / 2), shop.floor + 0.03, -1.2 - rng:NextNumber() ^ 1.6 * 4.5)
 				* CFrame.Angles(0, rng:NextNumber(0, 6.28), math.pi / 2), GLASS, Enum.Material.SmoothPlastic, "WedgePart")
 		shard.Transparency = 0.2
 		shard.Reflectance = 0.15
@@ -175,10 +175,10 @@ end
 
 local function board(shop) -- somebody nails plywood over the hole
 	shop.boards = true
-	local width = shop.width - 7.5
+	local width = shop.pane
 	for i = 1, 4 do
 		piece(shop, Vector3.new(width + rng:NextNumber(0, 0.8), 1.9, 0.12),
-			CFrame.new(-2.2 + rng:NextNumber(-0.2, 0.2), 1.6 + (i - 0.5) * 1.95, -0.8 - i * 0.015) * CFrame.Angles(0, 0, rng:NextNumber(-0.03, 0.03)),
+			CFrame.new(shop.paneAt + rng:NextNumber(-0.2, 0.2), 1.6 + (i - 0.5) * 1.95, -0.8 - i * 0.015) * CFrame.Angles(0, 0, rng:NextNumber(-0.03, 0.03)),
 			Color3.fromRGB(128, 104, 76):Lerp(Color3.fromRGB(92, 78, 62), rng:NextNumber()), Enum.Material.WoodPlanks)
 	end
 end
@@ -330,7 +330,7 @@ local function home(shop)
 end
 
 local function lookAt(shop) -- they watch the door
-	return (shop.spot.CFrame * CFrame.new(shop.width / 2 - 3.6, 0, 0)).Position
+	return (shop.spot.CFrame * CFrame.new(shop.doorAt, 0, 0)).Position
 end
 
 local talk
@@ -640,10 +640,12 @@ local function setup(spot)
 		floor = spot:GetAttribute("Floor") or 0, hood = Hoods.at(spot.Position + spot.CFrame.LookVector * 3), pressure = {}, asked = {},
 		openAt = 0, fallen = {}, home = spot:GetAttribute("Home") or Vector3.new(spot:GetAttribute("Width") / 2 - 6, 0, 17),
 	}
+	shop.paneAt, shop.pane = spot:GetAttribute("Glass") or -2.2, spot:GetAttribute("GlassWide") or shop.width - 7.5 -- the window
+	shop.doorAt = spot:GetAttribute("Door") or shop.width / 2 - 3.6
 	shops[shop.name] = shop
 	Trade.add(shop.name)
 	for _, part in workspace.City:GetDescendants() do
-		if part.Name == "ShopGlass" and (part.Position - (spot.CFrame * CFrame.new(-2.2, 5.3, 0)).Position).Magnitude < 1 then
+		if part.Name == "ShopGlass" and (part.Position - (spot.CFrame * CFrame.new(shop.paneAt, 5.3, 0)).Position).Magnitude < 1 then
 			shop.glass, shop.clear = part, part.Transparency
 		end
 	end
@@ -670,7 +672,7 @@ local function setup(spot)
 		end)
 		return prompt
 	end
-	shop.window = handle(CFrame.new(-3.5, 3.6, -1), "Break the window", 2, function(player, org)
+	shop.window = handle(CFrame.new(shop.paneAt - 1.3, 3.6, -1), "Break the window", 2, function(player, org)
 		if shop.broken then
 			return
 		end
@@ -685,7 +687,7 @@ local function setup(spot)
 			shop.person:say(pick({ "My window!", "Are you crazy?", "You're paying for that!" }))
 		end
 	end)
-	shop.door = handle(CFrame.new(shop.width / 2 - 4.6, 3.6, 8), "Wreck the place", 6, function(player, org)
+	shop.door = handle(CFrame.new(shop.doorAt - 1, 3.6, 8), "Wreck the place", 6, function(player, org)
 		if shop.wrecked or not shop.broken then
 			return
 		end
@@ -752,7 +754,7 @@ function Shops.init()
 			return nil
 		end
 		Trade.visit(shop.name)
-		local at = shop.spot.CFrame * CFrame.new(shop.width / 2 - rng:NextNumber(4, 6.5), 0, rng:NextNumber(4, 10))
+		local at = shop.spot.CFrame * CFrame.new(shop.doorAt - rng:NextNumber(0.4, 2.9), 0, rng:NextNumber(4, 10))
 		return Vector3.new(at.X, shop.spot.Position.Y + shop.floor, at.Z), home(shop)
 	end
 	table.insert(Orgs.extras, function(player, view)

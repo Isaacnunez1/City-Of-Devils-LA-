@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Remotes = require(script.Parent.Remotes)
 local Looks = require(script.Parent.Looks)
 
@@ -40,6 +41,13 @@ for ix = -1, 1 do
 			for _, sz in { -1, 1 } do
 				table.insert(CORNERS, Vector3.new(ix * 140 + sx * 46.5, 0.6, iz * 140 + sz * 46.5))
 			end
+		end
+	end
+end
+for iz = -1, 1 do -- the deep blocks by the freeway: one more in the middle, so nobody walks too far without turning
+	for _, x in { Hoods.DEEP.Column * 140 - 46.5, 304, Hoods.DEEP.East } do
+		for _, sz in { -1, 1 } do
+			table.insert(CORNERS, Vector3.new(x, 0.6, iz * 140 + sz * 46.5))
 		end
 	end
 end

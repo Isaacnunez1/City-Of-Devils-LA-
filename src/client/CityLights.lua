@@ -97,7 +97,9 @@ local function setSign(part, on)
 			local shine = Instance.new("SurfaceLight")
 			shine.Name = "Shine"
 			shine.Face, shine.Angle = gui.Face, 140
-			shine.Color, shine.Brightness, shine.Range = old.color, 2.6, 24
+			local face = part.Size -- a payphone doesn't light up the whole sidewalk
+			shine.Color, shine.Brightness = old.color, 2
+			shine.Range = math.clamp(math.sqrt(math.max(face.X, face.Z) * face.Y) * 2.6, 5, 22)
 			shine.Parent = part
 		end
 		if tube then
@@ -224,6 +226,9 @@ task.spawn(function()
 		local isNight = hour >= 17.7 or hour < 6.3 or dark
 		if isNight ~= night then
 			night = isNight
+			for _, lights in CollectionService:GetTagged("SkyWindows") do -- Downtown, across the freeway
+				lights.Enabled = night
+			end
 			local count = 0
 			for _, tag in TAGS do
 				for _, part in CollectionService:GetTagged(tag) do

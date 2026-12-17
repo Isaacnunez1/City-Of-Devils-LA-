@@ -20,28 +20,28 @@ local BLEND = 14 -- seconds to get most of the way to new weather
 -- The light through a day. Everything between two of these is blended, so it never jumps.
 -- The two looks to match are docs/art/flats-corner-golden-hour.png and flats-corner-night.png.
 --   Inside, Outside = light in the shadows    Haze, Decay = the air, toward and away from the sun
---   Thick = how much haze    Glare = how far the sun's color spreads    Offset = how hazy near things get
+--   Thick = how much haze    Glare = how far the sun's color spreads    Offset = how hazy near things get    Dense = how soon the haze starts
 --   Sun = how strong    Warm = color added where the sun lands    Expose = the camera's exposure
 --   Tint, Color, Contrast = the final grade    Cloud = the clouds' color (by CloudBy)    Open = fewer clouds
 --   Bloom = glow around bright things
 local DAY = {
 	Inside = rgb(86, 82, 79), Outside = rgb(148, 143, 138), Haze = rgb(210, 160, 126), Decay = rgb(190, 130, 90), Thick = 2.5,
-	Glare = 0, Offset = 0.6, Sun = 2.3, Warm = rgb(0, 0, 0), Expose = 0.45, Tint = rgb(252, 242, 226), Color = -0.25, Contrast = 0.08,
+	Glare = 0, Offset = 0.6, Dense = 1, Sun = 2.3, Warm = rgb(0, 0, 0), Expose = 0.45, Tint = rgb(252, 242, 226), Color = -0.25, Contrast = 0.08,
 	Cloud = rgb(156, 148, 138), CloudBy = 0, Open = 1, Bloom = 0.3,
 }
 local GOLDEN = {
-	Inside = rgb(100, 76, 64), Outside = rgb(176, 126, 106), Haze = rgb(240, 146, 114), Decay = rgb(222, 96, 60), Thick = 2.3,
-	Glare = 0.35, Offset = 0.56, Sun = 4.8, Warm = rgb(140, 58, 0), Expose = 0.2, Tint = rgb(255, 232, 208), Color = 0.04, Contrast = 0.12,
+	Inside = rgb(100, 76, 64), Outside = rgb(176, 126, 106), Haze = rgb(255, 206, 178), Decay = rgb(255, 176, 130), Thick = 2.1,
+	Glare = 0.35, Offset = 0.3, Dense = 0.78, Sun = 4.8, Warm = rgb(110, 52, 10), Expose = 0.2, Tint = rgb(255, 232, 208), Color = 0.04, Contrast = 0.12,
 	Cloud = rgb(245, 140, 134), CloudBy = 1, Open = 0.7, Bloom = 0.45,
 }
 local DUSK = { -- the sun is down, the sky still burns
 	Inside = rgb(78, 62, 72), Outside = rgb(128, 96, 110), Haze = rgb(196, 98, 104), Decay = rgb(150, 70, 84), Thick = 2.3,
-	Glare = 0.3, Offset = 0.5, Sun = 2, Warm = rgb(60, 20, 20), Expose = 0.2, Tint = rgb(255, 236, 228), Color = 0.02, Contrast = 0.12,
+	Glare = 0.3, Offset = 0.5, Dense = 0.9, Sun = 2, Warm = rgb(60, 20, 20), Expose = 0.2, Tint = rgb(255, 236, 228), Color = 0.02, Contrast = 0.12,
 	Cloud = rgb(190, 96, 116), CloudBy = 1, Open = 0.7, Bloom = 0.6,
 }
 local NIGHT = {
 	Inside = rgb(72, 65, 80), Outside = rgb(96, 93, 130), Haze = rgb(26, 32, 62), Decay = rgb(20, 24, 48), Thick = 1.7,
-	Glare = 0, Offset = 0.5, Sun = 1.5, Warm = rgb(0, 0, 0), Expose = 0.85, Tint = rgb(250, 244, 244), Color = -0.06, Contrast = 0.08,
+	Glare = 0, Offset = 0.5, Dense = 1, Sun = 1.5, Warm = rgb(0, 0, 0), Expose = 0.85, Tint = rgb(250, 244, 244), Color = -0.06, Contrast = 0.08,
 	Cloud = rgb(48, 52, 82), CloudBy = 0.85, Open = 0.8, Bloom = 0.8,
 }
 local KEYS = {
@@ -101,7 +101,7 @@ local function paint()
 		air.Decay = light.Decay:Lerp(grey, now.TintBy)
 		air.Haze = math.max(light.Thick + now.Haze, 0)
 		air.Glare, air.Offset = light.Glare * fair, light.Offset
-		air.Density = now.Fog
+		air.Density = now.Fog * light.Dense
 	end
 	if clouds then
 		clouds.Cover, clouds.Density = now.Cover * (1 + (light.Open - 1) * fair), now.Thick

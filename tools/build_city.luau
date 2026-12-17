@@ -1824,6 +1824,9 @@ local SHOE_SPOTS = { -- address, which way the street runs, the street, how far 
 	{ "7th St, by Diablo Freight", "H", 70, 136, 1 },
 	{ "7th St, by the gas station", "H", 70, 0, 1 },
 	{ "Ash St, by the warehouse", "H", -70, -135, -1 },
+	{ "Palmera Blvd, by the market", "V", 210, -152, 1 },
+	{ "Palmera Blvd, by the strip mall", "V", 210, 21, 1 },
+	{ "7th St, by Morales Row", "H", 70, 306, 1 },
 }
 function B.shoeSpots()
 	local old = workspace:FindFirstChild("ShoeSpots")
@@ -2454,6 +2457,8 @@ end
 -- The same tools, for the builders of other places (JailBuilder).
 B.tools = {
 	solid = solid, deco = deco, cyl = cyl, ghost = ghost, tag = tag, words = words, at = at, turn = turn, picture = picture, grime = grime,
+	palm = palm, plantedTree = plantedTree, hydrant = hydrant, trashCan = trashCan, bench = bench, dumpster = dumpster, busStop = busStop, car = car, junk = junk,
+	lowWall = lowWall, powerPole = powerPole, wire = wire,
 	model = model, prop = prop, stage = stage, streetLamp = streetLamp, wallLamp = wallLamp, fence = fence, weeds = weeds, scrawl = scrawl, graffiti = graffiti,
 }
 
