@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), the rest of its blocks, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
+   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), the north row, the B6 freeway, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -24,7 +24,40 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
-## Round 32 (Dec 17, 2026): map step 1, part 1: the corner from your picture
+## Round 33 (Dec 17, 2026): map step 1, part 2: the west side of The Flats
+
+### Pictures
+- docs/shots/r33-tire-row.jpg: Rust St at golden hour, the tire shop on the left
+- docs/shots/r33-maps-app.jpg: the phone map with the new column (Tire Row, Las Palmas, Cypress Row)
+
+### What's in
+- **Three new blocks west of Rust St**, where the tall filler buildings stood:
+  - **Tire Row:** a used-tire shop (three roll-up doors, a car on the lift, tire racks, a tire tower, hand-painted "LLANTAS / TIRES" boards) with a fenced yard full of wrecks and tire piles.
+  - **Las Palmas:** a worn two-floor apartment block with a dirt front yard, low walls, palms, an old couch. 8 studios to rent: **455 Rust St #1 to #8**.
+  - **Cypress Row:** four small bungalows behind chain-link: **2207 and 2223 7th St, 2210 and 2226 Mission Rd**.
+- **Kingsdale Ave**, a new street at the far west edge (x -350), fenced off on the far side with green screens and tags. Past the fence you see the low roofs, palms and a church of Kingsdale far away (that district comes in map step 7). The road is closed at both ends for now.
+- 3 new shoe corners on Rust St and 7th St, so the new blocks can be taken over like the others.
+- The city now has 44 homes. The phone map shows 5 columns of blocks.
+
+### How to test it
+- Walk west on Ash St past Rust St: the tire shop, Las Palmas and the bungalows should look as worn as the rest of The Flats.
+- Rent a studio at Las Palmas (stand at the door, hold E). Lenny texts you like at any other place.
+- Open Maps on the phone: the new blocks have names and can be claimed.
+
+### What I checked
+- All builders run without errors; the new blocks look right in Studio and in a play test.
+- Rented 455 Rust St #2 with real keys: you go inside and Lenny texts you.
+- A police raid on 455 Rust St #2: the van parks on the street right next to the building. (Before a fix it stopped about 100 studs away, because raids, cars and lookouts only knew the old edges of the city. There's now one list of how far the streets reach, in `Hoods.REACH`.)
+- The phone map shows the new column with the right names. No new errors in the output.
+
+### Not checked yet
+- The emulated phone test for this step (I'll do it with the north row next round), the night look of the new blocks, taking over a west block, rain on Kingsdale Ave.
+
+### Choices I made
+- Kingsdale Ave is the real street Kingsdale will be built on later, not a fake one: when step 7 comes, the fence goes and the far buildings become real.
+- The far buildings are simple shapes on purpose, so they cost almost nothing on phones.
+
+, 2026): map step 1, part 1: the corner from your picture
 
 Pictures are in `docs/shots`: `r32-golden-corner.jpg` (compare it with `docs/art/flats-corner-golden-hour.png`), `r32-night-corner.jpg`, `r32-night-plaza.jpg`, `r32-market-fridge.jpg`, `r32-broken-window.jpg`, `r32-maps.jpg` and `r32-budget-phone.jpg`.
 

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Raid = require(ReplicatedStorage.Shared.Raid)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Combat = require(script.Parent.Combat)
@@ -109,13 +110,16 @@ function Suspicion.curb(position, least, most)
 	overlap.FilterDescendantsInstances = { workspace.People }
 	for _, road in ROADS do
 		for _, side in { -1, 1 } do
-			for along = -180, 180, 6 do
+			for along = Hoods.REACH.West + 6, Hoods.REACH.East - 6, 6 do
 				local clear = true
 				for _, cross in ROADS do
 					clear = clear and math.abs(along - cross) > 32
 				end
 				for _, upright in clear and { true, false } or {} do
 					local spot = upright and Vector3.new(road + side * LANE, 0, along) or Vector3.new(along, 0, road + side * LANE)
+					if upright and (along < Hoods.REACH.North or along > Hoods.REACH.South) then
+						continue
+					end
 					local away = ((spot - position) * Vector3.new(1, 0, 1)).Magnitude
 					if away > least and away < most then
 						local cf = CFrame.new(spot) * CFrame.Angles(0, upright and 0 or math.pi / 2, 0)

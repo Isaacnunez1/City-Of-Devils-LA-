@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Raid = require(ReplicatedStorage.Shared.Raid)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
@@ -90,7 +91,8 @@ local function stopFor(door)
 	for _, road in ROADS do
 		for _, upright in { true, false } do
 			local off = upright and door.X - road or door.Z - road
-			local along = math.clamp(upright and door.Z or door.X, -185, 185)
+			local reach = Hoods.REACH
+			local along = upright and math.clamp(door.Z, reach.North + 12, reach.South - 12) or math.clamp(door.X, reach.West + 12, reach.East - 12)
 			if not best or math.abs(off) < best then
 				best = math.abs(off)
 				local side = off > 0 and 1 or -1

@@ -35,7 +35,7 @@ PhysicsService:CollisionGroupSetCollidable("People", "People", false)
 
 -- Every sidewalk corner in the neighborhood.
 local CORNERS = {}
-for ix = -1, 1 do
+for ix = Hoods.WEST, 1 do
 	for iz = -1, 1 do
 		for _, sx in { -1, 1 } do
 			for _, sz in { -1, 1 } do

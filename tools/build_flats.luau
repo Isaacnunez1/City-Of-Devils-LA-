@@ -533,6 +533,18 @@ function F.homes()
 			homeDoor(folder, APARTMENTS * d, "1400 Ash St #" .. n, n, 1400, "Studio")
 		end
 	end
+	-- the west column: Las Palmas (the kit's apartments, a size smaller) and Cypress Row
+	local palmas, s = at(-286, CURB, 0) * EAST, 0.88
+	n = 0
+	for _, y in { 0.5, 12.8 } do
+		for _, d in { at(17, y, -4), at(-6, y, -4), at(-23, y, -8) * turn(-pi / 2), at(23, y, -8) * turn(pi / 2) } do
+			n += 1
+			homeDoor(folder, palmas * at(d.X * s, d.Y * s, d.Z * s) * d.Rotation, "455 Rust St #" .. n, n, 455, "Studio")
+		end
+	end
+	for _, h in { { -306, 124.2, NORTH, "2207 7th St" }, { -254, 124.2, NORTH, "2223 7th St" }, { -302, 155.8, SOUTH, "2210 Mission Rd" }, { -258, 155.8, SOUTH, "2226 Mission Rd" } } do
+		homeDoor(folder, at(h[1], CURB, h[2]) * h[3] * at(0, 1.3 * SMALL, -9.625 * SMALL), h[4], nil, tonumber(h[4]:match("%d+")), "House")
+	end
 	return #folder:GetChildren() .. " homes"
 end
 
@@ -738,10 +750,263 @@ function F.skyline()
 		end
 	end)
 end
+-- The west column (Round 33): three of the old square blocks across Rust St, x -332 to -228,
+-- and Kingsdale Ave behind them at x -350, the first street of Kingsdale (docs/MAP.md).
+local WEST_EDGE = -381 -- nobody gets past this until Kingsdale is there
+local DIRT = rgb(128, 110, 80)
+
+local function tire(f, cf, standing, loose) -- one old tire. cf = its middle
+	local p = cyl(f, 0.95, 2.7, standing and cf * CFrame.Angles(0, 0, -pi / 2) or cf, rgb(30, 29, 28), M.SmoothPlastic)
+	if loose then
+		ghost(p)
+	end
+	return p
+end
+local function tires(f, cf, n) -- a stack, lying flat. cf = on the ground
+	for k = 1, n do
+		tire(f, cf * at(rng:NextNumber(-0.15, 0.15), 0.48 + (k - 1) * 0.95, rng:NextNumber(-0.15, 0.15)))
+	end
+end
+local function pile(f, cf, n) -- thrown in a heap
+	for _ = 1, n do
+		local standing = rng:NextNumber() < 0.4
+		tire(f, cf * at(rng:NextNumber(-4, 4), standing and 1.35 or rng:NextNumber(0.48, 1.6), rng:NextNumber(-3, 3)) * turn(rng:NextNumber(0, 6)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), 0, 0), standing, true)
+	end
+end
+
+-- Rust St Llantas: a block garage with three roll-up doors. c = ground in the middle, the doors face -Z.
+local function tireShop(f, c)
+	local W, D, H = 60, 30, 15
+	local m = model(f, "TireShop")
+	local wall, red = rgb(190, 184, 172), rgb(156, 44, 36)
+	solid(m, V(W, H, 0.8), c * at(0, H / 2, D / 2 - 0.4), wall, M.Concrete)
+	for _, s in { -1, 1 } do
+		solid(m, V(0.8, H, D), c * at(s * (W / 2 - 0.4), H / 2, 0), wall, M.Concrete)
+		T.scrawl(f, c * at(s * W / 2, 0, 0) * turn(-s * pi / 2), D, 3)
+		T.grime(m:GetChildren()[#m:GetChildren()], 0.35)
+	end
+	T.scrawl(f, c * at(0, 0, D / 2) * turn(pi), W, 4)
+	solid(m, V(W, 0.8, D), c * at(0, H + 0.4, 0), rgb(92, 88, 84), M.Concrete)
+	solid(m, V(W, H - 10, 0.8), c * at(0, (H + 10) / 2, -D / 2 + 0.4), wall, M.Concrete)
+	deco(m, V(W + 0.4, 0.5, 1.3), c * at(0, H + 0.9, -D / 2 + 0.4), rgb(150, 144, 136), M.Concrete)
+	for i = 0, 3 do
+		local x = -W / 2 + 1.875 + i * 18.75
+		solid(m, V(3.75, 10, 0.8), c * at(x, 5, -D / 2 + 0.4), wall, M.Concrete)
+		deco(m, V(3.85, 2.6, 0.12), c * at(x, 1.3, -D / 2 - 0.03), red, M.Concrete)
+	end
+	deco(m, V(W - 1.6, 0.05, D - 1.6), c * at(0, 0.03, 0), rgb(62, 58, 54), M.Concrete).Transparency = 0.35 -- oil
+	for i, x in { -18.75, 0, 18.75 } do
+		if i == 1 then -- this one's been shut for years
+			local door = solid(m, V(15, 10, 0.3), c * at(x, 5, -D / 2 + 0.6), rgb(150, 146, 138), M.CorrodedMetal)
+			T.scrawl(f, c * at(x, 0, -D / 2 + 0.43), 14, 2)
+			door.Name = "Shutter"
+		else
+			deco(m, V(15, 1.4, 1.4), c * at(x, 9.3, -D / 2 + 1.3), rgb(120, 116, 110), M.CorrodedMetal)
+		end
+		T.wallLamp(m, c * at(x, 10.8, -D / 2 - 0.5))
+	end
+	for _, x in { -12, 12 } do -- tubes inside, on by day too
+		local tube = deco(m, V(7, 0.3, 0.6), c * at(x, H - 0.6, 0), rgb(226, 232, 222), M.Neon)
+		local low = Instance.new("Attachment")
+		low.Position, low.Parent = V(0, -3, 0), tube
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness, light.Color, light.Parent = 18, 0.6, rgb(236, 240, 226), low
+	end
+	prop(m, "EngineHoist", c * at(-2, 0, 6) * turn(0.5), nil, true)
+	prop(m, "ToolChest", c * at(27, 0, 11) * turn(-pi / 2), nil, true)
+	prop(m, "ToolChest", c * at(-6, 0, 13.4) * turn(pi), nil, true)
+	T.car(f, c * at(18.75, 0, 1) * turn(0.04))
+	for k = 0, 9 do -- the racks along the back
+		tires(f, c * at(-27 + k * 3, 0, D / 2 - 2.2), rng:NextInteger(3, 7))
+	end
+	for k = 0, 4 do -- and out front
+		tires(f, c * at(-26 + k * 3.1 + (k > 2 and 30 or 0), 0, -D / 2 - 3.5), rng:NextInteger(2, 6))
+	end
+	-- the sign: painted, by hand, a long time ago
+	local board = deco(m, V(34, 3.4, 0.25), c * at(-4, 12.4, -D / 2 - 0.15), rgb(164, 42, 34), M.Wood)
+	words(board, "LLANTAS   TIRES", rgb(240, 204, 86), Enum.Font.Oswald)
+	local small = deco(m, V(15, 2.4, 0.2), c * at(21, 12.4, -D / 2 - 0.15), rgb(222, 212, 190), M.Wood)
+	words(small, "USED & NEW  FLATS FIXED", rgb(150, 40, 32), Enum.Font.Oswald)
+	-- a tower of tires by the street, the top one painted
+	local tower = c * at(-27, 0, -D / 2 - 12)
+	tires(f, tower, 8)
+	tire(f, tower * at(0, 8.1, 0)).Color = rgb(214, 172, 50)
+	prop(m, "RoofHVAC", c * at(12, H + 0.8, 5), nil, true)
+	return m
+end
+
+function F.west()
+	local edge = workspace.City.Edge
+	for _, t in edge:GetChildren() do -- the office towers that stood here
+		if t.Name == "Tower" then
+			local p = t:GetBoundingBox().Position
+			if p.X < -250 and math.abs(p.Z) < 200 then
+				t:Destroy()
+			end
+		end
+	end
+	return stage("W_RustWest", function(f)
+		-- Tire Row: Rust St Llantas and its yard
+		lot(f, 84, 84, at(-280, CURB, -140), rgb(150, 146, 140), M.Asphalt)
+		tireShop(f, at(-262, CURB, -140) * EAST)
+		for _, s in { { V(-322, CURB, -182), V(-322, CURB, -150) }, { V(-322, CURB, -134), V(-322, CURB, -98) }, { V(-322, CURB, -182), V(-277, CURB, -182) }, { V(-322, CURB, -98), V(-277, CURB, -98) } } do
+			T.fence(f, s[1], s[2], 8)
+		end
+		prop(f, "Wreck", at(-306, CURB, -168) * turn(0.4), nil, true)
+		prop(f, "Wreck", at(-292, CURB, -112) * turn(2.9), nil, true)
+		T.car(f, at(-310, CURB, -118) * turn(-0.2))
+		prop(f, "EngineHoist", at(-298, CURB, -150) * turn(1.2), nil, true)
+		pile(f, at(-312, CURB, -142), 14)
+		pile(f, at(-288, CURB, -176), 9)
+		T.junk(f, at(-316, CURB, -104) * turn(1))
+		T.dumpster(f, at(-318, CURB, -176) * turn(pi / 2))
+		T.car(f, at(-246, CURB, -103) * turn(pi / 2 + 0.1))
+		-- Las Palmas: courtyard apartments with a dirt front yard and parking out back
+		lot(f, 26, 84, at(-251, CURB, 0), DIRT, M.Ground)
+		local apts = shut(Kit.place("Apartments", f, CFrame.new(), 3))
+		apts:ScaleTo(0.88)
+		apts:PivotTo(at(-286, CURB, 0) * EAST)
+		apts.Name = "LasPalmas"
+		T.lowWall(f, V(-239, CURB, -42), V(-239, CURB, -5), 2.6, rgb(206, 178, 140), M.Plaster)
+		T.lowWall(f, V(-239, CURB, 5), V(-239, CURB, 42), 2.6, rgb(206, 178, 140), M.Plaster)
+		local sign = deco(f, V(13, 2.4, 0.4), at(-238.6, CURB + 4.2, -12) * EAST, rgb(58, 92, 84), M.Wood)
+		words(sign, "LAS PALMAS", rgb(232, 214, 168), Enum.Font.Oswald)
+		for _, y in { -1, 1 } do
+			solid(f, V(0.4, 4, 0.4), at(-238.6, CURB + 2, -12 + y * 6), rgb(70, 66, 62), M.Metal)
+		end
+		T.palm(f, at(-247, CURB, -30), 34)
+		T.palm(f, at(-247, CURB, 27), 27)
+		prop(f, "Couch", at(-250, CURB, 14) * turn(-pi / 2 + 0.2), 1.1, true)
+		prop(f, "Cart", at(-244, CURB, 34) * turn(2), 1.1, true)
+		prop(f, "Mattress", at(-256, CURB, -40) * turn(0.3), nil, true)
+		for k = 1, 6 do
+			prop(f, "Bush", at(-252 + rng:NextNumber(-8, 8), CURB, -36 + k * 12) * turn(k), rng:NextNumber(0.35, 0.7)).CastShadow = false
+		end
+		for _, z in { -34, -14, 10, 32 } do
+			T.car(f, at(-315, CURB, z) * turn(rng:NextNumber() < 0.5 and 0 or pi))
+		end
+		T.dumpster(f, at(-318, CURB, 43) * turn(pi / 2), rgb(44, 62, 96))
+		-- Cypress Row: four small bungalows, back to back
+		lot(f, 84, 84, at(-280, CURB, 140), DIRT, M.Ground)
+		for _, h in { { -306, 124.2, NORTH, 2, "2207" }, { -254, 124.2, NORTH, 3, "2223" }, { -302, 155.8, SOUTH, 4, "2210" }, { -258, 155.8, SOUTH, 1, "2226" } } do
+			local m = shut(Kit.place("Bungalow", f, CFrame.new(), h[4], { Yard = true }))
+			m:ScaleTo(SMALL)
+			m:PivotTo(at(h[1], CURB, h[2]) * h[3])
+			local plate = m.Porch.HouseNumber
+			plate:FindFirstChildOfClass("SurfaceGui"):Destroy()
+			words(plate, h[5], rgb(226, 206, 160), Enum.Font.Oswald)
+			local front = h[3] == NORTH and 98.6 or 181.4
+			T.fence(f, V(h[1] - 22, CURB, front), V(h[1] - 2.4, CURB, front), 4.2)
+			T.fence(f, V(h[1] + 2.4, CURB, front), V(h[1] + 22, CURB, front), 4.2)
+			T.junk(f, at(h[1] + (h[1] < -280 and -14 or 14), CURB, h[2] + (h[3] == NORTH and -14 or 14)) * turn(h[2]))
+			T.trashCan(f, at(h[1] + 6, CURB, front + (h[3] == NORTH and -1.6 or 1.6)))
+		end
+		T.fence(f, V(-322, CURB, 140), V(-238, CURB, 140), 6)
+		T.car(f, at(-280, CURB, 108) * turn(0.03))
+		prop(f, "Wreck", at(-280, CURB, 171) * turn(pi + 0.08), nil, true)
+		T.plantedTree(f, at(-280, CURB, 130), "Laurel", 0.9)
+		prop(f, "Couch", at(-236, CURB, 166) * turn(-pi / 2), 1.1, true)
+		-- the sidewalks, the light and the wires
+		for _, z in { -140, 0, 140 } do
+			curbSide(f, at(-227.8, CURB, z) * EAST, 100)
+			curbSide(f, at(-332.2, CURB, z) * WEST, 100)
+			curbSide(f, at(-280, CURB, z - 52.2) * NORTH, 100)
+			curbSide(f, at(-280, CURB, z + 52.2) * SOUTH, 100)
+		end
+		poles(f, { V(-231.2, CURB, -186), V(-231.2, CURB, -100), V(-231.2, CURB, -42), V(-231.2, CURB, 42), V(-231.2, CURB, 98), V(-231.2, CURB, 184) }, turn(0))
+		for i, z in { -176, -20, 32, 116, 178 } do
+			deco(f, V(3.4, 0.08, 3.4), at(-231, CURB, z), rgb(94, 74, 54), M.Ground)
+			T.palm(f, at(-231, CURB, z), i % 2 == 0 and 26 or 33)
+		end
+		for _, z in { -150, -24, 24, 128, 166 } do
+			T.car(f, at(-224, 0, z) * turn(pi))
+		end
+		T.hydrant(f, at(-232, CURB, 62))
+		T.busStop(f, at(-230.4, CURB, -40) * turn(pi / 2))
+	end)
+end
+
+-- Kingsdale Ave: the street behind the west column. Kingsdale itself isn't built yet: a fence with
+-- a screen, and low shapes of it far off, so nobody looks out at empty desert.
+function F.kingsdale()
+	local edge = workspace.City.Edge
+	for _, p in edge:GetDescendants() do
+		if p:IsA("BasePart") then
+			if p.Name == "MapEdge" then
+				if p.Position.X < -300 then
+					p.CFrame += V(WEST_EDGE - p.Position.X, 0, 0)
+				elseif math.abs(p.Position.Z) > 300 and p.Position.X - p.Size.X / 2 > WEST_EDGE then
+					local high = p.Position.X + p.Size.X / 2
+					p.Size = V(high - WEST_EDGE, p.Size.Y, p.Size.Z)
+					p.CFrame += V((high + WEST_EDGE) / 2 - p.Position.X, 0, 0)
+				end
+			elseif p.Parent == edge and math.abs(p.Position.X + 333.5) < 1.5 and math.abs(p.Position.Z) < 300 then
+				p:Destroy() -- ROAD CLOSED, where the streets now go on to Kingsdale Ave
+			end
+		end
+	end
+	return stage("W_KingsdaleAve", function(f)
+		local road = workspace.City.Roads.Asphalt:Clone()
+		road.Size = V(32, 4, 676)
+		road.CFrame = at(-354, -2, 0)
+		road.Parent = f
+		for _, s in { { -338, -228 }, { -192, -88 }, { -52, 52 }, { 88, 192 }, { 228, 338 } } do
+			for _, dx in { -0.45, 0.45 } do
+				paint(f, V(0.32, 0.05, s[2] - s[1]), at(-350 + dx, 0.03, (s[1] + s[2]) / 2), rgb(206, 166, 58), 0.25)
+			end
+		end
+		picture(solid(f, V(9, CURB, 676), at(-372.6, CURB / 2, 0), rgb(134, 130, 123), M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
+		solid(f, V(0.9, CURB + 0.02, 676), at(-368.4, CURB / 2, 0), rgb(178, 175, 168), M.Concrete)
+		for z = -338, 254, 84.5 do
+			T.fence(f, V(-376.6, CURB, z), V(-376.6, CURB, z + 84.5), 9)
+		end
+		for _, s in { { -300, 70 }, { -150, 90 }, { 10, 60 }, { 150, 80 }, { 280, 50 } } do -- green screen, torn and tagged
+			local screen = deco(f, V(0.08, 6.6, s[2]), at(-376.4, CURB + 4.4, s[1]), rgb(52, 70, 58), M.Fabric)
+			screen.Transparency = 0.08
+			T.scrawl(f, at(-376.3, CURB, s[1]) * EAST, s[2], 2)
+		end
+		for z = -330, 300, 85 do
+			T.weeds(f, at(-376, CURB, z + 40) * EAST, 80)
+		end
+		for _, z in { -290, -150, -10, 130, 270 } do
+			T.streetLamp(f, at(-371, CURB, z) * EAST)
+		end
+		for _, z in { -250, -110, 34, 166, 300 } do
+			T.car(f, at(-363.4, 0, z) * turn(0))
+		end
+		-- ROAD CLOSED at both ends, the same barriers as the other streets
+		for _, p in edge:GetChildren() do
+			if p:IsA("BasePart") and p.Position.X > -224 and p.Position.X < -196 and math.abs(math.abs(p.Position.Z) - 333.5) < 1.5 then
+				local copy = p:Clone()
+				copy.CFrame += V(-140, 0, 0)
+				copy.Parent = f
+			end
+		end
+		-- Kingsdale, far off: rooftops, a church and palms in the haze
+		local far = model(f, "Far")
+		far.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		local tones = { rgb(176, 158, 136), rgb(160, 150, 142), rgb(184, 150, 122), rgb(150, 156, 146), rgb(196, 182, 158) }
+		for i = 1, 30 do
+			local w, d, h = rng:NextNumber(22, 42), rng:NextNumber(20, 36), rng:NextNumber(10, i % 6 == 0 and 34 or 22)
+			local x, z = -rng:NextNumber(404, 660), rng:NextNumber(-330, 330)
+			local p = ghost(solid(far, V(w, h, d), at(x, h / 2, z) * turn(rng:NextNumber(-0.05, 0.05)), tones[i % #tones + 1], M.Plaster))
+			picture(p, "WallGrime", Enum.NormalId.Right, 30, 30, 0.2)
+			ghost(solid(far, V(w + 1, 0.8, d + 1), p.CFrame * at(0, h / 2 + 0.4, 0), rgb(96, 90, 86), M.Concrete))
+		end
+		local church = at(-452, 0, -64)
+		ghost(solid(far, V(30, 24, 46), church * at(0, 12, 0), rgb(214, 204, 186), M.Plaster))
+		ghost(solid(far, V(10, 46, 10), church * at(0, 23, -28), rgb(214, 204, 186), M.Plaster))
+		ghost(solid(far, V(0.8, 7, 0.8), church * at(0, 49.5, -28), rgb(60, 56, 52), M.Metal))
+		ghost(solid(far, V(4, 0.8, 0.8), church * at(0, 51, -28), rgb(60, 56, 52), M.Metal))
+		for _ = 1, 14 do
+			T.palm(far, at(-rng:NextNumber(396, 640), 0, rng:NextNumber(-330, 330)), rng:NextNumber(28, 44))
+		end
+	end)
+end
 
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

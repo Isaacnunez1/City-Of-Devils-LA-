@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local REACH = require(ReplicatedStorage.Shared:WaitForChild("Hoods")).REACH
 
 local player = Players.LocalPlayer
 local ROADS = { -210, -70, 70, 210 } -- the middle of every street, both ways
@@ -69,8 +70,8 @@ end
 local function near(p) -- the two closest places you could step onto a street
 	local found = {}
 	for _, road in ROADS do
-		table.insert(found, { at = Vector2.new(road, math.clamp(p.Y, -210, 210)) })
-		table.insert(found, { at = Vector2.new(math.clamp(p.X, -210, EAST), road) })
+		table.insert(found, { at = Vector2.new(road, math.clamp(p.Y, REACH.North, REACH.South)) })
+		table.insert(found, { at = Vector2.new(math.clamp(p.X, REACH.West, EAST), road) })
 	end
 	table.sort(found, function(a, b)
 		return (a.at - p).Magnitude < (b.at - p).Magnitude

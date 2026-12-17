@@ -25,6 +25,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Goods = require(ReplicatedStorage.Shared.Goods)
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Motors = require(ReplicatedStorage.Shared.Motors)
 local Chassis = require(ReplicatedStorage.Shared.Chassis)
 local Combat = require(script.Parent.Combat)
@@ -152,13 +153,15 @@ local function curb(near, kind, ignore)
 	local spots = {}
 	for _, road in ROADS do
 		for _, side in { -13.8, 13.8 } do
-			for along = -196, 196, 7 do
+			for along = Hoods.REACH.West, Hoods.REACH.East, 7 do
 				local crossing = false
 				for _, other in ROADS do
 					crossing = crossing or math.abs(along - other) < 32
 				end
 				if not crossing then
-					table.insert(spots, at(road + side, 0, along) * CFrame.Angles(0, side > 0 and 0 or math.pi, 0))
+					if along >= Hoods.REACH.North and along <= Hoods.REACH.South then
+						table.insert(spots, at(road + side, 0, along) * CFrame.Angles(0, side > 0 and 0 or math.pi, 0))
+					end
 					table.insert(spots, at(along, 0, road + side) * CFrame.Angles(0, side > 0 and -math.pi / 2 or math.pi / 2, 0))
 				end
 			end

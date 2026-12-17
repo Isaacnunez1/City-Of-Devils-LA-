@@ -6,12 +6,14 @@
 local Hoods = {}
 
 Hoods.SIZE = 140
-Hoods.WEST, Hoods.NORTH = -1, -1 -- which block the first column and the first row are (0, 0 = the ATM)
+Hoods.WEST, Hoods.NORTH = -2, -1 -- which block the first column and the first row are (0, 0 = the ATM)
 Hoods.GRID = {
-	{ "Rust St", "Calle Ceniza", "Ash Alley", "Esquina Courts" },
-	{ "Ash St", "Flats Plaza", "Palmera Blvd", "Palmera Plaza" },
-	{ "900 Flats Ave", "7th St", "7th & Diablo", "Morales Row" },
+	{ "Tire Row", "Rust St", "Calle Ceniza", "Ash Alley", "Esquina Courts" },
+	{ "Las Palmas", "Ash St", "Flats Plaza", "Palmera Blvd", "Palmera Plaza" },
+	{ "Cypress Row", "900 Flats Ave", "7th St", "7th & Diablo", "Morales Row" },
 }
+-- How far the streets go that you can drive and park on, out from the ATM.
+Hoods.REACH = { West = -326, East = 368, North = -326, South = 326 }
 -- The blocks by the freeway are deeper than the rest: this is how far east their sidewalks go.
 Hoods.DEEP = { Column = 2, East = 375 }
 
