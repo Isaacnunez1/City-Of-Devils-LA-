@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local Cars = require(script.Parent.Cars)
 local Lives = require(script.Parent.Lives)
 local People = require(script.Parent.People)
 local Remotes = require(script.Parent.Remotes)
@@ -147,27 +148,30 @@ end
 
 local function carFire()
 	local cars = {}
-	for _, car in workspace.City:GetDescendants() do
-		if car:IsA("Model") and car.Name == "ParkedCar" and not burnt[car] then
-			local away = closest(car:GetPivot().Position)
+	for _, it in Cars.all do -- parked, and nobody you know
+		if not it.owner and not it.holder and not it.strip and not it.traffic and not Cars.busy(it) and it.root.Anchored then
+			local away = closest(it.root.Position)
 			if away > 35 and away < 130 then
-				table.insert(cars, car)
+				table.insert(cars, it)
 			end
 		end
 	end
-	local car = #cars > 0 and pick(cars)
-	local body = car and car:FindFirstChildWhichIsA("MeshPart", true)
+	local it = #cars > 0 and pick(cars)
+	local car = it and it.model
+	local body = car and car:FindFirstChild("Body")
 	local paint = body and body:FindFirstChildOfClass("SurfaceAppearance")
 	if not paint then
 		return false
 	end
-	burnt[car] = { paint, paint.Color, os.clock() }
+	it.strip = true -- nobody's driving this one anywhere
+	car:SetAttribute("Strip", true)
+	burnt[car] = { paint, paint.Color, os.clock(), it }
 	local size, middle = body.Size, body.Position
 	local hood = Instance.new("Part") -- what burns: the engine first, then all of it
 	hood.Name, hood.Transparency, hood.Anchored = "Fire", 1, true
 	hood.CanCollide, hood.CanQuery, hood.CanTouch = false, false, false
 	hood.Size = V3(size.X * 0.6, 0.5, size.Z * 0.24)
-	hood.CFrame = body.CFrame * CFrame.new(0, size.Y * 0.12, size.Z * 0.32)
+	hood.CFrame = body.CFrame * CFrame.new(0, size.Y * 0.12, size.Z * -0.32)
 	hood.Parent = car
 	local smoke = emitter(hood, SMOKE, {
 		Color = ColorSequence.new(Color3.fromRGB(96, 94, 92)), Size = NumberSequence.new(1.5, 8), Transparency = fade(0.72), Rate = 12,
@@ -204,7 +208,7 @@ local function carFire()
 	while os.clock() - started < long do
 		local at = math.min((os.clock() - started) / 25, 1) -- it spreads to the back
 		hood.Size = V3(size.X * 0.6, 0.5, size.Z * (0.24 + at * 0.6))
-		hood.CFrame = body.CFrame * CFrame.new(0, size.Y * (0.12 + at * 0.1), size.Z * 0.32 * (1 - at))
+		hood.CFrame = body.CFrame * CFrame.new(0, size.Y * (0.12 + at * 0.1), size.Z * -0.32 * (1 - at))
 		paint.Color = burnt[car][2]:Lerp(Color3.fromRGB(30, 27, 25), at)
 		glow.Brightness = rng:NextNumber(1.9, 3)
 		for _, player in Players:GetPlayers() do
@@ -413,9 +417,9 @@ function Happenings.init()
 					end
 				end)
 			end
-			for car, was in burnt do -- towed, and somebody else parks there
-				if os.clock() - was[3] > 2 * 24 * HOUR and closest(car:GetPivot().Position) > 120 then
-					was[1].Color = was[2]
+			for car, was in burnt do -- the city tows it when nobody's looking
+				if was[4].gone or os.clock() - was[3] > 24 * HOUR and closest(car:GetPivot().Position) > 120 then
+					Cars.remove(was[4])
 					burnt[car] = nil
 				end
 			end

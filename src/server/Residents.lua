@@ -568,6 +568,7 @@ local function lead(item) -- how they bring it up
 end
 
 -- Two people standing around, talking. This is how news gets across the neighborhood.
+local chats = {} -- what hasn't been said lately
 local function chat(life)
 	if not life.there or life.inside or os.clock() < (life.nextChat or 0) then
 		return
@@ -579,7 +580,10 @@ local function chat(life)
 			local item = tell(life, other)
 			local a, b = life.body, other.body
 			if a and b and not a.held and not b.held and a:alive() and b:alive() then
-				local line = pick(Lives.Chat)
+				if #chats == 0 then
+					chats = table.clone(Lives.Chat)
+				end
+				local line = table.remove(chats, rng:NextInteger(1, #chats)) -- everything gets said once before anything gets said twice
 				a:face(other.pos)
 				b:face(life.pos)
 				a:say(item and lead(item) or line[1])

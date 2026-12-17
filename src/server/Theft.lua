@@ -58,14 +58,15 @@ end
 local GLOVEBOX = { "Water", "Chips", "Bandage", "Flashlight", "Soda", "EmptyCan", "Cookies", "EnergyDrink" }
 local function kindOfCar()
 	local roll = rng:NextNumber()
-	for _, kind in Motors.Order do
+	for _, kind in Hot.Kinds do
 		roll -= Hot.Mix[kind] or 0
 		if roll <= 0 then
 			return kind
 		end
 	end
-	return "Sedan"
+	return "Beater"
 end
+Theft.kind = kindOfCar
 
 local function nearest(position)
 	local best = math.huge
@@ -78,17 +79,43 @@ local function nearest(position)
 	return best
 end
 
+-- Somebody's car, with whatever they left in it.
+local function make(kind, spot, tint)
+	local trunk = { Items = {}, Cash = rng:NextNumber() < 0.3 and rng:NextInteger(6, 60) or 0, Guns = {} }
+	for _ = 1, rng:NextInteger(0, 3) do
+		Goods.add(trunk.Items, pick(GLOVEBOX), 1)
+	end
+	return Cars.spawn(nil, { Id = HttpService:GenerateGUID(false), Kind = kind, Tint = tint or rng:NextInteger(1, #Motors.Kinds[kind].Tints), Trunk = trunk }, spot)
+end
+Theft.make = make
+
+function Theft.adopt(car, junk) -- it stays where it is, like any other parked car. Junk = towed as soon as nobody's around
+	strangers[car] = os.clock() - (junk and Hot.Stay or rng:NextNumber(0, Hot.Stay * 0.7))
+end
+
+-- The cars the city was built with turn into real ones you can take.
+local PROPS = { Beater1 = { "Beater", 1 }, Beater2 = { "Beater", 2 }, Beater3 = { "Beater", 3 }, Beater4 = { "Beater", 4 }, Beater5 = { "Beater", 5 }, Pickup1 = { "Pickup", 1 }, Pickup2 = { "Pickup", 2 }, BoxTruck = { "Box", 1 } }
+local function wakeUp()
+	for _, prop in workspace.City:GetDescendants() do
+		if prop:IsA("Model") and (prop.Name == "ParkedCar" or prop.Name == "BoxTruck") then
+			local body = prop:FindFirstChildWhichIsA("MeshPart")
+			local what = body and PROPS[body.Name]
+			if what then
+				local spot = body.CFrame * CFrame.new(0, -Motors.Kinds[what[1]].Body[2], 0)
+				prop:Destroy()
+				Theft.adopt(make(what[1], spot, what[2]))
+				task.wait()
+			end
+		end
+	end
+end
+
 local function leaveOne(kind, near)
 	kind = kind or kindOfCar()
-	local def = Motors.Kinds[kind]
 	for _ = 1, 8 do
 		local spot = Cars.free(near or Vector3.new(rng:NextNumber(-200, 200), 0, rng:NextNumber(-200, 200)), kind)
 		if near or nearest(spot.Position) > 70 then -- not out of thin air in front of somebody
-			local trunk = { Items = {}, Cash = rng:NextNumber() < 0.3 and rng:NextInteger(6, 60) or 0, Guns = {} }
-			for _ = 1, rng:NextInteger(0, 3) do
-				Goods.add(trunk.Items, pick(GLOVEBOX), 1)
-			end
-			local car = Cars.spawn(nil, { Id = HttpService:GenerateGUID(false), Kind = kind, Tint = rng:NextInteger(1, #def.Tints), Trunk = trunk }, spot)
+			local car = make(kind, spot)
 			strangers[car] = os.clock()
 			return car
 		end
@@ -153,7 +180,7 @@ local function working(prompt, part, sound, every)
 end
 
 local function canSteal(who, car)
-	if Cars.mine(who, car) or car.seats[1].who or car.strip or car.gone or Cars.speedOf(car) > 4 then
+	if Cars.mine(who, car) or car.seats[1].who or car.npc or car.strip or car.gone or Cars.speedOf(car) > 4 then
 		return false
 	elseif car.owner and Protection.isProtected(car.owner) then
 		Remotes.notify(who, "Won't budge.") -- new players keep their cars
@@ -182,6 +209,8 @@ local function hotwired(who, car)
 		Remotes.Waypoint:FireClient(car.owner, car.root.Position, "Your " .. plain(car), 60)
 	end
 end
+
+Theft.take = hotwired
 
 Cars.lock = function(car, jimmy, wire, part)
 	local jimmied, wired = working(jimmy, part, "Pry", 1.3), working(wire, part, "Gear", 0.7)
@@ -485,11 +514,7 @@ function Theft.init()
 		garage(player)
 	end)
 	task.spawn(function()
-		task.wait(6)
-		for _ = 1, Hot.Street do
-			leaveOne()
-			task.wait(0.2)
-		end
+		wakeUp()
 		local nextOne = 0
 		while true do
 			task.wait(1)

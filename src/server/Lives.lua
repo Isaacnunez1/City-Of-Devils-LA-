@@ -89,6 +89,12 @@ Lives.Chat = {
 	{ "That truck's tacos got smaller.", "Everything got smaller but the price." }, { "I'm about to get out of here for good.", "You said that last year." },
 	{ "Somebody took my tires.", "All of them?" }, { "You look tired.", "I been tired since '09." },
 	{ "Power went out on my side.", "Pay the bill, then." }, { "You see the game?", "Don't talk to me about that game." },
+	{ "He still owe you that money?", "He crosses the street when he sees me." }, { "They closing the laundromat?", "They been closing it since I was a kid." },
+	{ "Your cousin out yet?", "Two more months. If he behaves." }, { "That dog was barking all night.", "That wasn't the dog." },
+	{ "You find work?", "Work found me. I'm hiding." }, { "Gas went up again.", "That's why I walk." },
+	{ "Who's that parked over there?", "Don't look. Just don't look." }, { "Landlord came by.", "I wasn't home. I was on the floor, but I wasn't home." },
+	{ "It's hot.", "It's the smog. It holds it in." }, { "You eat today?", "Coffee counts." },
+	{ "My nephew got a car.", "Got it, or got it?" }, { "They fixed the light on the corner.", "Give it a week." },
 }
 Lives.Agree = { "For real?", "That's messed up.", "On this block? Figures.", "Keep your voice down." }
 

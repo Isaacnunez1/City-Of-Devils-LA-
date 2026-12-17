@@ -108,10 +108,10 @@ local function build(kind, tint, cf)
 	body.Anchored, body.CanCollide, body.CanTouch, body.Massless = false, false, false, true
 	body.SurfaceAppearance.Color = def.Tints[tint] or def.Tints[1]
 	stick(body)
-	local name, radius, track, front, back = table.unpack(def.Wheel)
+	local name, radius, track, front, back, scale = table.unpack(def.Wheel)
 	for i, spot in { V(-track, radius, front), V(track, radius, front), V(-track, radius, back), V(track, radius, back) } do
 		local wheel = ghost(assets[name]:Clone())
-		wheel.Name, wheel.Anchored = "Wheel" .. i, false
+		wheel.Name, wheel.Anchored, wheel.Size = "Wheel" .. i, false, wheel.Size * (scale or 1)
 		local joint = Instance.new("Motor6D") -- devices turn these (Client.Drive)
 		joint.Name = "Joint"
 		joint.C0 = root.CFrame:ToObjectSpace(cf * at(spot) * CFrame.Angles(0, i % 2 == 0 and math.pi or 0, 0))
@@ -183,7 +183,7 @@ local function show(car)
 		full = full and seat.who ~= nil
 	end
 	local driver = car.seats[1].who
-	car.model:SetAttribute("Driver", driver and driver.UserId or 0)
+	car.model:SetAttribute("Driver", driver and driver.UserId or car.npc and -1 or 0) -- -1 = somebody who lives here (Server.Traffic)
 	car.model:SetAttribute("Full", full)
 end
 
@@ -370,15 +370,25 @@ local function spawnCar(player, record, cf)
 	Use.on(prompt(left, "Drive", "Drive", 0.2, 6), left, function(who)
 		if not mine(who, car) then
 			return
-		elseif car.seats[1].who then
+		elseif car.seats[1].who or car.npc then
 			return
 		end
 		getIn(who, car, 1)
 	end)
-	Use.on(prompt(left, "Pull", "Pull them out", 2.2, 6), left, function(who)
+	local pull = prompt(left, "Pull", "Pull them out", 2.2, 6)
+	pull.PromptButtonHoldBegan:Connect(function(who)
+		if car.npc and Use.alive(who) and Use.near(who, left, 6) and speedOf(car) < 8 then
+			local tool = who.Character:FindFirstChildOfClass("Tool")
+			Cars.grab(who, car, tool ~= nil and tool:GetAttribute("IsGun") == true)
+		end
+	end)
+	Use.on(pull, left, function(who)
 		local driver = car.seats[1].who
 		local tool = who.Character:FindFirstChildOfClass("Tool")
-		if not driver or mine(who, car) and driver ~= car.holder or speedOf(car) > 7 then
+		if car.npc and not driver and speedOf(car) < 8 then
+			Cars.yank(who, car)
+			return
+		elseif not driver or mine(who, car) and driver ~= car.holder or speedOf(car) > 7 then
 			return
 		elseif not tool or not tool:GetAttribute("IsGun") then
 			Remotes.notify(who, "They're not getting out because you asked.")
@@ -394,7 +404,7 @@ local function spawnCar(player, record, cf)
 		Combat.tag(driver)
 	end)
 	Use.on(prompt(right, "Ride", "Get in", 0.2, 6), right, function(who)
-		if not car.seats[1].who and not mine(who, car) or speedOf(car) > 9 then
+		if car.npc or not car.seats[1].who and not mine(who, car) or speedOf(car) > 9 then
 			return
 		end
 		for i = 2, #car.seats do
@@ -556,6 +566,9 @@ end
 
 -- Buying and selling ---------------------------------------------------------------------------------
 local function busy(car)
+	if car.npc then
+		return true
+	end
 	for _, seat in car.seats do
 		if seat.who then
 			return true
@@ -710,7 +723,7 @@ local function answers(player, index)
 end
 
 -- Keeping an eye on them ---------------------------------------------------------------------------------------
-local function runOver(car, driver)
+local function runOver(car, driver) -- no driver = one of the people who live here
 	local root, low = car.root, car.def.Low
 	local velocity = root.AssemblyLinearVelocity
 	local speed = velocity.Magnitude
@@ -736,7 +749,10 @@ local function runOver(car, driver)
 	local damage = (speed - Motors.Hurts) * 1.5 * (car.def.Heavy and 1.5 or 1) + 12
 	for _, player in Players:GetPlayers() do
 		local body = not riding[player] and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if body and hurts and struck(body) and Combat.hurt(driver, player, damage, "ran over ", player:GetAttribute("OnDuty") and "Cop" or "HitRun") then
+		if body and hurts and not driver and struck(body) then
+			player.Character.Humanoid:TakeDamage(damage * 0.6)
+			Police.stun(player, 1.6)
+		elseif body and hurts and driver and struck(body) and Combat.hurt(driver, player, damage, "ran over ", player:GetAttribute("OnDuty") and "Cop" or "HitRun") then
 			Police.stun(player, 1.6)
 		end
 	end
@@ -745,7 +761,7 @@ local function runOver(car, driver)
 			person:knock(hurts and 2.4 or 1.1) -- slowly, it only shoves them out of the way
 			local side = root.CFrame.RightVector * (root.CFrame:PointToObjectSpace(person.root.Position).X > 0 and 1 or -1)
 			person.root:ApplyImpulse((hurts and velocity * 0.55 + Vector3.yAxis * 14 or side * 26) * person.root.AssemblyMass)
-			if hurts and People.hit(model, damage, driver) then
+			if hurts and driver and People.hit(model, damage, driver) then
 				Protection.crime(driver, "ran somebody over", People.isCop(model) and "Cop" or "HitRun")
 			end
 			People.danger(person.root.Position, 45)
@@ -766,7 +782,11 @@ local function check(car, dt)
 			Cars.gauge(car)
 		end
 	end
-	if driver and not root.Anchored then
+	if car.npc then
+		if not root.Anchored then
+			runOver(car)
+		end
+	elseif driver and not root.Anchored then
 		runOver(car, driver)
 		if now - car.safeAt > 0.5 then
 			local moved = ((root.Position - car.safe.Position) * FLAT).Magnitude
@@ -953,19 +973,26 @@ function Cars.init()
 					warn("Car check: " .. tostring(problem))
 				end
 				if tick % 10 == 0 then
-					local friends = {}
-					for _, other in Players:GetPlayers() do
-						if mine(other, car) then
-							table.insert(friends, other.UserId)
+					if car.owner or car.holder then
+						local friends = {}
+						for _, other in Players:GetPlayers() do
+							if mine(other, car) then
+								table.insert(friends, other.UserId)
+							end
 						end
+						car.model:SetAttribute("Friends", table.concat(friends, ","))
 					end
-					car.model:SetAttribute("Friends", table.concat(friends, ","))
 					local trunk = car.record.Trunk
 					car.model:SetAttribute("Fill", math.clamp((Goods.weight(trunk.Items) + Goods.extra(trunk.Guns, trunk.Cash)) / car.def.Trunk, 0, 1))
 					if car.alarm and car.alarm > os.clock() then
+						car.lit = nil
 						continue -- they're blinking (Server.Theft)
 					end
-					local lights = car.seats[1].who ~= nil and (Lighting.ClockTime > 18.4 or Lighting.ClockTime < 6.3 or workspace:GetAttribute("Weather") == "Storm")
+					local lights = (car.seats[1].who ~= nil or car.npc == true) and (Lighting.ClockTime > 18.4 or Lighting.ClockTime < 6.3 or workspace:GetAttribute("Weather") == "Storm")
+					if lights == car.lit then
+						continue
+					end
+					car.lit = lights
 					for _, item in car.root:GetDescendants() do
 						if item:IsA("Light") then
 							item.Enabled = lights
@@ -981,5 +1008,6 @@ end
 Cars.free, Cars.clear, Cars.spawn, Cars.remove, Cars.getIn = curb, clear, spawnCar, remove, getIn
 Cars.mine, Cars.busy, Cars.speedOf, Cars.all, Cars.say = mine, busy, speedOf, byModel, say
 Cars.bring, Cars.recordOf, Cars.out = bring, recordOf, out
+Cars.show, Cars.beside, Cars.group = show, beside, folder
 
 return Cars

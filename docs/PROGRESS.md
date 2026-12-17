@@ -11,10 +11,55 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
-1. **Your new screen rules (DESIGN.md section 12b):** take off the minimap, job card, money boxes and arrows; add health, stamina, thirst and hunger bars; tuck the phone into the corner with a Maps app; deliveries as the first job
-2. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-3. While I wait for that: the rest of Phase 8: police cars, player cops searching cars, traffic and car damage
-4. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
+2. While I wait for that: the rest of Phase 8: police cars, player cops searching cars and car damage
+3. The rest of [ROADMAP.md](ROADMAP.md), and choosing your own face, hair and clothes
+
+---
+
+## Round 27 (Dec 17, 2026): the clean screen, a real phone, deliveries and a city that drives
+
+Pictures from the game are in `docs/shots`: `r27-phone-closed.jpg`, `r27-phone-open.jpg`, `r27-phone-home.jpg`, `r27-maps.jpg`, `r27-underground.jpg`, `r27-delivery.jpg`, `r27-pockets.jpg`, `r27-traffic.jpg` and `r27-carjack.jpg`.
+
+### What's in
+- **The screen:** only your bars, the item bar and the top of the phone. The minimap, the job card, the money boxes, the arrows, the box job and the old phone button are gone.
+- **Your body:** a health bar that shows what you just lost, then stamina, thirst and hunger. Food and drinks from the shops fill the last two. Running low cuts how long you can run, and empty costs health.
+- **Money:** cash shows only in your pockets (G), the bank balance only in the Bank app.
+- **The phone:** it sits in the corner with only its top showing. Click it or press P and it slides up. The lock screen is a plain background with the date, the time and your notifications. "Los Diablos, Day 1" is gone.
+- **Maps app:** the city, your spot, and the way to whatever's marked.
+- **Underground:** now looks like a private browser: purple, an onion, "Connecting", long .onion addresses. Its sites are still invite only.
+- **Deliveries:** Beto walks up to you and hands you three packages. People text you, you accept, the door gets marked in Maps, and you get paid for handing it over. Farther pays more.
+- **Traffic:** 20 people drive around. They stop at working traffic lights, brake for people, park, get out, walk into shops and houses, come back and drive off.
+- **Every car on the street can be stolen:** the parked ones too, and you can pull a driver out of theirs. Nando pays less for old beaters: $110 to $170.
+
+### How to test it
+1. Press Play and look at the screen. Press P, click the lock screen, open a few apps.
+2. Wait for Beto to come up to you, take the packages, accept the text and follow the map.
+3. Press G to see your cash. Buy a taco or a water and use it from there.
+4. Stand on a corner and watch the traffic. Then hold E at the door of a car that's stopped.
+
+### What I checked
+- A whole delivery: Beto, the text, Accept, the route in Maps, the hand-over and $55 paid.
+- Eating and drinking raise the bars, low bars turn red, and the warnings come up.
+- Every home screen app except Camera, Settings, Feedback and Admin opened on screen.
+- 20 drivers for several minutes: they stop at red lights, park, walk in and come back, with none stuck at the end and no slowdown.
+- Pulling a driver out and driving off, and breaking into a parked car. Both got the police after me.
+
+**Not checked:** passing on a delivery or running out of time, getting more packages from Beto, somebody coming back to find their car gone, a burning car up close, stealing a box truck out of a fenced yard, any of this with two players, and all of it on a controller or a real phone.
+
+### Fixed along the way
+- Wide cars got wedged against parked ones. They check before pulling out now, and back up if they're stuck.
+- A driver could drive off while you were pulling them out.
+- People on the street repeated the same few lines. There are 12 new conversations, and none repeats until all have been used.
+
+### Choices I made
+- **Wanted level is on the phone's top bar,** since 12b keeps it off the screen. Jail time shows next to your bars, and a stolen car's tracker time only while you drive it.
+- **Hunger and thirst can't kill you.** They stop when you're barely standing.
+- **No gun out:** three in ten drivers floor it instead of giving up the car.
+- **Can't be stolen:** burnt wrecks, the dealer's car, the SWAT van and the cars on Ray's lot. New players' own cars are still safe too.
+- **Beto's packages** are stereos, sneakers and car parts, to stay inside section 14.
+- Feedback and Admin are phone apps now, and pop-up messages are small plain text.
+- All the numbers are in `Shared.Config` (food, deliveries) and `Shared.Motors` under `Traffic` and `Hot`.
 
 ---
 

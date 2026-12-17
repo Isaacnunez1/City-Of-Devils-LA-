@@ -1,5 +1,5 @@
 --[[
-	Pockets: what you're carrying besides cash and guns (G key), and the window
+	Pockets: what you're carrying, cash included (G key), and the window
 	for shelves, stashes and boxes. The server owns all of it; this only draws.
 ]]
 
@@ -20,7 +20,7 @@ local Pockets = { goods = {} }
 local changed = Instance.new("BindableEvent")
 Pockets.changed = changed.Event -- other modules listen for new contents
 
-local button = UIKit.barButton("", 1, "pockets")
+
 
 local function bar(parent)
 	local back = UIKit.round(UIKit.make("Frame", {
@@ -82,6 +82,11 @@ function Pockets.draw()
 		weightText.Text ..= ", too heavy to run"
 	end
 	UIKit.clear(list)
+	local stats = player:FindFirstChild("leaderstats")
+	local money = UIKit.round(UIKit.make("Frame", { Name = "Cash", Size = UDim2.new(1, -6, 0, 46), BackgroundColor3 = UIKit.PANEL, LayoutOrder = 0 }, list))
+	UIKit.make("ImageLabel", { BackgroundTransparency = 1, Image = UIKit.ART.Cash, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(44, 28), Position = UDim2.fromOffset(8, 9) }, money)
+	UIKit.label(UIKit.money(stats and stats.Cash.Value or 0), money, { Size = UDim2.new(0.5, -40, 1, 0), Position = UDim2.fromOffset(62, 0), FontFace = UIKit.BOLD, TextSize = 20 })
+	UIKit.label("Gone if you die", money, { Size = UDim2.new(0.5, -10, 1, 0), Position = UDim2.fromScale(0.5, 0), TextSize = 13, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Right })
 	for i, entry in Pockets.goods do
 		local def = Items[entry.K]
 		local machine = def and def.Kind == "Machine"
@@ -96,7 +101,7 @@ function Pockets.draw()
 		end)
 	end
 	if #Pockets.goods == 0 then
-		nothing(list, "Nothing on you.")
+		nothing(list, "Nothing else on you.")
 	end
 	-- and what's in your closet
 	UIKit.label("Your clothes", list, { Size = UDim2.new(1, 0, 0, 26), TextColor3 = UIKit.GREY, TextSize = 13, LayoutOrder = 100 })
@@ -230,7 +235,7 @@ local function toggle()
 	end
 end
 action.Pressed:Connect(toggle)
-button.Activated:Connect(toggle)
+Pockets.toggle = toggle
 
 -- walking away closes the shelf
 task.spawn(function()

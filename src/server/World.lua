@@ -1,6 +1,6 @@
 --[[
 	World: the places on the map you interact with.
-	  * Run job: carry a box from JobPickup to JobDropoff.
+
 	  * ATM: deposit (E) / withdraw (R).
 	  * Black Market dealer: guns (E) / ammo (R). After your first
 	    buy his contact saves in your phone. He moves every few in-game days
@@ -20,66 +20,13 @@ local Inventory = require(script.Parent.Inventory)
 local Orgs = require(script.Parent.Orgs)
 local Protection = require(script.Parent.Protection)
 local Phone = require(script.Parent.Phone)
-local Guide = require(script.Parent.Guide)
+
 local Dialog = require(script.Parent.Dialog)
 local Use = require(script.Parent.Use)
 
 local makePrompt, onUse = Use.prompt, Use.on
 
 local World = {}
-
-local pickupTimes = {}
--- Run job ---------------------------------------------------------------------
-local function setupJob()
-	local pickup = workspace:WaitForChild("JobPickup")
-	local dropoff = workspace:WaitForChild("JobDropoff")
-
-	onUse(makePrompt(pickup, "Pick up box", "Cash job"), pickup, function(player)
-		if player:GetAttribute("CarryingBox") then
-			Remotes.notify(player, "You already got one. Diablo Freight, 7th and Diablo.")
-			return
-		end
-		local root = player.Character:FindFirstChild("HumanoidRootPart")
-		if not root then
-			return
-		end
-		local box = Instance.new("Part")
-		box.Name = "CarriedBox"
-		box.Size = Vector3.new(1.6, 1.2, 1.6)
-		box.Color = Color3.fromRGB(150, 105, 60)
-		box.Material = Enum.Material.Cardboard
-		box.CanCollide = false
-		box.Massless = true
-		box.CFrame = root.CFrame * CFrame.new(0, 0, -1.6)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = root
-		weld.Part1 = box
-		weld.Parent = box
-		box.Parent = player.Character
-
-		player:SetAttribute("CarryingBox", true)
-		pickupTimes[player] = os.clock()
-		Guide.did(player, "grab")
-	end)
-
-	onUse(makePrompt(dropoff, "Drop it off", "Diablo Freight"), dropoff, function(player)
-		if not player:GetAttribute("CarryingBox") then
-			Remotes.notify(player, "You got nothing to drop off.")
-			return
-		end
-		if os.clock() - (pickupTimes[player] or 0) < Config.MinDeliverySeconds then
-			Security.addSuspicion(player, 2, "Delivered a box impossibly fast")
-			return
-		end
-		player:SetAttribute("CarryingBox", false)
-		local box = player.Character:FindFirstChild("CarriedBox")
-		if box then
-			box:Destroy()
-		end
-		Inventory.addCash(player, Config.JobPay, "Run job", "job")
-		Guide.did(player, "drop")
-	end)
-end
 
 -- ATM -------------------------------------------------------------------------
 local function setupATM()
@@ -88,7 +35,7 @@ local function setupATM()
 		local amount = Inventory.deposit(player)
 		if amount > 0 then
 			Remotes.notify(player, "$" .. amount .. " in the bank. That's safe.")
-			Guide.did(player, "bank")
+
 		else
 			Remotes.notify(player, "You have no cash to deposit.")
 		end
@@ -327,13 +274,11 @@ local function setupDealer()
 end
 
 function World.init()
-	setupJob()
+
 	setupATM()
 	setupDealer()
 end
 
-function World.cleanup(player)
-	pickupTimes[player] = nil
-end
+
 
 return World

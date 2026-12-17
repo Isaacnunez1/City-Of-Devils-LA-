@@ -4,9 +4,21 @@
 ]]
 
 return {
-	-- Phase 0 loop
-	JobPay = 50,
-	MinDeliverySeconds = 5, -- a box delivered faster than this is refused
+	-- Food and water (how much each thing gives you is in Items)
+	FoodMinutes = 26, -- from full to nothing
+	WaterMinutes = 18,
+	NeedLow = 25, -- below this you can't catch your breath
+	LowBreath = 0.65, -- the most stamina you can have then, and when one of them is empty
+	EmptyBreath = 0.35,
+	NeedHurts = 0.6, -- health a second once one of them is empty
+	NeedFloor = 12, -- it stops here: it won't kill you by itself
+
+	-- Deliveries (the first job)
+	ParcelHand = 3, -- how many Beto gives you at a time
+	ParcelPay = { 34, 0.11 }, -- for one, and more for every stud it's away
+	ParcelSeconds = 330, -- how long they wait for you
+	OfferSeconds = 75, -- how long you have to accept
+
 	WithdrawAmount = 100,
 	GunsForSale = { -- what the dealer carries: what you ask for, then what he has
 		{ "Something cheap", "Knife", "Deuce", "Pistol" },
@@ -95,6 +107,7 @@ return {
 	-- People in your phone, and what you can text them
 	Contacts = {
 		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
+		Beto = { Name = "Beto", Asks = { "Where you at?", "Anybody need something?" } },
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },
 		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },

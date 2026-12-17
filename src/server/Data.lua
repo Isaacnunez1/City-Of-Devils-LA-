@@ -29,6 +29,9 @@ local function defaults()
 		Weapons = {}, -- { { Id, Kind, Ammo } }
 		Protected = true, -- new-player protection until the first crime
 		Contacts = {},
+		Food = 100, -- and water: both run down (Needs)
+		Water = 100,
+		Courier = { N = 0 }, -- packages delivered (Deliveries)
 		Customers = {}, -- { [name] = { N = orders you came through on } }
 		Cars = {}, -- { { Id, Kind, Tint, Trunk = { Items, Cash, Guns } } } (Cars). CarOut = the one on the street
 		Goods = {}, -- { { K, N, Q } }: what's in your pockets

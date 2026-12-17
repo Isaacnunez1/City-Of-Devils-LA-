@@ -3,7 +3,7 @@
 	  Price, Trunk (pounds it holds), Seats
 	  Top = studs a second, Pull = how hard it takes off, Stop = how hard it brakes,
 	  Back = top speed in reverse, Grip = how well it holds the road, Turn = wheel angle in degrees
-	  Body = { mesh in CityAssets, height of its middle }, Wheel = { mesh, radius, half track, front z, back z }
+	  Body = { mesh in CityAssets, height of its middle }, Wheel = { mesh, radius, half track, front z, back z, size of the mesh if not 1 }
 	  Low and Cabin = the two solid boxes: { width, height, length, middle y, middle z }
 	  Places: positions on the car, in studs from the ground under its middle. The front is -Z.
 	Names are made up. No real brands.
@@ -48,6 +48,25 @@ local Motors = {
 		Hatch = V(0, 4, 8.2), Door = V(-4.5, 4, -5), Lamp = V(3.2, 3, -7.9), Tail = V(3.6, 2.6, 8), Eye = 12.4, Far = 29,
 		Tints = { rgb(182, 178, 168), rgb(140, 136, 124), rgb(112, 122, 134), rgb(152, 120, 92) },
 	},
+	-- What everybody around here really drives. Not for sale: you take these (Server.Theft).
+	Beater = {
+		Name = "Tolva Sentero", Plain = "beater", Price = 900, Trunk = 120, Seats = 4,
+		Note = "Older than you.",
+		Top = 70, Pull = 21, Stop = 46, Back = 18, Grip = 1.12, Turn = 33, Pitch = 1.12,
+		Body = { "Beater1", 2.45 }, Wheel = { "MotorSedanWheel", 1.28, 2.82, -4.2, 4.1, 1.16 },
+		Low = { 6.3, 2.2, 13.2, 2.1, 0 }, Cabin = { 5.6, 1.9, 6.8, 3.9, 1 },
+		Hatch = V(0, 3, 7), Door = V(-3.5, 2.8, -0.4), Lamp = V(2.4, 2.3, -6.8), Tail = V(2.4, 2.5, 6.8), Eye = 6, Far = 19,
+		Tints = { rgb(176, 168, 154), rgb(96, 108, 124), rgb(98, 62, 54), rgb(70, 70, 72), rgb(94, 104, 84) },
+	},
+	Pickup = {
+		Name = "Ranchero Bruto", Plain = "pickup", Price = 1700, Trunk = 260, Seats = 2,
+		Note = "Smells like a job site.",
+		Top = 68, Pull = 20, Stop = 44, Back = 18, Grip = 1.08, Turn = 32, Pitch = 0.92,
+		Body = { "Pickup1", 3.1 }, Wheel = { "MotorSuvWheel", 1.41, 2.95, -4.34, 3.54, 0.9 },
+		Low = { 6.6, 2.8, 13, 2.6, 0 }, Cabin = { 6.2, 2.4, 4.2, 5, -0.9 },
+		Hatch = V(0, 3.6, 7.1), Door = V(-3.6, 3.2, -1), Lamp = V(2.5, 3.2, -6.8), Tail = V(2.8, 3.2, 6.7), Eye = 7.2, Far = 21,
+		Tints = { rgb(188, 180, 166), rgb(104, 84, 68) },
+	},
 }
 
 return {
@@ -63,9 +82,10 @@ return {
 		Jimmy = 5, Wire = 4, -- seconds to get in, and to start it
 		Alarm = 0.45, Blare = 16, -- odds it goes off, and for how long
 		Tracker = 150, Ping = 15, -- seconds until the tracker dies, and how often it tells somebody
-		Street = 5, Every = 25, Stay = 900, -- how many strangers' cars are parked around, seconds between new ones, and until one gets driven home
-		Mix = { Sedan = 0.55, Suv = 0.25, Van = 0.2 },
-		Pay = { Sedan = { 220, 320 }, Suv = { 360, 500 }, Van = { 420, 600 } }, -- what Nando gives you
+		Street = 54, Every = 8, Stay = 1500, -- how many strangers' cars are parked around, seconds between new ones, and until one gets driven home
+		Kinds = { "Beater", "Pickup", "Sedan", "Suv", "Van", "Box" },
+		Mix = { Beater = 0.5, Pickup = 0.21, Sedan = 0.12, Suv = 0.09, Van = 0.06, Box = 0.02 },
+		Pay = { Beater = { 110, 170 }, Pickup = { 190, 270 }, Sedan = { 220, 320 }, Suv = { 360, 500 }, Van = { 420, 600 } }, -- what Nando gives you
 		Cold = 0.65, Order = 1.5, Turf = 1.15, -- once the tracker's dead every cop has the plates / the kind he's looking for / your organization runs his block
 		Strip = 11, Shell = 45, -- seconds to take it apart, and until what's left gets hauled away
 		Nando = {
@@ -78,6 +98,15 @@ return {
 			Done = { "It was never here. Neither were you.", "Pleasure. Walk, don't run.", "Good parts. Bring me another one." },
 			First = "Rust St, by the containers. You find a car that needs a new home, you bring it to me.",
 		},
+	},
+	Traffic = { -- the people driving around (Server.Traffic)
+		Drivers = 20, -- how many are out at once
+		Cruise = { 23, 31 }, Turn = 12.5, Rush = 52, -- studs a second: normal, around a corner, when somebody's shooting
+		Run = 0.3, -- odds they floor it when you grab the door without a gun
+		Yell = { "Hey! What the hell!", "Alright, alright! Take it!", "Are you crazy?!", "My kid's school stuff is in there!", "Help! Somebody!" },
+		Away = { "Get off my car!", "Not today!", "Uh uh. No." },
+		Gone = { "Where's my car?", "No. No no no. I parked it right here.", "Somebody took my car!" },
+		Quit = { "Piece of junk.", "Forget it. I'm walking.", "It died again." },
 	},
 	Mph = 0.78, -- studs a second to what the dash says
 	PryTime = 8, -- seconds to get into somebody's trunk

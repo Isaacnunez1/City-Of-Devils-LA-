@@ -1,7 +1,7 @@
 --[[
 	UIKit: small helpers so every screen looks the same: near-black cards, thin grey
-	edges, orange-red for what matters (docs/art/main-hud-full.png).
-	  * UIKit.stage: the game screen (money, job, hotbar). Design it for 1280 x 720,
+	edges, orange-red for what matters. What may be on the game screen: DESIGN.md 12b.
+	  * UIKit.stage: the game screen (your body, the item bar). Design it for 1280 x 720,
 	    it grows and shrinks with the player's screen.
 	  * UIKit.gui: windows that need the mouse.
 	The pictures come from tools/art/ui.
@@ -30,11 +30,11 @@ UIKit.BOLD = Font.new(FAMILY, Enum.FontWeight.Bold)
 UIKit.SLANT = Font.new(FAMILY, Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 
 UIKit.ART = {
-	Icons = "rbxassetid://104658098818690", Gothic = "rbxassetid://118466778048573", Scratch = "rbxassetid://124786837441331", Logo = "rbxassetid://117298422901347", City = "rbxassetid://124302719633784",
-	Sunset = "rbxassetid://70773987399202", Arrow = "rbxassetid://90313861997455", Map = "rbxassetid://81867873323295", Cash = "rbxassetid://131120165172509",
+	Icons = "rbxassetid://126100889504297", Bar = "rbxassetid://128311451106347", City = "rbxassetid://124302719633784",
+	Wall = "rbxassetid://82831526147359", Map = "rbxassetid://81867873323295", Cash = "rbxassetid://131120165172509",
 }
 -- where each icon is on the sheet (column, row)
-local ICONS = { clipboard = { 0,0 }, pin = { 1,0 }, pinline = { 2,0 }, camera = { 3,0 }, heart = { 4,0 }, phone = { 5,0 }, feedback = { 6,0 }, chat = { 7,0 }, bell = { 0,1 }, right = { 1,1 }, chevR = { 2,1 }, chevL = { 3,1 }, target = { 4,1 }, warn = { 5,1 }, bank = { 6,1 }, star = { 7,1 }, starline = { 0,2 }, body = { 1,2 }, box = { 2,2 }, x = { 3,2 }, lock = { 4,2 }, send = { 5,2 }, plus = { 6,2 }, minus = { 7,2 }, center = { 0,3 }, search = { 1,3 }, people = { 2,3 }, person = { 3,3 }, crown = { 4,3 }, gear = { 5,3 }, photo = { 6,3 }, clock = { 7,3 }, stopwatch = { 0,4 }, shield = { 1,4 }, map = { 2,4 }, run = { 3,4 }, up = { 4,4 }, pockets = { 5,4 }, hands = { 6,4 }, crouch = { 7,4 }, eye = { 0,5 }, horns = { 1,5 }, rank1 = { 2,5 }, rank2 = { 3,5 }, rank3 = { 4,5 }, binoculars = { 5,5 }, signal = { 6,5 }, battery = { 7,5 }, ticks = { 0,6 }, car = { 1,6 }, house = { 2,6 }, nav = { 3,6 }, diamond = { 4,6 }, note = { 5,6 }, check = { 6,6 }, badge = { 7,6 }, down = { 0,7 }, music = { 1,7 }, calendar = { 2,7 }, gun = { 3,7 } }
+local ICONS = { clipboard = { 0,0 }, pin = { 1,0 }, pinline = { 2,0 }, camera = { 3,0 }, heart = { 4,0 }, phone = { 5,0 }, feedback = { 6,0 }, chat = { 7,0 }, bell = { 0,1 }, right = { 1,1 }, chevR = { 2,1 }, chevL = { 3,1 }, target = { 4,1 }, warn = { 5,1 }, bank = { 6,1 }, star = { 7,1 }, starline = { 0,2 }, body = { 1,2 }, box = { 2,2 }, x = { 3,2 }, lock = { 4,2 }, send = { 5,2 }, plus = { 6,2 }, minus = { 7,2 }, center = { 0,3 }, search = { 1,3 }, people = { 2,3 }, person = { 3,3 }, crown = { 4,3 }, gear = { 5,3 }, photo = { 6,3 }, clock = { 7,3 }, stopwatch = { 0,4 }, shield = { 1,4 }, map = { 2,4 }, run = { 3,4 }, up = { 4,4 }, pockets = { 5,4 }, hands = { 6,4 }, crouch = { 7,4 }, eye = { 0,5 }, horns = { 1,5 }, rank1 = { 2,5 }, rank2 = { 3,5 }, rank3 = { 4,5 }, binoculars = { 5,5 }, signal = { 6,5 }, battery = { 7,5 }, ticks = { 0,6 }, car = { 1,6 }, house = { 2,6 }, nav = { 3,6 }, diamond = { 4,6 }, note = { 5,6 }, check = { 6,6 }, badge = { 7,6 }, down = { 0,7 }, music = { 1,7 }, calendar = { 2,7 }, gun = { 3,7 }, drop = { 4,7 }, food = { 5,7 }, onion = { 6,7 }, again = { 7,7 } }
 
 function UIKit.make(className, props, parent)
 	local object = Instance.new(className)
@@ -181,35 +181,7 @@ function UIKit.card(parent, props, hot)
 	return card
 end
 
--- Bottom-right row of buttons (Phone, Feedback...).
-UIKit.bar = UIKit.make("Frame", { Name = "Bar", Size = UDim2.fromOffset(500, 44), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1 }, UIKit.stage)
-UIKit.make("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
-	HorizontalAlignment = Enum.HorizontalAlignment.Right,
-	Padding = UDim.new(0, 8),
-	SortOrder = Enum.SortOrder.LayoutOrder,
-}, UIKit.bar)
-UIKit.onInput(function(touch) -- thumbs need that corner
-	UIKit.bar.Position = touch and UDim2.new(1, -190, 1, -14) or UDim2.new(1, -18, 1, -16)
-end)
 
--- text "" = only the icon. On a touch screen it's always only the icon.
-function UIKit.barButton(text, order, icon)
-	local button = UIKit.round(UIKit.make("TextButton", {
-		Name = text ~= "" and text or icon, Size = UDim2.fromOffset(44, 44), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.12,
-		TextColor3 = UIKit.WHITE, FontFace = UIKit.BOLD, TextSize = 18, Text = text, LayoutOrder = order,
-	}, UIKit.bar), 7)
-	UIKit.edge(button)
-	local pad = UIKit.make("UIPadding", {}, button)
-	local image = UIKit.icon(icon or "box", button, { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0, 0.5) })
-	UIKit.onInput(function(touch)
-		local words = text ~= "" and not touch
-		button.Text = words and text or ""
-		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, words and 46 or 0), UDim.new(0, words and 14 or 0)
-		image.Position = words and UDim2.new(0, -36, 0.5, 0) or UDim2.new(0.5, -13, 0.5, 0)
-	end)
-	return button
-end
 
 -- Only one of these screens is open at a time: opening one closes the others.
 local screens = {}

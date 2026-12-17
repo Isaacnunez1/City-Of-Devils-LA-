@@ -79,7 +79,7 @@ function Inventory.addCash(player, amount, reason, earned)
 	Data.ledger(player, amount, reason)
 	Inventory.refresh(player)
 	if amount > 0 and reason then -- "+$50 Run job" at the top of their screen
-		Remotes.notify(player, "+$" .. amount .. " " .. reason .. " (carried, not safe yet)")
+		Remotes.notify(player, "+$" .. amount .. " " .. reason)
 	end
 	return true
 end

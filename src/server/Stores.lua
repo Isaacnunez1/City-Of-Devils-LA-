@@ -206,6 +206,9 @@ local function consume(player, kind, use)
 		if player.Character ~= character or humanoid.Health <= 0 then
 			return
 		end
+		if use.Food or use.Water then
+			require(script.Parent.Needs).feed(player, use.Food, use.Water)
+		end
 		if use.Wired then
 			character:SetAttribute("WiredUntil", math.max(character:GetAttribute("WiredUntil") or 0, workspace:GetServerTimeNow()) + use.Wired)
 		end

@@ -25,7 +25,7 @@ end
 
 local function build()
 	built = true
-	local open = UIKit.barButton("", 0, "shield")
+
 	local frame, body, _, title = UIKit.window("Admin panel", 640, 480)
 
 	local tabs = {}
@@ -236,11 +236,11 @@ local function build()
 	end
 
 	refreshButton.Activated:Connect(refresh)
-	open.Activated:Connect(function()
-		frame.Visible = not frame.Visible
-		if frame.Visible then
-			refresh()
-		end
+	local Phone = require(script.Parent.Phone)
+	Phone.app("Admin", { "shield", Color3.fromRGB(54, 56, 62), 12 }, function()
+		Phone.home()
+		frame.Visible = true
+		refresh()
 	end)
 	showTab(current)
 end

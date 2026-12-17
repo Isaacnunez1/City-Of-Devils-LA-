@@ -275,9 +275,7 @@ local function rent(player, place)
 		Remotes.notify(player, "$" .. price .. " for the first day. You're short.")
 		return
 	end
-	task.defer(function()
-		require(script.Parent.Guide).did(player, "home")
-	end)
+
 	data.Home = { Address = place.address, Size = place.size, Left = DAY, Late = false, Machines = {}, Boxes = {} }
 	occupy(player, place, data.Home)
 	local new = Phone.add(player, "Landlord")

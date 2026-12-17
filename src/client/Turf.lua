@@ -1,6 +1,6 @@
 --[[
-	Turf: who runs which block. The Map app on your phone (your crew in red, rivals
-	in blue), a bar at the top while somebody's taking the block you're standing on,
+	Turf: the Maps app on your phone: where you are, the marks you've earned and the
+	way there, and who runs which block (your crew in red, rivals in blue). Also a bar at the top while somebody's taking the block you're standing on,
 	and the red alert on your phone when somebody's taking one of yours.
 ]]
 
@@ -36,7 +36,7 @@ local function whose(name)
 end
 
 -- The map ----------------------------------------------------------------------------
-local app = Phone.app("Map", { "map", Color3.fromRGB(70, 122, 88), 3 })
+local app = Phone.app("Maps", { "map", Color3.fromRGB(70, 122, 88), 3 })
 local view = round(make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(18, 19, 22), ClipsDescendants = true, Active = true }, app.page), 10)
 UIKit.edge(view)
 local picture = make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = UIKit.ART.Map }, view)
@@ -79,6 +79,17 @@ end)
 button("plus", -100, function()
 	span = math.max(span / 1.35, 150)
 end)
+
+-- the way to where you're going, drawn along the streets, and what it is
+local legs = {}
+for i = 1, 12 do
+	legs[i] = round(make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(74, 136, 226), BorderSizePixel = 0, Visible = false }, pins), 3)
+end
+local route, routeAt = nil, 0
+local trip = UIKit.card(view, { Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 56), ZIndex = 5, Visible = false })
+icon("pin", trip, { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), ImageColor3 = UIKit.HOT, ZIndex = 5 })
+local tripName = label("", trip, { Size = UDim2.new(1, -110, 1, 0), Position = UDim2.fromOffset(38, 0), FontFace = UIKit.BOLD, TextSize = 16, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5 })
+local tripFar = label("", trip, { Size = UDim2.fromOffset(70, 40), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 16, ZIndex = 5 })
 
 local pinPool = {}
 local function pin(i, at, kind, color, turn, size)
@@ -130,7 +141,24 @@ local function draw()
 	local look = workspace.CurrentCamera.CFrame.LookVector
 	pin(1, place(Vector2.new(Guide.position.X, Guide.position.Z)), "nav", UIKit.WHITE, math.deg(math.atan2(look.X, -look.Z)), 28)
 	local goal = Guide.goal()
+	if os.clock() - routeAt > 0.4 then
+		routeAt = os.clock()
+		route = goal and Guide.route(Guide.position, goal.Position) or nil
+	end
+	local pixels = view.AbsoluteSize.X / UIKit.phoneScale() / wide
+	for i, leg in legs do
+		local a, b = route and route[i], route and route[i + 1]
+		leg.Visible = b ~= nil
+		if b then
+			leg.Position = place((a + b) / 2)
+			leg.Size = UDim2.fromOffset((b - a).Magnitude * pixels + 4, 5)
+			leg.Rotation = math.deg(math.atan2(b.Y - a.Y, b.X - a.X))
+		end
+	end
+	trip.Visible = goal ~= nil
 	if goal then
+		tripName.Text = goal.Label
+		tripFar.Text = ("%d m"):format((Guide.position - goal.Position).Magnitude / 3.5)
 		count += 1
 		pin(count, place(Vector2.new(goal.Position.X, goal.Position.Z)), "pin", UIKit.HOT, 0, 34)
 	end

@@ -132,11 +132,8 @@ RunService:BindToRenderStep("Weight", Enum.RenderPriority.Input.Value + 1, funct
 	player:Move(glide, false)
 end)
 
--- A thin line that only shows while you're short of breath.
-local line = UIKit.make("Frame", {
-	Name = "Breath", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -74), Size = UDim2.fromOffset(120, 2),
-	BackgroundColor3 = UIKit.WHITE, BackgroundTransparency = 1, BorderSizePixel = 0,
-}, UIKit.gui)
+-- What the HUD shows: how much breath you have, and the most you can have while you're hungry or thirsty.
+local Moving = { breath = 1, cap = 1 }
 
 RunService.Heartbeat:Connect(function(dt)
 	local character = player.Character
@@ -171,7 +168,11 @@ RunService.Heartbeat:Connect(function(dt)
 		swallowed[character] = gulp
 	end
 	local wired = (character:GetAttribute("WiredUntil") or 0) > workspace:GetServerTimeNow() and 0.6 or 1
-	breath = math.clamp(breath + (running and -dt / Config.StaminaSeconds * wired or dt / Config.StaminaRecoverSeconds), 0, 1)
+	local need = math.min(player:GetAttribute("Food") or 100, player:GetAttribute("Water") or 100)
+	local cap = need <= 0 and Config.EmptyBreath or need < Config.NeedLow and Config.LowBreath or 1
+	Moving.cap += (cap - Moving.cap) * math.min(dt * 2, 1)
+	local back = need < Config.NeedLow and 0.5 or 1 -- you don't catch it as fast either
+	breath = math.clamp(breath + (running and -dt / Config.StaminaSeconds * wired or dt / Config.StaminaRecoverSeconds * back), 0, Moving.cap)
 	if character:GetAttribute("Sprinting") ~= running then
 		character:SetAttribute("Sprinting", running)
 	end
@@ -192,9 +193,8 @@ RunService.Heartbeat:Connect(function(dt)
 	humanoid.JumpPower = (crouching or winded or hurt) and Config.TiredJump or Config.Jump
 	local now = humanoid.WalkSpeed
 	humanoid.WalkSpeed = now + math.clamp(goal - now, -40 * dt, 26 * dt) -- takes a step or two to get going
-	line.Size = UDim2.fromOffset(120 * breath, 2)
-	local shown = breath < 0.5 and 0.35 or 1
-	line.BackgroundTransparency += (shown - line.BackgroundTransparency) * math.min(dt * 6, 1)
+
+	Moving.breath = breath
 end)
 
 -- Pain --------------------------------------------------------------------------
@@ -245,4 +245,4 @@ if player.Character then
 	task.spawn(onCharacter, player.Character)
 end
 
-return {}
+return Moving

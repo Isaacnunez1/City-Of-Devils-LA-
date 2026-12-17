@@ -313,9 +313,21 @@ local function trafficLight(parent, cf, go) -- arm reaches toward -Z
 		for i, c in { go and rgb(74, 22, 20) or rgb(230, 40, 34), rgb(92, 72, 24), go and rgb(50, 220, 110) or rgb(24, 70, 40) } do
 			local bulb = deco(m, V(1.25, 0.75, 0.75), cf * at(0, 18 - i, z), c, i == (go and 3 or 1) and M.Neon or M.Glass)
 			bulb.Shape = Enum.PartType.Cylinder
+			bulb.Name = ({ "Red", "Yellow", "Green" })[i] -- Client.Signals changes them
 		end
 	end
 end
+
+local function signals() -- which way each one faces, for Shared.Signals
+	for _, m in workspace.City:GetDescendants() do
+		local lamp = m.Name == "TrafficLight" and m:FindFirstChild("Red")
+		if lamp then
+			m:SetAttribute("Way", math.abs(lamp.CFrame.RightVector.Z) > 0.7 and "NS" or "EW")
+			game:GetService("CollectionService"):AddTag(m, "TrafficLight")
+		end
+	end
+end
+B.signals = signals
 
 local function streetSign(parent, cf, vName, hName)
 	local m = model(parent, "StreetSign")
@@ -2393,6 +2405,7 @@ end
 -- The city loads in pieces around each player. What you see from far away (the shells of
 -- the towers, the skyline, the sign in the hills, the map's edge) stays loaded for everybody.
 function B.streaming()
+	B.signals()
 	workspace.StreamingEnabled = true
 	workspace.StreamingMinRadius = 64
 	workspace.StreamingTargetRadius = 1024

@@ -125,6 +125,11 @@ function People.make(position, who, calm)
 	return self
 end
 
+-- One of the regular faces, to make the same stranger more than once.
+function People.face()
+	return templates[1] and templates[rng:NextInteger(1, #templates)]
+end
+
 function Person:alive()
 	return self.model.Parent ~= nil and self.humanoid.Health > 0
 end

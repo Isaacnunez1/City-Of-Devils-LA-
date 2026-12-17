@@ -12,7 +12,7 @@ local UIKit = require(script.Parent.UIKit)
 local current = {} -- [head] = what they're saying now
 
 ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Say").OnClientEvent:Connect(function(model, text, reach)
-	local head = model and model:FindFirstChild("Head")
+	local head = model and (model:FindFirstChild("Head") or model:FindFirstChild("Eye")) -- or whoever's driving that car
 	if not head then
 		return
 	end

@@ -176,6 +176,7 @@ local function label(car)
 	local model = car.model
 	local ours = friendly(model)
 	local driver = (model:GetAttribute("Driver") or 0) ~= 0
+	local stranger = model:GetAttribute("Driver") == -1 -- somebody who lives here is at the wheel
 	local slow = car.root.AssemblyLinearVelocity.Magnitude < 7 and not model:GetAttribute("Strip")
 	local open, thief = model:GetAttribute("Open"), model:GetAttribute("Holder") == model:GetAttribute("Driver")
 	local function set(part, name, on)
@@ -190,7 +191,7 @@ local function label(car)
 	set("Left", "Jimmy", not ours and not driver and slow and not open)
 	set("Left", "Wire", not ours and not driver and slow and open == true)
 	set("Cap", "Pour", ours and slow and carryingCan())
-	set("Right", "Ride", (ours or driver) and slow and not model:GetAttribute("Full"))
+	set("Right", "Ride", (ours or driver) and not stranger and slow and not model:GetAttribute("Full"))
 	set("Hatch", "Trunk", ours and slow)
 	set("Hatch", "Pry", not ours and slow)
 end
@@ -472,6 +473,11 @@ RunService.PreAnimation:Connect(function(dt)
 		local root = car.root
 		local away = (root.Position - eye).Magnitude
 		local running = model:GetAttribute("Running")
+		local idle = not running and root.Anchored and car.settled and not car.engine and not car.fire
+		if idle and car.idle then
+			continue -- parked: nothing to do
+		end
+		car.idle = idle
 		if running and away < HEAR and not car.engine then
 			engine(car)
 		elseif car.engine and (not running or away > HEAR + 20) then

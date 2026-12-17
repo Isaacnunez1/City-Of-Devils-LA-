@@ -1,5 +1,5 @@
 --[[
-	Messages: the cards at the top of the screen ("+$50 Run job"), and the big red
+	Messages: the plain lines at the top of the screen ("+$55 Delivery"), and the big red
 	screen ("You've chosen this life."). Keeps the last few for the phone.
 ]]
 
@@ -44,19 +44,12 @@ function Messages.popup(text, icon)
 	count += 1
 	local card = UIKit.card(Messages.top, { Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = count, Name = "Card" })
 	local edge = card.Edge
-	if money then
-		edge.Color = UIKit.MONEY
-	end
-	make("UIPadding", { PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, card)
+	edge.Enabled = false
+	make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9) }, card)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, card)
-	local picture
-	if money then
-		picture = make("ImageLabel", { BackgroundTransparency = 1, Image = UIKit.ART.Cash, Size = UDim2.fromOffset(38, 23) }, card)
-	elseif icon then
-		picture = UIKit.icon(icon, card, { Size = UDim2.fromOffset(20, 20), ImageColor3 = UIKit.HOT })
-	end
+
 	local words = UIKit.label("", card, {
-		Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, FontFace = UIKit.MEDIUM, TextSize = 18, LayoutOrder = 2, RichText = money,
+		Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, FontFace = UIKit.MEDIUM, TextSize = 16, LayoutOrder = 2, RichText = money,
 	})
 	local amount, rest = text:match("^(%+%$[%d,]+)(.*)$")
 	words.Text = money and "<b>" .. amount .. "</b>" .. rest:gsub("[<>&]", "") or text
@@ -67,14 +60,11 @@ function Messages.popup(text, icon)
 	end
 	local function fade(hidden, seconds)
 		local info = TweenInfo.new(seconds)
-		TweenService:Create(card, info, { BackgroundTransparency = hidden and 1 or 0.12 }):Play()
+		TweenService:Create(card, info, { BackgroundTransparency = hidden and 1 or 0.5 }):Play()
 		TweenService:Create(words, info, { TextTransparency = hidden and 1 or 0 }):Play()
-		TweenService:Create(edge, info, { Transparency = hidden and 1 or 0.25 }):Play()
-		if picture then
-			TweenService:Create(picture, info, { ImageTransparency = hidden and 1 or 0 }):Play()
-		end
+
 	end
-	card.BackgroundTransparency, words.TextTransparency, edge.Transparency = 1, 1, 1
+	card.BackgroundTransparency, words.TextTransparency = 1, 1
 	fade(false, 0.18)
 	task.delay(SHOW_SECONDS, function()
 		if card.Parent then

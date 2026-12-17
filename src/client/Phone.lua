@@ -1,7 +1,9 @@
 --[[
-	Phone: "LD OS" (docs/art/phone-ui.png). P or the Phone button. A lock screen, a
-	home screen with apps, your contacts and a thread with each of them. Other
-	modules add an app with Phone.app(name, icon, onShow).
+	Phone: the one in your pocket (DESIGN.md 12b). Put away, only its top shows in
+	the corner: the time and what came in. Click it or press P and it slides up.
+	A lock screen, a home screen with apps, your contacts and a thread with each of
+	them. Other modules add an app with Phone.app(name, look, onShow) and put
+	something on the lock screen with Phone.notify(title, text, look, id).
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -24,21 +26,29 @@ local LOCK_AFTER = 120 -- seconds in your pocket before it locks itself
 
 -- The case and the glass -------------------------------------------------------------------
 local phone = round(make("Frame", {
-	Name = "Phone", Size = UDim2.fromOffset(WIDE, TALL), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -14), BackgroundColor3 = Color3.fromRGB(8, 8, 10), Visible = false, Active = true,
+	Name = "Phone", Size = UDim2.fromOffset(WIDE, TALL), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -22, 2, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 10), Active = true,
 }, UIKit.gui), 38)
 UIKit.fitted(phone, WIDE, TALL + 16)
-UIKit.screen(phone)
+function UIKit.phoneScale()
+	return phone:FindFirstChildOfClass("UIScale").Scale
+end
+-- Visible here means "it's out" (the phone itself is always on the screen, tucked away).
+local out = UIKit.screen(make("Frame", { Name = "PhoneOut", Size = UDim2.new(), BackgroundTransparency = 1, Visible = false }, UIKit.gui))
+local PEEK, NUDGE = 46, 122 -- how much of it shows when it's tucked away, and when something just came in
 make("UIStroke", { Color = Color3.fromRGB(52, 51, 52), Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, phone)
 make("Frame", { Size = UDim2.fromOffset(4, 46), Position = UDim2.new(1, 3, 0, 130), BackgroundColor3 = Color3.fromRGB(44, 43, 44), BorderSizePixel = 0 }, phone)
 local glass = round(make("Frame", { Name = "Glass", Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(15, 16, 19) }, phone), 32)
 make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 146, 150)) }, glass)
-local wall = round(make("ImageLabel", { Name = "Wallpaper", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = UIKit.ART.Sunset, ScaleType = Enum.ScaleType.Crop }, glass), 32)
+local wall = round(make("ImageLabel", { Name = "Wallpaper", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = UIKit.ART.Wall, ScaleType = Enum.ScaleType.Crop }, glass), 32)
 local top = make("Frame", { Name = "Status", Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(20, 6), BackgroundTransparency = 1, ZIndex = 8 }, glass)
-label("LD OS", top, { Size = UDim2.fromScale(0.4, 1), FontFace = UIKit.MEDIUM, TextSize = 15, ZIndex = 8 })
+local clock = label("", top, { Size = UDim2.new(0, 44, 1, 0), FontFace = UIKit.BOLD, TextSize = 17, TextWrapped = false, ZIndex = 8 })
+local signs = make("Frame", { Name = "Signs", Size = UDim2.fromOffset(60, 30), Position = UDim2.fromOffset(44, 0), BackgroundTransparency = 1, ZIndex = 8 }, top) -- what came in
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, signs)
+local heat = make("Frame", { Name = "Heat", Size = UDim2.fromOffset(48, 30), Position = UDim2.new(0.5, 14, 0, 0), BackgroundTransparency = 1, ZIndex = 8 }, top) -- police alerts, or your badge
 round(make("Frame", { Size = UDim2.fromOffset(13, 13), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 8 }, top), 7)
 icon("battery", top, { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), ZIndex = 8 })
 icon("signal", top, { Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -30, 0.5, 0), ZIndex = 8 })
-local clock = label("", glass, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 34), TextXAlignment = CENTER, TextSize = 16, FontFace = UIKit.MEDIUM, ZIndex = 8 })
+
 -- the line at the bottom: back to the home screen, or put it away
 local line = make("TextButton", { Name = "HomeLine", Text = "", BackgroundTransparency = 1, Size = UDim2.new(0.7, 0, 0, 26), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), ZIndex = 9 }, glass)
 round(make("Frame", { Size = UDim2.fromOffset(104, 4), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = UIKit.WHITE, BorderSizePixel = 0, ZIndex = 9 }, line), 2)
@@ -50,35 +60,31 @@ local locked, putAway = true, -1000
 
 -- Lock screen ------------------------------------------------------------------------------------
 local lock = make("TextButton", { Name = "Lock", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5, Visible = false }, glass)
-local lockTime = label("", lock, { Size = UDim2.new(1, 0, 0, 54), Position = UDim2.fromOffset(0, 74), TextXAlignment = CENTER, FontFace = UIKit.BOLD, TextSize = 52, RichText = true, ZIndex = 5 })
-make("ImageLabel", { Image = UIKit.ART.Gothic, BackgroundTransparency = 1, Size = UDim2.fromOffset(224, 56), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 122), ZIndex = 5 }, lock)
-local lockDay = label("", lock, { Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 174), TextXAlignment = CENTER, FontFace = UIKit.MEDIUM, TextSize = 20, ZIndex = 5 })
-local notes = make("Frame", { Size = UDim2.new(1, -24, 0, 130), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -82), BackgroundTransparency = 1, ZIndex = 5 }, lock)
-make("UIListLayout", { Padding = UDim.new(0, 7), VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, notes)
-icon("lock", lock, { Size = UDim2.fromOffset(17, 17), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -54), ZIndex = 5 })
-label("Swipe up to unlock", lock, { Size = UDim2.new(1, 0, 0, 20), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -30), TextXAlignment = CENTER, TextSize = 15, ZIndex = 5 })
+local THIN = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Light)
+local lockDay = label("", lock, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 64), TextXAlignment = CENTER, FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium), TextSize = 18, ZIndex = 5 })
+local lockTime = label("", lock, { Size = UDim2.new(1, 0, 0, 78), Position = UDim2.fromOffset(0, 86), TextXAlignment = CENTER, FontFace = THIN, TextSize = 78, TextWrapped = false, ZIndex = 5 })
+local notes = make("Frame", { Name = "Notes", Size = UDim2.new(1, -20, 1, -230), Position = UDim2.fromOffset(10, 186), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 5 }, lock)
+make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, notes)
 
 -- Home screen -----------------------------------------------------------------------------------------
-local home = make("Frame", { Name = "Home", Size = UDim2.new(1, -24, 1, -130), Position = UDim2.fromOffset(12, 96), BackgroundTransparency = 1 }, glass)
-make("UIGridLayout", { CellSize = UDim2.fromOffset(80, 96), CellPadding = UDim2.fromOffset(6, 14), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, home)
-
-local scratches = make("ImageLabel", { Image = UIKit.ART.Scratch, ImageTransparency = 0.35, BackgroundTransparency = 1, Size = UDim2.fromOffset(190, 95), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -40) }, glass)
+local home = make("Frame", { Name = "Home", Size = UDim2.new(1, -20, 1, -96), Position = UDim2.fromOffset(10, 60), BackgroundTransparency = 1 }, glass)
+make("UIGridLayout", { CellSize = UDim2.fromOffset(80, 94), CellPadding = UDim2.fromOffset(6, 14), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, home)
 
 -- Pages ---------------------------------------------------------------------------------------------------
-local head = make("Frame", { Name = "Head", Size = UDim2.new(1, -20, 0, 44), Position = UDim2.fromOffset(10, 56), BackgroundTransparency = 1, Visible = false }, glass)
+local head = make("Frame", { Name = "Head", Size = UDim2.new(1, -20, 0, 44), Position = UDim2.fromOffset(10, 40), BackgroundTransparency = 1, Visible = false }, glass)
 local backButton = make("TextButton", { Text = "", BackgroundTransparency = 1, Size = UDim2.fromOffset(32, 44) }, head)
 icon("chevL", backButton, { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.45, 0.5) })
 local face = round(make("Frame", { Size = UDim2.fromOffset(38, 38), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 34, 0.5, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 9), Visible = false }, head), 19)
 local title = label("", head, { Size = UDim2.new(1, -84, 1, 0), FontFace = UIKit.BOLD, TextSize = 23, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 
 local function page(name)
-	return make("Frame", { Name = name, Size = UDim2.new(1, -28, 1, -136), Position = UDim2.fromOffset(14, 106), BackgroundTransparency = 1, Visible = false }, glass)
+	return make("Frame", { Name = name, Size = UDim2.new(1, -28, 1, -120), Position = UDim2.fromOffset(14, 90), BackgroundTransparency = 1, Visible = false }, glass)
 end
 
 -- Somebody's picture: a dark circle with their sign in it.
 local SIGNS = {
 	BlackMarket = { "horns", UIKit.HOT }, Landlord = { "house", Color3.fromRGB(196, 160, 110) }, Supplier = { "box", Color3.fromRGB(196, 160, 110) },
-	Ray = { "car", Color3.fromRGB(150, 176, 200) }, Nando = { "car", Color3.fromRGB(196, 110, 84) }, Bonds = { "lock", Color3.fromRGB(190, 186, 120) }, Friend = { "eye", Color3.fromRGB(150, 176, 200) },
+	Beto = { "box", Color3.fromRGB(206, 170, 112) }, Ray = { "car", Color3.fromRGB(150, 176, 200) }, Nando = { "car", Color3.fromRGB(196, 110, 84) }, Bonds = { "lock", Color3.fromRGB(190, 186, 120) }, Friend = { "eye", Color3.fromRGB(150, 176, 200) },
 }
 local function portrait(holder, contact)
 	holder:ClearAllChildren()
@@ -88,15 +94,30 @@ local function portrait(holder, contact)
 	icon(sign[1], holder, { Size = UDim2.fromScale(0.66, 0.66), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ImageColor3 = sign[2] })
 end
 
+-- What came in ---------------------------------------------------------------------------------------------------
+local notices = {} -- newest first: { title, text, icon, color, id, at, open }
+local function noteCard(note, parent, order, z)
+	local card = round(make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(38, 42, 52), BackgroundTransparency = 0.16, LayoutOrder = order, ZIndex = z }, parent), 15)
+	UIKit.pad(card, 10)
+	local tile = round(make("Frame", { Size = UDim2.fromOffset(34, 34), BackgroundColor3 = note.color, ZIndex = z }, card), 9)
+	icon(note.icon, tile, { Size = UDim2.fromOffset(21, 21), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z })
+	label(note.title, card, { Size = UDim2.new(1, -90, 0, 17), Position = UDim2.fromOffset(43, 0), FontFace = UIKit.BOLD, TextSize = 16, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z })
+	label(note.text, card, { Size = UDim2.new(1, -44, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(43, 17), TextSize = 15, TextColor3 = Color3.fromRGB(214, 214, 218), ZIndex = z })
+	local ago = os.clock() - note.at
+	label(ago < 45 and "now" or math.max(math.floor(ago / 60 + 0.5), 1) .. "m ago", card, { Size = UDim2.fromOffset(46, 17), AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), TextXAlignment = RIGHT, TextSize = 13, TextColor3 = UIKit.GREY, ZIndex = z })
+	return card
+end
+
 -- What's on the glass right now.
-local function refresh()
+local refresh
+function refresh()
 	lock.Visible = locked
 	home.Visible = not locked and open == nil
-	scratches.Visible = home.Visible
+
 	head.Visible = not locked and open ~= nil
-	clock.Visible = not locked
 	line.Visible = not locked
-	wall.Visible = locked
+	wall.Visible = locked or open == nil
+	wall.ImageColor3 = locked and Color3.new(1, 1, 1) or Color3.fromRGB(176, 176, 182)
 	for _, app in apps do
 		app.page.Visible = not locked and open == app
 	end
@@ -110,34 +131,36 @@ local function refresh()
 		title.Text = open.heading or open.name
 	end
 	if locked then
+
 		for _, child in notes:GetChildren() do
-			if child:IsA("Frame") then
+			if child:IsA("TextButton") then
 				child:Destroy()
 			end
 		end
-		lockDay.Text = "Day " .. (workspace:GetAttribute("Day") or 1)
-		for i = 1, 2 do
-			local note = Messages.log[i]
-			if note then
-				local card = round(make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(24, 18, 22), BackgroundTransparency = 0.18, LayoutOrder = i, ZIndex = 5 }, notes), 9)
-				make("UIStroke", { Color = Color3.fromRGB(150, 100, 90), Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-				UIKit.pad(card, 9)
-				icon(note.icon, card, { Size = UDim2.fromOffset(22, 22), ImageColor3 = note.icon == "note" and UIKit.MONEY or UIKit.HOT, ZIndex = 5 })
-				label(note.text, card, { Size = UDim2.new(1, -76, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(32, 2), TextSize = 15, ZIndex = 5 })
-				local ago = os.clock() - note.at
-				label(ago < 45 and "now" or math.floor(ago / 60 + 0.5) .. "m ago", card, { Size = UDim2.fromOffset(44, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), TextXAlignment = RIGHT, TextSize = 13, TextColor3 = UIKit.GREY, ZIndex = 5 })
+		for i, note in notices do
+			if i > 5 then
+				break
 			end
+			noteCard(note, notes, i, 5).Activated:Connect(function()
+				locked, open = false, nil
+				refresh()
+				if note.open then
+					note.open()
+				end
+			end)
 		end
 	end
 end
 
 local function unlock()
 	if locked then
-		TweenService:Create(wall, TweenInfo.new(0.18), { ImageTransparency = 1 }):Play()
-		task.wait(0.16)
+		TweenService:Create(lock, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0, -0.35) }):Play()
+		task.wait(0.15)
 		locked = false
-		wall.ImageTransparency = 0
 		refresh()
+		task.delay(0.1, function()
+			lock.Position = UDim2.new()
+		end)
 	end
 end
 lock.Activated:Connect(unlock)
@@ -158,7 +181,7 @@ function App.app(name, look, onShow)
 			return
 		end
 		locked, open = false, app
-		phone.Visible = true
+		out.Visible = true
 		refresh()
 		if onShow then
 			onShow()
@@ -187,11 +210,128 @@ function App.home()
 	refresh()
 end
 
--- The button on the game screen, with how many you haven't read
-local phoneButton = UIKit.barButton("Phone [P]", 2, "phone")
-local unreadDot = round(label("", UIKit.stage, {
-	Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 0, BackgroundColor3 = UIKit.HOT, TextXAlignment = CENTER, FontFace = UIKit.BOLD, TextSize = 15, Visible = false, ZIndex = 6,
-}), 12)
+-- In and out of your pocket -----------------------------------------------------------------------------------
+local nudged = 0 -- until when it's peeking out further, because something came in
+local banner = make("Frame", { Name = "Banner", Size = UDim2.new(1, -16, 0, 70), Position = UDim2.fromOffset(8, 36), BackgroundTransparency = 1, Visible = false, ZIndex = 14 }, glass)
+local grab = make("TextButton", { Name = "Grab", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20 }, phone) -- tucked away, all of it is one button
+local slide
+local function settle(now)
+	local scale = phone:FindFirstChildOfClass("UIScale").Scale
+	local gone = player:GetAttribute("NoPhone") or player:GetAttribute("Booked")
+	local tall = TALL * scale
+	local low = gone and not out.Visible and 30 or out.Visible and -14 - tall or os.clock() < nudged and -NUDGE * scale or -PEEK * scale
+	local goal = UDim2.new(1, UIKit.touch() and -200 or -22, 1, low + tall)
+	grab.Visible = not out.Visible
+	if slide then
+		slide:Cancel()
+	end
+	if now then
+		phone.Position = goal
+		return
+	end
+	slide = TweenService:Create(phone, TweenInfo.new(out.Visible and 0.42 or 0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = goal })
+	slide:Play()
+end
+settle(true)
+UIKit.gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	task.defer(settle, true)
+end)
+UIKit.onInput(function()
+	settle(true)
+end)
+player:GetAttributeChangedSignal("Booked"):Connect(function()
+	settle()
+end)
+
+local function cover() -- a text coming in covers the clock while it's still in your pocket
+	lockDay.Visible = out.Visible or not banner.Visible
+	lockTime.Visible = lockDay.Visible
+end
+out:GetPropertyChangedSignal("Visible"):Connect(cover)
+banner:GetPropertyChangedSignal("Visible"):Connect(cover)
+
+local function drawSigns()
+	for _, child in signs:GetChildren() do
+		if child:IsA("ImageLabel") then
+			child:Destroy()
+		end
+	end
+	local seen, count = {}, 0
+	for _, note in notices do
+		if not seen[note.icon] and count < 3 then
+			seen[note.icon] = true
+			count += 1
+			icon(note.icon, signs, { Size = UDim2.fromOffset(15, 15), LayoutOrder = count, ZIndex = 8 })
+		end
+	end
+end
+
+-- Something came in: it's on the lock screen until you've seen it, and the phone peeks out of your pocket.
+-- look = { icon, colour }, id = a newer one with the same id takes its place, onOpen = what tapping it does
+function App.notify(title, text, look, id, onOpen)
+	App.seen(id)
+	local note = { title = title, text = text, icon = look[1], color = look[2], id = id, at = os.clock(), open = onOpen }
+	table.insert(notices, 1, note)
+	notices[9] = nil
+	drawSigns()
+	if locked then
+		refresh()
+	end
+	banner:ClearAllChildren()
+	noteCard(note, banner, 1, 14).Activated:Connect(function()
+		banner.Visible = false
+		if onOpen then
+			onOpen()
+		end
+	end)
+	banner.Visible = not (locked and out.Visible)
+	nudged = os.clock() + 5.5
+	settle()
+	task.delay(5.6, function()
+		if os.clock() >= nudged then
+			banner.Visible = false
+			settle()
+		end
+	end)
+end
+
+function App.seen(id)
+	for i = #notices, 1, -1 do
+		if id == nil or notices[i].id == id then
+			table.remove(notices, i)
+		end
+	end
+	drawSigns()
+end
+
+-- The police: stars next to the camera, red while they can see you. On duty: your badge.
+local function drawHeat()
+	heat:ClearAllChildren()
+	local level = player:GetAttribute("Wanted") or 0
+	if player:GetAttribute("OnDuty") then
+		icon("shield", heat, { Size = UDim2.fromOffset(15, 15), Position = UDim2.fromOffset(0, 7), ImageColor3 = Color3.fromRGB(116, 170, 232), ZIndex = 8 })
+	elseif level > 0 then
+		icon("star", heat, { Size = UDim2.fromOffset(15, 15), Position = UDim2.fromOffset(0, 7), ImageColor3 = UIKit.HOT, ZIndex = 8 })
+		label(tostring(level), heat, { Size = UDim2.fromOffset(20, 30), Position = UDim2.fromOffset(18, 0), FontFace = UIKit.BOLD, TextSize = 16, TextColor3 = UIKit.HOT, ZIndex = 8 })
+	end
+end
+local warned = 0
+local function police()
+	drawHeat()
+	local level = player:GetAttribute("OnDuty") and 0 or player:GetAttribute("Wanted") or 0
+	if level > warned and not player:GetAttribute("Jailed") then
+		App.notify("City Alerts", ("Police are looking for someone over %s. Level %d."):format(player:GetAttribute("WantedFor") or "something", level), { "shield", Color3.fromRGB(150, 34, 30) }, "Law")
+	elseif level == 0 and warned > 0 then
+		App.seen("Law")
+	end
+	warned = level
+end
+for _, name in { "Wanted", "OnDuty" } do
+	player:GetAttributeChangedSignal(name):Connect(function()
+		task.defer(police)
+	end)
+end
+task.defer(police)
 
 -- Contacts and messages --------------------------------------------------------------------------------------
 local threads = {} -- [contact] = { page, list, unread, count, lastAsk, last }
@@ -210,15 +350,7 @@ local contactsApp, messagesApp
 local function badges()
 	local unread = unreadTotal()
 	messagesApp.badge(unread)
-	unreadDot.Text, unreadDot.Visible = tostring(unread), unread > 0 and phoneButton.Visible and not phone.Visible
 end
-task.spawn(function() -- keeps the dot on the corner of the button
-	while true do
-		local corner = (phoneButton.AbsolutePosition + Vector2.new(phoneButton.AbsoluteSize.X, 0) - UIKit.stage.AbsolutePosition) / UIKit.scale
-		unreadDot.Position = UDim2.fromOffset(corner.X - 4, corner.Y + 2)
-		task.wait(0.5)
-	end
-end)
 
 local function hour()
 	local minutes = math.floor(Lighting.ClockTime * 60)
@@ -263,7 +395,7 @@ local function addPlace(thread, position)
 	thread.place = card
 	thread.where = position
 	function thread.measure()
-		words.Text = ("Waypoint set – %d m"):format((Guide.position - position).Magnitude / 3.5)
+		words.Text = ("On your map – %d m"):format((Guide.position - position).Magnitude / 3.5)
 	end
 	thread.measure()
 	card.Activated:Connect(function()
@@ -311,6 +443,7 @@ chat = App.app("Chat", nil, function()
 		thread.page.Visible = thread == current
 	end
 	current.unread = 0
+	App.seen(talking)
 	if current.measure then
 		current.measure()
 	end
@@ -327,6 +460,44 @@ end
 local function contacts()
 	return string.split(player:GetAttribute("Contacts") or "", ",")
 end
+
+App.talk = talk
+
+-- Somebody wants something brought to them: take it, or pass (Server.Deliveries) -----------------------------------
+local offers = {} -- [id] = { thread, card, words, buttons }
+Remotes:WaitForChild("Offer").OnClientEvent:Connect(function(what, id, info)
+	local offer = offers[id]
+	if what == "new" then
+		local thread = threadFor(info.Contact)
+		thread.count += 1
+		local card = round(make("Frame", { Name = "Offer", Size = UDim2.new(1, -10, 0, 122), BackgroundColor3 = Color3.fromRGB(30, 31, 35), LayoutOrder = thread.count }, thread.list), 12)
+		UIKit.edge(card)
+		icon("box", card, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(12, 12), ImageColor3 = Color3.fromRGB(196, 160, 110) })
+		label(info.Where, card, { Size = UDim2.new(1, -110, 0, 20), Position = UDim2.fromOffset(44, 9), FontFace = UIKit.BOLD, TextSize = 17, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		label("$" .. info.Pay, card, { Size = UDim2.fromOffset(60, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 9), TextXAlignment = RIGHT, FontFace = UIKit.BOLD, TextSize = 18, TextColor3 = UIKit.MONEY })
+		local words = label(("One package, %d m away"):format((Guide.position - info.Position).Magnitude / 3.5), card, { Size = UDim2.new(1, -56, 0, 18), Position = UDim2.fromOffset(44, 30), TextSize = 14, TextColor3 = UIKit.GREY, TextWrapped = false })
+		offer = { thread = thread, card = card, words = words, buttons = {}, info = info }
+		offers[id] = offer
+		for i, choice in { { "Accept", UIKit.GREEN, "accept" }, { "Pass", UIKit.PANEL, "pass" } } do
+			local button = round(UIKit.button(choice[1], choice[2], card, { Name = choice[1], Size = UDim2.new(0.5, -15, 0, 40), Position = UDim2.new((i - 1) * 0.5, i == 1 and 10 or 5, 0, 70), TextSize = 17 }), 9)
+			offer.buttons[i] = button
+			button.Activated:Connect(function()
+				Remotes.Offer:FireServer(choice[3], id)
+			end)
+		end
+		down(thread)
+	elseif offer then
+		for _, button in offer.buttons do
+			button:Destroy()
+		end
+		offers[id] = nil
+		offer.card.Size = UDim2.new(1, -10, 0, 60)
+		offer.words.Text = what == "taken" and "Accepted. It's in Maps." or info or "Gone"
+		if what == "taken" then
+			addPlace(offer.thread, offer.info.Position)
+		end
+	end
+end)
 
 -- One list for both apps: everybody you know, or everybody who wrote you.
 local function roster(app, all)
@@ -382,11 +553,11 @@ end)
 -- Opening it and putting it away --------------------------------------------------------------------------------
 local function toggle()
 	if player:GetAttribute("NoPhone") then
-		phone.Visible = false
+		out.Visible = false
 		Messages.popup("They took your phone.")
 		return
 	end
-	if not phone.Visible then
+	if not out.Visible then
 		if os.clock() - putAway > LOCK_AFTER then
 			locked, open = true, nil
 		end
@@ -395,22 +566,25 @@ local function toggle()
 			open.show()
 		end
 	end
-	phone.Visible = not phone.Visible
+	out.Visible = not out.Visible
 end
 App.toggle = toggle
 
-phone:GetPropertyChangedSignal("Visible"):Connect(function()
-	if not phone.Visible then
+out:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not out.Visible then
 		putAway = os.clock()
 	end
+	banner.Visible = false
+	nudged = 0
 	badges()
+	settle()
 end)
-phoneButton.Activated:Connect(toggle)
+grab.Activated:Connect(toggle)
 line.Activated:Connect(function()
 	if open then
 		App.home()
 	else
-		phone.Visible = false
+		out.Visible = false
 	end
 end)
 backButton.Activated:Connect(function()
@@ -423,11 +597,10 @@ end)
 
 local function taken()
 	local gone = player:GetAttribute("NoPhone") == true
-	phoneButton.Visible = not gone
 	if gone then
-		phone.Visible = false
+		out.Visible = false
 	end
-	badges()
+	settle()
 end
 player:GetAttributeChangedSignal("NoPhone"):Connect(taken)
 taken()
@@ -463,10 +636,15 @@ Remotes:WaitForChild("PhoneMessage").OnClientEvent:Connect(function(contact, tex
 	end
 	local thread = threadFor(contact)
 	addMessage(thread, false, text)
-	if not (phone.Visible and open == chat and talking == contact) then
+	if not (out.Visible and open == chat and talking == contact) then
 		thread.unread += 1
 		badges()
-		Messages.popup(info.Name .. ": " .. text, SIGNS[contact] and SIGNS[contact][1] or "chat")
+		App.notify(info.Name, text, { "chat", Color3.fromRGB(52, 168, 83) }, contact, function()
+			if not out.Visible then
+				toggle()
+			end
+			talk(contact)
+		end)
 		if messagesApp.page.Visible then
 			roster(messagesApp, false)
 		end
@@ -487,9 +665,10 @@ end)
 
 task.spawn(function()
 	while true do
-		if phone.Visible then
-			clock.Text = hour()
-			lockTime.Text = hour():gsub(" (%a+)$", ' <font size="26">%1</font>')
+		local short = hour():gsub(" %a+$", "")
+		clock.Text, lockTime.Text = short, short
+		lockDay.Text = (os.date("!%A, %B %d", 1749340800 + (workspace:GetAttribute("Day") or 1) * 86400):gsub(" 0", " "))
+		if out.Visible then
 			local thread = open == chat and threads[talking]
 			if thread and thread.measure then
 				thread.measure()

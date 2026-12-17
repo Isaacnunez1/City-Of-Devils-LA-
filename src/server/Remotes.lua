@@ -13,8 +13,8 @@ folder.Name = "Remotes"
 folder.Parent = ReplicatedStorage
 
 local EVENTS = {
-	"Say", "Shoot", "Reload", "ShotFx", "Notify", "BigMessage", "Objective",
-	"PhoneAsk", "PhoneMessage", "Waypoint",
+	"Say", "Shoot", "Reload", "ShotFx", "Notify", "BigMessage",
+	"PhoneAsk", "PhoneMessage", "Waypoint", "Offer",
 	"Goods", "Place", "StoreOpen", "StoreMove", "StoreClose", "ShopOpen", "ShopBuy", "ShopSell",
 	"Org", "OrgDo", "Dialog", "DialogPick", "WorldSound",
 	"StockOpen", "StockBuy", "Closet", "ClosetWear", "UseItem",

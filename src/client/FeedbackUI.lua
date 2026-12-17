@@ -1,5 +1,5 @@
 --[[
-	FeedbackUI: the "Feedback" button. Send a suggestion or report a bug
+	FeedbackUI: the Feedback app on your phone. Send a suggestion or report a bug
 	straight to the developer.
 ]]
 
@@ -10,7 +10,6 @@ local UIKit = require(script.Parent.UIKit)
 
 local SendFeedback = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SendFeedback")
 
-local open = UIKit.barButton("Feedback", 3, "feedback")
 local frame, body = UIKit.window("Suggestions & Bugs", 380, 330)
 
 local kind = "Suggestion"
@@ -58,8 +57,10 @@ end)
 bug.Activated:Connect(function()
 	choose("Bug")
 end)
-open.Activated:Connect(function()
-	frame.Visible = not frame.Visible
+local Phone = require(script.Parent.Phone)
+Phone.app("Feedback", { "feedback", Color3.fromRGB(64, 104, 148), 11 }, function()
+	Phone.home()
+	frame.Visible = true
 end)
 
 box:GetPropertyChangedSignal("Text"):Connect(function()

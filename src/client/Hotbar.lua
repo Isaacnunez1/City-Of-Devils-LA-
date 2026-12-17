@@ -1,5 +1,5 @@
 --[[
-	Hotbar: five slots at the bottom. 1 to 3 are weapons (that's all you can carry),
+	Hotbar: five slots at the bottom, and your pockets at the end. 1 to 3 are weapons (that's all you can carry),
 	4 and 5 are the things you can eat, drink or use. Press the number to take
 	something out, put it away, or use it.
 ]]
@@ -29,7 +29,7 @@ task.spawn(function()
 end)
 
 local bar = make("Frame", {
-	Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(430, BIG), BackgroundTransparency = 1,
+	Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(480, BIG), BackgroundTransparency = 1,
 }, UIKit.stage)
 make("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -95,6 +95,15 @@ for index = 1, SLOTS do
 	end)
 	slots[index] = { button = button, picture = picture, number = number, count = count, edge = edge }
 end
+
+-- the last one opens your pockets
+local more = UIKit.round(make("TextButton", { Name = "Pockets", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(40, SIZE), LayoutOrder = SLOTS + 1, BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.2 }, bar), 7)
+make("UIStroke", { Color = UIKit.LINE, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, more)
+UIKit.icon("pockets", more, { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6) })
+UIKit.label("G", more, { Size = UDim2.fromOffset(14, 18), Position = UDim2.fromOffset(6, 2), TextSize = 17, FontFace = UIKit.BOLD })
+more.Activated:Connect(function()
+	require(script.Parent.Pockets).toggle()
+end)
 
 -- R1 goes to the next weapon, then back to empty hands.
 local cycle = make("InputAction", { Name = "Next", Type = Enum.InputActionType.Bool }, context)
