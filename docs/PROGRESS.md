@@ -10,7 +10,9 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
 1. Phase 8: cars. You asked for a sedan, SUV, van and box truck with trunks, tighter pockets, and warehouses to rent
-2. The rest of [ROADMAP.md](ROADMAP.md)
+2. Match the reference pictures in `docs/art` (added Dec 17): the phone, the HUD and loot window, the Black Market dealer, the machines, the Thorn, the cans and drums, and the buildings. Add the knife from DESIGN.md.
+   - **One thing doesn't fit:** the HUD picture has a "Current job" card and arrows on the road, but you said no tutorial and no objective card. I'll take its style and leave those two out unless you tell me otherwise.
+3. The rest of [ROADMAP.md](ROADMAP.md)
 
 ---
 
