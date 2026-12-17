@@ -2,7 +2,7 @@
 	Jail: what happens after you're booked. You do your time in County, and it only
 	counts while you're playing. Fold laundry to make it shorter, pay bail at the
 	window, let your crew pay it, or find the drain. Numbers and people: Shared.County.
-	Saved as data.Jail = { Left, Of, L = level, Why, Phone, Cutters, Asked, Loads }.
+	Saved as data.Jail = { Left, Of, L = level, Why, Phone, Cutters, Asked, Loads, Worked = seconds laundry took off }.
 ]]
 
 local Players = game:GetService("Players")
@@ -161,9 +161,12 @@ local function laundry(part)
 		end
 		last[player] = os.clock()
 		jail.Loads += 1
-		knock(player, fold.Off)
+		local most = County.Sentence[jail.L] * fold.Most
+		local off = math.clamp(most - (jail.Worked or 0), 0, fold.Off)
+		jail.Worked = (jail.Worked or 0) + off
+		knock(player, off)
 		Inventory.addCash(player, fold.Pay, "Jail laundry", "job")
-		Remotes.notify(player, "One load. " .. fold.Off .. " seconds off.")
+		Remotes.notify(player, off > 0 and "One load. " .. math.ceil(off) .. " seconds off." or "One load. $" .. fold.Pay .. ". That's all the time they'll take off for laundry.")
 	end)
 end
 

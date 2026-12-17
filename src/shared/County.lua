@@ -9,7 +9,9 @@ return {
 	Bail = { 600, 1800, 5000, 12000 }, -- goes down as you do your time
 	LeastBail = 0.25, -- but never under this share of it
 
-	Fold = { Hold = 5, Off = 25, Pay = 3 }, -- one load: how long it takes, seconds off your time, dollars
+	-- One load: how long it takes, seconds off your time, dollars. Most = the biggest share of a
+	-- sentence that laundry can ever take off (after that it's just the money).
+	Fold = { Hold = 8, Off = 10, Pay = 3, Most = 1 / 3 },
 
 	Phone = 120, -- a smuggled one
 	Cutters = 250,

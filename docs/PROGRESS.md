@@ -55,7 +55,7 @@ I fixed these along the way: dead players could still be "cuffed", which got in 
 ### What's in
 - **Getting booked sends you to Los Diablos County Jail:** a two-story cell block and a walled yard, far outside the city. You get an orange uniform, they take your phone, and the time left shows above your cash.
 - **15, 30, 60 or 120 minutes,** depending on how badly they wanted you. It only counts while you're playing, and leaving the game in handcuffs doesn't get you out of it.
-- **Ways to shorten it:** fold laundry (25 seconds off and $3 a load), pay bail at the window (it gets cheaper as you do your time), or pay off a deputy. Not every deputy takes it, and you only get one try.
+- **Ways to shorten it:** fold laundry (10 seconds off and $3 a load, up to a third of your sentence), pay bail at the window (it gets cheaper as you do your time), or pay off a deputy. Not every deputy takes it, and you only get one try.
 - **Your crew can pay.** Call them from the payphone and they get a text from Sal, the bail bondsman. Whoever answers can pay it, from the Street Fund if they're running things.
 - **Six inmates and three deputies** who walk around and talk. Wires sells a smuggled phone, Big Tito sells bolt cutters, and Old Man Cruz is Chuy's uncle: fold six loads and Chuy pays you 15% more for cans, for good.
 - **Breaking out:** there's a storm drain behind the handball wall. You need the cutters and 10 seconds with no deputy looking. Get caught and you lose the cutters and get 5 more minutes. Get out and every cop knows it.
@@ -79,7 +79,7 @@ The payphone and crew bail were checked in Round 17 with two players.
 
 ### Choices I made
 - **You keep your cash in jail,** because you need it in there. They still take your guns and Redline at booking.
-- **Folding laundry nonstop gets you out of a 15-minute sentence in about 3 minutes.** If that's too soft, change it in `Shared.County`, with every other jail number.
+- **Laundry was too easy, so you had me change it (Dec 17):** it got you out of a 15-minute sentence in about 3 minutes. Now a load takes 8 seconds instead of 5 and takes off 10 seconds instead of 25, and laundry can only ever take off a third of a sentence. A 15-minute sentence is at least 10 minutes if laundry is all you do. After that you still get the $3. The numbers are in `Shared.County`.
 - **Bail** starts at $600, $1,800, $5,000 or $12,000, on top of the fine.
 - **No money for a player who breaks out,** just the clothes they were arrested in.
 
