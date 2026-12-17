@@ -9,8 +9,44 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. The last piece of Phase 6: player cops
-2. The rest of [ROADMAP.md](ROADMAP.md)
+1. Phase 7: raids
+2. Phase 8: cars, then the rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 17 (Dec 17, 2026): player cops
+
+### What's in
+- **A police substation:** a worn-out office trailer in the warehouse lot at Calle Ceniza and Rust St, with a front desk, lockers and a list of who's wanted right now.
+- **Sign on with Sgt. Voss.** You get a uniform, a duty pistol and a little more health. Only some of the server can be cops at once: one in three players, but always room for two.
+- **Dispatch sends you calls:** tagging, car burglaries, stolen phones, old warrants. Some suspects give up, some run, some get loose and some offer you money. Each arrest pays $35 to $65.
+- **Arrest real players who are wanted.** They can go quietly, offer you money, or try to snatch their arm away. Bring them in and you get half their fine, and they go to jail.
+- **You can be a dirty cop.** Take the money and nothing happens, unless a cop or a camera saw it. Then you're suspended for 10 minutes and they're looking for you.
+- **Bodies:** a cop who searches one takes the guns and Redline as evidence and gets paid for it. The cash stays.
+- **Five ranks,** from Officer to Sergeant. Each one pays more.
+- **Being a cop has a price:** dealers won't sell to you, corners clear out when you walk up, and killing a cop puts the killer near the top of the wanted list.
+
+### How to test it
+1. Empty your pockets, go to the trailer and tell Voss to put you on the street.
+2. Follow the first call, hold E on the suspect, and pick what to do.
+3. Walk up to the Black Market dealer in uniform.
+4. With a friend: have them take a gun out in front of you, then arrest them.
+
+### What I checked
+- **Alone:** signing on, being turned away while armed and while suspended, 7 calls that ended in arrests (some ran, one got loose), taking a suspect's money, letting one go, asking for rounds, the first promotion, evidence from a body, and clocking out.
+- **With two players:** the arrest and the payout, jail, the call from the payphone and a crewmate paying the bail, a bribe taken in front of a cop, shooting at wanted players legally, and killing a cop.
+- No script errors.
+
+I fixed these along the way: dead players could still be "cuffed", which got in the way of searching them, and the Black Market dealer's warehouse spot was where the trailer is now, so it moved around to the Ash St side.
+
+**Not checked:** a full chase on foot (I jumped to the suspects), a player getting loose from a player cop, how the radio sounds, keeping your rank after you rejoin (saving is off in Studio), and phones.
+
+### Choices I made
+- **You can't farm a friend.** The same person only pays once every 15 minutes.
+- **The duty pistol never leaves the job.** It isn't left on your body and it's gone when you clock out.
+- **Being a cop ends new-player protection,** because people will shoot at you.
+- **You can be in an organization and a cop.** A crooked cop in the crew seemed like a good story. If you'd rather not allow it, tell me.
+- All the numbers and lines are in `Shared.Beat`.
 
 ---
 
@@ -37,7 +73,9 @@ Your living-city request comes before the police. The full order is in [LIVING-C
 
 I fixed these along the way: **police fines from last round never came out of your bank,** only out of your pockets, and your own sweatpants stayed orange after you got out.
 
-**Not checked:** the payphone and crew bail (that needs two players in one organization), a deputy who says yes, Chuy's better price at the counter, still being in jail after you rejoin (saving is off in Studio), and phones.
+The payphone and crew bail were checked in Round 17 with two players.
+
+**Not checked:** a deputy who says yes, Chuy's better price at the counter, still being in jail after you rejoin (saving is off in Studio), and phones.
 
 ### Choices I made
 - **You keep your cash in jail,** because you need it in there. They still take your guns and Redline at booking.

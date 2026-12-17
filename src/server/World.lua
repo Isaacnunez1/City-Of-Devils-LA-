@@ -141,7 +141,17 @@ local function setupDealer()
 	end
 
 	local LINES = { "Quick. What you need.", "You wasn't followed, right? Look.", "Cash only. Don't point it at me.", "Everything here's clean. Cleaner than you." }
+	local function cop(player)
+		if player:GetAttribute("OnDuty") then
+			Remotes.Say:FireAllClients(dealer, "I'm waiting on a bus, officer.")
+			return true
+		end
+		return false
+	end
 	onUse(makePrompt(dealerPart, "See what he's got", "Black Market", 0.4, Enum.KeyCode.E), dealerPart, function(player)
+		if cop(player) then
+			return
+		end
 		local choices = {}
 		for _, kind in Config.GunsForSale do
 			local gun = Items[kind]
@@ -175,6 +185,9 @@ local function setupDealer()
 	end
 	-- your hands are empty when you talk to him, so he asks which gun it's for
 	onUse(makePrompt(dealerPart, "Buy rounds", "Black Market", 0.5, Enum.KeyCode.R), dealerPart, function(player)
+		if cop(player) then
+			return
+		end
 		local choices = {}
 		for _, record in Inventory.weapons(player) do
 			local gun = Items[record.Kind]

@@ -108,6 +108,11 @@ function Wanted.knowsFace(player)
 	return r ~= nil and r.F == true
 end
 
+local addHooks = {}
+function Wanted.onAdd(fn) -- fn(player, kind)
+	table.insert(addHooks, fn)
+end
+
 -- They did something, and somebody knows it was them.
 function Wanted.add(player, kind, scale, masked)
 	local r, crime = record(player), Law.Crimes[kind]
@@ -125,6 +130,9 @@ function Wanted.add(player, kind, scale, masked)
 	Wanted.saw(player)
 	show(player)
 	Moderation.log("Police", "Wanted for " .. crime.Name, player)
+	for _, fn in addHooks do
+		task.spawn(fn, player, kind)
+	end
 	return true
 end
 
@@ -157,7 +165,7 @@ end
 
 local function onCrime(player, kind)
 	local root, crime = rootOf(player), Law.Crimes[kind]
-	if not root or not crime then
+	if not root or not crime or kind == "Firing" and player:GetAttribute("OnDuty") then
 		return
 	end
 	local position, masked = root.Position, Looks.masked(player)

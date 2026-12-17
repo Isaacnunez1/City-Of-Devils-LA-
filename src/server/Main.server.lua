@@ -41,6 +41,7 @@ local Preferences = require(script.Parent.Preferences)
 local Wanted = require(script.Parent.Wanted)
 local Police = require(script.Parent.Police)
 local Jail = require(script.Parent.Jail)
+local Badge = require(script.Parent.Badge)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -79,6 +80,7 @@ Preferences.init()
 Wanted.init()
 Police.init()
 Jail.init()
+Badge.init()
 Death.onDeath(Wanted.drop)
 
 local function onPlayerAdded(player)
@@ -107,6 +109,7 @@ local function onPlayerAdded(player)
 		end
 	end
 
+	Badge.setup(player)
 	Inventory.refresh(player)
 	Admin.setup(player)
 	Phone.setup(player)
@@ -136,6 +139,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	Police.leaving(player)
+	Badge.leaving(player)
 	Wanted.cleanup(player)
 	Death.onLeaving(player)
 	Property.leaving(player)

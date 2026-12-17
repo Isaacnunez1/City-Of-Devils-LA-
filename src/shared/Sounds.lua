@@ -69,6 +69,7 @@ return {
 	Drink = { Ids = { 9114172109, 9114172114 }, Vol = 0.5, Reach = 25 },
 	Rummage = { Ids = { 9113579462, 9113578871 }, Vol = 0.8, Reach = 35, Speed = { 0.8, 1 } },
 	PowerCut = { Ids = { 9116357621 }, Vol = 1.6, Reach = 260, Speed = { 0.3, 0.36 }, Cut = 1800 },
+	Radio = { Ids = { 9114311190, 9117060062 }, Vol = 0.35, Reach = 22 },
 	Siren = { Ids = { 9112871933, 9112871822 }, Vol = 0.7, Reach = 420, Region = { 4, 13 } },
 	Coins = { Ids = { 9113631067, 9113631437 }, Vol = 0.5, Reach = 25 },
 }

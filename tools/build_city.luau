@@ -1537,7 +1537,7 @@ function B.gameplay()
 		["42 Ash Alley"] = { at(140, y, -152) * SOUTH, V(140, 4, -140), "in Ash Alley, between the big apartment blocks" },
 		["Behind 900 Flats Ave"] = { at(-136, y, 146) * NORTH, V(-144, 4, 140), "in the lot behind 900 Flats Ave, by the Palm Motel" },
 		["Under the loading dock, 7th & Diablo"] = { at(110, y, 158) * WEST, V(118, 4, 140), "around the loading docks at 7th and Diablo" },
-		["Behind the warehouse on Rust St"] = { at(-150, y, -175) * WEST, V(-146, 4, -164), "behind the warehouse on Rust St" },
+		["Behind the warehouse on Rust St"] = { at(-155, y, -119) * SOUTH, V(-150, 4, -112), "by the box truck at the warehouse on Rust St. Keep it down, the cops are right around the corner" },
 	}
 	for name, s in spots do
 		local p = workspace.DealerSpots[name]
@@ -2323,7 +2323,7 @@ end
 -- The same tools, for the builders of other places (JailBuilder).
 B.tools = {
 	solid = solid, deco = deco, cyl = cyl, ghost = ghost, tag = tag, words = words, at = at, turn = turn, picture = picture, grime = grime,
-	model = model, prop = prop, stage = stage, streetLamp = streetLamp, fence = fence, weeds = weeds, scrawl = scrawl, graffiti = graffiti,
+	model = model, prop = prop, stage = stage, streetLamp = streetLamp, wallLamp = wallLamp, fence = fence, weeds = weeds, scrawl = scrawl, graffiti = graffiti,
 }
 
 return B

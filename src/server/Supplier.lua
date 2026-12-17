@@ -49,7 +49,7 @@ local function open(player)
 end
 
 local function ready(player)
-	return Use.alive(player) and stand ~= nil and Use.near(player, stand)
+	return Use.alive(player) and not player:GetAttribute("OnDuty") and stand ~= nil and Use.near(player, stand)
 end
 
 function Supplier.init()
@@ -60,6 +60,10 @@ function Supplier.init()
 	stand = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart or npc:FindFirstChildWhichIsA("BasePart", true)
 	Use.idle(npc)
 	Use.on(Use.prompt(stand, "See what he's got", "Chuy"), stand, function(player)
+		if player:GetAttribute("OnDuty") then
+			Remotes.Say:FireAllClients(npc, "I sell plants, officer. Regular plants.")
+			return
+		end
 		if Phone.add(player, "Supplier") then
 			Phone.text(player, "Supplier", "Cash only. You carry it out yourself.")
 		end

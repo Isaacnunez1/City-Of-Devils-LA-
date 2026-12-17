@@ -53,6 +53,13 @@ local function police()
 		wanted.Text = (jailed >= 3600 and ("%d:%02d:%02d"):format(jailed // 3600, jailed % 3600 // 60, jailed % 60) or ("%d:%02d"):format(jailed // 60, jailed % 60)) .. " left, for " .. (player:GetAttribute("JailedFor") or "something")
 		return
 	end
+	local duty = player:GetAttribute("OnDuty")
+	if duty then
+		wanted.Visible = true
+		wanted.TextColor3 = Color3.fromRGB(150, 170, 196)
+		wanted.Text = duty .. ", on duty"
+		return
+	end
 	local level = player:GetAttribute("Wanted") or 0
 	wanted.Visible = level > 0
 	if level > 0 then
@@ -61,7 +68,7 @@ local function police()
 		TweenService:Create(wanted, TweenInfo.new(0.3), { TextColor3 = spotted and Color3.fromRGB(255, 96, 78) or Color3.fromRGB(226, 150, 138) }):Play()
 	end
 end
-for _, name in { "Wanted", "WantedFor", "Spotted", "Jailed" } do
+for _, name in { "Wanted", "WantedFor", "Spotted", "Jailed", "OnDuty" } do
 	player:GetAttributeChangedSignal(name):Connect(police)
 end
 police()

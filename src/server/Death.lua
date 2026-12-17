@@ -51,6 +51,8 @@ local function randomSpawn()
 	return points[math.random(1, #points)]
 end
 
+Death.ILLEGAL = {} -- Server.Badge fills these two in
+Death.seized = function() end -- (cop, guns, goods)
 Death.held = function() end -- (player) -> CFrame: Server.Jail says where they have to be
 
 function Death.spawn(player)
@@ -226,6 +228,11 @@ local function createBody(player, character, carried, lastPosition, life)
 	}
 	bodies[id] = body
 
+	for _, old in model:GetDescendants() do -- nobody needs cuffing any more
+		if old:IsA("ProximityPrompt") then
+			old:Destroy()
+		end
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Search body"
 	prompt.ObjectText = player.DisplayName
@@ -237,6 +244,19 @@ local function createBody(player, character, carried, lastPosition, life)
 	prompt.Parent = part
 	prompt.Triggered:Connect(function(looter)
 		if not bodies[id] or not lootRange(looter, body) then
+			return
+		end
+		if looter:GetAttribute("OnDuty") then -- cops take the evidence and leave the rest
+			local guns, goods = #body.weapons, 0
+			body.weapons = {}
+			for _, entry in table.clone(body.goods) do
+				if Death.ILLEGAL[entry.K] then
+					goods += entry.N
+					Goods.take(body.goods, Goods.key(entry), entry.N)
+				end
+			end
+			Death.seized(looter, guns, goods)
+			sendToViewers(id)
 			return
 		end
 		body.viewers[looter] = true

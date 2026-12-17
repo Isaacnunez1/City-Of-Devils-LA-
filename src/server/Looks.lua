@@ -343,6 +343,9 @@ local function wearing(player)
 	if data and data.Jail then
 		return { Shoes = "Slides", Bottom = "JailPants", Top = "JailShirt", Hair = own.Hair }
 	end
+	if player:GetAttribute("OnDuty") then
+		return { Shoes = "BlackKicks", Bottom = "DutyPants", Top = "DutyShirt", Layer = "DutyVest", Carry = "DutyBelt", Hair = own.Hair }
+	end
 	return own
 end
 

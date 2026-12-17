@@ -9,6 +9,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Beat = require(ReplicatedStorage.Shared.Beat)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Items = require(ReplicatedStorage.Shared.Items)
@@ -127,6 +128,7 @@ end
 
 -- Guns and anything to do with Redline. Returns what they found, in words.
 local ILLEGAL = { Pods = true, Resin = true, Can = true, Drum = true, Seeds = true }
+Police.ILLEGAL = ILLEGAL
 local function search(player)
 	local found = {}
 	local guns = table.clone(Inventory.weapons(player))
@@ -167,6 +169,9 @@ local function book(player, unit)
 	local found = search(player)
 	local fine = math.min(Law.Fine[level], Inventory.bank(player) + Inventory.cash(player))
 	Inventory.payBill(player, fine, "Fine: " .. why)
+	if unit.paid then -- another player brought them in (Server.Badge)
+		task.spawn(unit.paid, level, why)
+	end
 	Wanted.drop(player)
 	Remotes.big(player, "Booked for " .. why .. ".", (#found > 0 and "They took " .. table.concat(found, ", ") .. ". " or "") .. (fine > 0 and "$" .. fine .. " fine." or "You had nothing to pay the fine with."))
 	Moderation.log("Police", "Arrested for " .. why .. " by " .. unit.who.Name, player)
@@ -178,25 +183,38 @@ local function book(player, unit)
 	end
 end
 
-local function caught(unit, player)
+-- Hands behind their back. by = a unit, or { who = { Name }, paid } when a player has them.
+local function hold(player, by)
 	local root, humanoid = bodyOf(player)
 	if held[player] or not root then
-		return
+		return nil
 	end
-	held[player] = unit
+	held[player] = by
 	player:SetAttribute("Cuffed", true)
 	player.Character:SetAttribute("Act", "Cuffed")
 	humanoid:UnequipTools()
 	root.Anchored = true
+	for _, other in units do -- everybody else stands down
+		if other ~= by and other.target == player then
+			draw(other, false)
+		end
+	end
+	return root
+end
+Police.hold, Police.free, Police.book = hold, free, book
+function Police.holding(player)
+	return held[player]
+end
+
+local function caught(unit, player)
+	local root = hold(player, unit)
+	if not root then
+		return
+	end
 	draw(unit, false)
 	unit.person.trip += 1
 	unit.person.humanoid:MoveTo(unit.person.root.Position)
 	unit.person:face(root.Position)
-	for _, other in units do -- everybody else stands down
-		if other ~= unit and other.target == player then
-			draw(other, false)
-		end
-	end
 
 	local level = math.max(Wanted.level(player), 1)
 	local price = Law.Bribe[level]
@@ -515,7 +533,7 @@ local function hire(position, beat, target)
 	Use.on(prompt, person.root, function(player)
 		if not unit.target and Wanted.level(player) == 0 then
 			person:face(player.Character.HumanoidRootPart.Position)
-			shout(unit, who.Idle, 2)
+			shout(unit, player:GetAttribute("OnDuty") and Beat.Partner or who.Idle, 2)
 		end
 	end)
 	task.spawn(drive, unit)
@@ -532,7 +550,21 @@ Wanted.copSees = function(player)
 			end
 		end
 	end
-	return false
+	return Police.playerSees(player) ~= nil
+end
+
+-- Players in uniform count too. They can look around, so only walls and distance stop them.
+function Police.playerSees(player)
+	local _, _, character = bodyOf(player)
+	local head = character and character:FindFirstChild("Head")
+	for _, cop in head and Players:GetPlayers() or {} do
+		local _, _, body = bodyOf(cop)
+		local eye = cop ~= player and cop:GetAttribute("OnDuty") and body and body:FindFirstChild("Head")
+		if eye and (eye.Position - head.Position).Magnitude < (dark() and 45 or 70) and Wanted.clear(eye.Position, head.Position) then
+			return cop
+		end
+	end
+	return nil
 end
 
 local function nearestFree(position, reach)
@@ -571,7 +603,7 @@ local function look() -- everything the cops can see right now
 		end
 		for _, unit in units do
 			local mine = root and unit.person:alive() and not held[player] and os.clock() > (unit.blind[player] or 0) and sees(unit, player, root, character)
-			if mine and gunOut(player) and not Protection.isProtected(player) then
+			if mine and gunOut(player) and not player:GetAttribute("OnDuty") and not Protection.isProtected(player) then
 				Wanted.add(player, "Gun", 1, Looks.masked(player))
 			end
 			if mine and Wanted.level(player) > 0 then
@@ -585,6 +617,18 @@ local function look() -- everything the cops can see right now
 			if unit.target == player then
 				unit.seeing = mine
 			end
+		end
+		if root and not player:GetAttribute("OnDuty") and not held[player] and (gunOut(player) or Wanted.level(player) > 0) and Police.playerSees(player) then
+			if gunOut(player) and not Protection.isProtected(player) then
+				Wanted.add(player, "Gun", 1, Looks.masked(player))
+			end
+			if Wanted.level(player) > 0 then
+				Wanted.saw(player)
+				spotted = true
+			end
+		end
+		if root and player:GetAttribute("OnDuty") then
+			Corner.police(root.Position)
 		end
 		if (player:GetAttribute("Spotted") or false) ~= spotted then
 			player:SetAttribute("Spotted", spotted or nil)

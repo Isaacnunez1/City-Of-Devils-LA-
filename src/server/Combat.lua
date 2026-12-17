@@ -159,7 +159,9 @@ local function hurt(player, victim, amount)
 		Remotes.notify(player, victim.DisplayName .. " is a new player and is protected.")
 		return false
 	end
-	Protection.crime(player, "shot at " .. victim.Name, "Shooting")
+	if not Protection.lawful(player, victim) then
+		Protection.crime(player, "shot at " .. victim.Name, victim:GetAttribute("OnDuty") and "Cop" or "Shooting")
+	end
 	tag(player)
 	tag(victim)
 	lastAttacker[victim] = { player = player, time = os.clock() }

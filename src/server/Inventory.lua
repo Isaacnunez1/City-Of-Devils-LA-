@@ -271,7 +271,7 @@ local TOOL_SCALE = Weapons.TOOL_SCALE -- the first-person models are drawn about
 local function makeTool(record)
 	local def = Items[record.Kind]
 	local tool = Instance.new("Tool")
-	tool.Name = def.Name
+	tool.Name = Inventory.isDuty(record) and "Duty " .. def.Name:match("%S+$") or def.Name
 	tool.CanBeDropped = false
 	tool:SetAttribute("WeaponId", record.Id)
 	tool:SetAttribute("IsGun", true)
@@ -429,6 +429,12 @@ function Inventory.setAmmo(player, id, ammo)
 	end
 end
 
+-- A duty pistol belongs to the police: it never ends up on a body or in a save for long.
+Inventory.DUTY = "duty-"
+function Inventory.isDuty(record)
+	return tostring(record.Id):sub(1, #Inventory.DUTY) == Inventory.DUTY
+end
+
 -- Empties everything the player carries and returns it (for their body).
 function Inventory.clearCarried(player, reason)
 	local data = Data.get(player)
@@ -438,6 +444,11 @@ function Inventory.clearCarried(player, reason)
 	local snapshot = { Cash = data.Cash, Weapons = data.Weapons, Goods = data.Goods }
 	if data.Cash > 0 then
 		Data.ledger(player, -data.Cash, reason)
+	end
+	for i = #snapshot.Weapons, 1, -1 do
+		if Inventory.isDuty(snapshot.Weapons[i]) then
+			table.remove(snapshot.Weapons, i)
+		end
 	end
 	data.Cash = 0
 	data.Weapons = {}

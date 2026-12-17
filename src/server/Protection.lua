@@ -57,6 +57,11 @@ function Protection.apply(player)
 	gui.Parent = head
 end
 
+-- (player, victim) -> true if they're allowed to shoot them. Server.Badge fills this in.
+Protection.lawful = function()
+	return false
+end
+
 local watchers = {}
 function Protection.onCrime(fn) -- fn(player, kind): kind is a name from Shared.Law
 	table.insert(watchers, fn)

@@ -54,11 +54,11 @@ Everything later depends on these, so they come first, done properly.
 - **Fear, respect and resentment**, and **asking around**
 - **Street reputation**
 
-## Phase 6: police
+## Phase 6: police (built, waiting for your test)
 - [x] **Wanted levels** and cameras (Round 15)
 - [x] **NPC cops** with personalities and bribes (Round 15)
 - [x] **Jail** (15 min to 2 hours) (Round 16)
-- **Player cops**
+- [x] **Player cops** (Round 17)
 
 ## Phase 7: raids
 - **Suspicion meter**, warning signs, SWAT raids, seizures, cooldowns, warrants from player-cop evidence
