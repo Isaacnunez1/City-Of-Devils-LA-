@@ -85,6 +85,13 @@ Freeways connect every district.
 - **Later:** show the waypoint on a city map or minimap as well. Some other players could get the contact as a reward, or a contact could be stolen by robbing someone's phone.
 - Higher ranks or crew reputation unlock better stock.
 - Ammo is separate and limited, so it is a running cost.
+- **Knife (approved 2026-12-17):** a cheap melee weapon for close range. Suggested defaults (the owner can change them):
+  - The Black Market dealer sells it for about $40, so it's the first weapon a broke player can afford.
+  - About 35 damage per hit, a short reach, and roughly one swing per second.
+  - It's **quiet**: no gunshot sound, so it doesn't trigger gunshot alerts. Cameras still catch it.
+  - It takes one of the 3 weapon slots and is lost on death like everything else (lootable).
+  - Using it on a player counts as a crime and ends new-player protection.
+  - Moderate rating: no blood or gore, just a hit effect.
 - **Already in the test map:**
   - Unmarked pistol ($250, 12 rounds) and ammo ($30 for 12 rounds)
   - The phone contact, the "Where you stay at?" text, the address reply and the waypoint
