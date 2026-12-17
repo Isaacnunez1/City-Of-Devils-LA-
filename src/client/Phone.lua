@@ -1,6 +1,6 @@
 --[[
-	Phone: P key (or the Phone button). Contacts, texting the Black Market
-	dealer, and the waypoint marker he sends you.
+	Phone: P key (or the Phone button). Your contacts, a thread with each one,
+	the ready-made texts you can send, and waypoints.
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -58,46 +58,42 @@ local noContacts = UIKit.label("No contacts", contactsPage, {
 	TextYAlignment = Enum.TextYAlignment.Top,
 	Position = UDim2.fromOffset(4, 4),
 })
-local dealerContact = UIKit.button("Black Market", UIKit.PANEL, contactsPage, {
-	Size = UDim2.new(1, 0, 0, 44),
-	TextSize = 17,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Visible = false,
-})
-
-make("UIPadding", { PaddingLeft = UDim.new(0, 12) }, dealerContact)
+local contactList = UIKit.list(contactsPage, { ScrollBarThickness = 3 })
 
 -- Chat page
 local chatPage = page()
 chatPage.Visible = false
 local backButton = UIKit.button("Back", UIKit.PANEL, chatPage, { Size = UDim2.fromOffset(56, 26) })
-local messages = UIKit.list(chatPage, {
-	Size = UDim2.new(1, 0, 1, -90),
+local threadHolder = make("Frame", {
+	Size = UDim2.new(1, 0, 1, -34),
 	Position = UDim2.fromOffset(0, 34),
-	ScrollBarThickness = 4,
-})
-local askButton = UIKit.button("Where you stay at?", UIKit.BLUE, chatPage, {
-	Size = UDim2.new(1, 0, 0, 44),
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 0, 1, 0),
-	TextSize = 15,
-})
+	BackgroundTransparency = 1,
+}, chatPage)
 
-local messageCount = 0
-local unread = 0
+local threads = {} -- [contact] = { page, list, unread, count, lastAsk }
+local openContact = nil
+
+local function unreadTotal()
+	local total = 0
+	for _, thread in threads do
+		total += thread.unread
+	end
+	return total
+end
 
 local function refreshPhoneButton()
+	local unread = unreadTotal()
 	phoneButton.Text = unread > 0 and ("Phone  P  (" .. unread .. ")") or "Phone  P"
 end
 
-local function addMessage(fromMe, text)
-	messageCount += 1
+local function addMessage(thread, fromMe, text)
+	thread.count += 1
 	local row = make("Frame", {
 		Size = UDim2.new(1, -6, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		LayoutOrder = messageCount,
-	}, messages)
+		LayoutOrder = thread.count,
+	}, thread.list)
 	local bubble = UIKit.label(text, row, {
 		Size = UDim2.new(),
 		AnchorPoint = Vector2.new(fromMe and 1 or 0, 0),
@@ -111,24 +107,81 @@ local function addMessage(fromMe, text)
 	round(bubble, 10)
 	UIKit.pad(bubble, 8)
 	task.defer(function()
-		messages.CanvasPosition = Vector2.new(0, messages.AbsoluteCanvasSize.Y)
+		thread.list.CanvasPosition = Vector2.new(0, thread.list.AbsoluteCanvasSize.Y)
 	end)
 end
 
-local function showContacts()
-	title.Text = "Contacts"
-	chatPage.Visible = false
-	contactsPage.Visible = true
-	local hasContact = player:GetAttribute("HasDealerContact") == true
-	dealerContact.Visible = hasContact
-	noContacts.Visible = not hasContact
+local function threadFor(contact)
+	local thread = threads[contact]
+	if thread then
+		return thread
+	end
+	local asks = Config.Contacts[contact].Asks
+	local page = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, threadHolder)
+	local height = #asks * 38
+	thread = {
+		page = page, unread = 0, count = 0, lastAsk = -100,
+		list = UIKit.list(page, { Size = UDim2.new(1, 0, 1, -height - 6), ScrollBarThickness = 4 }),
+	}
+	threads[contact] = thread
+	for i, ask in asks do
+		UIKit.button(ask, UIKit.BLUE, page, {
+			Size = UDim2.new(1, 0, 0, 34),
+			Position = UDim2.new(0, 0, 1, -height + (i - 1) * 38),
+			TextSize = 15,
+		}).Activated:Connect(function()
+			if os.clock() - thread.lastAsk < Config.TextCooldown then
+				Messages.popup("Give them a second to reply.")
+				return
+			end
+			thread.lastAsk = os.clock()
+			addMessage(thread, true, ask)
+			Remotes:WaitForChild("PhoneAsk"):FireServer(contact, i)
+		end)
+	end
+	return thread
 end
 
-local function showChat()
-	title.Text = "Black Market"
+local showChat
+
+local function showContacts()
+	title.Text = "Contacts"
+	openContact = nil
+	chatPage.Visible = false
+	contactsPage.Visible = true
+	UIKit.clear(contactList)
+	local known = string.split(player:GetAttribute("Contacts") or "", ",")
+	local shown = 0
+	for i, contact in known do
+		local info = Config.Contacts[contact]
+		if info then
+			shown += 1
+			local unread = threads[contact] and threads[contact].unread or 0
+			local button = UIKit.button(unread > 0 and (info.Name .. "  (" .. unread .. ")") or info.Name, UIKit.PANEL, contactList, {
+				Size = UDim2.new(1, -4, 0, 44),
+				TextSize = 17,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				LayoutOrder = i,
+			})
+			make("UIPadding", { PaddingLeft = UDim.new(0, 12) }, button)
+			button.Activated:Connect(function()
+				showChat(contact)
+			end)
+		end
+	end
+	noContacts.Visible = shown == 0
+end
+
+function showChat(contact)
+	openContact = contact
+	title.Text = Config.Contacts[contact].Name
 	contactsPage.Visible = false
 	chatPage.Visible = true
-	unread = 0
+	local current = threadFor(contact)
+	for _, thread in threads do
+		thread.page.Visible = thread == current
+	end
+	current.unread = 0
 	refreshPhoneButton()
 end
 
@@ -140,9 +193,8 @@ local function togglePhone()
 end
 
 phoneButton.Activated:Connect(togglePhone)
-dealerContact.Activated:Connect(showChat)
 backButton.Activated:Connect(showContacts)
-player:GetAttributeChangedSignal("HasDealerContact"):Connect(function()
+player:GetAttributeChangedSignal("Contacts"):Connect(function()
 	if contactsPage.Visible then
 		showContacts()
 	end
@@ -154,23 +206,20 @@ UserInputService.InputBegan:Connect(function(input, typing)
 	end
 end)
 
-local lastAsk = 0
-askButton.Activated:Connect(function()
-	if os.clock() - lastAsk < Config.TextCooldown then
-		Messages.popup("Give him a second to reply.")
+Remotes:WaitForChild("PhoneMessage").OnClientEvent:Connect(function(contact, text)
+	local info = Config.Contacts[contact]
+	if not info then
 		return
 	end
-	lastAsk = os.clock()
-	addMessage(true, "Where you stay at?")
-	Remotes:WaitForChild("PhoneAsk"):FireServer("BlackMarket")
-end)
-
-Remotes:WaitForChild("PhoneMessage").OnClientEvent:Connect(function(_, text)
-	addMessage(false, text)
-	if not (phone.Visible and chatPage.Visible) then
-		unread += 1
+	local thread = threadFor(contact)
+	addMessage(thread, false, text)
+	if not (phone.Visible and openContact == contact) then
+		thread.unread += 1
 		refreshPhoneButton()
-		Messages.popup("Black Market: " .. text)
+		Messages.popup(info.Name .. ": " .. text)
+		if contactsPage.Visible then
+			showContacts()
+		end
 	end
 end)
 
@@ -212,6 +261,7 @@ Remotes:WaitForChild("Waypoint").OnClientEvent:Connect(function(position, label,
 		Position = position + Vector3.new(0, 5, 0),
 	}, workspace)
 	local billboard = make("BillboardGui", {
+		Name = "Gui",
 		Size = UDim2.fromOffset(160, 44),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
@@ -251,7 +301,12 @@ RunService.Heartbeat:Connect(function()
 	if not root or not humanoid or humanoid.Health <= 0 then
 		return
 	end
+	local inside = player:GetAttribute("Inside") ~= nil -- rooms sit under the map, so distances would be nonsense
 	for label, waypoint in waypoints do
+		waypoint.marker.Gui.Enabled = not inside
+		if inside then
+			continue
+		end
 		local distance = (root.Position - waypoint.position).Magnitude
 		if distance <= Config.WaypointArriveDistance then
 			clearWaypoint(label)

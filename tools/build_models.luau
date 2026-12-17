@@ -1,8 +1,8 @@
 --[[
 	Rebuilds ServerStorage.CityAssets (cars, truck, props, plants) and the city's
 	surfaces from the assets uploaded to the owner's Roblox account.
-	The Dealer (a rigged character) can't be rebuilt from here: he's saved only in the
-	place, in ServerStorage.CityAssets.
+	The people (Dealer, Supplier) are rigged characters and can't be rebuilt from here:
+	they're saved only in the place, in ServerStorage.CityAssets.
 	Only needed if they go missing from the place. Run it in Studio's command bar
 	while logged in as the owner, then run the CityBuilder stages.
 ]]
@@ -52,6 +52,19 @@ local MODELS = {
 	{ "Bench", 90401212883001, 136505669658492, V(4.86, 2.99, 2.6) },
 	{ "Laurel", 130159113732929, 135776889038482, V(18.12, 25.28, 17.42), rgb(172, 150, 126) },
 	{ "Pistol", 84497490162312, 95454867542647, V(0.2, 0.95, 1.25), rgb(112, 110, 108) }, -- the gun in your hand
+	{ "AptDoor", 101724937161789, 102620026619260, V(4.6, 7.8, 0.9), rgb(96, 92, 90) },
+	{ "Thorn", 122425788097139, 123234736188921, V(3.2, 4.4, 3.2) },
+	{ "Planter", 130147771365485, 113364070868696, V(3.8, 1.9, 3.8) },
+	{ "Press", 130515036783730, 93848644623290, V(3.8, 6, 2.7) },
+	{ "Shelf", 137497983422382, 98672660900878, V(3.8, 6, 1.8), rgb(128, 120, 112) },
+	{ "CanningBench", 75602439339256, 140291177282312, V(5.8, 4.6, 2.8) },
+	{ "Kitchenette", 87300608605049, 114161767200448, V(9.5, 7.6, 2.8), rgb(122, 116, 112) },
+	{ "RedCan", 82275750122513, 124940030025951, V(0.81, 1.3, 0.47) },
+	{ "MachineCrate", 112636748651341, 91537717451432, V(2.21, 1.48, 2.2) },
+	{ "Boxes", 112636748651341, 91537717451432, V(2.8, 2, 2.6) },
+	{ "Mattress", 100925042854894, 118556846705832, V(4.32, 1.5, 7.01) },
+	{ "Couch", 89839045858517, 106463279814459, V(7.14, 3.17, 3.4) },
+	{ "BlindWindow", 108961674010072, 132479574404983, V(4.4, 5, 0.6) },
 }
 
 -- name, mesh, size, where the trunk meets the ground (made by build_art.luau)

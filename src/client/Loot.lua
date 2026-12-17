@@ -82,6 +82,12 @@ Remotes:WaitForChild("LootOpen").OnClientEvent:Connect(function(id, contents)
 			LootTake:FireServer(id, weapon.Id)
 		end)
 	end
+	for _, good in contents.Goods or {} do
+		order += 1
+		row(good.Count .. "x  " .. good.Name, order, function()
+			LootTake:FireServer(id, good.Id)
+		end)
+	end
 	if order == 0 then
 		row("Nothing left on them.", 1, nil)
 	end

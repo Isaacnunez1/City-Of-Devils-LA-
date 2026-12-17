@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
+local Goods = require(ReplicatedStorage.Shared.Goods)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
@@ -68,7 +69,11 @@ local function contents(body)
 		local def = Items[record.Kind]
 		table.insert(weapons, { Id = record.Id, Name = def and def.Name or record.Kind, Ammo = record.Ammo })
 	end
-	return { Owner = body.ownerName, Cash = body.cash, Weapons = weapons, Seconds = math.max(0, math.floor(body.expires - os.clock())) }
+	local goods = {}
+	for _, entry in body.goods do
+		table.insert(goods, { Id = Goods.key(entry), Name = Goods.name(entry), Count = entry.N })
+	end
+	return { Owner = body.ownerName, Cash = body.cash, Weapons = weapons, Goods = goods, Seconds = math.max(0, math.floor(body.expires - os.clock())) }
 end
 
 local function sendToViewers(id)
@@ -210,6 +215,7 @@ local function createBody(player, character, carried, lastPosition, life)
 		part = part,
 		cash = carried.Cash or 0,
 		weapons = carried.Weapons or {},
+		goods = carried.Goods or {},
 		viewers = {},
 		expires = os.clock() + Config.BodySeconds,
 	}
@@ -232,7 +238,7 @@ local function createBody(player, character, carried, lastPosition, life)
 		Remotes.LootOpen:FireClient(looter, id, contents(body))
 	end)
 
-	if player.Parent and (body.cash > 0 or #body.weapons > 0) then
+	if player.Parent and (body.cash > 0 or #body.weapons > 0 or #body.goods > 0) then
 		Remotes.Waypoint:FireClient(player, part.Position, "Your body", Config.BodySeconds)
 	end
 	task.delay(Config.BodySeconds, removeBody, id)
@@ -273,6 +279,23 @@ local function take(looter, id, what)
 		return false
 	end
 
+	local heavy = false
+	local function takeGoods(key)
+		local entry = Goods.find(body.goods, key)
+		if not entry then
+			return
+		end
+		local kind, octane = entry.K, entry.Q
+		local got = Inventory.addGoods(looter, kind, entry.N, octane)
+		if got > 0 then
+			Goods.take(body.goods, key, got)
+			took = true
+		end
+		if Goods.find(body.goods, key) then
+			heavy = true
+		end
+	end
+
 	if what == "cash" then
 		takeCash()
 	elseif what == "all" then
@@ -280,6 +303,11 @@ local function take(looter, id, what)
 		while #body.weapons > 0 and takeWeapon(1) do
 			-- keep taking until the body is empty or hands are full
 		end
+		for _, entry in table.clone(body.goods) do
+			takeGoods(Goods.key(entry))
+		end
+	elseif Goods.find(body.goods, what) then
+		takeGoods(what)
 	else
 		for index, record in body.weapons do
 			if record.Id == what then
@@ -291,6 +319,9 @@ local function take(looter, id, what)
 
 	if full then
 		Remotes.notify(looter, "You can't carry more than " .. Config.MaxWeapons .. " weapons.")
+	end
+	if heavy then
+		Remotes.notify(looter, "You can't carry any more.")
 	end
 	if took and not isOwn then
 		Protection.crime(looter, "looted " .. body.ownerName .. "'s body")
@@ -309,7 +340,7 @@ local function onDied(player, character)
 	local carried = Inventory.clearCarried(player, "Died")
 	local killer = Combat.lastAttacker(player)
 	Moderation.log("Death", killer and (killer.Name .. " killed " .. player.Name) or (player.Name .. " died"))
-	if carried.Cash > 0 or #carried.Weapons > 0 then
+	if carried.Cash > 0 or #carried.Weapons > 0 or #carried.Goods > 0 then
 		Remotes.notify(player, "Everything you had is still on your body.")
 	end
 
@@ -335,6 +366,7 @@ local function onCharacterAdded(player, character)
 	local humanoid = character:WaitForChild("Humanoid")
 	humanoid.BreakJointsOnDeath = false
 	player:SetAttribute("CarryingBox", false)
+	player:SetAttribute("Inside", nil)
 
 	local point = randomSpawn()
 	local root = character:WaitForChild("HumanoidRootPart", 5)
@@ -363,6 +395,7 @@ local function onCharacterAdded(player, character)
 	if backpack then
 		Inventory.syncTools(player)
 	end
+	Inventory.showCrate(player)
 	Protection.apply(player)
 
 	local life = { position = root and root.Position }

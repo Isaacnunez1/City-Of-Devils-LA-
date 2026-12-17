@@ -94,7 +94,7 @@ task.spawn(function()
 			local row = math.clamp(math.floor(root.Position.Z / 140 + 0.5) + 2, 1, 3)
 			local minutes = math.floor(Lighting.ClockTime * 6) * 10
 			local hour = math.floor(minutes / 60)
-			place.Text = ("%s, %d:%02d %s"):format(AREAS[row][column], (hour + 11) % 12 + 1, minutes % 60, hour < 12 and "AM" or "PM")
+			place.Text = ("%s, %d:%02d %s"):format(player:GetAttribute("Inside") or AREAS[row][column], (hour + 11) % 12 + 1, minutes % 60, hour < 12 and "AM" or "PM")
 		end
 		task.wait(0.5)
 	end

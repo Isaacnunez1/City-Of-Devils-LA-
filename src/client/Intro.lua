@@ -59,4 +59,17 @@ task.spawn(function()
 	end
 end)
 
-return {}
+local Intro = {}
+
+-- A quick cut to black while you go through a door.
+function Intro.blink()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if first or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	black.BackgroundTransparency = 0
+	task.wait(0.35)
+	fade(1, 0.5)
+end
+
+return Intro

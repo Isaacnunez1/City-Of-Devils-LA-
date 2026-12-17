@@ -1557,6 +1557,123 @@ function B.gameplay()
 	return "gameplay parts placed"
 end
 
+-- Every door you can rent: an invisible part in front of the real door, a number
+-- plate and a FOR RENT sign (the game hides the sign while somebody lives there).
+-- doors = { x along the wall, which wall, add a door model }
+local RENTALS = {
+	Bungalow = { size = "House", doors = { { 6, NORTH, true } } },
+	Craftsman = { size = "House", doors = { { 0, NORTH, false } } },
+	Duplex = { size = "Studio", doors = { { 6, NORTH, false }, { -6, NORTH, false } } },
+	Dingbat = { size = "Studio", doors = { { 5, WEST, true }, { -5, EAST, true } } },
+	BrickWalkup = { size = "Studio", doors = { { 6, SOUTH, true }, { -6, SOUTH, true } } },
+}
+
+function B.homes()
+	local old = workspace:FindFirstChild("Homes")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Homes"
+	local units = {} -- [building address] = how many doors so far
+	local buildings = {}
+	for _, p in workspace.City:GetDescendants() do
+		if p:IsA("MeshPart") and RENTALS[p.Name] then
+			table.insert(buildings, p)
+		end
+	end
+	table.sort(buildings, function(a, b)
+		return a.Position.X * 1000 + a.Position.Z < b.Position.X * 1000 + b.Position.Z
+	end)
+	for _, p in buildings do
+		local info = RENTALS[p.Name]
+		local base = p.CFrame * at(0, -p.Size.Y / 2, 0)
+		local street, number
+		if p.Name == "Dingbat" then
+			street, number = "Flats Ave", 900
+		elseif p.Name == "BrickWalkup" then
+			street, number = p.Position.X < 80 and "Calle Ceniza" or "Ash St", p.Position.X < 80 and 1187 or 42
+		else
+			local look = p.CFrame.LookVector.X
+			street = p.Position.X < 0 and (look < 0 and "Rust St" or "Flats Ave") or (look < 0 and "Diablo Ave" or "Palmera Blvd")
+			number = 400 + math.floor((p.Position.Z + 70) / 2) * 2 + (look > 0 and 1 or 0)
+		end
+		for _, d in info.doors do
+			local building = number .. " " .. street
+			units[building] = (units[building] or 0) + 1
+			local several = #info.doors > 1
+			local address = several and (building .. " #" .. units[building]) or building
+			-- find the wall, then the step in front of it
+			local out = base * d[2] * at(d[1], 4.4, 0)
+			local only = RaycastParams.new()
+			only.FilterType = Enum.RaycastFilterType.Include
+			only.FilterDescendantsInstances = { p }
+			local hit = workspace:Raycast((out * at(0, 0, -40)).Position, out.LookVector * -60, only)
+			if not hit then
+				warn("no wall for " .. address)
+				continue
+			end
+			local face = CFrame.lookAt(hit.Position, hit.Position + out.LookVector)
+			local step = workspace:Raycast((face * at(0, 0, -1.6)).Position, V(0, -8, 0))
+			local ground = face * at(0, (step and step.Position.Y or CURB) - hit.Position.Y, 0)
+			local door = deco(folder, V(4, 7.6, 0.6), ground * at(0, 3.8, -0.2), DARK, M.SmoothPlastic)
+			door.Name = address
+			door.Transparency = 1
+			door:SetAttribute("Address", address)
+			door:SetAttribute("Size", info.size)
+			if d[3] then
+				local looks = prop(door, "AptDoor", ground * at(0, 0, -0.1))
+				looks.Name = "Looks"
+			end
+			local plate = deco(door, V(1.5, 0.7, 0.12), ground * at(2.9, 5.6, -0.15), rgb(40, 38, 36), M.Metal)
+			plate.Name = "Number"
+			words(plate, several and ("#" .. units[building]) or tostring(number), rgb(206, 196, 170), Enum.Font.Oswald)
+			local sign
+			if info.size == "House" then -- a board in the yard, by the path
+				local yard = base * at(5.5, 0.3, -p.Size.Z / 2 - 4.5) * turn(0.12)
+				sign = deco(door, V(3.4, 2, 0.2), yard * at(0, 2.6, 0), rgb(214, 206, 188), M.Wood)
+				for _, x in { -1.3, 1.3 } do
+					deco(sign, V(0.22, 3.6, 0.22), yard * at(x, 1.8, 0.16), WOOD, M.Wood)
+				end
+			else -- a sheet taped to the door
+				sign = deco(door, V(1.8, 1.3, 0.06), ground * at(0, 5.4, -0.62) * CFrame.Angles(0, 0, 0.05), rgb(220, 214, 198), M.Cardboard)
+			end
+			sign.Name = "ForRent"
+			words(sign, "FOR RENT", rgb(176, 44, 36), Enum.Font.Oswald)
+		end
+	end
+	folder.Parent = workspace
+	return #folder:GetChildren() .. " homes"
+end
+
+-- Chuy's spot: the strip behind the gas station store, with his gear stacked up.
+function B.supplier()
+	local assets = game:GetService("ServerStorage").CityAssets
+	for _, name in { "Supplier", "SupplierSpot" } do
+		local old = workspace:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	local npc = (assets:FindFirstChild("Supplier") or assets.Dealer):Clone()
+	npc.Name = "Supplier"
+	local spot = at(30, CURB, 134.2) * WEST
+	npc:PivotTo(spot * at(0, npc:GetAttribute("StandHeight"), 0))
+	npc.Parent = workspace
+	local f = Instance.new("Folder")
+	f.Name = "SupplierSpot"
+	prop(f, "MachineCrate", spot * at(1.4, 0, 3.6) * turn(0.2), 1.3, true)
+	prop(f, "MachineCrate", spot * at(1.3, 2.55, 3.7) * turn(-0.15), 1, true)
+	prop(f, "MachineCrate", spot * at(1.2, 0, 6.6) * turn(-0.3), 1.2, true)
+	prop(f, "Press", spot * at(0.6, 0, 10.5) * turn(0.5), nil, true)
+	prop(f, "Planter", spot * at(1, 0, 15) * turn(0.1), nil, true)
+	prop(f, "Planter", spot * at(1.1, 1.75, 15.2) * turn(-0.2), nil, true)
+	prop(f, "Junk", spot * at(1.4, 0, -4.4) * turn(0.6), 0.8, true)
+	wallLamp(f, spot * at(2.6, 9, 1))
+	f.Parent = workspace
+	return "supplier placed"
+end
+
 function B.lighting()
 	local L = game:GetService("Lighting")
 	local function effect(class, props)

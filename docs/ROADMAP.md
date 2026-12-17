@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-17. The full design is in [DESIGN.md](DESIGN.md).
 
+What was built and what to test, round by round: [PROGRESS.md](PROGRESS.md).
+
 **How we work:** one phase at a time. I build it. You test it in Studio and tell me what's fun, what's broken and what's missing. We only move on once the phase plays well. Each phase adds to the same game; nothing is thrown away.
 
 **Roles:** you handle design, ideas and testing. I handle code, building and as much of the 3D work as I can, and I'll ask for your modeling help only where it really matters.
@@ -21,7 +23,7 @@ Everything later depends on these, so they come first, done properly.
 - **Admin panel v1:** kick, ban, freeze, look up a player's ledger
 - **Suggestions/Bugs button**, delivered somewhere you can read it
 
-## Phase 2: Redline v1
+## Phase 2: Redline v1 (built, waiting for your test)
 - A **rentable house**, with rent
 - A **supplier NPC** who sells machine crates
 - **Placement:** green/red preview, rotate, pick up, saved in your property

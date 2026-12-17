@@ -1,0 +1,108 @@
+--[[
+	Supplier: Chuy, behind the gas station on 7th. He sells machine crates, seeds,
+	soil and empty cans, and takes finished Redline off your hands at a bad price.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Items = require(ReplicatedStorage.Shared.Items)
+local Goods = require(ReplicatedStorage.Shared.Goods)
+local Remotes = require(script.Parent.Remotes)
+local Security = require(script.Parent.Security)
+local Inventory = require(script.Parent.Inventory)
+local Protection = require(script.Parent.Protection)
+local Phone = require(script.Parent.Phone)
+local Use = require(script.Parent.Use)
+
+local Supplier = {}
+
+local stand -- the part you walk up to
+local selling = {}
+for _, kind in Config.SupplierStock do
+	selling[kind] = true
+end
+
+-- What a can is worth: better octane, better money.
+function Supplier.canPrice(base, octane)
+	return math.max(1, math.floor(base * (1 + (octane - 90) * Config.OctaneBonus) + 0.5))
+end
+
+local function offer(player)
+	local total = 0
+	for _, entry in Inventory.goods(player) do
+		if entry.K == "Can" then
+			total += Supplier.canPrice(Config.WholesalePrice, entry.Q or 90) * entry.N
+		end
+	end
+	return total, Goods.count(Inventory.goods(player), "Can")
+end
+
+local function open(player)
+	local total, count = offer(player)
+	Remotes.ShopOpen:FireClient(player, total, count)
+end
+
+local function ready(player)
+	return Use.alive(player) and stand ~= nil and Use.near(player, stand)
+end
+
+function Supplier.init()
+	local npc = workspace:WaitForChild("Supplier", 10)
+	if not npc then
+		return
+	end
+	stand = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart or npc:FindFirstChildWhichIsA("BasePart", true)
+	Use.idle(npc)
+	Use.on(Use.prompt(stand, "See what he's got", "Chuy"), stand, function(player)
+		if Phone.add(player, "Supplier") then
+			Phone.text(player, "Supplier", "Cash only. You carry it out yourself.")
+		end
+		open(player)
+	end)
+
+	Security.on(Remotes.ShopBuy, { rate = 5, burst = 10, types = { "string" } }, function(player, kind)
+		if not selling[kind] or not ready(player) then
+			return
+		end
+		local def = Items[kind]
+		if Goods.room(Inventory.goods(player), Config.CarryLimit, kind) < 1 then
+			Remotes.notify(player, "You can't carry any more.")
+			return
+		end
+		if not Inventory.takeCash(player, def.Price, "Bought " .. def.Name) then
+			Remotes.notify(player, "$" .. def.Price .. ", cash. You're short.")
+			return
+		end
+		Inventory.addGoods(player, kind, 1)
+		if def.Kind == "Machine" then
+			Protection.crime(player, "bought gear from the supplier")
+		end
+	end)
+
+	Security.on(Remotes.ShopSell, { rate = 2, burst = 4, types = {} }, function(player)
+		if not ready(player) then
+			return
+		end
+		local total, count = offer(player)
+		if count == 0 then
+			return
+		end
+		Inventory.takeGoods(player, "Can", count)
+		Inventory.addCash(player, total, "Sold " .. count .. " cans to the supplier", true)
+		Protection.crime(player, "sold Redline")
+		Remotes.notify(player, count .. (count == 1 and " can" or " cans") .. ", $" .. total .. ".")
+		open(player)
+	end)
+
+	Phone.onAsk("Supplier", function(player, index)
+		if index == 1 then
+			Phone.text(player, "Supplier", "Behind the gas station on 7th. Where I always am.")
+			Remotes.Waypoint:FireClient(player, stand.Position, "Chuy")
+		else
+			Phone.text(player, "Supplier", ("$%d a can if it's 90 octane. More if it's better. You want real money, sell it on the street."):format(Config.WholesalePrice))
+		end
+	end)
+end
+
+return Supplier

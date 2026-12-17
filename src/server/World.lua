@@ -18,53 +18,14 @@ local Data = require(script.Parent.Data)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
+local Phone = require(script.Parent.Phone)
+local Use = require(script.Parent.Use)
+
+local makePrompt, onUse = Use.prompt, Use.on
 
 local World = {}
 
 local pickupTimes = {}
-local lastText = {}
-
-local function isAlive(player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0
-end
-
--- Server-side distance check, so nobody can trigger a prompt from across the map.
-local function isNear(player, part)
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return root ~= nil and (root.Position - part.Position).Magnitude <= Config.PromptDistance + 5
-end
-
-local function makePrompt(part, actionText, objectText, holdSeconds, key)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = actionText
-	prompt.ObjectText = objectText
-	prompt.HoldDuration = holdSeconds or 0
-	prompt.MaxActivationDistance = Config.PromptDistance
-	prompt.RequiresLineOfSight = false
-	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by the Prompts client module
-	if key then
-		prompt.KeyboardKeyCode = key
-		if key == Enum.KeyCode.R then
-			prompt.GamepadKeyCode = Enum.KeyCode.ButtonY -- so both choices work on a controller
-			prompt.UIOffset = Vector2.new(0, -46) -- sits under the E label instead of on top of it
-		end
-	end
-	prompt.Parent = part
-	return prompt
-end
-
--- When a prompt fires: only for living players standing next to it.
-local function onUse(prompt, part, handler)
-	prompt.Triggered:Connect(function(player)
-		if isAlive(player) and isNear(player, part) then
-			handler(player)
-		end
-	end)
-end
-
 -- Run job ---------------------------------------------------------------------
 local function setupJob()
 	local pickup = workspace:WaitForChild("JobPickup")
@@ -145,17 +106,13 @@ local function setupDealer()
 	local pistol = Items.Pistol
 
 	local function dealerText(player, text)
-		Remotes.PhoneMessage:FireClient(player, "BlackMarket", text)
+		Phone.text(player, "BlackMarket", text)
 	end
 
 	local function saveContact(player)
-		local data = Data.get(player)
-		if not data or data.Contacts.BlackMarket then
+		if not Phone.add(player, "BlackMarket") then
 			return
 		end
-		data.Contacts.BlackMarket = true
-		player:SetAttribute("HasDealerContact", true)
-		Remotes.notify(player, "New contact: Black Market")
 		dealerText(player, "Save this number. I don't stay in one spot. Text me when you need me.")
 	end
 
@@ -227,25 +184,12 @@ local function setupDealer()
 		else
 			dealerPart.CFrame = target
 		end
-		Remotes.Waypoint:FireAllClients(nil) -- old directions are wrong now
+		Remotes.Waypoint:FireAllClients(nil, "Black Market") -- old directions are wrong now
 	end
 
 	moveDealer()
 
-	-- He breathes and shifts his weight instead of standing like a statue.
-	local humanoid = dealer:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-		animator.Parent = humanoid
-		local idle = Instance.new("Animation")
-		idle.AnimationId = "rbxassetid://507766388"
-		local ok, track = pcall(animator.LoadAnimation, animator, idle)
-		if ok then
-			track.Looped = true
-			track.Priority = Enum.AnimationPriority.Idle
-			track:Play()
-		end
-	end
+	Use.idle(dealer)
 
 	-- Day clock
 	local clockStart = os.clock()
@@ -268,20 +212,7 @@ local function setupDealer()
 	end)
 
 	-- "Where you stay at?"
-	Security.on(Remotes.PhoneAsk, { rate = 1, burst = 3, types = { "string" } }, function(player, contact)
-		local data = Data.get(player)
-		if contact ~= "BlackMarket" or not data or not data.Contacts.BlackMarket then
-			return
-		end
-		local now = os.clock()
-		if lastText[player] and now - lastText[player] < Config.TextCooldown then
-			return
-		end
-		lastText[player] = now
-		task.wait(Config.TextReplySeconds)
-		if not player.Parent then
-			return
-		end
+	Phone.onAsk("BlackMarket", function(player)
 		if currentSpot then
 			local address = currentSpot:GetAttribute("Address") or currentSpot.Name
 			dealerText(player, address .. ". Come alone.")
@@ -292,11 +223,6 @@ local function setupDealer()
 	end)
 end
 
-function World.setupPlayer(player)
-	local data = Data.get(player)
-	player:SetAttribute("HasDealerContact", data ~= nil and data.Contacts.BlackMarket == true)
-end
-
 function World.init()
 	setupJob()
 	setupATM()
@@ -305,7 +231,6 @@ end
 
 function World.cleanup(player)
 	pickupTimes[player] = nil
-	lastText[player] = nil
 end
 
 return World

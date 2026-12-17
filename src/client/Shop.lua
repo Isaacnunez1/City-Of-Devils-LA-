@@ -1,0 +1,81 @@
+--[[
+	Shop: what the supplier has, and what he pays for your cans.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Items = require(Shared.Items)
+local Goods = require(Shared.Goods)
+local UIKit = require(script.Parent.UIKit)
+local Pockets = require(script.Parent.Pockets)
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local frame, body = UIKit.window("Chuy", 400, 440)
+local carrying = UIKit.label("", body, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
+local list = UIKit.list(body, { Size = UDim2.new(1, 0, 1, -70), Position = UDim2.fromOffset(0, 22) })
+local sell = UIKit.button("", UIKit.GREEN, body, {
+	Size = UDim2.new(1, 0, 0, 38),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.fromScale(0, 1),
+})
+sell.Activated:Connect(function()
+	Remotes.ShopSell:FireServer()
+end)
+
+for i, kind in Config.SupplierStock do
+	local def = Items[kind]
+	local line = UIKit.round(UIKit.make("Frame", {
+		Size = UDim2.new(1, -8, 0, 48),
+		BackgroundColor3 = UIKit.PANEL,
+		LayoutOrder = i,
+	}, list))
+	UIKit.label(def.Name, line, {
+		Size = UDim2.new(1, -110, 0, 20), Position = UDim2.fromOffset(10, 5),
+		Font = Enum.Font.BuilderSansBold, TextSize = 15,
+	})
+	UIKit.label(def.Note or "", line, {
+		Size = UDim2.new(1, -110, 0, 16), Position = UDim2.fromOffset(10, 26),
+		TextColor3 = UIKit.GREY, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
+	})
+	UIKit.button("$" .. def.Price, UIKit.BLUE, line, {
+		Size = UDim2.fromOffset(78, 32), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+	}).Activated:Connect(function()
+		Remotes.ShopBuy:FireServer(kind)
+	end)
+end
+
+local function weigh()
+	carrying.Text = ("You're carrying %.0f of %d lb"):format(Goods.weight(Pockets.goods), Config.CarryLimit)
+end
+Pockets.changed:Connect(weigh)
+
+Remotes:WaitForChild("ShopOpen").OnClientEvent:Connect(function(total, count)
+	sell.Visible = count > 0
+	sell.Text = ("Sell %d %s for $%d"):format(count, count == 1 and "can" or "cans", total)
+	weigh()
+	frame.Visible = true
+end)
+
+-- walking off ends the conversation
+task.spawn(function()
+	local player = Players.LocalPlayer
+	local from
+	while true do
+		task.wait(0.4)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if frame.Visible and root then
+			from = from or root.Position
+			if (root.Position - from).Magnitude > 10 then
+				frame.Visible = false
+			end
+		else
+			from = nil
+		end
+	end
+end)
+
+return {}

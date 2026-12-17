@@ -34,4 +34,5 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 ## Where we are
 - Phase 0 (test loop) and Phase 1 (foundations: saving, inventory, death and looting, new-player protection, anti-cheat, admin panel, feedback button) are written. The owner tried the place on 2026-12-17 and found it **ugly and confusing**.
 - The Flats is built as a gritty LA neighborhood, with the no-tutorial opening, our own interface and city sound. Tested solo and with 2 players (`StudioTestService`).
-- **Current step:** waiting for the owner's feedback on this version. Only after they approve comes Phase 2 (Redline v1: rentable house, supplier, machine placement, planter → press → canning bench).
+- Phase 2 (Redline v1) is built: rentable homes, landlord, supplier, machine placing, planter → press → canning bench, storage, break-ins.
+- **Current step:** the owner asked (2026-12-16) for the roadmap to be built phase by phase without waiting. `docs/PROGRESS.md` says what's done, what's next and what they still have to test.

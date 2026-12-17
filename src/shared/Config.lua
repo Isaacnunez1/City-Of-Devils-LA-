@@ -28,6 +28,41 @@ return {
 	CombatTagSeconds = 30, -- leaving within this long after a fight = death
 	MaxWeapons = 3, -- carry limit
 
+	-- Carrying and storing
+	CarryLimit = 30, -- total weight you can walk around with
+
+	-- Renting (one in-game day = DayLengthMinutes; rent only counts while you're online)
+	RentGraceSeconds = 300, -- missed rent: this long to get the money before you're out
+	StorageFee = 150, -- what the landlord wants for keeping your stuff after an eviction
+	BreakInSeconds = 8,
+	BrokenDoorSeconds = 120, -- how long a kicked-in door stays open
+	StreetMachines = 4, -- machines you can leave outside (gone to storage when you leave)
+
+	-- Making Redline
+	GrowSeconds = 240, -- seed to harvest, with enough water
+	WaterSeconds = 130, -- a full watering lasts this long
+	PodsPerPlant = 6,
+	SoilHarvests = 3,
+	PressSeconds = 12, -- per resin
+	PodsPerResin = 2,
+	PressHolds = 24, -- pods
+	CanSeconds = 8, -- per can
+	BenchHolds = 12, -- resin
+	BaseOctane = 86,
+	CareOctane = 10, -- extra octane for a plant that never went dry
+
+	-- The supplier
+	SupplierStock = { "Planter", "Press", "CanningBench", "Shelf", "Stash", "Seeds", "Soil", "RichSoil", "EmptyCan" },
+	WholesalePrice = 30, -- per can at 90 octane
+	OctaneBonus = 0.03, -- +3% price per octane point above 90
+
+	-- People in your phone, and what you can text them
+	Contacts = {
+		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
+		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out." } },
+		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
+	},
+
 	-- Saving
 	AutosaveSeconds = 60,
 	SessionStaleSeconds = 900, -- a save lock older than this is treated as abandoned

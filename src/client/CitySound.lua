@@ -6,6 +6,7 @@
 
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
@@ -43,14 +44,23 @@ local function isNight()
 	return Lighting.ClockTime >= 18.8 or Lighting.ClockTime < 6
 end
 
+-- indoors it all comes through the walls
+local function mix(seconds)
+	local night = isNight()
+	local indoors = Players.LocalPlayer:GetAttribute("Inside") and 0.3 or 1
+	volume(freeway, (night and 0.16 or 0.26) * indoors, seconds)
+	volume(street, (night and 0.1 or 0.2) * indoors, seconds)
+	volume(crickets, night and 0.16 * indoors or 0, seconds)
+end
+
 task.spawn(function()
 	while true do
-		local night = isNight()
-		volume(freeway, night and 0.16 or 0.26, 5)
-		volume(street, night and 0.1 or 0.2, 5)
-		volume(crickets, night and 0.16 or 0, 5)
+		mix(5)
 		task.wait(6)
 	end
+end)
+Players.LocalPlayer:GetAttributeChangedSignal("Inside"):Connect(function()
+	mix(0.3)
 end)
 
 -- something happening a few blocks away

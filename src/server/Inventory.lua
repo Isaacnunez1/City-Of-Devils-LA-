@@ -10,7 +10,9 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
+local Goods = require(ReplicatedStorage.Shared.Goods)
 local Data = require(script.Parent.Data)
+local Remotes = require(script.Parent.Remotes)
 
 local Inventory = {}
 
@@ -105,6 +107,99 @@ function Inventory.withdraw(player, amount)
 	Data.ledger(player, 0, "Withdrew $" .. amount)
 	Inventory.refresh(player)
 	return amount
+end
+
+-- Rent and fees: from the bank first, then from your pocket. All or nothing.
+function Inventory.payBill(player, amount, reason)
+	local data = Data.get(player)
+	if not data or amount <= 0 or data.Bank + data.Cash < amount then
+		return false
+	end
+	local fromBank = math.min(data.Bank, amount)
+	data.Bank -= fromBank
+	data.Cash -= amount - fromBank
+	Data.ledger(player, -amount, reason)
+	Inventory.refresh(player)
+	return true
+end
+
+-- Goods (supplies, pods, resin, cans, machine crates) ------------------------
+local function carriesMachine(list)
+	for _, entry in list do
+		if Items[entry.K] and Items[entry.K].Kind == "Machine" then
+			return true
+		end
+	end
+	return false
+end
+
+-- A crate in your arms whenever you're moving a machine, so everyone can see it.
+function Inventory.showCrate(player)
+	local data = Data.get(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not data or not root then
+		return
+	end
+	local crate = character:FindFirstChild("CarriedCrate")
+	local wanted = carriesMachine(data.Goods)
+	if crate and not wanted then
+		crate:Destroy()
+	elseif wanted and not crate then
+		local assets = ServerStorage:FindFirstChild("CityAssets")
+		local looks = assets and assets:FindFirstChild("MachineCrate")
+		crate = looks and looks:Clone() or Instance.new("Part")
+		crate.Name = "CarriedCrate"
+		crate.Size = Vector3.new(2.4, 1.7, 1.8)
+		crate.Anchored = false
+		crate.CanCollide, crate.CanQuery, crate.CanTouch = false, false, false
+		crate.Massless = true
+		crate.CFrame = root.CFrame * CFrame.new(0, 0, -1.7)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = root, crate
+		weld.Parent = crate
+		crate.Parent = character
+	end
+end
+
+function Inventory.sendGoods(player)
+	local data = Data.get(player)
+	if data then
+		Remotes.Goods:FireClient(player, data.Goods)
+		Inventory.showCrate(player)
+	end
+end
+
+function Inventory.goods(player)
+	local data = Data.get(player)
+	return data and data.Goods or {}
+end
+
+-- Adds as many as you can carry. Returns how many went in.
+function Inventory.addGoods(player, kind, count, octane)
+	local data = Data.get(player)
+	if not data or not Items[kind] then
+		return 0
+	end
+	count = math.min(count, Goods.room(data.Goods, Config.CarryLimit, kind))
+	if count > 0 then
+		Goods.add(data.Goods, kind, count, octane)
+		Inventory.sendGoods(player)
+	end
+	return count
+end
+
+-- Returns how many were taken and their average octane.
+function Inventory.takeGoods(player, key, count)
+	local data = Data.get(player)
+	if not data then
+		return 0
+	end
+	local taken, octane = Goods.take(data.Goods, key, count)
+	if taken > 0 then
+		Inventory.sendGoods(player)
+	end
+	return taken, octane
 end
 
 -- Weapons -------------------------------------------------------------------
@@ -238,15 +333,17 @@ end
 function Inventory.clearCarried(player, reason)
 	local data = Data.get(player)
 	if not data then
-		return { Cash = 0, Weapons = {} }
+		return { Cash = 0, Weapons = {}, Goods = {} }
 	end
-	local snapshot = { Cash = data.Cash, Weapons = data.Weapons }
+	local snapshot = { Cash = data.Cash, Weapons = data.Weapons, Goods = data.Goods }
 	if data.Cash > 0 then
 		Data.ledger(player, -data.Cash, reason)
 	end
 	data.Cash = 0
 	data.Weapons = {}
+	data.Goods = {}
 	Inventory.syncTools(player)
+	Inventory.sendGoods(player)
 	Inventory.refresh(player)
 	return snapshot
 end

@@ -1,0 +1,199 @@
+--[[
+	Pockets: what you're carrying besides cash and guns (G key), and the window
+	for shelves, stashes and boxes. The server owns all of it; this only draws.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Items = require(Shared.Items)
+local Goods = require(Shared.Goods)
+local UIKit = require(script.Parent.UIKit)
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local StoreMove = Remotes:WaitForChild("StoreMove")
+
+local Pockets = { goods = {} }
+local changed = Instance.new("BindableEvent")
+Pockets.changed = changed.Event -- other modules listen for new contents
+
+local button = UIKit.barButton("Pockets  G", 2)
+button.Size = UDim2.fromOffset(98, 30)
+
+local function bar(parent)
+	local back = UIKit.round(UIKit.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 5),
+		Position = UDim2.fromOffset(0, 20),
+		BackgroundColor3 = UIKit.PANEL,
+	}, parent), 2)
+	return UIKit.round(UIKit.make("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = UIKit.GREY,
+	}, back), 2)
+end
+
+local function setWeight(label, fill, list, limit)
+	local weight = Goods.weight(list)
+	label.Text = ("%.0f of %d lb"):format(weight, limit)
+	fill.Size = UDim2.fromScale(math.clamp(weight / limit, 0, 1), 1)
+	fill.BackgroundColor3 = weight > limit * 0.85 and UIKit.RED or UIKit.GREY
+end
+
+-- One line: what it is, and what you can do with it.
+local function row(list, order, text, actionText, color, action)
+	local line = UIKit.round(UIKit.make("Frame", {
+		Size = UDim2.new(1, -6, 0, 40),
+		BackgroundColor3 = UIKit.PANEL,
+		LayoutOrder = order,
+	}, list))
+	UIKit.label(text, line, {
+		Size = UDim2.new(1, actionText and -92 or -16, 1, 0),
+		Position = UDim2.fromOffset(10, 0),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	if actionText then
+		UIKit.button(actionText, color, line, {
+			Size = UDim2.fromOffset(70, 28),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -6, 0.5, 0),
+		}).Activated:Connect(action)
+	end
+end
+
+local function nothing(list, text)
+	UIKit.label(text, list, { Size = UDim2.new(1, 0, 0, 30), TextColor3 = UIKit.GREY })
+end
+
+-- Pockets -----------------------------------------------------------------------
+local frame, body = UIKit.window("Pockets", 330, 380)
+local weightText = UIKit.label("", body, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
+local weightFill = bar(body)
+local list = UIKit.list(body, { Size = UDim2.new(1, 0, 1, -36), Position = UDim2.fromOffset(0, 36) })
+
+function Pockets.draw()
+	setWeight(weightText, weightFill, Pockets.goods, Config.CarryLimit)
+	UIKit.clear(list)
+	for i, entry in Pockets.goods do
+		local machine = Items[entry.K] and Items[entry.K].Kind == "Machine"
+		row(list, i, entry.N .. "x  " .. Goods.name(entry), machine and "Set up" or nil, UIKit.GREEN, function()
+			frame.Visible = false
+			require(script.Parent.Placement).start(entry.K)
+		end)
+	end
+	if #Pockets.goods == 0 then
+		nothing(list, "Nothing on you.")
+	end
+end
+
+-- Shelves, stashes and boxes -------------------------------------------------------
+local storeFrame, storeBody, storeClose, storeTitle = UIKit.window("Shelf", 600, 400)
+local function column(x, name)
+	local side = UIKit.make("Frame", {
+		Size = UDim2.new(0.5, -8, 1, 0),
+		Position = UDim2.new(x, x > 0 and 8 or 0, 0, 0),
+		BackgroundTransparency = 1,
+	}, storeBody)
+	local text = UIKit.label(name, side, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
+	return text, bar(side), UIKit.list(side, { Size = UDim2.new(1, 0, 1, -36), Position = UDim2.fromOffset(0, 36) })
+end
+local mineText, mineFill, mineList = column(0, "On you")
+local storeText, storeFill, storeList = column(0.5, "Inside")
+local open = nil -- { id, items, limit, cash }
+
+local function drawStore()
+	if not open then
+		return
+	end
+	setWeight(mineText, mineFill, Pockets.goods, Config.CarryLimit)
+	mineText.Text = "On you: " .. mineText.Text
+	UIKit.clear(mineList)
+	UIKit.clear(storeList)
+	local function send(direction, key)
+		return function()
+			if open then
+				StoreMove:FireServer(open.id, direction, key)
+			end
+		end
+	end
+	if open.cash then
+		row(mineList, 0, "Your cash", "Hide", UIKit.BLUE, send("put", "Cash"))
+		row(storeList, 0, "Cash: $" .. open.cash, open.cash > 0 and "Take" or nil, UIKit.BLUE, send("take", "Cash"))
+	end
+	for i, entry in Pockets.goods do
+		row(mineList, i, entry.N .. "x  " .. Goods.name(entry), open.limit > 0 and "Put" or nil, UIKit.BLUE, send("put", Goods.key(entry)))
+	end
+	if open.limit > 0 then
+		setWeight(storeText, storeFill, open.items, open.limit)
+		storeText.Text = "Inside: " .. storeText.Text
+	else
+		storeText.Text, storeFill.Size = "Inside", UDim2.fromScale(0, 1)
+	end
+	for i, entry in open.items do
+		row(storeList, i, entry.N .. "x  " .. Goods.name(entry), "Take", UIKit.BLUE, send("take", Goods.key(entry)))
+	end
+	if #open.items == 0 and not open.cash then
+		nothing(storeList, "Empty.")
+	end
+end
+
+Remotes:WaitForChild("StoreOpen").OnClientEvent:Connect(function(id, name, items, limit, cash)
+	open = { id = id, items = items, limit = limit, cash = cash }
+	storeTitle.Text = name
+	storeFrame.Visible = true
+	drawStore()
+end)
+Remotes:WaitForChild("StoreClose").OnClientEvent:Connect(function()
+	open = nil
+	storeFrame.Visible = false
+end)
+storeFrame:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not storeFrame.Visible and open then
+		open = nil
+		Remotes.StoreClose:FireServer()
+	end
+end)
+
+Remotes:WaitForChild("Goods").OnClientEvent:Connect(function(goods)
+	Pockets.goods = goods
+	if frame.Visible then
+		Pockets.draw()
+	end
+	drawStore()
+	changed:Fire()
+end)
+
+-- G, or the button, or D-pad up on a controller
+local context = UIKit.make("InputContext", { Name = "PocketKeys" }, ReplicatedStorage)
+local action = UIKit.make("InputAction", { Name = "Pockets" }, context)
+for _, key in { Enum.KeyCode.G, Enum.KeyCode.DPadUp } do
+	UIKit.make("InputBinding", { KeyCode = key }, action)
+end
+local function toggle()
+	frame.Visible = not frame.Visible
+	if frame.Visible then
+		Pockets.draw()
+	end
+end
+action.Pressed:Connect(toggle)
+button.Activated:Connect(toggle)
+
+-- walking away closes the shelf
+task.spawn(function()
+	local player = game:GetService("Players").LocalPlayer
+	local from
+	while true do
+		task.wait(0.4)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if open and root then
+			from = from or root.Position
+			if (root.Position - from).Magnitude > 10 then
+				storeFrame.Visible = false
+			end
+		else
+			from = nil
+		end
+	end
+end)
+
+return Pockets
