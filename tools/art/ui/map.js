@@ -17,8 +17,11 @@ const road = (w, c, r) => { for (const a of r) s += `<path d="M${a} -512V512M-51
 road(26, '#111316', [...ROADS, -350, -490]); road(20, '#3a3e45', [-350, -490]); road(22, '#555a62', ROADS)
 s += `<path d="M-350 -512V512" stroke="#555a62" stroke-width="22"/><path d="M-350 -512V512" stroke="#6d727a" stroke-width="1.200" stroke-dasharray="10 9"/>` // Kingsdale Ave
 s += `<path d="M-512 -350H512" stroke="#555a62" stroke-width="22"/><path d="M-512 -350H512" stroke="#6d727a" stroke-width="1.200" stroke-dasharray="10 9"/>` // Sereno St
-for (const a of [350, 490]) s += `<path d="M-512 ${a}H512" stroke="#3a3e45" stroke-width="20"/>`
+s += `<path d="M-512 350H512" stroke="#555a62" stroke-width="22"/><path d="M-512 350H512" stroke="#6d727a" stroke-width="1.200" stroke-dasharray="10 9"/>` // Frontera St
+s += `<rect x="-512" y="502" width="1024" height="10" fill="#2b2420"/><path d="M-512 500H512" stroke="#7a4a30" stroke-width="3"/>` // the border fence
 for (const a of ROADS) s += `<path d="M${a} -512V512M-512 ${a}H512" stroke="#6d727a" stroke-width="1.200" stroke-dasharray="10 9"/>`
+s += `<rect x="-381" y="377" width="853" height="123" fill="#2a2723"/>` // Fence Row: dirt yards down to the border
+for (let x = -290; x < 472; x += 58) s += `<path d="M${x} 380V500" stroke="#34322e" stroke-width="1"/>`
 s += `<path d="M420 -512V512" stroke="#111316" stroke-width="64"/><path d="M420 -512V512" stroke="#7b818b" stroke-width="52"/><path d="M420 -512V512" stroke="#4a4f57" stroke-width="3"/>` // R7, the River Freeway
 s += `<path d="M-512 280H512" stroke="#111316" stroke-width="64"/><path d="M-512 280H512" stroke="#7b818b" stroke-width="52"/><path d="M-512 280H512" stroke="#4a4f57" stroke-width="3"/>` // B6, the Border Freeway, over R7
 for (const [x, z, w, d, r] of B) s += `<rect x="${x - w / 2}" y="${z - d / 2}" width="${w}" height="${d}" transform="rotate(${-r} ${x} ${z})" fill="#3a3e46" stroke="#4d525b" stroke-width="1.500"/>`

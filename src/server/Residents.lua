@@ -310,12 +310,17 @@ function choose(life, what)
 		end
 		return life.home
 	elseif what == "walk" then
-		local choices = {}
+		local choices, nearest, best = {}, nil, math.huge
 		for _, corner in People.corners do
 			local away = (corner - life.pos).Magnitude
 			if away > 30 and away < 160 then
 				table.insert(choices, corner)
+			elseif away > 30 and away < best then
+				nearest, best = corner, away
 			end
+		end
+		if #choices == 0 then
+			table.insert(choices, nearest or People.corners[1])
 		end
 		return { what = "walk", pos = pick(choices) + V3(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)), rest = rng:NextNumber(3, 14) }
 	elseif what == "gone" then -- out past the edge of the neighborhood

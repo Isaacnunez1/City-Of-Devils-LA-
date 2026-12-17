@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
+   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), the far edge of the city across R7, and drone runs
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -21,6 +21,41 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 37 (Dec 17, 2026): Fence Row and the border fence
+
+### Pictures
+- docs/shots/r37-fence-row-dusk.jpg: Frontera St at dusk
+- docs/shots/r37-border-fence-rain.jpg: a back yard and the border fence, at night in the rain
+- docs/shots/r37-phone-a06.jpg: Fence Row on an emulated budget phone (Galaxy A06)
+
+### What's in
+- **Frontera St**, a new street south of the B6 freeway (z 350), from Kingsdale Ave to past R7. The streets that ended at the ROAD CLOSED signs now run into it.
+- **Fence Row**: 12 small houses along Frontera St (2000 to 2176 Frontera St), **all rentable**. Their back yards are long dirt lots that end at the border fence: washing lines, junk, old couches, a few cars that don't run, chain-link between the yards.
+- **The border fence**: tall rusted steel posts close together along the whole south edge, with floodlights that come on at night. You can't get over it. Past it you can see a dirt track, scrub and a few shacks in the haze.
+- 3 more corners for shoes on the wire on Frontera St (22 in all).
+- 2 more rows of turf on the phone's map: the row under the freeway (Kingsdale Lot, Mission Rd, Under the B6, Mission Lots, R7 Underpass) and Fence Row (Frontera West, Fence Row, Frontera St, Las Lomas, Frontera East). Crews can claim them like any other block.
+- The phone map shows Frontera St, the yards and the fence.
+
+### How to test it
+- Walk south down any street, under the freeway, to Frontera St. Rent one of the houses and walk out the back to the fence.
+- Come back at night: the floodlights on the fence are on.
+
+### What I checked
+- Fence Row in Play at dusk and at night in the rain; the rent prompts on all 12 houses; the turf names; 60 fps on an emulated Galaxy A06; no errors.
+
+### Not checked yet
+- The phone's Maps app with the new picture (I checked the picture itself, not on the phone).
+- A raid or a break-in on a Fence Row house.
+
+### Fixed along the way
+- The townspeople crashed when someone lived far from every sidewalk corner, which stopped the player from spawning. There are now corners on Frontera St, and a fallback so it can't happen again.
+
+### Choices I made
+- The houses on Fence Row are the cheap small kind, like Cypress Row, so a new player can afford one. They're the ones drone runs will start from (next).
+- The other side of the border is only scenery for now (a dirt track, scrub, shacks). Nobody can go there.
 
 ---
 
@@ -49,7 +84,9 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - B6 goes over R7 instead of meeting it: no ramps between them yet. A real interchange can come with La Línea (map step 3), when there's somewhere to drive to.
 - The streets still end at the ROAD CLOSED signs under the freeway until Fence Row is built.
 
-, 2026): the dealer's hidden spots, like your picture
+---
+
+## Round 35 (Dec 17, 2026): the dealer's hidden spots, like your picture
 
 ### Pictures
 - docs/shots/r35-1187-alley.jpg: 1187 Calle Ceniza (back alley), at night in the rain

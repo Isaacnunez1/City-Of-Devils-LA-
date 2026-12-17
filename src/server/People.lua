@@ -36,7 +36,7 @@ PhysicsService:CollisionGroupSetCollidable("People", "People", false)
 -- Every sidewalk corner in the neighborhood.
 local CORNERS = {}
 for ix = Hoods.WEST, 1 do
-	for iz = Hoods.NORTH, 1 do
+	for iz = Hoods.NORTH, 2 do -- row 2's south corners are on Frontera St, for the people on Fence Row
 		for _, sx in { -1, 1 } do
 			for _, sz in { -1, 1 } do
 				table.insert(CORNERS, Vector3.new(ix * 140 + sx * 46.5, 0.6, iz * 140 + sz * 46.5))

@@ -1847,6 +1847,9 @@ local SHOE_SPOTS = { -- address, which way the street runs, the street, how far 
 	{ "Calle Ceniza, by the laundromat", "H", -210, 22, -1 },
 	{ "Calle Ceniza, by Ash Terrace", "H", -210, 126, -1 },
 	{ "Calle Ceniza, by the corner store", "H", -210, 300, -1 },
+	{ "Frontera St, by the 2032 house", "H", 350, -174, 1 },
+	{ "Frontera St, by the 2112 house", "H", 350, 120, 1 },
+	{ "Frontera St, by the 2160 house", "H", 350, 290, 1 },
 }
 function B.shoeSpots()
 	local old = workspace:FindFirstChild("ShoeSpots")

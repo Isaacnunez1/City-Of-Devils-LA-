@@ -517,6 +517,12 @@ end
 local COURTS = at(-140, CURB, -286) * SOUTH -- Ceniza Courts, the kit's apartments a size smaller
 local TERRACE = { { 114, -264.2, SOUTH, 2, "1530 Calle Ceniza" }, { 166, -264.2, SOUTH, 3, "1546 Calle Ceniza" }, { 118, -295.8, NORTH, 4, "1531 Sereno St" }, { 162, -295.8, NORTH, 1, "1547 Sereno St" } }
 
+local FRONTERA, BORDER, SOUTH_EDGE = 350, 500, 508
+local ROW = {} -- the houses: x, look, number
+for k = 0, 11 do
+	table.insert(ROW, { -319 + k * 58, k % 4 + 1, 2000 + k * 16 })
+end
+
 function F.homes()
 	local folder = workspace.Homes
 	for _, d in folder:GetChildren() do
@@ -548,6 +554,10 @@ function F.homes()
 	end
 	for _, h in { { -306, 124.2, NORTH, "2207 7th St" }, { -254, 124.2, NORTH, "2223 7th St" }, { -302, 155.8, SOUTH, "2210 Mission Rd" }, { -258, 155.8, SOUTH, "2226 Mission Rd" } } do
 		homeDoor(folder, at(h[1], CURB, h[2]) * h[3] * at(0, 1.3 * SMALL, -9.625 * SMALL), h[4], nil, tonumber(h[4]:match("%d+")), "House")
+	end
+	-- Fence Row: the yards out back end at the border
+	for _, h in ROW do
+		homeDoor(folder, at(h[1], CURB, 402.6) * NORTH * at(0, 1.3 * SMALL, -9.625 * SMALL), h[3] .. " Frontera St", nil, h[3], "House")
 	end
 	-- the north row: Ceniza Courts and Ash Terrace
 	n = 0
@@ -1529,9 +1539,142 @@ function F.border()
 	return tostring(a) .. " / " .. tostring(b)
 end
 
+-- Fence Row (docs/MAP.md): houses on Frontera St whose back yards end at the border fence -------
+
+function F.fenceRow()
+	local city = workspace.City
+	for _, t in city.Edge:GetChildren() do
+		if t:IsA("BasePart") and math.abs(t.Position.Z - 333.5) < 1.5 and t.Size.Y < 10 then
+			t:Destroy() -- ROAD CLOSED, where the streets now go on to Frontera St
+		end
+	end
+	local kings = city:FindFirstChild("W_KingsdaleAve")
+	for _, p in kings and kings:GetChildren() or {} do
+		if p:IsA("BasePart") and math.abs(p.Position.Z - 333.5) < 1.5 and p.Size.Y < 10 then
+			p:Destroy()
+		end
+	end
+	local far = city.Edge:FindFirstChild("Far")
+	for _, p in far and far:GetChildren() or {} do -- no city towers in the yards or past the fence
+		if p:IsA("BasePart") and p.Name ~= "MapEdge" and p.Position.Z > 340 and p.Position.Z < 800 and p.Position.X > -420 and p.Position.X < 520 then
+			p:Destroy()
+		end
+	end
+	for _, w in city.Edge:GetDescendants() do
+		if w.Name == "MapEdge" then
+			local p = w.Position
+			if p.Z > 300 then
+				w.Size = V(EDGE - WEST_EDGE + 8, 220, 4)
+				w.CFrame = CFrame.new((EDGE + WEST_EDGE) / 2, 108, SOUTH_EDGE) * w.CFrame.Rotation
+			elseif math.abs(p.Z) < 150 then -- the west and east walls reach down to the new one
+				local north = p.Z - w.Size.X / 2
+				w.Size = V(SOUTH_EDGE - north, 220, 4)
+				w.CFrame = CFrame.new(p.X, 108, (north + SOUTH_EDGE) / 2) * w.CFrame.Rotation
+			end
+		end
+	end
+	local a = stage("S_FenceRow", function(f)
+		-- Frontera St
+		local road = city.Roads.Asphalt:Clone()
+		road.Size = V(EDGE + 370, 4, 36)
+		road.CFrame = at((EDGE - 370) / 2, -2, FRONTERA)
+		road.Parent = f
+		for _, s in { { -338, -228 }, { -192, -88 }, { -52, 52 }, { 88, 192 }, { 228, 400 } } do
+			for _, dz in { -0.45, 0.45 } do
+				paint(f, V(s[2] - s[1], 0.05, 0.32), at((s[1] + s[2]) / 2, 0.03, FRONTERA + dz), rgb(206, 166, 58), 0.25)
+			end
+		end
+		solid(f, V(9, CURB, 36), at(-372.6, CURB / 2, 350), rgb(134, 130, 123), M.Concrete) -- the corner with Kingsdale Ave
+		solid(f, V(0.9, CURB + 0.02, 36), at(-368.4, CURB / 2, 350), rgb(178, 175, 168), M.Concrete)
+		T.fence(f, V(-376.6, CURB, 338), V(-376.6, CURB, BORDER), 9)
+		-- the strip: sidewalk, then dirt yards all the way to the fence
+		local wideX = EDGE + 377
+		picture(solid(f, V(wideX, CURB, 9), at((EDGE - 377) / 2, CURB / 2, 372.6), rgb(134, 130, 123), M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
+		solid(f, V(wideX, CURB + 0.02, 0.9), at((EDGE - 377) / 2, CURB / 2, 368.4), rgb(178, 175, 168), M.Concrete)
+		local yards = solid(f, V(wideX, CURB, BORDER - 377), at((EDGE - 377) / 2, CURB / 2, (377 + BORDER) / 2), DIRT, M.Ground)
+		picture(yards, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.12)
+		litter(f, V(wideX, 0.02, 9), at((EDGE - 377) / 2, CURB + 0.05, 372.6))
+		for _, h in ROW do
+			local x = h[1]
+			local m = shut(Kit.place("Bungalow", f, CFrame.new(), h[2], { Yard = true }))
+			m:ScaleTo(SMALL)
+			m:PivotTo(at(x, CURB, 402.6) * NORTH)
+			local plate = m.Porch.HouseNumber
+			plate:FindFirstChildOfClass("SurfaceGui"):Destroy()
+			words(plate, tostring(h[3]), rgb(226, 206, 160), Enum.Font.Oswald)
+			T.fence(f, V(x - 27, CURB, 377.4), V(x - 2.4, CURB, 377.4), 4.2)
+			T.fence(f, V(x + 2.4, CURB, 377.4), V(x + 27, CURB, 377.4), 4.2)
+			T.fence(f, V(x + 29, CURB, 380), V(x + 29, CURB, BORDER - 1), 5.5) -- between the yards
+			T.trashCan(f, at(x + 7, CURB, 376))
+			-- the back yard: a line for washing, junk, now and then a car that doesn't run
+			local back = x + rng:NextNumber(-12, 12)
+			for _, z in { 440, 470 } do
+				solid(f, V(0.3, 7, 0.3), at(back, CURB + 3.5, z), rgb(90, 86, 80), M.Metal)
+			end
+			deco(f, V(0.08, 0.08, 30), at(back, CURB + 6.6, 455), rgb(200, 196, 186), M.Fabric)
+			for k = 1, rng:NextInteger(1, 4) do
+				deco(f, V(1.6, 2.2, 0.1), at(back, CURB + 5.4, 442 + k * 6), ({ rgb(150, 60, 52), rgb(60, 80, 120), rgb(210, 204, 190), rgb(70, 92, 66) })[rng:NextInteger(1, 4)], M.Fabric)
+			end
+			if rng:NextNumber() < 0.4 then
+				prop(f, "Wreck", at(x + rng:NextNumber(-14, 14), CURB, 480) * turn(rng:NextNumber(0, 6)), nil, true)
+			elseif rng:NextNumber() < 0.6 then
+				pile(f, at(x + rng:NextNumber(-16, 16), CURB, 486), rng:NextInteger(4, 9))
+			end
+			if rng:NextNumber() < 0.5 then
+				prop(f, "Couch", at(x + rng:NextNumber(-14, 14), CURB, 432) * turn(rng:NextNumber(0, 6)), 1.1, true)
+			end
+			T.junk(f, at(x - 18, CURB, 426) * turn(rng:NextNumber(0, 6)))
+		end
+		T.fence(f, V(-348, CURB, 380), V(-348, CURB, BORDER - 1), 5.5)
+		for _, x in { -300, -150, 0, 150, 300, 440 } do
+			T.streetLamp(f, at(x, CURB, 371) * NORTH)
+		end
+		for _, x in { -332, -190, -40, 86, 236, 410 } do
+			T.car(f, at(x, 0, 363.4) * turn(pi / 2))
+		end
+		poles(f, { V(-340, CURB, 374.2), V(-262, CURB, 374.2), V(-184, CURB, 374.2), V(-106, CURB, 374.2), V(-28, CURB, 374.2), V(50, CURB, 374.2), V(128, CURB, 374.2), V(206, CURB, 374.2), V(284, CURB, 374.2), V(362, CURB, 374.2) }, turn(pi / 2))
+		for i, x in { -290, -120, 70, 260 } do
+			T.palm(f, at(x, CURB, 373), i % 2 == 0 and 28 or 35)
+		end
+		-- the border fence: rusted steel posts, close together, lit all night from this side
+		local wall = model(f, "BorderFence")
+		local rust = rgb(116, 72, 48)
+		for x = WEST_EDGE + 1, EDGE, 1.7 do
+			solid(wall, V(0.5, 18, 0.5), at(x, CURB + 9, BORDER), rust:Lerp(rgb(84, 60, 46), rng:NextNumber()), M.CorrodedMetal)
+		end
+		for _, y in { 0.6, 17.6 } do
+			solid(wall, V(EDGE - WEST_EDGE, 0.8, 1), at((EDGE + WEST_EDGE) / 2, CURB + y, BORDER), rgb(96, 66, 50), M.CorrodedMetal)
+		end
+		for x = WEST_EDGE + 40, EDGE - 20, 120 do
+			local c = at(x, CURB, BORDER - 6)
+			solid(f, V(0.9, 30, 0.9), c * at(0, 15, 0), STEEL, M.Metal)
+			local head = deco(f, V(3.4, 1.2, 2), c * at(0, 30, 1.6), DARK, M.Metal)
+			local light = Instance.new("SpotLight")
+			light.Face, light.Angle, light.Range, light.Brightness, light.Color, light.Enabled, light.Parent = Enum.NormalId.Bottom, 120, 60, 2.2, rgb(255, 176, 96), false, head
+			CollectionService:AddTag(head, "StreetLamp")
+			T.scrawl(f, at(x, CURB, BORDER - 0.4) * NORTH, 30, 1)
+		end
+		-- the other side: scrub, a dirt track, a few shacks in the haze
+		local far = model(f, "Far")
+		far.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		local track = solid(f, V(EDGE - WEST_EDGE + 200, 0.2, 12), at((EDGE + WEST_EDGE) / 2, 0.1, 548), rgb(150, 126, 94), M.Ground)
+		picture(track, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.1)
+		for _ = 1, 40 do
+			prop(far, "Bush", at(rng:NextNumber(WEST_EDGE, EDGE + 100), 0, rng:NextNumber(510, 700)) * turn(rng:NextNumber(0, 6)), rng:NextNumber(0.4, 0.9)).CastShadow = false
+		end
+		local tones = { rgb(176, 158, 136), rgb(196, 170, 140), rgb(150, 138, 124), rgb(184, 120, 92) }
+		for i = 1, 16 do
+			local w, d, h = rng:NextNumber(14, 30), rng:NextNumber(12, 22), rng:NextNumber(8, 14)
+			local p = ghost(solid(far, V(w, h, d), at(rng:NextNumber(WEST_EDGE, EDGE + 200), h / 2, rng:NextNumber(600, 760)) * turn(rng:NextNumber(-0.1, 0.1)), tones[i % #tones + 1], M.Plaster))
+			picture(p, "WallGrime", Enum.NormalId.Front, 30, 30, 0.2)
+		end
+	end)
+	return tostring(a)
+end
+
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end
