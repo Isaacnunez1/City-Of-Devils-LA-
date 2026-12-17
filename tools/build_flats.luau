@@ -513,6 +513,10 @@ local function homeDoor(folder, ground, address, unit, number, size)
 	words(sign, "FOR RENT", rgb(176, 44, 36), Enum.Font.Oswald)
 end
 
+-- the north row (built by F.north, further down)
+local COURTS = at(-140, CURB, -286) * SOUTH -- Ceniza Courts, the kit's apartments a size smaller
+local TERRACE = { { 114, -264.2, SOUTH, 2, "1530 Calle Ceniza" }, { 166, -264.2, SOUTH, 3, "1546 Calle Ceniza" }, { 118, -295.8, NORTH, 4, "1531 Sereno St" }, { 162, -295.8, NORTH, 1, "1547 Sereno St" } }
+
 function F.homes()
 	local folder = workspace.Homes
 	for _, d in folder:GetChildren() do
@@ -544,6 +548,17 @@ function F.homes()
 	end
 	for _, h in { { -306, 124.2, NORTH, "2207 7th St" }, { -254, 124.2, NORTH, "2223 7th St" }, { -302, 155.8, SOUTH, "2210 Mission Rd" }, { -258, 155.8, SOUTH, "2226 Mission Rd" } } do
 		homeDoor(folder, at(h[1], CURB, h[2]) * h[3] * at(0, 1.3 * SMALL, -9.625 * SMALL), h[4], nil, tonumber(h[4]:match("%d+")), "House")
+	end
+	-- the north row: Ceniza Courts and Ash Terrace
+	n = 0
+	for _, y in { 0.5, 12.8 } do
+		for _, d in { at(17, y, -4), at(-6, y, -4), at(-23, y, -8) * turn(-pi / 2), at(23, y, -8) * turn(pi / 2) } do
+			n += 1
+			homeDoor(folder, COURTS * at(d.X * s, d.Y * s, d.Z * s) * d.Rotation, "1310 Calle Ceniza #" .. n, n, 1310, "Studio")
+		end
+	end
+	for _, h in TERRACE do
+		homeDoor(folder, at(h[1], CURB, h[2]) * h[3] * at(0, 1.3 * SMALL, -9.625 * SMALL), h[5], nil, tonumber(h[5]:match("%d+")), "House")
 	end
 	return #folder:GetChildren() .. " homes"
 end
@@ -1004,9 +1019,267 @@ function F.kingsdale()
 	end)
 end
 
+-- The north row ---------------------------------------------------------------------------
+-- Four blocks along the north side of Calle Ceniza, the deep one at Palmera, and Sereno St behind
+-- them: the north edge of The Flats until Downtown is built.
+local NORTH_EDGE = -381
+
+local function stack(f, c, n) -- wrecks piled up in the yard
+	local y = 0
+	for _ = 1, n do
+		local w = prop(f, "Wreck", c * at(0, y, 0) * turn(rng:NextNumber(-0.25, 0.25)), nil, true)
+		y += (w:IsA("Model") and w:GetExtentsSize().Y or w.Size.Y) * 0.9
+	end
+end
+
+local function board(f, size, cf, color, text, ink, font) -- a painted sign on two posts
+	local b = deco(f, size, cf, color, M.Wood)
+	words(b, text, ink, font or Enum.Font.Oswald)
+	for _, s in { -1, 1 } do
+		local thick = size.Y > 8 and 1.4 or 0.4 -- a billboard needs real posts
+		solid(f, V(thick, cf.Y - CURB, thick), cf * at(s * (size.X / 2 - 1 - thick), -(cf.Y - CURB) / 2, 0.4 + thick / 2), rgb(70, 66, 62), M.Metal)
+	end
+	return b
+end
+
+function F.north()
+	local city = workspace.City
+	for _, t in city.Edge:GetChildren() do
+		if t.Name == "Tower" then
+			local p = t:GetBoundingBox().Position
+			if p.Z < -250 and p.X > -350 and p.X < 400 then
+				t:Destroy()
+			end
+		elseif t:IsA("BasePart") and math.abs(t.Position.Z + 333.5) < 1.5 and t.Size.Y < 10 then
+			t:Destroy() -- ROAD CLOSED, where the streets now go on to Sereno St
+		end
+	end
+	local kings = city:FindFirstChild("W_KingsdaleAve")
+	for _, p in kings and kings:GetChildren() or {} do
+		if p:IsA("BasePart") and math.abs(p.Position.Z + 333.5) < 1.5 and p.Size.Y < 10 then
+			p:Destroy()
+		end
+	end
+	for _, m in city.Roads:GetChildren() do
+		if m.Name == "Block" then
+			local p = m:GetBoundingBox().Position
+			if p.X > 200 and p.Z < -250 then
+				m:Destroy()
+			end
+		end
+	end
+	for _, w in city.Edge:GetDescendants() do
+		if w.Name == "MapEdge" then
+			local p = w.Position
+			if p.Z < -300 then
+				w.Size = V(EDGE - NORTH_EDGE + 8, 220, 4)
+				w.CFrame = CFrame.new((EDGE + NORTH_EDGE) / 2, 108, NORTH_EDGE) * w.CFrame.Rotation
+			elseif math.abs(p.Z) < 100 then -- the west and east walls reach up to the new one
+				local south = p.Z + w.Size.X / 2
+				w.Size = V(south - NORTH_EDGE, 220, 4)
+				w.CFrame = CFrame.new(p.X, 108, (south + NORTH_EDGE) / 2) * w.CFrame.Rotation
+			end
+		end
+	end
+	local a = stage("N_CenizaNorth", function(f)
+		slab(f, -280)
+		-- Paloma Yard: auto salvage behind chain-link
+		lot(f, 84, 84, at(-280, CURB, -280), rgb(136, 124, 106), M.Ground)
+		for _, s in { { -322, -322, -238, -322 }, { -322, -322, -322, -238 }, { -238, -322, -238, -292 }, { -238, -268, -238, -238 }, { -322, -238, -238, -238 } } do
+			T.fence(f, V(s[1], CURB, s[2]), V(s[3], CURB, s[4]), 9)
+		end
+		for i, s in { { -312, -312, 3 }, { -298, -312, 2 }, { -284, -312, 3 }, { -270, -312, 1 }, { -312, -296, 2 }, { -298, -296, 1 }, { -312, -276, 2 }, { -286, -270, 1 }, { -262, -312, 2 } } do
+			stack(f, at(s[1], CURB, s[2]) * turn(i % 2 == 0 and pi / 2 or -pi / 2), s[3])
+		end
+		pile(f, at(-300, CURB, -252), 12)
+		pile(f, at(-316, CURB, -258), 7)
+		prop(f, "EngineHoist", at(-270, CURB, -286) * turn(0.6), nil, true)
+		T.junk(f, at(-290, CURB, -246) * turn(2))
+		T.dumpster(f, at(-316, CURB, -244) * turn(pi / 2))
+		local shack = model(f, "Office")
+		local tin = rgb(124, 118, 108)
+		solid(shack, V(16, 9, 11), at(-254, CURB + 4.5, -252), tin, M.Metal)
+		solid(shack, V(17.4, 0.5, 12.4), at(-254, CURB + 9.2, -252) * CFrame.Angles(0.05, 0, 0), rgb(92, 86, 80), M.Metal)
+		deco(shack, V(3.6, 7, 0.2), at(-249, CURB + 3.5, -246.4), rgb(70, 74, 70), M.Metal)
+		deco(shack, V(5, 3, 0.2), at(-257, CURB + 5, -246.4), rgb(30, 34, 38), M.Glass)
+		for k = -2, 2 do
+			deco(shack, V(0.15, 3.2, 0.15), at(-257 + k, CURB + 5, -246.2), rgb(46, 42, 40), M.Metal)
+		end
+		picture(deco(shack, V(16.1, 9.1, 11.1), at(-254, CURB + 4.5, -252), tin), "WallGrime", Enum.NormalId.Front, 20, 20, 0.2).Transparency = 1
+		T.car(f, at(-256, CURB, -270) * turn(0.1))
+		board(f, V(26, 5, 0.4), at(-280, CURB + 10, -237.2) * SOUTH, rgb(196, 184, 156), "PALOMA AUTO SALVAGE", rgb(150, 40, 32))
+		local small = deco(f, V(14, 2.6, 0.2), at(-294, CURB + 4, -237.6) * SOUTH, rgb(222, 206, 160), M.Wood)
+		words(small, "WE BUY JUNK CARS", rgb(40, 38, 36), Enum.Font.Oswald)
+		-- Ceniza Courts: apartments with a dirt front yard on Calle Ceniza and parking out back
+		lot(f, 84, 26, at(-140, CURB, -251), DIRT, M.Ground)
+		local apts = shut(Kit.place("Apartments", f, CFrame.new(), 1))
+		apts:ScaleTo(0.88)
+		apts:PivotTo(COURTS)
+		apts.Name = "CenizaCourts"
+		T.lowWall(f, V(-182, CURB, -239), V(-145, CURB, -239), 2.6, rgb(198, 170, 132), M.Plaster)
+		T.lowWall(f, V(-135, CURB, -239), V(-98, CURB, -239), 2.6, rgb(198, 170, 132), M.Plaster)
+		local sign = deco(f, V(15, 2.4, 0.4), at(-124, CURB + 4.2, -238.6) * SOUTH, rgb(110, 52, 44), M.Wood)
+		words(sign, "CENIZA COURTS", rgb(232, 214, 168), Enum.Font.Oswald)
+		for _, x in { -6, 6 } do
+			solid(f, V(0.4, 4, 0.4), at(-124 + x, CURB + 2, -238.6), rgb(70, 66, 62), M.Metal)
+		end
+		T.palm(f, at(-172, CURB, -246), 31)
+		T.palm(f, at(-108, CURB, -247), 36)
+		prop(f, "Mattress", at(-160, CURB, -244) * turn(1.4), nil, true)
+		prop(f, "Cart", at(-116, CURB, -256) * turn(0.6), 1.1, true)
+		for k = 1, 6 do
+			prop(f, "Bush", at(-176 + k * 12, CURB, -252 + rng:NextNumber(-6, 6)) * turn(k), rng:NextNumber(0.35, 0.7)).CastShadow = false
+		end
+		for _, x in { -172, -150, -124, -104 } do
+			T.car(f, at(x, CURB, -318) * turn(pi / 2 + (rng:NextNumber() < 0.5 and 0 or pi)))
+		end
+		T.dumpster(f, at(-186, CURB, -320) * turn(0), rgb(44, 62, 96))
+		-- Ceniza Strip: four little shops and a parking lot that's mostly cracks
+		lot(f, 96, 60, at(0, CURB, -262), rgb(160, 156, 150), M.Asphalt)
+		local mall = Kit.place("StripMall", f, CFrame.new(), 3)
+		mall:ScaleTo(0.88)
+		mall:PivotTo(at(0, CURB, -315.3) * SOUTH)
+		mall.Name = "CenizaStrip"
+		for i = 0, 6 do
+			stall(f, at(-38 + i * 12.6, CURB, -282))
+		end
+		T.car(f, at(-25.4, CURB, -283) * turn(pi + 0.04))
+		T.car(f, at(13.4, CURB, -283) * turn(pi - 0.05))
+		T.car(f, at(-6, CURB, -252) * turn(pi / 2 + 0.1))
+		prop(f, "Cart", at(28, CURB, -268) * turn(2.2), 1.1, true)
+		for i = 0, 3 do
+			deco(f, V(4, 0.03, 5), at(-32 + i * 22, CURB + 0.12, -283), rgb(84, 80, 78), M.Asphalt).Transparency = 0.3
+		end
+		for _, run in { { -48, -14 }, { 14, 48 } } do
+			T.lowWall(f, V(run[1], CURB, -239), V(run[2], CURB, -239), 2, rgb(206, 178, 140), M.Plaster)
+		end
+		T.streetLamp(f, at(-44, CURB, -262) * turn(0))
+		-- Ash Terrace: four small bungalows, back to back
+		lot(f, 84, 84, at(140, CURB, -280), DIRT, M.Ground)
+		for _, h in TERRACE do
+			local m = shut(Kit.place("Bungalow", f, CFrame.new(), h[4], { Yard = true }))
+			m:ScaleTo(SMALL)
+			m:PivotTo(at(h[1], CURB, h[2]) * h[3])
+			local plate = m.Porch.HouseNumber
+			plate:FindFirstChildOfClass("SurfaceGui"):Destroy()
+			words(plate, h[5]:match("%d+"), rgb(226, 206, 160), Enum.Font.Oswald)
+			local front = h[3] == SOUTH and -238.6 or -321.4
+			T.fence(f, V(h[1] - 22, CURB, front), V(h[1] - 2.4, CURB, front), 4.2)
+			T.fence(f, V(h[1] + 2.4, CURB, front), V(h[1] + 22, CURB, front), 4.2)
+			T.junk(f, at(h[1] + (h[1] < 140 and -14 or 14), CURB, h[2] + (h[3] == SOUTH and 14 or -14)) * turn(h[2]))
+			T.trashCan(f, at(h[1] + 6, CURB, front + (h[3] == SOUTH and 1.6 or -1.6)))
+		end
+		T.fence(f, V(98, CURB, -280), V(182, CURB, -280), 6)
+		T.car(f, at(140, CURB, -250) * turn(pi + 0.03))
+		prop(f, "Wreck", at(140, CURB, -312) * turn(0.08), nil, true)
+		T.plantedTree(f, at(140, CURB, -270), "Laurel", 0.85)
+		prop(f, "Couch", at(184, CURB, -300) * turn(pi / 2), 1.1, true)
+		-- Dry Lot: a corner store at Palmera, and an empty lot where people sleep
+		local store = Kit.place("CornerStore", f, CFrame.new(), 2)
+		store:PivotTo(at(262, CURB, -300) * SOUTH)
+		store.Name = "CenizaMarket"
+		for i = 0, 2 do
+			stall(f, at(244 + i * 12.6, CURB, -266))
+		end
+		T.car(f, at(250.3, CURB, -267) * turn(pi + 0.05))
+		local dirt = solid(f, V(78, 0.3, 96), at(337, CURB + 0.05, -280), DIRT, M.Ground)
+		picture(dirt, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.15)
+		litter(f, V(78, 0.02, 96), at(337, CURB + 0.25, -280))
+		for _, s in { { 298, -233, 376, -233 }, { 376, -233, 376, -327 }, { 298, -327, 376, -327 } } do
+			T.fence(f, V(s[1], CURB, s[2]), V(s[3], CURB, s[4]), 7)
+		end
+		for i, t in { { 312, -246 }, { 328, -250 }, { 346, -244 }, { 362, -258 }, { 318, -300 }, { 350, -306 } } do
+			tent(f, at(t[1], CURB, t[2]) * turn(rng:NextNumber(-0.6, 0.6)), ({ rgb(88, 96, 72), rgb(120, 70, 52), rgb(70, 82, 104) })[i % 3 + 1])
+		end
+		for _, c in { { 322, -262, 1 }, { 356, -270, 2.4 }, { 336, -312, 0.4 } } do
+			prop(f, "Cart", at(c[1], CURB, c[2]) * turn(c[3]), 1.1, true)
+		end
+		prop(f, "Couch", at(338, CURB, -262) * turn(0.3), 1.1, true)
+		prop(f, "Mattress", at(306, CURB, -276) * turn(2), nil, true)
+		for _, z in { -290, -248 } do
+			prop(f, "TrashPile", at(366, CURB, z) * turn(z), 1.1)
+		end
+		local bill = board(f, V(40, 14, 0.6), at(338, CURB + 26, -322) * SOUTH, rgb(206, 200, 186), "SPACE AVAILABLE\nDIABLO OUTDOOR  555-0142", rgb(52, 50, 48))
+		picture(deco(f, V(40.2, 14.2, 0.1), bill.CFrame * at(0, 0, -0.36), WHITE), "WallGrime", Enum.NormalId.Front, 20, 20, 0.1).Transparency = 1
+		-- the sidewalks, the light and the wires
+		for _, x in { -280, -140, 0, 140 } do
+			curbSide(f, at(x, CURB, -227.8) * SOUTH, 100)
+			curbSide(f, at(x, CURB, -332.2) * NORTH, 100)
+			curbSide(f, at(x - 52.2, CURB, -280) * WEST, 100)
+			curbSide(f, at(x + 52.2, CURB, -280) * EAST, 100)
+		end
+		curbSide(f, at(MID, CURB, -227.8) * SOUTH, LONG - 4)
+		curbSide(f, at(MID, CURB, -332.2) * NORTH, LONG - 4)
+		curbSide(f, at(LOW - 0.2, CURB, -280) * WEST, 100)
+		poles(f, { V(-326, CURB, -231.2), V(-244, CURB, -231.2), V(-186, CURB, -231.2), V(-96, CURB, -231.2), V(-44, CURB, -231.2), V(44, CURB, -231.2), V(96, CURB, -231.2), V(186, CURB, -231.2), V(244, CURB, -231.2), V(330, CURB, -231.2) }, turn(pi / 2))
+		for i, x in { -312, -200, -84, 58, 120, 226, 290 } do
+			deco(f, V(3.4, 0.08, 3.4), at(x, CURB, -231), rgb(94, 74, 54), M.Ground)
+			T.palm(f, at(x, CURB, -231), i % 2 == 0 and 27 or 34)
+		end
+		for _, x in { -296, -160, -24, 112, 306 } do
+			T.car(f, at(x, 0, -224) * turn(pi / 2 + (x > 0 and pi or 0)))
+		end
+		T.hydrant(f, at(-40, CURB, -232))
+		T.busStop(f, at(70 + 30, CURB, -230.4) * turn(0))
+	end)
+	local b = stage("N_SerenoSt", function(f)
+		local road = city.Roads.Asphalt:Clone()
+		road.Size = V(EDGE + 370, 4, 32)
+		road.CFrame = at((EDGE - 370) / 2, -2, -354)
+		road.Parent = f
+		for _, s in { { -338, -228 }, { -192, -88 }, { -52, 52 }, { 88, 192 }, { 228, 400 } } do
+			for _, dz in { -0.45, 0.45 } do
+				paint(f, V(s[2] - s[1], 0.05, 0.32), at((s[1] + s[2]) / 2, 0.03, -350 + dz), rgb(206, 166, 58), 0.25)
+			end
+		end
+		picture(solid(f, V(EDGE + 377, CURB, 9), at((EDGE - 377) / 2, CURB / 2, -372.6), rgb(134, 130, 123), M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
+		solid(f, V(EDGE + 368, CURB + 0.02, 0.9), at((EDGE - 368) / 2, CURB / 2, -368.4), rgb(178, 175, 168), M.Concrete)
+		solid(f, V(9, CURB, 30), at(-372.6, CURB / 2, -353), rgb(134, 130, 123), M.Concrete) -- the corner with Kingsdale Ave
+		solid(f, V(0.9, CURB + 0.02, 30), at(-368.4, CURB / 2, -353), rgb(178, 175, 168), M.Concrete)
+		T.fence(f, V(-376.6, CURB, -376.6), V(-376.6, CURB, -338), 9)
+		for x = -376.6, EDGE - 80, 84.5 do
+			T.fence(f, V(x, CURB, -376.6), V(math.min(x + 84.5, EDGE), CURB, -376.6), 9)
+		end
+		for _, s in { { -300, 70 }, { -130, 90 }, { 20, 60 }, { 160, 80 }, { 330, 70 } } do
+			local screen = deco(f, V(s[2], 6.6, 0.08), at(s[1], CURB + 4.4, -376.4), rgb(52, 70, 58), M.Fabric)
+			screen.Transparency = 0.08
+			T.scrawl(f, at(s[1], CURB, -376.3) * SOUTH, s[2], 2)
+		end
+		for x = -370, EDGE - 80, 85 do
+			T.weeds(f, at(x + 40, CURB, -376) * SOUTH, 80)
+		end
+		for _, x in { -300, -150, 0, 150, 300, 440 } do
+			T.streetLamp(f, at(x, CURB, -371) * SOUTH)
+		end
+		for _, x in { -260, -96, 40, 176, 330 } do
+			T.car(f, at(x, 0, -363.4) * turn(-pi / 2))
+		end
+		-- past the fence: the yards and the backs of buildings between here and Downtown
+		local far = model(f, "Far")
+		far.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		local tones = { rgb(168, 160, 148), rgb(150, 146, 140), rgb(176, 150, 124), rgb(140, 144, 138), rgb(188, 176, 156) }
+		for i = 1, 26 do
+			local w, d, h = rng:NextNumber(26, 60), rng:NextNumber(20, 40), rng:NextNumber(12, i % 5 == 0 and 40 or 24)
+			local x, z = rng:NextNumber(-370, 460), -rng:NextNumber(408, 480)
+			local p = ghost(solid(far, V(w, h, d), at(x, h / 2, z) * turn(rng:NextNumber(-0.04, 0.04)), tones[i % #tones + 1], M.Plaster))
+			picture(p, "WallGrime", Enum.NormalId.Back, 30, 30, 0.2)
+			ghost(solid(far, V(w + 1, 0.8, d + 1), p.CFrame * at(0, h / 2 + 0.4, 0), rgb(96, 90, 86), M.Concrete))
+		end
+		local tank = at(-60, 0, -430) -- an old water tower over the rooftops
+		for _, o in { V(-5, 0, -5), V(5, 0, -5), V(-5, 0, 5), V(5, 0, 5) } do
+			ghost(solid(far, V(0.8, 40, 0.8), tank * CFrame.new(o) * at(0, 20, 0), rgb(70, 64, 58), M.Metal))
+		end
+		ghost(cyl(far, 14, 13, tank * at(0, 47, 0), rgb(120, 102, 86), M.Metal))
+		for _ = 1, 10 do
+			T.palm(far, at(rng:NextNumber(-360, 440), 0, -rng:NextNumber(392, 470)), rng:NextNumber(30, 46))
+		end
+	end)
+	return tostring(a) .. " / " .. tostring(b)
+end
+
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

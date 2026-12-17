@@ -36,7 +36,7 @@ PhysicsService:CollisionGroupSetCollidable("People", "People", false)
 -- Every sidewalk corner in the neighborhood.
 local CORNERS = {}
 for ix = Hoods.WEST, 1 do
-	for iz = -1, 1 do
+	for iz = Hoods.NORTH, 1 do
 		for _, sx in { -1, 1 } do
 			for _, sz in { -1, 1 } do
 				table.insert(CORNERS, Vector3.new(ix * 140 + sx * 46.5, 0.6, iz * 140 + sz * 46.5))
@@ -44,7 +44,7 @@ for ix = Hoods.WEST, 1 do
 		end
 	end
 end
-for iz = -1, 1 do -- the deep blocks by the freeway: one more in the middle, so nobody walks too far without turning
+for iz = Hoods.NORTH, 1 do -- the deep blocks by the freeway: one more in the middle, so nobody walks too far without turning
 	for _, x in { Hoods.DEEP.Column * 140 - 46.5, 304, Hoods.DEEP.East } do
 		for _, sz in { -1, 1 } do
 			table.insert(CORNERS, Vector3.new(x, 0.6, iz * 140 + sz * 46.5))

@@ -10,7 +10,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
-   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), the north row, the B6 freeway, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
+   - [ ] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), the dealer's new hidden spots, the B6 freeway, Fence Row, the border fence, the B6 and R7 bridges, the dealer's new hidden spots, and drone runs
    - [ ] Step 2: the ground, coast, river and freeways for the whole map
    - [ ] Step 3: La Línea and the south desert, with truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
@@ -24,7 +24,47 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
-## Round 33 (Dec 17, 2026): map step 1, part 2: the west side of The Flats
+## Round 34 (Dec 17, 2026): map step 1, part 3: the north row of The Flats
+
+### Pictures
+- docs/shots/r34-ceniza-courts.jpg, r34-ceniza-strip.jpg, r34-dry-lot.jpg, r34-sereno-st.jpg: the new blocks at golden hour
+- docs/shots/r34-phone-a06.jpg: the salvage yard on an emulated cheap Android phone (Galaxy A06)
+- docs/shots/r34-maps-app.jpg: the phone map with the new top row
+
+### What's in
+- **Five new blocks on the north side of Calle Ceniza**, where the office towers stood:
+  - **Paloma Yard:** an auto salvage yard behind chain-link: wrecks stacked two and three high, tire heaps, a tin office, "WE BUY JUNK CARS".
+  - **Ceniza Courts:** worn two-floor apartments with a dirt yard. 8 studios to rent: **1310 Calle Ceniza #1 to #8**.
+  - **Ceniza Strip:** a small strip mall (laundry, food, phone repair, check cashing) with a cracked parking lot.
+  - **Ash Terrace:** four small houses: **1530 and 1546 Calle Ceniza, 1531 and 1547 Sereno St**.
+  - **Dry Lot:** a corner store at Palmera, and a fenced empty lot where people sleep in tents, under an empty billboard.
+- **Sereno St**, a new street along the north edge, from Kingsdale Ave to the freeway. Past its fence you see low rooftops and an old water tower, with Downtown's towers behind.
+- 5 new shoe corners on Calle Ceniza, so every new block can be taken over. 19 corners and 56 homes in all.
+- The city's grid is now 5 columns by 4 rows; the phone map shows all of it.
+
+### How to test it
+- Walk north from the plaza up Flats Ave to Calle Ceniza and look around; then go one more block to Sereno St.
+- Rent a studio at Ceniza Courts or one of the Ash Terrace houses.
+- Open Maps: the top row has the new names.
+
+### What I checked
+- The builders run without errors; screenshots of every new block at golden hour.
+- Every new home has its rent prompts; the game knows which block you're in for all five new ones.
+- On an emulated Galaxy A06: it runs smoothly (60 fps in Studio) and the touch controls don't cover anything new.
+- No errors in the output.
+
+### Not checked yet
+- Night and rain on the new blocks, a raid on a north home, taking over a north block with a crew.
+
+### Fixed along the way
+- The billboard's posts were too thin to see from the street; big signs now get thick posts.
+
+### Choices I made
+- Sereno St is a made-up name, like the rest of Los Diablos. It's where Downtown will meet The Flats later (map step 8).
+- The strip mall's shops and the corner store are closed scenery for now: they become real shops when there's something new to sell there.
+- The tents in Dry Lot are only scenery: nobody lives in them yet, and there is nothing in them to take.
+
+, 2026): map step 1, part 2: the west side of The Flats
 
 ### Pictures
 - docs/shots/r33-tire-row.jpg: Rust St at golden hour, the tire shop on the left
