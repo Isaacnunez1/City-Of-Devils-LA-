@@ -158,6 +158,18 @@ return {
 	OrgMaxBudget = 10000,
 	OrgAmounts = { 100, 500, 1000, 5000 }, -- the money buttons
 	OrgSaveSeconds = 45,
+	War = {
+		KosPrice = 10000, -- from the Vault, to put the word out on somebody
+		KosWait = 3 * 86400, -- seconds before you can do it again
+		Truce = 86400, -- how long a peace deal keeps you off each other's blocks
+		PeaceMoney = 5000, -- what "they pay" or "we pay" means
+		OfferSeconds = 2 * 86400, -- an offer lasts this long
+		HeatSeconds = 900, -- a hit counts as "lately" this long
+		HeatKills = 3, -- this many bodies between two crews and it's turning into a war
+		SamePair = 300, -- dropping the same person again counts after this long
+		ClaimSpeed = 0.75, -- taking a block from somebody you're at war with is faster
+		MaxTies = 20,
+	},
 
 	-- Territory
 	ClaimSeconds = 240, -- holding a block before it's yours (less where they know you)

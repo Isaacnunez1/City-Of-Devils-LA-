@@ -12,7 +12,52 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 You sent a set of approved pictures in `docs/art` on Dec 17. They go first, in this order:
 1. After you OK the map plan: the starter corner built from the new kit, the dealer's new hidden spots, and the rest of The Flats
-2. While I wait for that: the rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 and 10 that don't need new districts
+2. While I wait for that: the rest of [ROADMAP.md](ROADMAP.md): the parts of Phase 9 that don't need new districts (workers you pay, gun running)
+
+---
+
+## Round 30 (Dec 17, 2026): war between crews
+
+Pictures are in `docs/shots`: `r30-the-word-is-out.jpg`, `r30-other-crews.jpg` and `r30-at-war.jpg`.
+
+### What's in
+It's all in the phone: Crew, then "Other crews".
+- **Going to war:** the Kingpin or Underboss can declare war on another crew, in every server. They pick a crew that's around, or type its name.
+- **War in one server:** whoever is running things there can start one, but only if the other crew dropped one of yours in the last 15 minutes.
+- **On sight (KOS):** Kingpin only. It costs $10,000 from the Vault, and you can't do it again for 3 days. Everybody in both crews gets it on their phone, and the target's people have a red name over them that shows through a mask and from far away.
+- **It heats up by itself:** when someone in your crew gets dropped, the crew hears who did it. After three bodies between two crews, both hear it's turning into a war.
+- **Peace deals:** nobody pays, we pay $5,000, or they pay $5,000. The other side has to say yes. For a day after that, neither crew can take the other's blocks.
+- **Alliances:** both sides say yes. Allies have a blue-grey name, don't slow down each other's claims, and come when you call backup.
+- **What war changes:** enemies have a red name up close unless they're masked, taking their blocks is faster, dropping them is worth more street reputation, and your phone keeps the score.
+
+### How to test it
+You need two players for most of this.
+1. Each start a crew, then go to Crew, Other crews, and tap the other one.
+2. Go to war. Both phones should say so, and you should see each other's name in red.
+3. Put on a ski mask. Your name should go away for them.
+4. Put $10,000 in the Vault and press "On sight". Now the mask shouldn't help.
+5. Offer them a deal and take it. The money should move from one Vault to the other.
+6. Make an alliance, then stand together on a block one of you is taking.
+
+### What I checked
+- With two players: every kind of war, calling it off, all the limits (rank, money, waiting), peace with money going each way, alliances, backup, the score, and the names with and without a mask.
+- A peace deal stopped a block from being taken. War let it go ahead.
+- One player by hand: the pages, the warning on the phone and tapping it. The gun still fires.
+
+### Not checked
+- **Anything across servers, and crews that aren't in your server.** That needs saving turned on in Studio (Game Settings, Security, API access), and two live servers.
+- Wars and deals being saved between visits, for the same reason.
+- The extra street reputation for dropping enemies, and the acting boss starting a war while the Kingpin is in another server.
+- The deaths after the first one in my tests were reported by the test, not real gunfights.
+
+### Fixed along the way
+- The warning for "On sight" first covered the whole screen for four seconds. That would let an enemy boss blind you in a gunfight, so now it's a message on your phone.
+
+### Choices I made
+- **Allies can still hurt each other.** Their bosses just hear about it. Turning damage off would let people hide behind an alliance.
+- **Peace splits territory as it stands:** everybody keeps what they have. Handing over one block, or a smuggling route, can come with the routes.
+- Only the crew that started a war can call it off. The other side has to offer a deal. If the word is out, only the Kingpin who put it out can end it.
+- The prices and times are my guesses. They're all together in `Config.War`.
 
 ---
 

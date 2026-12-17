@@ -44,6 +44,11 @@ function Reputation.add(player, by)
 	Orgs.push(player)
 end
 
+-- How much it counts (War changes this).
+function Reputation.worth(_killer, _victim)
+	return 1
+end
+
 function Reputation.onDeath(victim, _, killer)
 	if not killer or killer == victim or not killer.Parent then
 		return
@@ -52,12 +57,16 @@ function Reputation.onDeath(victim, _, killer)
 	if os.clock() < (paid[pair] or 0) or Orgs.same(killer, victim) then
 		return
 	end
+	local worth = Reputation.worth(killer, victim)
+	if worth == 0 then
+		return
+	end
 	paid[pair] = os.clock() + 900
 	local theirs = Reputation.of(victim)
 	if theirs >= Config.Names[4][1] then
 		Remotes.notify(killer, "That was " .. victim.DisplayName .. ". " .. Reputation.title(victim) .. ". People will remember that.")
 	end
-	Reputation.add(killer, 10 + math.floor(theirs * 0.15))
+	Reputation.add(killer, math.floor((10 + theirs * 0.15) * worth))
 	Reputation.add(victim, -math.floor(theirs * 0.1))
 end
 

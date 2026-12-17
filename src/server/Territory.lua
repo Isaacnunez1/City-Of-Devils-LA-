@@ -19,6 +19,7 @@ local Orgs = require(script.Parent.Orgs)
 local People = require(script.Parent.People)
 local Protection = require(script.Parent.Protection)
 local Use = require(script.Parent.Use)
+local War = require(script.Parent.War)
 
 local Territory = {}
 
@@ -89,6 +90,9 @@ local function need(hood, org)
 	local holder = Territory.owner(hood.name)
 	if holder then
 		seconds *= 1 + 0.5 * Territory.respect(holder, hood.name) / 100
+		if War.fighting(org, holder) then
+			seconds *= Config.War.ClaimSpeed
+		end
 	end
 	return seconds
 end
@@ -131,6 +135,15 @@ local function step(hood, present)
 		hood.claim = nil
 		return
 	end
+	local keeper = Territory.owner(hood.name)
+	if keeper and War.offLimits(org, keeper) then -- a deal, or an ally
+		hood.claim = nil
+		if os.clock() > (hood.toldAt or 0) and here[org] then
+			hood.toldAt = os.clock() + 120
+			Orgs.news(org, 1, hood.name .. " is " .. Orgs.name(keeper) .. "'s. You gave your word.")
+		end
+		return
+	end
 	if not claim then
 		if not here[org] then
 			return
@@ -148,7 +161,7 @@ local function step(hood, present)
 	end
 	local rivals = false
 	for other in here do
-		rivals = rivals or other ~= org
+		rivals = rivals or other ~= org and War.state(org, other) ~= "ally"
 	end
 	claim.stopped = nil
 	if not here[org] then

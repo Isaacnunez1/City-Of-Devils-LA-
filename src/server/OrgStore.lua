@@ -87,6 +87,14 @@ local function blank(id, name, uid, owner)
 	}
 end
 
+-- Parts that older saves don't have yet.
+local function fill(record)
+	record.Hoods, record.Shops = record.Hoods or {}, record.Shops or {}
+	record.Ties = record.Ties or {} -- [org id] = { S = state, F = who started it, T = when, N = their name } (War)
+	record.Score = record.Score or {} -- [org id] = { K, D }: how the war is going
+	record.Offers = record.Offers or {} -- { Id, K, From, N, P, T }
+end
+
 local function newOrg(id)
 	return { id = id, pending = nothing(), fund = 0, fundOpen = false, busy = false }
 end
@@ -129,7 +137,7 @@ function OrgStore.write(org, change, toFund)
 			if record.Gone then
 				return record
 			end
-			record.Hoods, record.Shops = record.Hoods or {}, record.Shops or {}
+			fill(record)
 			local now = os.time()
 			for job, fund in record.Funds do
 				if job ~= game.JobId and now - fund.T > LOST_FUND_SECONDS then
@@ -190,6 +198,41 @@ function OrgStore.write(org, change, toFund)
 	end)
 end
 
+-- The same kind of step, for an organization that isn't in this server.
+function OrgStore.touch(id, change)
+	local org = open[id]
+	if org and not org.closing and not org.loading then
+		return OrgStore.write(org, change)
+	end
+	local op = HttpService:GenerateGUID(false)
+	local ok, why = false, "gone"
+	for _ = 1, 3 do
+		local done = pcall(store.UpdateAsync, store, key(id), function(old)
+			ok, why = false, "gone"
+			if not old or old.Gone then
+				return nil
+			end
+			fill(old)
+			if table.find(old.Ops, op) then
+				ok, why = true, nil
+				return old
+			end
+			ok, why = change(old)
+			ok = ok ~= false
+			if not ok then
+				return nil
+			end
+			remember(old, op)
+			return old
+		end)
+		if done then
+			return ok, why
+		end
+		task.wait(1)
+	end
+	return false, "error"
+end
+
 -- Returns the organization, or nil and "gone" or "error".
 function OrgStore.load(id)
 	while open[id] and open[id].closing do
@@ -218,6 +261,27 @@ local function nameKey(name)
 	return (name:lower():gsub("%s+", ""))
 end
 
+-- Who runs under this name? Returns the ID and the name, or nil.
+function OrgStore.find(name)
+	for id, org in open do
+		if org.record and not org.gone and nameKey(org.record.Name) == nameKey(name) then
+			return id, org.record.Name
+		end
+	end
+	if #nameKey(name) < 3 or #name > 40 then
+		return nil
+	end
+	local ok, id = pcall(names.GetAsync, names, nameKey(name))
+	if not ok or type(id) ~= "string" then
+		return nil
+	end
+	local read, record = pcall(store.GetAsync, store, key(id))
+	if read and record and not record.Gone then
+		return id, record.Name
+	end
+	return nil
+end
+
 -- Returns the organization, or nil and "taken" or "error".
 function OrgStore.create(name, uid, owner)
 	local id = HttpService:GenerateGUID(false)
@@ -231,6 +295,7 @@ function OrgStore.create(name, uid, owner)
 		return nil, "taken"
 	end
 	local record = blank(id, name, uid, owner)
+	fill(record)
 	if ok then
 		ok = pcall(function()
 			store:UpdateAsync(key(id), function(old)

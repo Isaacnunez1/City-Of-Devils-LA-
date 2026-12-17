@@ -217,10 +217,14 @@ end
 
 -- News between servers -------------------------------------------------------------
 -- to = a rank ("this rank and up") or a member's uid
-local function deliver(org, to, text)
+local function deliver(org, to, text, title)
 	for _, player in here(org) do
 		if type(to) == "number" and rankOf(player) >= to or to == uidOf(player) then
-			Remotes.notify(player, text)
+			if title then
+				Remotes.OrgNews:FireClient(player, title, text)
+			else
+				Remotes.notify(player, text)
+			end
 		end
 	end
 end
@@ -231,6 +235,17 @@ local function news(org, to, text)
 	end
 	if not org.offline then
 		task.spawn(pcall, MessagingService.PublishAsync, MessagingService, TOPIC, { id = org.id, job = game.JobId, to = to, text = text })
+	end
+end
+
+-- The same, for an organization that may not be in this server. title = it also stays on the phone's lock screen.
+function Orgs.tellId(id, to, text, title)
+	local org = Orgs.byId(id)
+	if org then
+		deliver(org, to, text, title)
+	end
+	if not org or not org.offline then
+		task.spawn(pcall, MessagingService.PublishAsync, MessagingService, TOPIC, { id = id, job = game.JobId, to = to, text = text, title = title })
 	end
 end
 
@@ -515,6 +530,10 @@ end
 
 -- What you can do from the phone -------------------------------------------------------------
 local acts = {}
+Orgs.acts = acts -- War adds to these
+Orgs.friends = function() -- people from allied organizations who are here (War)
+	return {}
+end
 
 local function amountFrom(text)
 	local amount = tonumber(text)
@@ -952,10 +971,15 @@ function acts.backup(player)
 	if now < (nextBackup[player] or 0) then
 		return "You just called. They heard you."
 	end
-	if #here(org) < 2 then
+	local friends = Orgs.friends(org)
+	if #here(org) < 2 and #friends == 0 then
 		return "Nobody's around."
 	end
 	nextBackup[player] = now + 45
+	for _, friend in friends do
+		Remotes.notify(friend, player.DisplayName .. " from " .. Orgs.name(org) .. " needs backup!")
+		Remotes.Waypoint:FireClient(friend, root.Position, player.DisplayName, 90)
+	end
 	Orgs.tell(player, player.DisplayName .. " needs backup!", root.Position, player.DisplayName, 90)
 	return "They know where you are."
 end
@@ -1044,7 +1068,7 @@ function Orgs.init()
 				return
 			end
 			if data.text then
-				deliver(org, data.to, data.text)
+				deliver(org, data.to, data.text, data.title)
 			end
 			if not org.refreshing then -- get the newest copy, but not ten times in a row
 				org.refreshing = true

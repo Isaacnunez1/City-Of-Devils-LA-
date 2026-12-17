@@ -80,7 +80,7 @@ Everything later depends on these, so they come first, done properly.
 - **NPC production workers**
 
 ## Phase 10: war
-- War declarations, server wars, **KOS**, **alliances**, **peace deals**
+- War declarations, server wars, **KOS**, **alliances**, **peace deals** (built 2026-12-17; splitting routes waits for smuggling)
 
 **Milestone: public launch.** Publishing settings, the age rating questionnaire, and a final rules check.
 

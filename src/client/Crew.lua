@@ -90,6 +90,21 @@ local function sure(text, fn, color)
 	end, color)
 end
 
+-- Somewhere to type a name. Comes back as it was when the page is drawn again.
+local function entry(hint)
+	local box = UIKit.round(make("TextBox", {
+		Size = UDim2.new(1, -8, 0, 36), BackgroundColor3 = UIKit.PANEL, TextColor3 = UIKit.WHITE,
+		PlaceholderText = hint, PlaceholderColor3 = UIKit.GREY, FontFace = UIKit.MEDIUM,
+		TextSize = 16, ClearTextOnFocus = false, Text = typed, LayoutOrder = nextOrder(),
+	}, list))
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		if #box.Text > 20 then
+			box.Text = box.Text:sub(1, 20)
+		end
+		typed = box.Text
+	end)
+end
+
 -- Two or more small buttons next to each other: { { text, fn, color }, ... }
 local function pair(choices)
 	local row = make("Frame", { Size = UDim2.new(1, -8, 0, 32), BackgroundTransparency = 1, LayoutOrder = nextOrder() }, list)
@@ -137,17 +152,7 @@ end
 local function outside()
 	offers()
 	small("You're on your own. Get with somebody, or start something and put people to work.")
-	local box = UIKit.round(make("TextBox", {
-		Size = UDim2.new(1, -8, 0, 36), BackgroundColor3 = UIKit.PANEL, TextColor3 = UIKit.WHITE,
-		PlaceholderText = "Name it", PlaceholderColor3 = UIKit.GREY, FontFace = UIKit.MEDIUM,
-		TextSize = 16, ClearTextOnFocus = false, Text = typed, LayoutOrder = nextOrder(),
-	}, list))
-	box:GetPropertyChangedSignal("Text"):Connect(function()
-		if #box.Text > 20 then
-			box.Text = box.Text:sub(1, 20)
-		end
-		typed = box.Text
-	end)
+	entry("Name it")
 	button("Start it, " .. money(Config.OrgPrice), function()
 		act("create", typed)
 	end, UIKit.GREEN)
@@ -198,6 +203,11 @@ function pages.home()
 	end
 	button("People (" .. #view.people .. ")", to("people"))
 	button("Money", to("money"))
+	local fighting, waiting = 0, #(view.offers or {})
+	for _, them in view.ties or {} do
+		fighting += (them.s == "war" or them.s == "kos" or them.s == "street") and 1 or 0
+	end
+	button(waiting > 0 and "Other crews, " .. waiting .. " waiting on you" or fighting > 0 and "Other crews, at war with " .. fighting or "Other crews", to("others"), (waiting > 0 or fighting > 0) and UIKit.RED or nil)
 	if #(view.shops or {}) > 0 then
 		local ready = 0
 		for _, shop in view.shops do
@@ -280,6 +290,109 @@ function pages.requests()
 			{ "Approve", function() act("approve", request.Id) end, UIKit.GREEN },
 			{ "Deny", function() act("deny", request.Id) end, UIKit.RED },
 		})
+	end
+end
+
+-- Other organizations: who you're at war with, who's with you, and the deals.
+local STATE = { street = "War, here only", war = "War", kos = "On sight", peace = "Peace", ally = "With you" }
+local HOT = Color3.fromRGB(214, 84, 66)
+local COLOR = { street = HOT, war = HOT, kos = HOT, ally = Color3.fromRGB(112, 176, 112) }
+
+local function dealWords(deal)
+	if deal.K == "ally" then
+		return deal.N .. " wants to work with you. Their people leave yours alone, and come when you call."
+	elseif deal.P > 0 then
+		return ("%s wants it over. They'll pay you %s."):format(deal.N, money(deal.P))
+	elseif deal.P < 0 then
+		return ("%s will let it go for %s."):format(deal.N, money(-deal.P))
+	end
+	return deal.N .. " wants it over. Nobody pays."
+end
+
+function pages.others()
+	app.title("Other crews")
+	for _, deal in view.offers or {} do
+		words(dealWords(deal))
+		pair({
+			{ "Deal", function() act("deal", deal.Id) end, UIKit.GREEN },
+			{ "No", function() act("nodeal", deal.Id) end },
+		})
+	end
+	for _, them in view.ties or {} do
+		local made = button("", to("crew", them.id))
+
+		made.Size = UDim2.new(1, -8, 0, 46)
+		UIKit.edge(made)
+		UIKit.label(them.n, made, { Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 18), FontFace = UIKit.BOLD, TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+		UIKit.label(STATE[them.s] or "Nothing between you", made, { Position = UDim2.fromOffset(12, 24), Size = UDim2.new(1, -24, 0, 16), TextSize = 14, TextColor3 = COLOR[them.s] or UIKit.GREY })
+		if (them.here or 0) > 0 then
+			UIKit.label(them.here .. " here", made, { Position = UDim2.fromOffset(12, 24), Size = UDim2.new(1, -24, 0, 16), TextSize = 14, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Right })
+		end
+	end
+	if #(view.ties or {}) == 0 then
+		small("No other crew around here.")
+	end
+	if view.rank >= 6 then
+		small("Somebody who isn't here? Their exact name:")
+		entry("Crew name")
+		sure("Go to war", function() act("declare", typed) end, UIKit.RED)
+		button("Offer an alliance", function() act("ally", typed) end)
+	end
+end
+
+function pages.crew()
+	local them
+	for _, other in view.ties or {} do
+		if other.id == about then
+			them = other
+		end
+	end
+	if not them then
+		screen = "others"
+		return pages.others()
+	end
+	app.title(them.n)
+	local state, top = them.s, view.rank >= 6
+	local war = state == "war" or state == "kos" or state == "street"
+	line("Between you", STATE[state] or "Nothing")
+	line("Around here", tostring(them.here or 0))
+	if war then
+		line("You dropped", tostring(them.k))
+		line("They dropped", tostring(them.d))
+		if state == "kos" then
+			small(them.f and "Your people see theirs through a mask, in every server." or "They see you coming, mask or not.")
+		end
+	elseif state == "peace" then
+		small(("You stay off each other's blocks for %d more hours."):format(math.ceil((them.left or 0) / 3600)))
+	elseif state == "ally" then
+		small("They don't slow down your claims, and they hear it when you call backup.")
+	end
+	if not state or state == "street" then
+		if top then
+			sure("Go to war, everywhere", function() act("declare", them.id) end, UIKit.RED)
+		elseif view.boss and not state then
+			if them.hit then
+				sure("Go to war, here", function() act("declare", them.id) end, UIKit.RED)
+			else
+				small("They haven't touched you. Only the top can start something.")
+			end
+		end
+	end
+	if view.rank == 7 and (not state or state == "street" or state == "war") then
+		sure("On sight, " .. money(Config.War.KosPrice), function() act("kos", them.id) end, UIKit.RED)
+		small("Everybody you have, in every server. Comes out of the Vault, and you can't do it again for days.")
+	end
+	if top and war then
+		small("Make a deal")
+		for _, terms in { { "even", "Nobody pays" }, { "wepay", "We pay " .. money(Config.War.PeaceMoney) }, { "theypay", "They pay " .. money(Config.War.PeaceMoney) } } do
+			button(terms[2], function() act("peace", them.id .. "|" .. terms[1]) end)
+		end
+	end
+	if top and (not state or state == "peace") then
+		button("Offer an alliance", function() act("ally", them.id) end)
+	end
+	if state == "ally" and top or war and them.f and (top or state == "street" and view.boss) then
+		sure(state == "ally" and "Cut them off" or "Call it off", function() act("calloff", them.id) end)
 	end
 end
 
@@ -372,7 +485,7 @@ function draw()
 		outside()
 	else
 		if screen ~= "home" then
-			button("Back", to(screen == "person" and "people" or "home"))
+			button("Back", to(screen == "person" and "people" or screen == "crew" and "others" or "home"))
 		else
 			offers()
 		end
@@ -392,21 +505,32 @@ end)
 list = UIKit.list(app.page, { ScrollBarThickness = 3 })
 
 local function badge()
-	local waiting = #view.invites + (view.requests and #view.requests or 0)
+	local waiting = #view.invites + (view.requests and #view.requests or 0) + #(view.offers or {})
 	app.badge(waiting)
 end
 
--- Your own people have their name over their head, close up.
+-- Your own people have their name over their head, close up. So do people you're at war
+-- with and your allies (the server says who: view.marks).
+local LOOK = {
+	mine = { color = Color3.fromRGB(176, 190, 168), far = 60 },
+	ally = { color = Color3.fromRGB(150, 172, 196), far = 60 },
+	street = { color = Color3.fromRGB(206, 92, 78), far = 70 },
+	war = { color = Color3.fromRGB(206, 92, 78), far = 70 },
+	kos = { color = Color3.fromRGB(226, 58, 44), far = 160 },
+}
 local tags = {}
 local function tagPeople()
 	local mine = {}
 	for _, person in view.people or {} do
 		if person.here and person.u ~= view.uid then
-			mine[tonumber(person.u:sub(2))] = person
+			mine[tonumber(person.u:sub(2))] = { n = person.n, s = "mine" }
 		end
 	end
+	for _, mark in view.marks or {} do
+		mine[mark.u] = { n = mark.n .. "  ·  " .. mark.o, s = mark.s }
+	end
 	for player, tag in tags do
-		if not mine[player.UserId] or not tag.Adornee or not tag.Adornee:IsDescendantOf(workspace) then
+		if not mine[player.UserId] or tag:GetAttribute("Kind") ~= mine[player.UserId].s or not tag.Adornee or not tag.Adornee:IsDescendantOf(workspace) then
 			tag:Destroy()
 			tags[player] = nil
 		end
@@ -415,13 +539,15 @@ local function tagPeople()
 		local player = Players:GetPlayerByUserId(id)
 		local head = player and player.Character and player.Character:FindFirstChild("Head")
 		if head and not tags[player] then
+			local look = LOOK[person.s]
 			local gui = make("BillboardGui", {
-				Size = UDim2.fromOffset(160, 18), StudsOffset = Vector3.new(0, 1.7, 0), MaxDistance = 60, LightInfluence = 0, Adornee = head,
+				Size = UDim2.fromOffset(220, 18), StudsOffset = Vector3.new(0, 1.7, 0), MaxDistance = look.far, LightInfluence = 0, Adornee = head,
 			}, UIKit.gui.Parent)
 			make("UIStroke", { Color = Color3.new(), Thickness = 1, Transparency = 0.5 }, UIKit.label(person.n, gui, {
-				Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 13, TextColor3 = Color3.fromRGB(176, 190, 168),
+				Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 13, TextColor3 = look.color,
 				FontFace = UIKit.BOLD,
 			}))
+			gui:SetAttribute("Kind", person.s)
 			tags[player] = gui
 		end
 	end
@@ -431,6 +557,14 @@ task.spawn(function()
 		task.wait(1)
 		tagPeople()
 	end
+end)
+
+-- News too big for a small card: it stays on the lock screen.
+remotes:WaitForChild("OrgNews").OnClientEvent:Connect(function(title, text)
+	Phone.notify(title, text, { "people", Color3.fromRGB(164, 40, 38) }, "war", function()
+		app.show()
+		to("others")()
+	end)
 end)
 
 remotes:WaitForChild("Org").OnClientEvent:Connect(function(new)
