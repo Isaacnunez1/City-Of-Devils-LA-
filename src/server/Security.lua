@@ -177,7 +177,7 @@ local function checkMovement(player)
 		return
 	end
 	local elapsed = math.min(now - state.time, 3)
-	local allowed = humanoid.WalkSpeed * Config.SpeedTolerance * elapsed + Config.SpeedSlack
+	local allowed = math.max(humanoid.WalkSpeed, Config.SprintSpeed) * Config.SpeedTolerance * elapsed + Config.SpeedSlack
 	if moved > allowed then
 		root.CFrame = state.cframe -- snap back
 		root.AssemblyLinearVelocity = Vector3.zero

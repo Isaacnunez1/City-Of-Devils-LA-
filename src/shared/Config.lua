@@ -28,6 +28,13 @@ return {
 	CombatTagSeconds = 30, -- leaving within this long after a fight = death
 	MaxWeapons = 3, -- carry limit
 
+	-- Moving
+	WalkSpeed = 9,
+	SprintSpeed = 20,
+	AimWalkSpeed = 6,
+	StaminaSeconds = 14, -- sprinting flat out
+	StaminaRecoverSeconds = 9,
+
 	-- Carrying and storing
 	CarryLimit = 30, -- total weight you can walk around with
 

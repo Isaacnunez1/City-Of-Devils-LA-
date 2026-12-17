@@ -330,9 +330,20 @@ local function fence(parent, a, b, height, color)
 	local len = (b - a).Magnitude
 	local c = CFrame.lookAt((a + b) / 2, b)
 	local m = model(parent, "Fence")
-	local wire = solid(m, V(0.1, height, len), c * at(0, height / 2, 0), color or rgb(150, 154, 158), M.DiamondPlate)
-	wire.Transparency = 0.72
+	local wire = solid(m, V(0.1, height, len), c * at(0, height / 2, 0), color or rgb(150, 154, 158), M.Metal)
+	wire.Transparency = 1
 	wire.CastShadow = false
+	wire.CanQuery = false -- bullets and the camera go through
+	local link = game.ServerStorage.CityAssets:FindFirstChild("ChainLink") -- made by GunArt.fence
+	if link then
+		local count = math.max(1, math.round(len / 8))
+		for k = 1, count do
+			local piece = link:Clone()
+			piece.Size = V(len / count, height, 0.02)
+			piece.CFrame = c * at(0, height / 2, -len / 2 + len * (k - 0.5) / count) * turn(pi / 2)
+			piece.Parent = wire
+		end
+	end
 	deco(m, V(0.2, 0.2, len), c * at(0, height, 0), STEEL, M.Metal)
 	local n = math.max(1, math.floor(len / 9))
 	for i = 0, n do

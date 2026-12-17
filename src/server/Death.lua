@@ -22,6 +22,7 @@ local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
 local Combat = require(script.Parent.Combat)
 local Moderation = require(script.Parent.Moderation)
+local Looks = require(script.Parent.Looks)
 
 local Death = {}
 
@@ -55,7 +56,7 @@ function Death.spawn(player)
 		return
 	end
 	local ok, err = pcall(function()
-		player:LoadCharacter()
+		Looks.spawn(player)
 	end)
 	if not ok then
 		warn("Could not spawn " .. player.Name .. ": " .. tostring(err))
@@ -365,6 +366,7 @@ end
 local function onCharacterAdded(player, character)
 	local humanoid = character:WaitForChild("Humanoid")
 	humanoid.BreakJointsOnDeath = false
+	humanoid.WalkSpeed = Config.WalkSpeed
 	player:SetAttribute("CarryingBox", false)
 	player:SetAttribute("Inside", nil)
 

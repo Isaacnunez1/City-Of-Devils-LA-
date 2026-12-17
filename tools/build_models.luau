@@ -1,8 +1,8 @@
 --[[
 	Rebuilds ServerStorage.CityAssets (cars, truck, props, plants) and the city's
 	surfaces from the assets uploaded to the owner's Roblox account.
-	The people (Dealer, Supplier) are rigged characters and can't be rebuilt from here:
-	they're saved only in the place, in ServerStorage.CityAssets.
+	Also rebuilds ReplicatedStorage.GunModels and the chain-link wire (shaped by tools/build_gun.luau).
+	The people (Dealer, Supplier) come from Server.Looks: Looks.npc("Dealer").
 	Only needed if they go missing from the place. Run it in Studio's command bar
 	while logged in as the owner, then run the CityBuilder stages.
 ]]
@@ -141,6 +141,43 @@ for _, s in SURFACES do
 	variant.StudsPerTile = s[6]
 	variant.Parent = MaterialService
 	MaterialService:SetBaseMaterialOverride(variant.BaseMaterial, s[1])
+end
+
+-- The gun, the hands that hold it, a shell and a bullet hole: name, mesh, size, place relative to the gun
+local GUN = {
+	{ "Frame", 76871263218815, V(0.2028, 0.7614, 1.2762), V(-0.0018, -0.2673, -0.4281) },
+	{ "Dots", 139258208759816, V(0.0900, 0.0148, 0.9276), V(0.0000, 0.1788, -0.4800) },
+	{ "Magazine", 78542473851267, V(0.1944, 0.6318, 0.3840), V(0.0000, -0.3951, 0.0300) },
+	{ "Trigger", 75544782396785, V(0.0432, 0.1470, 0.0630), V(0.0000, -0.1755, -0.3585) },
+	{ "Slide", 111450117487434, V(0.1572, 0.1908, 1.0800), V(0.0000, 0.0966, -0.4980) },
+	{ "Casing", 113007011710583, V(0.0588, 0.0588, 0.1152), V(0.0000, 0.0000, -0.0006) },
+	{ "RightGrip", 95051418625538, V(0.8946, 1.0746, 2.5320), V(0.2426, -0.5726, 0.8039) },
+	{ "RightGripSleeve", 96329936515671, V(0.7667, 0.8221, 1.2752), V(0.3861, -0.7760, 1.3307) },
+	{ "LeftMagazine", 83137525950854, V(1.3909, 1.5340, 2.0638), V(-0.5343, -1.0628, 0.7980) },
+	{ "LeftMagazineSleeve", 83973266600092, V(1.0252, 1.0439, 1.2316), V(-0.7574, -1.3308, 1.1908) },
+	{ "LeftSupport", 113844271416383, V(1.4826, 1.1924, 2.3752), V(-0.4885, -0.6936, 0.7623) },
+	{ "LeftSupportSleeve", 132107320224557, V(1.0283, 0.9108, 1.3226), V(-0.7595, -0.8821, 1.2429) },
+	{ "Hole", 75891117826246, V(0.3461, 0.3020, 0.0030), V(-0.0288, -0.0036, -0.0015) },
+	{ "ChainLink", 70807496320209, V(8.0311, 8.0311, 0.0200) },
+}
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local gunModels = ReplicatedStorage:FindFirstChild("GunModels") or Instance.new("Folder")
+gunModels.Name = "GunModels"
+gunModels.Parent = ReplicatedStorage
+for _, g in GUN do
+	local home = g[1] == "ChainLink" and ServerStorage.CityAssets or gunModels
+	local old = home:FindFirstChild(g[1])
+	if old then
+		old:Destroy()
+	end
+	local part = AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. string.format("%d", g[2])), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	part.Name, part.Size = g[1], g[3]
+	part:SetAttribute("Offset", g[4])
+	part.Color = g[1] == "Dots" and rgb(64, 190, 84) or rgb(255, 255, 255)
+	part.Material = g[1] == "Dots" and Enum.Material.Neon or g[1] == "Hole" and Enum.Material.Concrete or Enum.Material.SmoothPlastic
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+	part.DoubleSided = g[1] == "ChainLink"
+	part.Parent = home
 end
 
 return "models and surfaces rebuilt"

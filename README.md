@@ -12,11 +12,12 @@ An open-world Roblox crime game set in **Los Diablos**, a made-up city based on 
 | [docs/TEST-MAP.md](docs/TEST-MAP.md) | What the first test map includes and how to judge it |
 | [docs/STUDIO-GUIDE.md](docs/STUDIO-GUIDE.md) | Step-by-step guide to building it in Roblox Studio as a beginner |
 | [place/CityOfDevilsLA-Test.rbxlx](place/CityOfDevilsLA-Test.rbxlx) | The old grey-box test map (out of date: no city). ([top-down map](docs/test-map.svg)) |
-| [src/server/](src/server) | Server scripts: saving, inventory, combat, death and looting, protection, security, moderation, admin, feedback, the map's job/ATM/dealer, the phone, renting and room interiors, machines, the supplier |
-| [src/client/](src/client) | Player-side scripts: the fade-in, messages, button prompts, money display, phone, loot window, pockets and storage, machine placing, the shop, front doors, feedback box, admin panel, gun clicks, night lights, city sound |
+| [src/server/](src/server) | Server scripts: saving, what everyone looks like (`Looks`), inventory, combat, death and looting, protection, security, moderation, admin, feedback, the map's job/ATM/dealer, the phone, renting and room interiors, machines, the supplier |
+| [src/client/](src/client) | Player-side scripts: the fade-in, messages, button prompts, money display, phone, loot window, pockets and storage, machine placing, the shop, front doors, feedback box, admin panel, the first-person gun (`Guns`, `GunFx`), how bodies hold guns and lean (`Bodies`), walking and running, the item bar, night lights, city sound |
 | [src/shared/](src/shared) | `Config` (every tweakable number), `Items`, `Goods` (stacks of things you carry) and `Rooms` (room sizes and what fits) |
 | [tools/build_city.luau](tools/build_city.luau) | Builds the city map. Copy of `ServerStorage.CityBuilder` in the place |
 | [tools/build_art.luau](tools/build_art.luau) | Makes the palms, trees, bushes and ground/wall surfaces. Copy of `ServerStorage.CityArt`. |
+| [tools/build_gun.luau](tools/build_gun.luau) | Models the pistol, the hands, the bullet hole and the chain-link wire. Copy of `ServerStorage.GunArt` |
 | [tools/build_models.luau](tools/build_models.luau) | Rebuilds the models in `ServerStorage.CityAssets` (houses, apartments, cars, taco truck, street props, plants, gun) and the surfaces from their Roblox asset IDs. The city builder needs them |
 
 ## Rebuilding part of the city

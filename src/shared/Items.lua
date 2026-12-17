@@ -13,9 +13,13 @@ return {
 		Price = 250,
 		StartAmmo = 12,
 		MaxAmmo = 60,
-		Damage = 25,
-		Range = 200,
-		Cooldown = 0.4,
+		Damage = 34, -- body
+		HeadDamage = 100,
+		LimbDamage = 19,
+		Range = 400,
+		Cooldown = 0.13, -- as fast as you can pull the trigger
+		Mag = 12,
+		ReloadSeconds = 2,
 	},
 
 	-- Supplies

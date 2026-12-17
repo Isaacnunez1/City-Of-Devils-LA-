@@ -13,7 +13,7 @@ folder.Name = "Remotes"
 folder.Parent = ReplicatedStorage
 
 local EVENTS = {
-	"Shoot", "Notify", "BigMessage",
+	"Shoot", "Reload", "ShotFx", "Notify", "BigMessage",
 	"PhoneAsk", "PhoneMessage", "Waypoint",
 	"Goods", "Place", "StoreOpen", "StoreMove", "StoreClose", "ShopOpen", "ShopBuy", "ShopSell",
 	"LootOpen", "LootTake", "LootClose",
@@ -25,6 +25,12 @@ for _, name in EVENTS do
 	remote.Parent = folder
 	Remotes[name] = remote
 end
+
+-- Where you're aiming, many times a second. Losing one doesn't matter.
+local stance = Instance.new("UnreliableRemoteEvent")
+stance.Name = "Stance"
+stance.Parent = folder
+Remotes.Stance = stance
 
 local adminGet = Instance.new("RemoteFunction")
 adminGet.Name = "AdminGet"

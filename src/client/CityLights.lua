@@ -7,7 +7,8 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 
-local LAMP = Color3.fromRGB(240, 132, 52) -- old orange sodium bulbs
+local LAMP = Color3.fromRGB(236, 168, 72) -- old sodium bulbs, gone a sick yellow
+local LAMP_LIGHT = Color3.fromRGB(255, 184, 92)
 local WINDOWS = { Color3.fromRGB(255, 205, 130), Color3.fromRGB(255, 226, 180), Color3.fromRGB(190, 215, 255) }
 
 local saved = {} -- how each part looks in daytime
@@ -31,7 +32,34 @@ local function setPart(part, on)
 	for _, light in part:GetChildren() do
 		if light:IsA("Light") then
 			light.Enabled = on
+			if CollectionService:HasTag(part, "StreetLamp") then
+				light.Color = LAMP_LIGHT
+			end
+		elseif light:IsA("Beam") then
+			light.Enabled = on
 		end
+	end
+	if on and CollectionService:HasTag(part, "StreetLamp") and not part:FindFirstChild("Smog") then
+		-- the dirty air under the lamp
+		local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+		top.Parent, bottom.Parent = part, part
+		top.WorldPosition = part.Position
+		bottom.WorldPosition = part.Position - Vector3.new(0, 17, 0)
+		local smog = Instance.new("Beam")
+		smog.Name = "Smog"
+		smog.Attachment0, smog.Attachment1 = top, bottom
+		smog.FaceCamera = true
+		smog.Width0, smog.Width1 = 1.5, 17
+		smog.Segments = 8
+		smog.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		smog.TextureMode = Enum.TextureMode.Stretch
+		smog.TextureSpeed = 0
+		smog.Color = ColorSequence.new(LAMP_LIGHT)
+		smog.LightEmission, smog.LightInfluence = 0.8, 0
+		smog.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.35, 0.86), NumberSequenceKeypoint.new(1, 1),
+		})
+		smog.Parent = part
 	end
 end
 

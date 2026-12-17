@@ -220,6 +220,22 @@ local function findTool(player, id)
 	return nil
 end
 
+-- Rounds in the gun itself (Ammo counts everything you have for it).
+local function loaded(record)
+	if not record.Mag then
+		record.Mag = Items[record.Kind].Mag
+	end
+	record.Mag = math.clamp(record.Mag, 0, math.min(record.Ammo, Items[record.Kind].Mag))
+	return record.Mag
+end
+
+local function show(tool, record)
+	tool:SetAttribute("Ammo", record.Ammo)
+	tool:SetAttribute("Mag", loaded(record))
+end
+
+local TOOL_SCALE = 0.55 -- the first-person models are drawn about twice life size
+
 local function makeTool(record)
 	local def = Items[record.Kind]
 	local tool = Instance.new("Tool")
@@ -227,25 +243,28 @@ local function makeTool(record)
 	tool.CanBeDropped = false
 	tool:SetAttribute("WeaponId", record.Id)
 	tool:SetAttribute("IsGun", true)
-	tool:SetAttribute("Ammo", record.Ammo)
-	tool.ToolTip = "Ammo: " .. record.Ammo
+	tool:SetAttribute("Kind", record.Kind)
+	show(tool, record)
 
-	local assets = ServerStorage:FindFirstChild("CityAssets")
-	local looks = assets and assets:FindFirstChild(record.Kind)
+	local models = ReplicatedStorage:WaitForChild("GunModels")
 	local handle
-	if looks then
-		handle = looks:Clone()
-		handle.Anchored = false
-		handle.Massless = true
-		tool.GripPos = Vector3.new(0, -0.14, 0.4) -- the hand goes around the grip
-	else
-		handle = Instance.new("Part")
-		handle.Size = Vector3.new(0.4, 0.8, 1.6)
-		handle.Color = Color3.fromRGB(30, 30, 30)
+	for _, name in { "Frame", "Slide", "Trigger", "Magazine", "Dots" } do
+		local part = models[name]:Clone()
+		local offset = part:GetAttribute("Offset") * TOOL_SCALE
+		part.Size *= TOOL_SCALE
+		part.Anchored, part.Massless = false, true
+		if name == "Frame" then
+			handle = part
+			part.Name = "Handle"
+		else
+			part.CFrame = handle.CFrame * CFrame.new(offset - handle:GetAttribute("Offset") * TOOL_SCALE)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = handle, part
+			weld.Parent = part
+		end
+		part.Parent = tool
 	end
-	handle.Name = "Handle"
-	handle.CanCollide = false
-	handle.Parent = tool
+	tool.GripPos = Vector3.new(0, -0.034, 0.209) -- the hand goes around the grip
 	return tool
 end
 
@@ -261,8 +280,7 @@ function Inventory.syncTools(player)
 		wanted[record.Id] = true
 		local tool = findTool(player, record.Id)
 		if tool then
-			tool:SetAttribute("Ammo", record.Ammo)
-			tool.ToolTip = "Ammo: " .. record.Ammo
+			show(tool, record)
 		else
 			makeTool(record).Parent = backpack
 		end
@@ -316,6 +334,34 @@ function Inventory.addWeapon(player, kind, ammo, id)
 	return true
 end
 
+-- One round gone from the gun. Returns false if it's empty.
+function Inventory.useRound(player, id)
+	local record = Inventory.findWeapon(player, id)
+	if not record or loaded(record) <= 0 then
+		return false
+	end
+	record.Mag -= 1
+	record.Ammo -= 1
+	local tool = findTool(player, id)
+	if tool then
+		show(tool, record)
+	end
+	return true
+end
+
+-- A full magazine, if you have the rounds.
+function Inventory.reload(player, id)
+	local record = Inventory.findWeapon(player, id)
+	if not record then
+		return
+	end
+	record.Mag = math.min(record.Ammo, Items[record.Kind].Mag)
+	local tool = findTool(player, id)
+	if tool then
+		show(tool, record)
+	end
+end
+
 function Inventory.setAmmo(player, id, ammo)
 	local record = Inventory.findWeapon(player, id)
 	if not record then
@@ -324,8 +370,7 @@ function Inventory.setAmmo(player, id, ammo)
 	record.Ammo = math.clamp(math.floor(ammo), 0, Items[record.Kind].MaxAmmo)
 	local tool = findTool(player, id)
 	if tool then
-		tool:SetAttribute("Ammo", record.Ammo)
-		tool.ToolTip = "Ammo: " .. record.Ammo
+		show(tool, record)
 	end
 end
 

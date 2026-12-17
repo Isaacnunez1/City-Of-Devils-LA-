@@ -13,6 +13,38 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
+## Round 2 (Dec 16, 2026): guns, people and the look
+
+### What's in
+- **The gun is first person now.** Take it out (press 1) and you see your own hands, your sleeves and the sights. It kicks, the slide moves, the brass comes out and lands on the floor, and the wall keeps the hole. No crosshair.
+- **Reloading by hand:** the gun tilts up, the old magazine drops, a new one goes in. An empty gun locks open.
+- **Where you hit matters:** head kills, chest hurts a lot, arms and legs less.
+- **Other people** hold it with both hands, low when they're not aiming, up when they are, and point where they're really looking.
+- **Everybody is R15 with the same build** and real 3D clothes: hoodies, flannels, tees, dark pants. You keep your own hair and face, and you get 1 of 7 outfits.
+- **New dealer:** ski mask, black hoodie. Chuy wears a flannel and a cap. Both are built the same way players are.
+- **Walking is slower, Shift runs,** and you run out of breath. The camera sits closer. Getting hit blurs and drains the colour.
+- **A small item bar** replaces Roblox's backpack.
+- **The streets:** dirty yellow streetlights and real chain-link fences you can see and shoot through.
+
+### How to test it
+1. Buy a gun from the dealer. Press **1** to draw it and put it away.
+2. **Right mouse** aims, **left** fires, **R** reloads. **Q** and **E** lean while you aim.
+3. Shoot a wall, a car and the ground, and empty the gun.
+4. With a second player, look at each other while you aim, run and reload.
+
+### What I checked
+Solo: drawing, aiming, firing, reloading, bullet holes, sleeves, day and night. With two players: chest, leg and head damage, misses, no shooting while reloading, magazine counts, coming back after death, no false cheat flags.
+
+**Not checked:** how it sounds (I can't hear it, so listen and tell me), phones and controllers, and how the kick and sway feel in motion. I only see still pictures.
+
+### Choices I made
+- **First person only while a gun is out.** Everything else stays third person, like Drill City.
+- **Avatars with white, blue or green skin get a real skin tone.** Natural skin tones are kept.
+- **Hats and other avatar items don't show,** so nobody walks around with wings.
+- **Crouching isn't in yet.**
+
+---
+
 ## Round 1 (Dec 16, 2026): Phase 2, Redline v1
 
 ### What's in
