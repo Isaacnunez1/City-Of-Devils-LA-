@@ -185,6 +185,8 @@ Higher ranks unlock more kinds of illegal jobs.
 **Soldiers:**
 - Hit jobs, dealing at the shoes, and deliveries.
 - **Smuggling:** Redline materials must be smuggled into the city, and Redline can be smuggled out at wholesale price. Whoever controls the routes (Port Diablo, La Línea) holds power.
+  - **Drone runs over the border (owner's idea, 2026-12-17):** The Flats sits right against the border fence, so a rented house there is a launch spot. From inside, fly a drone loaded with street cans over the fence to a drop point on the other side. Suggested details: small loads only (a few cans), a battery limit, border patrol spotlights and sensors that can spot it, wind, and the drone can be shot down or crash, dropping its load for anyone to grab. Quick money, small amounts.
+  - **The desert route (owner's idea, 2026-12-17):** 55-gallon drums are too big for drones and too heavy to carry, so bulk runs go by truck on the long desert drive. Suggested details: a truck or van with a few drums in the back, the checkpoint at La Línea to avoid, dirt back roads that take longer but are safer, border and highway patrols, dust clouds that show where you are from far away, rival crews ambushing the route, breakdowns and fuel stops at the abandoned gas station or motel, and the hidden airstrip for plane runs later. Big money, big risk. The longer and lonelier the route, the bigger the payout.
 - **Car theft:** stolen cars are tracked for a short time, so you race to the organization's chop spot. Chop spots in your own territory are safer.
 - **Gun running:** buy guns in bulk outside the city and sell retail to NPCs or players. Player gun runners can undercut the Black Market dealer, but only in bulk and at their own risk.
 
