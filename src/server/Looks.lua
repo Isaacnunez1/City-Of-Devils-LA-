@@ -47,6 +47,7 @@ local WOMEN_HAIR = { "LongBraids", "Straight", "Fluffy", "Cornrows" }
 -- The people who run things.
 local CAST = {
 	Dealer = { skin = 1, face = "Serious", wear = { Shoes = "BlackKicks", Bottom = "RipGrey", Top = "BlackTee", Layer = "PufferHood", Mask = "HalfMask", Chain = "CrossChain" } },
+	Ray = { skin = 6, face = "Tired", wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "WhiteTee", Layer = "WorkJacket", Hat = "FrontCap", Chain = "GoldCross" } },
 	Supplier = { skin = 5, face = "OldTear", wear = { Shoes = "BlackKicks", Bottom = "GreyJeans", Top = "DirtyTank", Layer = "WorkJacket", Hat = "Beanie" } },
 }
 

@@ -1,0 +1,504 @@
+--[[
+	Drive: cars, on your device. When you're behind the wheel this runs the car
+	(Shared.Chassis), points the camera where you're going and shows your speed.
+	For every car near you it turns the wheels, works the springs, plays the
+	engine and puts the right words on the doors.
+	  W S or the triggers = gas and brake, A D or the stick = steer,
+	  Space = handbrake, E = get out, H = horn
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Chassis = require(ReplicatedStorage.Shared.Chassis)
+local Motors = require(ReplicatedStorage.Shared.Motors)
+local Audio = require(script.Parent.Audio)
+local Folks = require(script.Parent.Folks)
+local Settings = require(script.Parent.Settings)
+local UIKit = require(script.Parent.UIKit)
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local player = Players.LocalPlayer
+local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+
+local NEAR = 190 -- past this a car's wheels don't need to turn
+local HEAR = 130
+local ANG, V3 = CFrame.Angles, Vector3.new
+
+local cars = {} -- [model] = chassis, plus what this module remembers about it
+local riding, driving = nil, false -- the car you're in, and whether you're at the wheel
+
+-- Engines: three recordings, blended by how hard it's working ------------------------------
+local LOOPS = { { 5257533692, 0.32, 0.9 }, { 5257534962, 0.6, 1 }, { 5257536258, 1, 1 } } -- { recording, where in the rev range it was made, loudness }
+local GEARS = { 0.3, 0.52, 0.76, 1.02 } -- share of top speed where it shifts
+local function engine(car)
+	local spot = Instance.new("Attachment")
+	spot.Name = "Engine"
+	spot.Position = V3(0, 0, -car.def.Low[3] * 0.3)
+	local filter, emitter = Instance.new("AudioFilter"), Instance.new("AudioEmitter")
+	filter.FilterType = Enum.AudioFilterType.Lowpass12dB
+	filter.Frequency = 6000
+	emitter:SetDistanceAttenuation({ [0] = 1, [12] = 0.8, [50] = 0.25, [HEAR] = 0 })
+	local out = Instance.new("Wire")
+	out.SourceInstance, out.TargetInstance, out.Parent = filter, emitter, spot
+	filter.Parent, emitter.Parent = spot, spot
+	local loops = {}
+	for i, loop in LOOPS do
+		local sound = Instance.new("AudioPlayer")
+		sound.Asset = "rbxassetid://" .. string.format("%d", loop[1])
+		sound.Looping, sound.Volume = true, 0
+		local wire = Instance.new("Wire")
+		wire.SourceInstance, wire.TargetInstance, wire.Parent = sound, filter, sound
+		sound.Parent = spot
+		sound:Play()
+		loops[i] = sound
+	end
+	local squeal = Instance.new("AudioPlayer") -- tires
+	squeal.Asset = "rbxassetid://9113661510"
+	squeal.Looping, squeal.Volume, squeal.PlaybackRegion = true, 0, NumberRange.new(1.2, 2.6)
+	squeal.LoopRegion = NumberRange.new(1.2, 2.6)
+	local wire = Instance.new("Wire")
+	wire.SourceInstance, wire.TargetInstance, wire.Parent = squeal, filter, squeal
+	squeal.Parent = spot
+	squeal:Play()
+	spot.Parent = car.root
+	car.engine = { spot = spot, loops = loops, filter = filter, squeal = squeal, revs = 0.2 }
+end
+
+local function rev(car, dt)
+	local e = car.engine
+	local share = math.clamp(math.abs(car.speed) / car.def.Top, 0, 1)
+	local low = 0
+	local goal = 0.24
+	for _, high in GEARS do
+		if share <= high then
+			goal = 0.24 + 0.66 * (share - low * 0.45) / (high - low * 0.45)
+			break
+		end
+		low = high
+	end
+	local gas = car.gas or 0.5
+	goal = math.clamp(goal + gas * 0.12, 0.22, 1)
+	e.revs += (goal - e.revs) * (1 - math.exp(-7 * dt))
+	local inside = car == riding
+	local loud = Settings.get("Volume") * (0.16 + gas * 0.16 + share * 0.1)
+	e.filter.Frequency = (inside and 1500 or 4200) + gas * 1400
+	for i, loop in LOOPS do
+		local off = math.abs(e.revs - loop[2]) / 0.36
+		e.loops[i].Volume = math.max(0, 1 - off) ^ 0.6 * loud * loop[3]
+		e.loops[i].PlaybackSpeed = math.clamp(e.revs / loop[2], 0.6, 1.5) * car.def.Pitch
+	end
+	e.squeal.Volume = math.clamp(car.skid * 1.4 - 0.15, 0, 1) * 0.42 * Settings.get("Volume")
+end
+
+-- The people inside: you can't see through these windows ----------------------------------------
+local function veil(character)
+	local hidden = character:GetAttribute("InCar") and 1 or 0
+	for _, item in character:GetDescendants() do
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			item.LocalTransparencyModifier = hidden
+		end
+	end
+end
+Folks.watch(function(character)
+	character:GetAttributeChangedSignal("InCar"):Connect(function()
+		veil(character)
+	end)
+	character.DescendantAdded:Connect(function(item)
+		if character:GetAttribute("InCar") and (item:IsA("BasePart") or item:IsA("Decal")) then
+			item.LocalTransparencyModifier = 1
+		end
+	end)
+	if character:GetAttribute("InCar") then
+		veil(character)
+	end
+end)
+
+-- What the doors say ---------------------------------------------------------------------------------
+local function friendly(model)
+	local id = tostring(player.UserId)
+	return tostring(model:GetAttribute("OwnerId")) == id or ("," .. (model:GetAttribute("Friends") or "") .. ","):find("," .. id .. ",", 1, true) ~= nil
+end
+
+local function label(car)
+	local model = car.model
+	local ours = friendly(model)
+	local driver = (model:GetAttribute("Driver") or 0) ~= 0
+	local slow = car.root.AssemblyLinearVelocity.Magnitude < 7
+	local function set(part, name, on)
+		local handle = model:FindFirstChild(part)
+		local prompt = handle and handle:FindFirstChild(name)
+		if prompt and prompt.Enabled ~= on then
+			prompt.Enabled = on
+		end
+	end
+	set("Left", "Drive", ours and not driver)
+	set("Left", "Pull", not ours and driver and slow)
+	set("Right", "Ride", (ours or driver) and slow and not model:GetAttribute("Full"))
+	set("Hatch", "Trunk", ours and slow)
+	set("Hatch", "Pry", not ours and slow)
+end
+
+local function add(model)
+	task.spawn(function()
+		model:WaitForChild("Eye", 10)
+		local car = Chassis.new(model)
+		if car and model.Parent then
+			car.joints, car.spin, car.gas, car.was = {}, 0, 0, 0
+			for i = 1, 4 do
+				local wheel = model:FindFirstChild("Wheel" .. i)
+				car.joints[i] = wheel and wheel:FindFirstChild("Joint")
+			end
+			cars[model] = car
+			label(car)
+		end
+	end)
+end
+CollectionService:GetInstanceAddedSignal("Car"):Connect(add)
+CollectionService:GetInstanceRemovedSignal("Car"):Connect(function(model)
+	cars[model] = nil
+end)
+for _, model in CollectionService:GetTagged("Car") do
+	add(model)
+end
+task.spawn(function()
+	while true do
+		task.wait(0.3)
+		for _, car in cars do
+			label(car)
+		end
+	end
+end)
+
+-- Keys ----------------------------------------------------------------------------------------------------
+local context = UIKit.make("InputContext", { Name = "DriveKeys", Enabled = false, Priority = 2000, Sink = true }, ReplicatedStorage)
+local function key(name, kind, ...)
+	local action = UIKit.make("InputAction", { Name = name, Type = kind or Enum.InputActionType.Bool }, context)
+	for _, code in { ... } do
+		UIKit.make("InputBinding", { KeyCode = code }, action)
+	end
+	return action
+end
+local held = { gas = 0, brake = 0, hand = false }
+local leave = key("GetOut", nil, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
+local horn = key("Horn", nil, Enum.KeyCode.H, Enum.KeyCode.ButtonL3)
+local hand = key("Handbrake", nil, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+local gas = key("Gas", Enum.InputActionType.Direction1D, Enum.KeyCode.ButtonR2)
+local brake = key("Brake", Enum.InputActionType.Direction1D, Enum.KeyCode.ButtonL2)
+gas.StateChanged:Connect(function(value)
+	held.gas = value
+end)
+brake.StateChanged:Connect(function(value)
+	held.brake = value
+end)
+hand.Pressed:Connect(function()
+	held.hand = true
+end)
+hand.Released:Connect(function()
+	held.hand = false
+end)
+local gotIn = 0
+local function getOut()
+	if riding and os.clock() - gotIn > 0.6 then
+		Remotes.CarOut:FireServer()
+	end
+end
+leave.Pressed:Connect(getOut)
+local function honk()
+	if driving then
+		Remotes.Horn:FireServer()
+	end
+end
+horn.Pressed:Connect(honk)
+
+-- The dash: how fast, and nothing else -------------------------------------------------------------------------
+local dash = UIKit.make("Frame", {
+	Name = "Dash", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -58), Size = UDim2.fromOffset(150, 54),
+	BackgroundTransparency = 1, Visible = false,
+}, UIKit.gui)
+local number = UIKit.label("0", dash, { Size = UDim2.new(1, 0, 0, 36), TextSize = 34, Font = Enum.Font.BuilderSansBold, TextXAlignment = Enum.TextXAlignment.Center })
+local under = UIKit.label("mph", dash, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 34), TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Center })
+for _, item in { number, under } do
+	UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, item)
+end
+local touch = {}
+for i, info in { { "Out", getOut }, { "Horn", honk }, { "Brake" } } do
+	local button = UIKit.button(info[1], UIKit.DARK, UIKit.gui, {
+		Size = UDim2.fromOffset(60, 60), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24 - (i - 1) * 70, 1, -120), BackgroundTransparency = 0.5, Visible = false,
+	})
+	UIKit.round(button, 30)
+	if info[2] then
+		button.Activated:Connect(info[2])
+	else
+		button.InputBegan:Connect(function()
+			held.hand = true
+		end)
+		button.InputEnded:Connect(function()
+			held.hand = false
+		end)
+	end
+	touch[i] = button
+end
+
+-- Getting in and out ---------------------------------------------------------------------------------------------
+local zoomed = nil
+local looked, yawed = 0, nil -- when you last moved the camera yourself
+local function inside(car, wheel)
+	local camera = workspace.CurrentCamera
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if riding then
+		riding.gas = 0
+	end
+	if car and not riding then
+		gotIn = os.clock()
+		looked = 0
+	end
+	riding, driving = car, wheel
+	held.gas, held.brake, held.hand = 0, 0, false
+	context.Enabled = car ~= nil
+	ProximityPromptService.Enabled = car == nil
+	dash.Visible = car ~= nil
+	local thumb = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	for i, button in touch do
+		button.Visible = car ~= nil and thumb and (wheel or i == 1)
+	end
+	if humanoid then
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, car == nil)
+	end
+	if car then
+		zoomed = zoomed or player.CameraMaxZoomDistance
+		camera.CameraSubject = car.model:FindFirstChild("Eye") or car.root
+		player.CameraMaxZoomDistance = car.def.Far + 8
+		player.CameraMinZoomDistance = car.def.Far
+		task.delay(0.3, function()
+			if riding == car then
+				player.CameraMinZoomDistance = 8
+			end
+		end)
+		under.Text = "mph    " .. (UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and "E  get out" or "")
+		task.delay(7, function()
+			under.Text = "mph"
+		end)
+	elseif zoomed then
+		player.CameraMaxZoomDistance, player.CameraMinZoomDistance = zoomed, 0.5
+		zoomed = nil
+		if humanoid then
+			camera.CameraSubject = humanoid
+		end
+		camera.FieldOfView = 70
+	end
+end
+
+local function seat()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local part = humanoid and humanoid.Health > 0 and player:GetAttribute("InCar") and humanoid.SeatPart
+	local car = part and cars[part.Parent] or nil
+	local wheel = car ~= nil and part.Name == "Seat1"
+	if car ~= riding or wheel ~= driving then
+		inside(car, wheel)
+	end
+end
+
+UserInputService.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+		or input.KeyCode == Enum.KeyCode.Thumbstick2 and input.Position.Magnitude > 0.25 then
+		looked = os.clock()
+	end
+end)
+UserInputService.TouchMoved:Connect(function(input, used)
+	if not used then
+		looked = os.clock()
+	end
+end)
+
+-- Every moment -----------------------------------------------------------------------------------------------------------
+local crunched = 0
+RunService.PreSimulation:Connect(function(dt)
+	seat()
+	for model, car in cars do
+		local mine = car == riding and driving
+		if not car.root.Parent then
+			continue
+		end
+		if mine and not car.root.Anchored then
+			local push = controls:GetMoveVector()
+			local go = math.clamp(-push.Z + held.gas - held.brake, -1, 1)
+			if player:GetAttribute("Cuffed") then
+				go = 0
+			end
+			car.ignoreAt = car.ignoreAt or 0
+			if os.clock() > car.ignoreAt then
+				car.ignoreAt = os.clock() + 1
+				local people = {}
+				for _, other in Players:GetPlayers() do
+					if other.Character and other.Character:GetAttribute("InCar") then
+						table.insert(people, other.Character)
+					end
+				end
+				Chassis.ignore(car, people)
+			end
+			Chassis.step(car, go, math.clamp(push.X, -1, 1), held.hand, model:GetAttribute("Fill") or 0, dt)
+			car.gas += (math.max(go * (car.speed > -2 and 1 or -1), 0) - car.gas) * math.min(dt * 8, 1)
+			car.braking = go < -0.1 and car.speed > 2 or held.hand
+
+			-- stuck on its side: rock it back over
+			local root = car.root
+			if root.CFrame.UpVector.Y < 0.35 and root.AssemblyLinearVelocity.Magnitude < 5 then
+				car.tipped = (car.tipped or 0) + dt
+				if car.tipped > 2.2 then
+					car.tipped = 0
+					local look = root.CFrame.LookVector * V3(1, 0, 1)
+					root.CFrame = CFrame.lookAlong(root.Position + V3(0, 2.5, 0), look.Magnitude > 0.1 and look or Vector3.zAxis)
+					root.AssemblyAngularVelocity = Vector3.zero
+				end
+			else
+				car.tipped = 0
+			end
+			-- hitting things
+			local velocity = root.AssemblyLinearVelocity
+			local lost = ((car.before or velocity) - velocity).Magnitude
+			if lost > 11 and os.clock() - crunched > 0.5 then
+				crunched = os.clock()
+				Audio.play(lost > 24 and "Crunch" or "Scrape", root, { Vol = math.clamp(lost / 45, 0.3, 1) })
+				car.shake = math.clamp(lost / 40, 0.15, 1)
+			end
+			car.before = velocity
+		elseif not mine then
+			car.before = nil
+		end
+	end
+end)
+
+RunService.PreAnimation:Connect(function(dt)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	for model, car in cars do
+		local root = car.root
+		local away = (root.Position - eye).Magnitude
+		local running = model:GetAttribute("Running")
+		if running and away < HEAR and not car.engine then
+			engine(car)
+		elseif car.engine and (not running or away > HEAR + 20) then
+			car.engine.spot:Destroy()
+			car.engine = nil
+		end
+		if not (car == riding and driving) and not root.Anchored then
+			local cf, velocity = root.CFrame, root.AssemblyLinearVelocity
+			local speed = velocity:Dot(cf.LookVector)
+			car.gas += ((speed > car.speed + 0.02 and 0.8 or 0.15) - car.gas) * math.min(dt * 3, 1)
+			car.braking = speed > 3 and speed < car.speed - 0.12
+			car.speed = speed
+			local turn = math.abs(speed) > 3 and math.clamp(root.AssemblyAngularVelocity.Y * 9 / speed, -0.6, 0.6) or 0
+			car.steer += (turn - car.steer) * math.min(dt * 7, 1)
+			car.skid += (math.clamp(math.abs(velocity:Dot(cf.RightVector)) / 14 - 0.35, 0, 1) - car.skid) * math.min(dt * 6, 1)
+		elseif root.Anchored then
+			car.speed, car.skid, car.gas, car.steer = 0, 0, 0, car.steer * 0.9
+		end
+		if car.engine then
+			rev(car, dt)
+		end
+		if away < NEAR and (not root.Anchored or not car.settled) then
+			car.settled = root.Anchored
+			if not (car == riding and driving) or root.Anchored then
+				Chassis.look(car)
+			end
+			car.spin = (car.spin - car.speed / car.radius * dt) % (math.pi * 2)
+			for i, joint in car.joints do
+				local wheel = car.wheels[i]
+				wheel.shown = (wheel.shown or 0.5) + (wheel.squeeze - (wheel.shown or 0.5)) * math.min(dt * 22, 1)
+				local spin = (held.hand and car == riding and driving and i > 2) and (car.stuckSpin or car.spin) or car.spin
+				joint.Transform = CFrame.new(0, wheel.shown - 0.5, 0) * ANG(0, wheel.front and car.steer or 0, 0) * ANG(i % 2 == 0 and -spin or spin, 0, 0)
+			end
+			car.stuckSpin = held.hand and (car.stuckSpin or car.spin) or nil
+		elseif not root.Anchored then
+			car.settled = false
+		end
+		-- brake lights
+		for _, item in root:GetChildren() do
+			local glow = item.Name == "Tail" and item:FindFirstChildOfClass("PointLight")
+			if glow then
+				local night = root:FindFirstChild("Lamp") and root.Lamp.SpotLight.Enabled
+				glow.Enabled = running and (night or car.braking) or false
+				glow.Brightness = car.braking and 3.2 or 0.7
+				glow.Range = car.braking and 11 or 7
+			end
+		end
+	end
+end)
+
+-- The camera swings around behind you when you leave it alone.
+RunService:BindToRenderStep("DriveLook", Enum.RenderPriority.Camera.Value - 1, function(dt)
+	if not riding then
+		return
+	end
+	local character = player.Character
+	if character then
+		for _, item in character:GetDescendants() do -- Roblox's camera keeps bringing you back
+			if item:IsA("BasePart") and item.LocalTransparencyModifier < 1 then
+				item.LocalTransparencyModifier = 1
+			end
+		end
+	end
+	local camera, root = workspace.CurrentCamera, riding.root
+	local flat = V3(1, 0, 1)
+	local ahead = root.CFrame.LookVector * flat
+	local speed = riding.speed
+	if os.clock() - looked > 1.4 and ahead.Magnitude > 0.2 and (math.abs(speed) > 4 or os.clock() - gotIn < 1) then
+		local velocity = root.AssemblyLinearVelocity * flat
+		local way = ahead.Unit
+		if velocity.Magnitude > 12 and speed > 0 then
+			way = (way * 0.65 + velocity.Unit * 0.35).Unit -- in a slide, look where you're going
+		elseif speed < -6 then
+			way = -way
+		end
+		local look = camera.CFrame.LookVector
+		local now, goal = math.atan2(-look.X, -look.Z), math.atan2(-way.X, -way.Z)
+		local turn = (goal - now + math.pi) % (math.pi * 2) - math.pi
+		local pitch = math.asin(math.clamp(look.Y, -1, 1))
+		local rate = 1 - math.exp(-(1.6 + math.min(math.abs(speed) / 22, 2.4)) * dt)
+		if os.clock() - gotIn < 0.4 then
+			rate = 1 - math.exp(-9 * dt)
+		end
+		camera.CFrame = CFrame.new(camera.CFrame.Position) * ANG(0, now + turn * rate, 0) * ANG(pitch + (-0.2 - pitch) * rate * 0.7, 0, 0)
+	end
+end)
+RunService:BindToRenderStep("DriveFeel", Enum.RenderPriority.Camera.Value + 2, function(dt)
+	if not riding then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local share = math.clamp(math.abs(riding.speed) / riding.def.Top, 0, 1)
+	camera.FieldOfView += (70 + share * 13 - camera.FieldOfView) * math.min(dt * 4, 1)
+	local shake = (riding.shake or 0)
+	riding.shake = math.max(shake - dt * 2.2, 0)
+	local rough = (share ^ 2 * 0.035 + shake * 0.5) * Settings.get("Shake")
+	if rough > 0.001 then
+		local now = os.clock() * 17
+		camera.CFrame *= CFrame.new(math.noise(now, 1) * rough, math.noise(now, 5) * rough, 0) * ANG(0, 0, math.noise(now, 9) * rough * 0.05)
+	end
+	number.Text = tostring(math.floor(math.abs(riding.speed) * Motors.Mph + 0.5))
+end)
+
+-- No guns from inside.
+local function watch(character)
+	character.ChildAdded:Connect(function(item)
+		if item:IsA("Tool") and character:GetAttribute("InCar") then
+			task.defer(function()
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				if humanoid then
+					humanoid:UnequipTools()
+				end
+			end)
+		end
+	end)
+end
+player.CharacterAdded:Connect(watch)
+if player.Character then
+	watch(player.Character)
+end
+
+return {}

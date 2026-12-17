@@ -3,6 +3,7 @@
 	Used for pockets, shelves, stashes and bodies, so they all behave the same.
 ]]
 
+local Config = require(script.Parent.Config)
 local Items = require(script.Parent.Items)
 
 local Goods = {}
@@ -21,6 +22,15 @@ function Goods.weight(list)
 	local total = 0
 	for _, entry in list do
 		total += (Items[entry.K] and Items[entry.K].Weight or 0) * entry.N
+	end
+	return total
+end
+
+-- Guns and money weigh something too.
+function Goods.extra(guns, cash)
+	local total = (cash or 0) / Config.CashPerPound
+	for _, record in guns or {} do
+		total += Items[record.Kind] and Items[record.Kind].Weight or 0
 	end
 	return total
 end

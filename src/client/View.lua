@@ -53,7 +53,7 @@ RunService:BindToRenderStep("View", Enum.RenderPriority.Camera.Value + 1, functi
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not root or not humanoid or humanoid.Health <= 0 or Guns.current() or camera.CameraType ~= Enum.CameraType.Custom then
+	if not root or not humanoid or humanoid.Health <= 0 or Guns.current() or character:GetAttribute("InCar") or camera.CameraType ~= Enum.CameraType.Custom then
 		trail = nil
 		return
 	end

@@ -99,6 +99,7 @@ local function draw(unit, on, kind)
 	end
 end
 
+Police.carOf = function() end -- (character) -> the car they're sitting in (Server.Cars)
 local shotParams = RaycastParams.new()
 shotParams.FilterType = Enum.RaycastFilterType.Exclude
 local function fire(unit, root, humanoid)
@@ -111,9 +112,10 @@ local function fire(unit, root, humanoid)
 	local aim = hit and to or to + root.CFrame.RightVector * rng:NextNumber(1.6, 4) * (rng:NextNumber() < 0.5 and -1 or 1) + Vector3.yAxis * rng:NextNumber(-1, 2.5)
 	shotParams.FilterDescendantsInstances = { unit.person.model }
 	local result = workspace:Raycast(from, (aim - from).Unit * 260, shotParams)
-	local struck = result and root.Parent and result.Instance:IsDescendantOf(root.Parent)
+	local riding = root.Parent and root.Parent:GetAttribute("InCar")
+	local struck = result and root.Parent and (result.Instance:IsDescendantOf(root.Parent) or riding and Police.carOf(root.Parent) == result.Instance:FindFirstAncestorOfClass("Model"))
 	if hit and struck then
-		humanoid:TakeDamage(unit.damage and rng:NextNumber(unit.damage[1], unit.damage[2]) or rng:NextNumber(10, 17))
+		humanoid:TakeDamage((riding and 0.55 or 1) * (unit.damage and rng:NextNumber(unit.damage[1], unit.damage[2]) or rng:NextNumber(10, 17)))
 	end
 	local place = result and result.Position or from + (aim - from).Unit * 260
 	local flesh = result ~= nil and result.Instance:FindFirstAncestorOfClass("Model") ~= nil and result.Instance:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid") ~= nil
@@ -151,7 +153,7 @@ end
 -- Server.Raids uses these too, for people who are inside.
 function Police.tase(unit, player, root)
 	local now = os.clock()
-	if now < (unit.taseAt or 0) then
+	if now < (unit.taseAt or 0) or player:GetAttribute("InCar") then
 		return
 	end
 	unit.taseAt = now + Law.Taser.Every
@@ -242,6 +244,8 @@ local function book(player, unit)
 	end
 end
 
+Police.unseat = function() end -- (player) out of the car first (Server.Cars)
+
 -- Hands behind their back. by = a unit, or { who = { Name }, paid } when a player has them.
 local function hold(player, by)
 	local character = player.Character -- inside a home counts too, unlike bodyOf
@@ -249,6 +253,7 @@ local function hold(player, by)
 	if held[player] or not root or not humanoid or humanoid.Health <= 0 then
 		return nil
 	end
+	Police.unseat(player)
 	held[player] = by
 	gaveUp[player] = player:GetAttribute("HandsUp") == true and not hot[player] or nil
 	player:SetAttribute("Cuffed", true)
@@ -513,7 +518,7 @@ local function drive(unit)
 						if waited > Law.Grace * 0.5 then
 							draw(unit, true, level >= Law.ShootFrom and unit.index % 2 == 0 and "Pistol" or "Taser")
 						end
-						shout(unit, waited > Law.Grace * 0.6 and rng:NextNumber() < 0.5 and Law.Warn or rng:NextNumber() < 0.3 and unit.who.Stop or Law.Hands, 3)
+						shout(unit, waited > Law.Grace * 0.6 and rng:NextNumber() < 0.5 and Law.Warn or rng:NextNumber() < 0.3 and unit.who.Stop or player:GetAttribute("InCar") and Law.Out or Law.Hands, 3)
 						if waited > Law.Grace and away < Law.Taser.Reach and away > 4 then
 							Police.tase(unit, player, root)
 						end

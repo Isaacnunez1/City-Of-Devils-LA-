@@ -35,8 +35,12 @@ local function bar(parent)
 	}, back), 2)
 end
 
-local function setWeight(label, fill, list, limit)
-	local weight = Goods.weight(list)
+local player = game:GetService("Players").LocalPlayer
+function Pockets.load() -- everything on you: goods, guns and cash
+	return player:GetAttribute("Load") or Goods.weight(Pockets.goods)
+end
+
+local function setWeight(label, fill, weight, limit)
 	label.Text = ("%.0f of %d lb"):format(weight, limit)
 	fill.Size = UDim2.fromScale(math.clamp(weight / limit, 0, 1), 1)
 	fill.BackgroundColor3 = weight > limit * 0.85 and UIKit.RED or UIKit.GREY
@@ -74,7 +78,10 @@ local weightFill = bar(body)
 local list = UIKit.list(body, { Size = UDim2.new(1, 0, 1, -36), Position = UDim2.fromOffset(0, 36) })
 
 function Pockets.draw()
-	setWeight(weightText, weightFill, Pockets.goods, Config.CarryLimit)
+	setWeight(weightText, weightFill, Pockets.load(), Config.CarryLimit)
+	if Pockets.load() > Config.CarryLimit then
+		weightText.Text ..= ", too heavy to run"
+	end
 	UIKit.clear(list)
 	for i, entry in Pockets.goods do
 		local def = Items[entry.K]
@@ -127,7 +134,7 @@ local function drawStore()
 	if not open then
 		return
 	end
-	setWeight(mineText, mineFill, Pockets.goods, Config.CarryLimit)
+	setWeight(mineText, mineFill, Pockets.load(), Config.CarryLimit)
 	mineText.Text = "On you: " .. mineText.Text
 	UIKit.clear(mineList)
 	UIKit.clear(storeList)
@@ -139,28 +146,41 @@ local function drawStore()
 		end
 	end
 	if open.cash then
-		row(mineList, 0, "Your cash", "Hide", UIKit.BLUE, send("put", "Cash"))
-		row(storeList, 0, "Cash: $" .. open.cash, open.cash > 0 and "Take" or nil, UIKit.BLUE, send("take", "Cash"))
+		row(mineList, 0, "Your cash", open.guns and "Put" or "Hide", UIKit.BLUE, send("put", "Cash"))
+		row(storeList, 0, "Cash: " .. UIKit.money(open.cash), open.cash > 0 and "Take" or nil, UIKit.BLUE, send("take", "Cash"))
+	end
+	if open.guns then
+		for _, where in { player:FindFirstChild("Backpack"), player.Character } do
+			for _, tool in where:GetChildren() do
+				local id = tool:IsA("Tool") and tool:GetAttribute("IsGun") and tool:GetAttribute("WeaponId")
+				if id and not id:find("^duty%-") then
+					row(mineList, 1, tool.Name .. "  (" .. (tool:GetAttribute("Ammo") or 0) .. " rounds)", "Put", UIKit.BLUE, send("put", "Gun:" .. id))
+				end
+			end
+		end
+		for _, record in open.guns do
+			row(storeList, 1, Items[record.Kind].Name .. "  (" .. record.Ammo .. " rounds)", "Take", UIKit.BLUE, send("take", "Gun:" .. record.Id))
+		end
 	end
 	for i, entry in Pockets.goods do
-		row(mineList, i, entry.N .. "x  " .. Goods.name(entry), open.limit > 0 and "Put" or nil, UIKit.BLUE, send("put", Goods.key(entry)))
+		row(mineList, i + 1, entry.N .. "x  " .. Goods.name(entry), open.limit > 0 and "Put" or nil, UIKit.BLUE, send("put", Goods.key(entry)))
 	end
 	if open.limit > 0 then
-		setWeight(storeText, storeFill, open.items, open.limit)
+		setWeight(storeText, storeFill, Goods.weight(open.items) + (open.guns and Goods.extra(open.guns, open.cash) or 0), open.limit)
 		storeText.Text = "Inside: " .. storeText.Text
 	else
 		storeText.Text, storeFill.Size = "Inside", UDim2.fromScale(0, 1)
 	end
 	for i, entry in open.items do
-		row(storeList, i, entry.N .. "x  " .. Goods.name(entry), "Take", UIKit.BLUE, send("take", Goods.key(entry)))
+		row(storeList, i + 1, entry.N .. "x  " .. Goods.name(entry), "Take", UIKit.BLUE, send("take", Goods.key(entry)))
 	end
 	if #open.items == 0 and not open.cash then
 		nothing(storeList, "Empty.")
 	end
 end
 
-Remotes:WaitForChild("StoreOpen").OnClientEvent:Connect(function(id, name, items, limit, cash)
-	open = { id = id, items = items, limit = limit, cash = cash }
+Remotes:WaitForChild("StoreOpen").OnClientEvent:Connect(function(id, name, items, limit, cash, guns)
+	open = { id = id, items = items, limit = limit, cash = cash, guns = guns }
 	storeTitle.Text = name
 	storeFrame.Visible = true
 	drawStore()
@@ -174,6 +194,13 @@ storeFrame:GetPropertyChangedSignal("Visible"):Connect(function()
 		open = nil
 		Remotes.StoreClose:FireServer()
 	end
+end)
+
+player:GetAttributeChangedSignal("Load"):Connect(function()
+	if frame.Visible then
+		Pockets.draw()
+	end
+	drawStore()
 end)
 
 Remotes:WaitForChild("Goods").OnClientEvent:Connect(function(goods)

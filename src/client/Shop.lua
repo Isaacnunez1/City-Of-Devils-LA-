@@ -49,7 +49,7 @@ for i, kind in Config.SupplierStock do
 end
 
 local function weigh()
-	carrying.Text = ("You're carrying %.0f of %d lb"):format(Goods.weight(Pockets.goods), Config.CarryLimit)
+	carrying.Text = ("You're carrying %.0f of %d lb"):format(Pockets.load(), Config.CarryLimit)
 end
 Pockets.changed:Connect(weigh)
 

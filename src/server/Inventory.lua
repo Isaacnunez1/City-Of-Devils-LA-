@@ -42,6 +42,7 @@ function Inventory.refresh(player)
 	end
 	stats.Cash.Value = data.Cash
 	stats.Bank.Value = data.Bank
+	Inventory.weigh(player)
 end
 
 function Inventory.cash(player)
@@ -186,6 +187,32 @@ function Inventory.showCrate(player)
 	end
 end
 
+-- Everything on you, in pounds. Devices read it from the Load attribute.
+local function weighed(data)
+	local guns = {}
+	for _, record in data.Weapons do
+		if not Inventory.isDuty(record) then -- that's on their belt
+			table.insert(guns, record)
+		end
+	end
+	return Goods.extra(guns, data.Cash)
+end
+
+local function weigh(player)
+	local data = Data.get(player)
+	if data then
+		player:SetAttribute("Load", math.round((Goods.weight(data.Goods) + weighed(data)) * 10) / 10)
+	end
+end
+
+Inventory.weigh = weigh
+
+-- How many more of something they can pick up.
+function Inventory.room(player, kind)
+	local data = Data.get(player)
+	return data and Goods.room(data.Goods, Config.CarryLimit - weighed(data), kind) or 0
+end
+
 local goodsHooks = {}
 function Inventory.onGoods(fn) -- fn(player, goods) whenever what they carry changes
 	table.insert(goodsHooks, fn)
@@ -198,6 +225,7 @@ function Inventory.sendGoods(player)
 			task.spawn(fn, player, data.Goods)
 		end
 		Remotes.Goods:FireClient(player, data.Goods)
+		weigh(player)
 		Inventory.showCrate(player)
 	end
 end
@@ -213,7 +241,7 @@ function Inventory.addGoods(player, kind, count, octane)
 	if not data or not Items[kind] then
 		return 0
 	end
-	count = math.min(count, Goods.room(data.Goods, Config.CarryLimit, kind))
+	count = math.min(count, Inventory.room(player, kind))
 	if count > 0 then
 		Goods.add(data.Goods, kind, count, octane)
 		Inventory.sendGoods(player)
@@ -318,6 +346,7 @@ function Inventory.syncTools(player)
 	if not data or not backpack then
 		return
 	end
+	Inventory.weigh(player)
 	local wanted = {}
 	for _, record in data.Weapons do
 		wanted[record.Id] = true

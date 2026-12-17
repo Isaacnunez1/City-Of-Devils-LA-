@@ -116,7 +116,7 @@ local function trash(model, hold)
 			Inventory.addCash(player, count, "Found in the trash")
 			Remotes.notify(player, "$" .. count .. ", a little wet.")
 		else
-			count = math.min(count, Goods.room(Inventory.goods(player), Config.CarryLimit, what))
+			count = math.min(count, Inventory.room(player, what))
 			if count < 1 then
 				Remotes.notify(player, "You can't carry any more.")
 				return

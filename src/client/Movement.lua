@@ -154,7 +154,7 @@ RunService.Heartbeat:Connect(function(dt)
 		winded = false
 	end
 	local ahead = not Guns.current() or wish:Dot(workspace.CurrentCamera.CFrame.LookVector) > 0.25 -- nobody sprints backwards
-	local running = wantRun and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp")
+	local running = wantRun and not player:GetAttribute("InCar") and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp") and (player:GetAttribute("Load") or 0) <= Config.CarryLimit
 	if running and crouching then
 		crouch(false) -- you can't run like that
 		running = not crouching
@@ -180,6 +180,9 @@ RunService.Heartbeat:Connect(function(dt)
 	stumble = math.max(stumble - dt * 1.8, 0)
 	if player:GetAttribute("HandsUp") then
 		goal = math.min(goal, Stickup.Walk)
+	end
+	if (player:GetAttribute("Load") or 0) > Config.CarryLimit then
+		goal *= Config.LoadedSpeed
 	end
 	goal *= (hurt and Config.LimpSpeed or 1) * (1 - stumble * 0.65)
 	if climbed ~= Climb.climbed then

@@ -1012,7 +1012,6 @@ function B.blockNorthWest() -- the warehouse where the box job starts
 		container(f, c * at(34, 0, -28), rgb(148, 62, 44))
 		container(f, c * at(34, 8.5, -27) * turn(0.04), rgb(46, 92, 122))
 		container(f, c * at(34, 0, -4), rgb(186, 146, 50))
-		car(f, c * at(0, 0, 33) * turn(pi), rgb(120, 124, 130))
 		local function p(x, z)
 			return (c * at(x, 0, z)).Position
 		end
@@ -1032,7 +1031,7 @@ function B.blockNorthWest() -- the warehouse where the box job starts
 		words(board, "BOX RUNS\n$50 CASH", DARK)
 		words(board, "BOX RUNS\n$50 CASH", DARK, nil, Enum.NormalId.Back)
 		dumpster(f, c * at(16, 0, -34) * turn(pi), rgb(86, 88, 92))
-		wreck(f, c * at(12, 0, 33) * turn(pi))
+		wreck(f, c * at(-10, 0, 37.4) * turn(pi / 2)) -- out of the way, so you can back a truck up to the doors
 		junk(f, c * at(-38, 0, 12) * turn(pi / 2))
 	end)
 end
@@ -1115,9 +1114,7 @@ function B.blockCenter() -- strip mall with the ATM in the middle
 		end
 		for i = 0, 4 do
 			deco(f, V(5, 0.5, 0.8), c * at(9.7 + i * 7.4, 0.3, 40), CONCRETE, M.Concrete)
-			if i == 1 or i == 4 then
-				car(f, c * at(9.7 + i * 7.4, 0, 32.5) * turn(i == 1 and pi or 0))
-			end
+
 		end
 		local sign = model(f, "PlazaSign")
 		solid(sign, V(1.4, 18, 1.4), c * at(39, 9, 8), rgb(150, 84, 58), M.Metal)
@@ -1659,8 +1656,52 @@ function B.homes()
 			words(sign, "FOR RENT", rgb(176, 44, 36), Enum.Font.Oswald)
 		end
 	end
+	-- the three bays at the warehouse: you rent the whole roll-up door
+	local front = side(at(-140, CURB, -140) * at(-8, 0, -6) * SOUTH, 60, 42, 1)
+	for i, x in { -18, 0, 18 } do
+		local ground = front * at(x, 0, -0.5)
+		local door = deco(folder, V(4, 7.6, 0.6), ground * at(0, 3.8, -0.2), DARK, M.SmoothPlastic)
+		door.Name, door.Transparency = "Rust St Warehouse #" .. i, 1
+		door:SetAttribute("Address", door.Name)
+		door:SetAttribute("Size", "Warehouse")
+		local sign = deco(door, V(3.4, 2, 0.08), ground * at(2.6, 6.4, -0.12) * CFrame.Angles(0, 0, -0.04), rgb(206, 198, 176), M.Cardboard)
+		sign.Name = "ForRent"
+		words(sign, "FOR RENT", rgb(176, 44, 36), Enum.Font.Oswald)
+	end
 	folder.Parent = workspace
 	return #folder:GetChildren() .. " homes"
+end
+
+-- Ray's used cars: four stalls in front of the plaza. Invisible pads say where the game
+-- stands the cars and Ray himself (Server.Cars), and every car has a painted price board.
+function B.carLot()
+	local old = workspace:FindFirstChild("CarLot")
+	if old then
+		old:Destroy()
+	end
+	local f = Instance.new("Folder")
+	f.Name = "CarLot"
+	local c = at(0, CURB, 0)
+	local function pad(name, cf)
+		local p = deco(f, V(2, 0.2, 2), cf * at(0, 0.1, 0), DARK, M.SmoothPlastic)
+		p.Name, p.Transparency, p.CanQuery = name, 1, false
+	end
+	for _, s in { { "Sedan", 10.2, "$1,800", "RUNS GREAT", 0.04 }, { "Suv", 18.6, "$4,200", "4X4  COLD AC", -0.05 }, { "Van", 27.6, "$5,200", "1 OWNER", 0.02 }, { "Box", 37.3, "$11,000", "WORK TRUCK", -0.03 } } do
+		pad(s[1], c * at(s[2], 0, 31.5) * turn(pi + s[5]))
+		local board = deco(f, V(2.6, 2.7, 0.16), c * at(s[2] + s[5] * 12, 1.5, 41.9) * turn(pi + s[5] * 4) * CFrame.Angles(math.rad(13), 0, 0), rgb(206, 196, 168), M.Wood)
+		board.Name = s[1] .. "Price"
+		words(board, s[3] .. "\n" .. s[4], s[2] % 2 < 1 and rgb(150, 38, 30) or rgb(34, 44, 66), Enum.Font.PermanentMarker)
+		deco(f, V(2.6, 2.7, 0.16), board.CFrame * at(0, 0.02, 0.62) * CFrame.Angles(math.rad(-26), 0, 0), rgb(150, 136, 108), M.Wood)
+	end
+	pad("Ray", c * at(4, 0, 39.4) * turn(pi + 0.5))
+	local sign = model(f, "RaySign")
+	for _, x in { 5, 23 } do
+		solid(sign, V(0.5, 12.6, 0.5), c * at(x, 6.3, 22.6), WOOD, M.Wood)
+	end
+	local board = deco(sign, V(19, 4.2, 0.3), c * at(14, 10.4, 22.9) * turn(pi) * CFrame.Angles(0, 0, 0.012), rgb(176, 162, 124), M.WoodPlanks)
+	words(board, "RAY'S AUTOS\nCASH CARS   WE BUY JUNK", rgb(140, 34, 28), Enum.Font.PermanentMarker)
+	f.Parent = workspace
+	return "car lot"
 end
 
 -- Chuy's spot: the strip behind the gas station store, with his gear stacked up.

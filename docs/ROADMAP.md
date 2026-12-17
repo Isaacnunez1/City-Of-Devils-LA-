@@ -64,14 +64,16 @@ Everything later depends on these, so they come first, done properly.
 - [x] **Suspicion meter**, warning signs, SWAT raids, seizures, cooldowns, warrants from player-cop evidence (Round 18)
 
 ## Phase 8: cars
-- Owning cars, a garage, the **Redline boost**
+- [x] Owning cars (sedan, SUV, van, box truck), trunks, tight pockets
+- A garage, the **Redline boost**
 - **Car theft** and the **chop shop**
 
 ## Phase 9: smuggling and expansion
 - **Port Diablo** and **La Línea** districts
 - Smuggling Redline materials in and Redline out
 - **Gun running**
-- **Warehouses** and **NPC production workers**
+- [x] **Warehouses** to rent
+- **NPC production workers**
 
 ## Phase 10: war
 - War declarations, server wars, **KOS**, **alliances**, **peace deals**

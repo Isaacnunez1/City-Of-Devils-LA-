@@ -87,7 +87,7 @@ local function buyGood(player, part, kind)
 		Remotes.notify(player, "They're out of that. Try tomorrow.")
 		return
 	end
-	if Goods.room(Inventory.goods(player), Config.CarryLimit, kind) < 1 then
+	if Inventory.room(player, kind) < 1 then
 		Remotes.notify(player, "You can't carry any more.")
 		return
 	end

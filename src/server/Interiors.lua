@@ -55,6 +55,120 @@ local function prop(parent, name, cf, solid)
 	return p
 end
 
+-- A bay in the old warehouse: bare slab, rusty sheet metal, steel beams, and two tube
+-- lights that still work.
+local function bay(room, size, origin, seed)
+	local w, d, h = size.Width, size.Depth, size.Height
+	local steel, sheet = rgb(74, 72, 68), rgb(112, 110, 104)
+	local floor = part(room, V(w + 2, 1, d + 2), origin * at(0, -0.5, 0), rgb(108, 104, 98), M.Concrete)
+	stain(floor, Enum.NormalId.Top, DIRT, 28, 28, 0.05)
+	local function thin(sized, spot, color, material)
+		local p = part(room, sized, origin * spot, color, material)
+		p.CanCollide, p.CanQuery = false, false
+		return p
+	end
+	part(room, V(w + 2, 1, d + 2), origin * at(0, h + 0.5, 0), rgb(70, 68, 66), M.CorrodedMetal)
+	for _, info in {
+		{ V(w + 2, h, 1), at(0, h / 2, -d / 2 - 0.5), Enum.NormalId.Back },
+		{ V(w + 2, h, 1), at(0, h / 2, d / 2 + 0.5), Enum.NormalId.Front },
+		{ V(1, h, d), at(-w / 2 - 0.5, h / 2, 0), Enum.NormalId.Right },
+		{ V(1, h, d), at(w / 2 + 0.5, h / 2, 0), Enum.NormalId.Left },
+	} do
+		local wall = part(room, info[1], origin * info[2], sheet, M.CorrodedMetal)
+		stain(wall, info[3], GRIME, 30, h, 0.15)
+		local long = info[1].X > info[1].Z
+		local run = long and w or d
+		for x = -run / 2 + 2, run / 2 - 2, 4 do -- ribs in the sheet metal
+			thin(long and V(0.35, h - 4, 0.3) or V(0.3, h - 4, 0.35), info[2] * (long and at(x, 2, 0) or at(0, 2, x)) * (long and at(0, 0, info[2].Z < 0 and 0.6 or -0.6) or at(info[2].X < 0 and 0.6 or -0.6, 0, 0)), sheet:Lerp(steel, 0.5), M.Metal)
+		end
+		-- a block wall up to your chest, where trucks used to back into it
+		thin(long and V(w, 3.6, 0.5) or V(0.5, 3.6, d), info[2] * at(0, -h / 2 + 1.8, 0) * (long and at(0, 0, info[2].Z < 0 and 0.6 or -0.6) or at(info[2].X < 0 and 0.6 or -0.6, 0, 0)), rgb(122, 118, 110), M.Concrete)
+	end
+	for _, z in { -d / 2 + 4, -d / 6, d / 6, d / 2 - 4 } do -- roof beams, and the legs they stand on
+		thin(V(w, 0.9, 0.5), at(0, h - 1, z), steel, M.Metal)
+		thin(V(w, 0.25, 0.9), at(0, h - 1.5, z), steel, M.Metal)
+		for _, side in { -1, 1 } do
+			thin(V(0.7, h, 0.7), at(side * (w / 2 - 0.7), h / 2, z), steel, M.Metal)
+		end
+	end
+	-- high dirty windows, with the yard light behind them
+	for i, x in { -16, 0, 16 } do
+		local glass = thin(V(8, 2.6, 0.2), at(x, h - 4, d / 2 - 0.4), rgb(96, 92, 78), M.Glass)
+		glass.Transparency = 0.15
+		for bar = -4, 4, 2 do
+			thin(V(0.16, 2.7, 0.3), at(x + bar, h - 4, d / 2 - 0.45), steel, M.Metal)
+		end
+		if i ~= seed % 3 + 1 then
+			local glow = Instance.new("SpotLight")
+			glow.Face, glow.Angle, glow.Range, glow.Brightness, glow.Color = Enum.NormalId.Front, 100, 26, 0.5, rgb(232, 160, 96)
+			glow.Parent = glass
+		end
+	end
+	-- the roll-up door
+	local x, z = size.DoorX, -d / 2
+	for _, side in { -1, 1 } do
+		thin(V(0.6, 12.4, 0.9), at(x + side * 6.3, 6.2, z + 0.5), steel, M.Metal)
+	end
+	thin(V(13.4, 1.8, 1.8), at(x, 12.6, z + 0.9), steel, M.Metal)
+	local door = part(room, V(12, 11.6, 0.5), origin * at(x, 5.8, z + 0.3), rgb(116, 116, 108), M.Metal)
+	stain(door, Enum.NormalId.Back, GRIME, 14, 12, 0.1)
+	for y = 1.2, 11, 1.2 do
+		thin(V(12, 0.16, 0.7), at(x, y, z + 0.4), rgb(104, 100, 94), M.Metal)
+	end
+	-- tube lights on chains: one of them is dead
+	local lights = { { -16, -7 }, { 14, -7 }, { -16, 9 }, { 14, 9 } }
+	for i, spot in lights do
+		local dead = i == seed % 4 + 1
+		for _, side in { -2, 2 } do
+			thin(V(0.08, 3, 0.08), at(spot[1] + side, h - 2.4, spot[2]), steel, M.Metal)
+		end
+		thin(V(5.4, 0.35, 1.1), at(spot[1], h - 3.9, spot[2]), rgb(120, 118, 110), M.Metal)
+		local tube = thin(V(5, 0.2, 0.5), at(spot[1], h - 4.15, spot[2]), dead and rgb(90, 90, 84) or rgb(214, 226, 196), dead and M.SmoothPlastic or M.Neon)
+		tube.CastShadow = false
+		if not dead then
+			local light = Instance.new("SurfaceLight")
+			light.Face, light.Angle, light.Range, light.Brightness, light.Color, light.Shadows = Enum.NormalId.Bottom, 150, 34, 1.15, rgb(214, 224, 190), true
+			light.Parent = tube
+			local fill = Instance.new("PointLight") -- just enough to see the walls
+			fill.Range, fill.Brightness, fill.Color = 30, 0.45, light.Color
+			fill.Parent = tube
+		end
+	end
+	-- what's left of the last tenant, all of it on the blocked floor in Rooms.Sizes
+	local function pallet(px, pz, turned, boxes)
+		local spot = at(px, 0, pz) * CFrame.Angles(0, turned, 0)
+		for slat = -1.8, 1.8, 0.9 do
+			part(room, V(0.6, 0.14, 4.4), origin * spot * at(slat, 0.55, 0), rgb(116, 92, 64), M.WoodPlanks)
+		end
+		for _, foot in { -1.9, 0, 1.9 } do
+			part(room, V(4.3, 0.45, 0.35), origin * spot * at(0, 0.24, foot), rgb(98, 78, 54), M.WoodPlanks)
+		end
+		for _, b in boxes do
+			part(room, V(b[4], b[5], b[4]), origin * spot * at(b[1], 0.62 + b[2] + b[5] / 2, b[3]) * CFrame.Angles(0, b[6] or 0, 0), rgb(140, 110, 74), M.Cardboard)
+		end
+	end
+	pallet(26.6, 18.8, 0.06, { { -0.9, 0, -0.9, 2, 1.8, 0.05 }, { 1.1, 0, 0.8, 2.1, 2, -0.1 }, { -0.6, 1.8, -0.5, 1.6, 1.4, 0.5 } })
+	pallet(21.8, 19, -0.12, {})
+	pallet(21.9, 18.9, 0.05, {})
+	prop(room, "Junk", origin * at(26.4, 0, 14) * CFrame.Angles(0, 1, 0), true)
+	prop(room, "Couch", origin * at(-27.6, 0, 17) * CFrame.Angles(0, -pi / 2, 0), true)
+	prop(room, "Boxes", origin * at(-21, 0, 20) * CFrame.Angles(0, 0.3, 0), true)
+	prop(room, "TrashPile", origin * at(-25.5, 0, 20.4), false)
+	for i = 0, 1 do -- steel racks by the wall
+		local rack = at(28.2, 0, -11 - i * 5.6)
+		for _, rx in { -1.1, 1.1 } do
+			for _, rz in { -2.5, 2.5 } do
+				part(room, V(0.22, 8, 0.22), origin * rack * at(rx, 4, rz), steel, M.CorrodedMetal)
+			end
+		end
+		for _, y in { 0.6, 3, 5.4, 7.8 } do
+			part(room, V(2.5, 0.14, 5.2), origin * rack * at(0, y, 0), rgb(96, 92, 86), M.CorrodedMetal)
+		end
+		part(room, V(1.6, 1.2, 1.7), origin * rack * at(0, 3.68, i * 2 - 1) * CFrame.Angles(0, 0.1, 0), rgb(134, 106, 72), M.Cardboard)
+	end
+	return door
+end
+
 -- Returns the room model and the door you leave through.
 function Interiors.build(address, sizeName, origin)
 	local size = Rooms.Sizes[sizeName]
@@ -69,6 +183,13 @@ function Interiors.build(address, sizeName, origin)
 	local room = Instance.new("Model")
 	room.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the whole home loads at once
 	room.Name = "Inside " .. address
+	room:SetAttribute("Origin", origin) -- the placing preview needs to know where the floor is
+	room:SetAttribute("Size", sizeName)
+	if sizeName == "Warehouse" then
+		local door = bay(room, size, origin, seed)
+		door.Name = "ExitDoor"
+		return room, door
+	end
 
 	local floor = part(room, V(w + 2, 1, d + 2), origin * at(0, -0.5, 0), look.floor, look.wood)
 	stain(floor, Enum.NormalId.Top, DIRT, 24, 24, 0.15)
@@ -128,8 +249,7 @@ function Interiors.build(address, sizeName, origin)
 		prop(room, "Kitchenette", origin * at(6, 0, d / 2 - 1.45), true)
 		prop(room, "Mattress", origin * at(-9.2, 0, 5.4), false)
 	end
-	room:SetAttribute("Origin", origin) -- the placing preview needs to know where the floor is
-	room:SetAttribute("Size", sizeName)
+
 	return room, door
 end
 

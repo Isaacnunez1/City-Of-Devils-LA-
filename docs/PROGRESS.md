@@ -9,10 +9,59 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 Your living-city request comes before the police. The full order is in [LIVING-CITY.md](LIVING-CITY.md).
-1. Phase 8: cars. You asked for a sedan, SUV, van and box truck with trunks, tighter pockets, and warehouses to rent
+1. The rest of Phase 8: car theft and the chop shop, the Redline boost, police cars, other people driving around, and car damage
 2. Match the reference pictures in `docs/art` (added Dec 17): the phone, the HUD and loot window, the Black Market dealer, the machines, the Thorn, the cans and drums, and the buildings. Add the knife from DESIGN.md.
    - **One thing doesn't fit:** the HUD picture has a "Current job" card and arrows on the road, but you said no tutorial and no objective card. I'll take its style and leave those two out unless you tell me otherwise.
 3. The rest of [ROADMAP.md](ROADMAP.md)
+
+---
+
+## Round 21 (Dec 17, 2026): cars, trunks and warehouses
+
+### What's in
+- **Ray's Autos**, a used car lot in front of Flats Plaza. Four vehicles, each with a painted price board, and Ray to talk to.
+
+| | Price | Trunk |
+|---|---|---|
+| Halvorn Merit (sedan) | $1,800 | 120 lb |
+| Halvorn Ridge (SUV) | $4,200 | 220 lb |
+| Costera Hauler (van) | $5,200 | 480 lb |
+| Costera Box 14 (box truck) | $11,000 | 1,200 lb |
+
+- **Driving:** suspension, weight, tires that slide, a handbrake, headlights at night, brake lights, engine and tire sounds. Big ones are slower, and a full trunk makes them heavier. Two to four seats, so friends can ride along.
+- **Trunks** hold goods, machines, guns and cash. You see the weight fill up.
+- **Pockets are tight now.** You carry 30 lb, and guns (a pistol is 2 lb, a rifle 9) and cash ($1,000 a pound) count. Over the limit you walk slowly and can't run.
+- **Ray is in your phone** after you buy: find the car, tow it to you ($60), switch to another one you own. He buys cars back at half price.
+- **Other people and your car:** somebody with a gun can pull you out of it. Anybody can pry the trunk open in 8 seconds. That sets off the alarm, and it's a crime.
+- **Hitting people with it** hurts them and gets the police after you. Driving slowly just pushes them aside.
+- **Cops** order you out of the car, pull you out if you're stopped, and can shoot through it.
+- **Three warehouse bays** for rent on Rust St, $320 a day. Much more floor and 40 power (a house has 16).
+
+### How to test it
+1. The lot is on 7th St by the taco truck. Hold E at a price board to buy.
+2. Drive with W, A, S, D. Space is the handbrake, H is the horn, E gets out.
+3. Stand behind the car and open the trunk.
+4. Text Ray from home for a tow.
+5. Rent a bay at the Rust St Warehouse and back a van up to the door.
+
+### What I checked
+- Bought and drove all four with the real keys: speeding up, braking, hard corners, curbs and walls. None of them tipped over.
+- Moved guns, cans and cash in and out of the trunk. The weights added up.
+- Ran somebody over, got pulled out of the car by an officer and went to jail for it.
+- Two players: riding along, pulling a driver out at gunpoint, prying a trunk and taking the $3,800 in it. The car stays when its owner respawns and goes when they leave.
+- Tow, switching cars, jumping out while moving, and walking with too much on you.
+- Rented a warehouse bay, went in, and started placing a planter.
+
+I fixed two things on the way: people used to stop a car dead like a wall, and the speed display covered the buttons.
+
+**Not checked:** selling a car back to Ray, driving on a phone or with a controller, cops shooting at a moving car, saving cars between visits (saving is off in Studio), and a raid on a warehouse bay. I also can't hear the engine sounds, so tell me if they're off.
+
+### Choices I made
+- One car on the street per player. The others wait in Ray's back lot, so the city doesn't fill up with parked cars.
+- If you leave the game, your car leaves with you, trunk and all. Nobody can empty it while you're gone.
+- You can't shoot from inside a car yet.
+- Made-up car brands, because real ones aren't allowed.
+- You can still only rent one place at a time, so a warehouse replaces your house.
 
 ---
 

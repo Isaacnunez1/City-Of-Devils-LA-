@@ -227,7 +227,7 @@ function Holdup.hands(player, up)
 		return
 	end
 	local root = rootOf(player)
-	if not root or player:GetAttribute("Cuffed") or player:GetAttribute("Stunned") or player:GetAttribute("CarryingBox") then
+	if not root or player:GetAttribute("Cuffed") or player:GetAttribute("Stunned") or player:GetAttribute("CarryingBox") or player:GetAttribute("InCar") then
 		return
 	end
 	character:FindFirstChildOfClass("Humanoid"):UnequipTools()

@@ -161,7 +161,7 @@ local function checkMovement(player)
 		movement[player] = state
 	end
 	local now = os.clock()
-	if (state.skipUntil and now < state.skipUntil) or humanoid.Sit or root.Anchored then
+	if (state.skipUntil and now < state.skipUntil) or humanoid.SeatPart or player:GetAttribute("InCar") or root.Anchored then
 		state.pos, state.time, state.cframe = root.Position, now, root.CFrame
 		return
 	end

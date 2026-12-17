@@ -30,6 +30,7 @@ local function defaults()
 		Protected = true, -- new-player protection until the first crime
 		Contacts = {},
 		Customers = {}, -- { [name] = { N = orders you came through on } }
+		Cars = {}, -- { { Id, Kind, Tint, Trunk = { Items, Cash, Guns } } } (Cars). CarOut = the one on the street
 		Goods = {}, -- { { K, N, Q } }: what's in your pockets
 		Impound = { Items = {}, Cash = 0 }, -- your stuff after an eviction
 		-- Org = the ID of your organization, if you're in one (OrgStore has the rest)

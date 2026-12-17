@@ -41,7 +41,7 @@ end
 Combat.tag = tag -- leaving soon after this = dying
 
 local bulletHooks = {}
-function Combat.onBullet(fn) -- fn(player, part, position) for every bullet that hits a thing
+function Combat.onBullet(fn) -- fn(player, part, position, damage) for every bullet that hits a thing
 	table.insert(bulletHooks, fn)
 end
 
@@ -68,7 +68,7 @@ end
 local function held(player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Stunned") or player:GetAttribute("Cuffed") then
+	if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Stunned") or player:GetAttribute("Cuffed") or player:GetAttribute("InCar") then
 		return nil
 	end
 	local tool = character:FindFirstChildOfClass("Tool")
@@ -152,7 +152,7 @@ local function damageFor(def, part, distance)
 	return Ballistics.damage(def, "Body", distance)
 end
 
-local function hurt(player, victim, amount)
+local function hurt(player, victim, amount, what, kind)
 	local humanoid = victim.Character and victim.Character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
 		return false
@@ -162,7 +162,7 @@ local function hurt(player, victim, amount)
 		return false
 	end
 	if not Protection.lawful(player, victim) then
-		Protection.crime(player, "shot at " .. victim.Name, victim:GetAttribute("OnDuty") and "Cop" or "Shooting")
+		Protection.crime(player, (what or "shot at ") .. victim.Name, kind or victim:GetAttribute("OnDuty") and "Cop" or "Shooting")
 	end
 	tag(player)
 	tag(victim)
@@ -170,6 +170,8 @@ local function hurt(player, victim, amount)
 	humanoid:TakeDamage(amount) -- does nothing during spawn force field
 	return true
 end
+
+Combat.hurt = hurt -- what = "ran over ", kind = a name from Shared.Law
 
 local function stopReload(player)
 	reloading[player] = nil
@@ -255,7 +257,7 @@ local function shoot(player, target)
 		end
 		if part and not flesh then
 			for _, fn in bulletHooks do
-				task.spawn(fn, player, part, position)
+				task.spawn(fn, player, part, position, def.Stun and 0 or Ballistics.damage(def, "Body", distance))
 			end
 		end
 		hits[i] = { P = position, N = result and result.Normal or Vector3.yAxis, I = not flesh and part or nil, F = flesh }

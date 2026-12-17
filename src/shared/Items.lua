@@ -1,6 +1,6 @@
 --[[
 	Items: definitions of everything a player can carry.
-	  Weapon  = saved with its own ammo count (how it looks and moves is in Weapons)
+	  Weapon  = saved with its own ammo count (how it looks and moves is in Weapons). It weighs something too
 	  Good    = stacks in your pockets (Weight = how much of your carry limit it uses)
 	  Machine = carried as a crate, then set up in your place (W x D = floor space)
 	Things with an octane rating (pods, resin, cans) only stack with the same octane.
@@ -10,6 +10,7 @@ return {
 	Pistol = {
 		Kind = "Weapon",
 		Name = "Unmarked Pistol",
+		Weight = 2,
 		Price = 250,
 		StartAmmo = 12,
 		MaxAmmo = 60,
@@ -26,6 +27,7 @@ return {
 	Revolver = {
 		Kind = "Weapon",
 		Name = "Old Six",
+		Weight = 3,
 		Note = "Six big ones. Slow, loud, accurate",
 		Price = 480,
 		StartAmmo = 12,
@@ -43,6 +45,7 @@ return {
 	Rifle = { -- nobody sells it: the raid team carries it, so you take it off one of them
 		Kind = "Weapon",
 		Name = "Patrol Rifle",
+		Weight = 9,
 		Price = 2600,
 		StartAmmo = 30,
 		MaxAmmo = 90,
@@ -59,6 +62,7 @@ return {
 	Taser = { -- police only. It doesn't hurt anybody, it just puts them on the ground
 		Kind = "Weapon",
 		Name = "Duty Taser",
+		Weight = 1,
 		Price = 0,
 		StartAmmo = 4,
 		MaxAmmo = 4,
@@ -76,6 +80,7 @@ return {
 	Shotgun = {
 		Kind = "Weapon",
 		Name = "Short Pump",
+		Weight = 8,
 		Note = "Clears a hallway. Useless across the street",
 		Price = 900,
 		StartAmmo = 10,
@@ -95,6 +100,7 @@ return {
 	SMG = {
 		Kind = "Weapon",
 		Name = "Boxgun",
+		Weight = 6,
 		Note = "Hold it down and hope",
 		Price = 1600,
 		StartAmmo = 30,

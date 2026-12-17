@@ -24,6 +24,8 @@ Law.Crimes = {
 	Theft = { Name = "theft", Heat = 24 },
 	Bribe = { Name = "bribing an officer", Heat = 20 },
 	Running = { Name = "running from the police", Heat = 10 },
+	HitRun = { Name = "running somebody over", Heat = 42, Every = 8, Loud = 60 },
+	Carjack = { Name = "pulling somebody out of their car", Heat = 46, Every = 20, Loud = 50 },
 	Firing = { Name = "firing a gun", Heat = 34 },
 	Shooting = { Name = "a shooting", Heat = 58 },
 	Cop = { Name = "shooting at the police", Heat = 90 },
@@ -75,6 +77,7 @@ Law.Cops = {
 -- What they do about it. Hands up: cuffs. Anything else: the taser. A gun out, or shots fired: they shoot to kill.
 Law.Hands = { "Put your hands up!", "Hands up! Put your hands up!", "Put your hands up! Now!", "Hands! Let me see your hands!" }
 Law.Stay = { "Don't move.", "Keep 'em up. Right there.", "Slow. Keep those hands up.", "Nobody move." } -- once they're up
+Law.Out = { "Turn it off! Get out of the car!", "Out of the car! Now!", "Hands on the wheel! Don't move that car!" } -- when you're driving
 Law.Warn = { "Last chance! Hands up!", "I will tase you! Hands up!", "Taser! Taser!" }
 Law.GiveUp = 6 -- standing still that long with nothing in your hands counts too
 Law.Grace = 3.2 -- from the first "hands up" to the taser

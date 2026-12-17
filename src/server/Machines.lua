@@ -55,7 +55,7 @@ end
 
 -- Taking from somebody else's machine is a crime.
 local function took(player, live)
-	if player ~= live.site.owner then
+	if player ~= live.site.owner and not (live.friendly and live.friendly(player)) then
 		Protection.crime(player, "stole from " .. live.site.owner.Name, "Theft")
 	end
 end
@@ -116,7 +116,7 @@ KINDS.Planter = {
 		elseif s.G >= Config.GrowSeconds then
 			local care = math.clamp((s.Wet or 0) / Config.GrowSeconds, 0, 1)
 			local octane = Config.BaseOctane + (s.Add or 0) + Config.CareOctane * care + math.random(0, 2)
-			local got = math.min(Config.PodsPerPlant, Goods.room(Inventory.goods(player), Config.CarryLimit, "Pods"))
+			local got = math.min(Config.PodsPerPlant, Inventory.room(player, "Pods"))
 			if got < Config.PodsPerPlant then
 				Remotes.notify(player, "You can't carry any more.")
 				return
@@ -294,7 +294,7 @@ KINDS.Foam = quietGear("Listen", "Moving blanket")
 local function showStore(player, live)
 	local s = live.record.S
 	local def = live.def
-	Remotes.StoreOpen:FireClient(player, live.id, def.Name, s.Items, def.Holds, def.Hidden and (s.Cash or 0) or nil)
+	Remotes.StoreOpen:FireClient(player, live.id, def.Name, s.Items, def.Holds, (def.Hidden or def.Trunk) and (s.Cash or 0) or nil, def.Trunk and s.Guns or nil)
 end
 
 local function refreshStore(live)
@@ -331,6 +331,34 @@ local function closeStore(player)
 	end
 end
 
+-- Guns go in and out of a trunk one at a time.
+local function moveGun(player, live, direction, id, space)
+	local guns = live.record.S.Guns
+	if direction == "put" then
+		local record = Inventory.findWeapon(player, id)
+		if not record or Inventory.isDuty(record) then
+			return
+		elseif (Items[record.Kind].Weight or 0) > space then
+			Remotes.notify(player, "It's full.")
+			return
+		end
+		Inventory.removeWeapon(player, id)
+		table.insert(guns, record)
+	elseif direction == "take" then
+		for i, record in guns do
+			if record.Id == id then
+				if Inventory.addWeapon(player, record.Kind, record.Ammo, record.Id) then
+					table.remove(guns, i)
+					took(player, live)
+				else
+					Remotes.notify(player, "You can't carry more than " .. Config.MaxWeapons .. " weapons.")
+				end
+				return
+			end
+		end
+	end
+end
+
 local function moveStore(player, id, direction, key)
 	local live = byId[id]
 	if not live or looking[player] ~= id or not Use.alive(player) or not Use.near(player, live.parts.Body) then
@@ -340,20 +368,36 @@ local function moveStore(player, id, direction, key)
 	if live.def.Hidden and player ~= live.site.owner then
 		return
 	end
+	if live.allowed and not live.allowed(player) then
+		closeStore(player)
+		return
+	end
 	local s, def = live.record.S, live.def
-	if key == "Cash" then
-		if not def.Hidden then
+	local space = def.Holds - (def.Trunk and Goods.extra(s.Guns, s.Cash) or 0) -- in a trunk, guns and money take up room too
+	if key:sub(1, 4) == "Gun:" then
+		local id = key:sub(5)
+		if def.Trunk then
+			moveGun(player, live, direction, id, space - Goods.weight(s.Items))
+		end
+	elseif key == "Cash" then
+		if not def.Hidden and not def.Trunk then
 			return
 		end
 		if direction == "put" then
 			local amount = Inventory.cash(player)
-			if amount > 0 and Inventory.takeCash(player, amount, "Hid cash in the stash") then
+			if def.Trunk then
+				amount = math.min(amount, math.floor((space - Goods.weight(s.Items)) * Config.CashPerPound))
+			end
+			if amount > 0 and Inventory.takeCash(player, amount, "Put cash in the " .. def.Name:lower()) then
 				s.Cash = (s.Cash or 0) + amount
 			end
 		elseif direction == "take" and (s.Cash or 0) > 0 then
 			local amount = s.Cash
 			s.Cash = 0
-			Inventory.addCash(player, amount, "Took cash from the stash", false)
+			Inventory.addCash(player, amount, "Took cash from the " .. def.Name:lower(), false)
+			if def.Trunk then
+				took(player, live)
+			end
 		end
 	elseif direction == "put" then
 		local entry = Goods.find(Inventory.goods(player), key)
@@ -361,7 +405,7 @@ local function moveStore(player, id, direction, key)
 			return
 		end
 		local kind, octane = entry.K, entry.Q
-		local count = math.min(entry.N, Goods.room(s.Items, def.Holds, kind))
+		local count = math.min(entry.N, Goods.room(s.Items, space, kind))
 		if count <= 0 then
 			Remotes.notify(player, "It's full.")
 			return
@@ -382,6 +426,31 @@ local function moveStore(player, id, direction, key)
 	refreshStore(live)
 	if live.def.Kind == "Fixture" and #s.Items == 0 then
 		Machines.remove(live)
+	end
+end
+
+-- A trunk is storage that drives around (Server.Cars). def = { Name, Holds, Trunk = true },
+-- s = { Items, Cash, Guns }, allowed(player) = may they have it open right now, friendly(player) = is it fine
+function Machines.trunk(owner, part, def, s, allowed, friendly)
+	local live = {
+		id = HttpService:GenerateGUID(false), site = { owner = owner }, record = { K = "Trunk", S = s }, def = def,
+		parts = { Body = part }, allowed = allowed, friendly = friendly,
+	}
+	byId[live.id] = live
+	return live
+end
+
+function Machines.openTrunk(player, live)
+	looking[player] = live.id
+	showStore(player, live)
+end
+
+function Machines.dropTrunk(live)
+	byId[live.id] = nil
+	for viewer, id in looking do
+		if id == live.id then
+			closeStore(viewer)
+		end
 	end
 end
 

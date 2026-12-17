@@ -187,4 +187,12 @@ function UIKit.clear(container)
 	end
 end
 
+function UIKit.money(n)
+	local text, done = tostring(math.floor(n)), 0
+	repeat
+		text, done = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+	until done == 0
+	return "$" .. text
+end
+
 return UIKit

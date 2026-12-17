@@ -54,7 +54,9 @@ return {
 	StaminaRecoverSeconds = 9,
 
 	-- Carrying and storing
-	CarryLimit = 30, -- total weight you can walk around with
+	CarryLimit = 30, -- total weight you can walk around with: goods, guns and cash
+	CashPerPound = 1000, -- a thousand dollars in small bills weighs a pound
+	LoadedSpeed = 0.72, -- carrying more than you can: slower, and no running
 
 	-- Renting (one in-game day = DayLengthMinutes; rent only counts while you're online)
 	RentGraceSeconds = 300, -- missed rent: this long to get the money before you're out
@@ -89,6 +91,7 @@ return {
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },
 		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
 		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
+		Ray = { Name = "Ray's Autos", Asks = { "Where's my car?", "Bring me my car.", "Bring me my other one.", "What you got on the lot?" } },
 		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },
 		Tino = { Name = "Tino", Asks = { "You need anything?" } },
 		Marv = { Name = "Big Marv", Asks = { "You need anything?" } },

@@ -1,0 +1,869 @@
+--[[
+	Cars: everybody's cars, and Ray's lot where you buy them.
+
+	  * You can own a few, but only one is out on the street at a time. It's
+	    parked near your place when you join, and it's put away when you leave.
+	  * You and your crew can drive it and open the trunk. Anybody can hop in
+	    while somebody's behind the wheel. Strangers have to pry the trunk open.
+	  * The trunk is storage (Server.Machines): goods, guns and cash, by weight.
+	    It's saved with you, so it's still in there tomorrow.
+	  * The driver's device moves the car (Shared.Chassis). The server checks it
+	    never goes faster than that car can, and puts it back if it does.
+	The cars themselves are data, in Shared.Motors.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Goods = require(ReplicatedStorage.Shared.Goods)
+local Motors = require(ReplicatedStorage.Shared.Motors)
+local Chassis = require(ReplicatedStorage.Shared.Chassis)
+local Combat = require(script.Parent.Combat)
+local Data = require(script.Parent.Data)
+local Dialog = require(script.Parent.Dialog)
+local Inventory = require(script.Parent.Inventory)
+local Looks = require(script.Parent.Looks)
+local Machines = require(script.Parent.Machines)
+local Moderation = require(script.Parent.Moderation)
+local Orgs = require(script.Parent.Orgs)
+local People = require(script.Parent.People)
+local Phone = require(script.Parent.Phone)
+local Police = require(script.Parent.Police)
+local Property = require(script.Parent.Property)
+local Protection = require(script.Parent.Protection)
+local Remotes = require(script.Parent.Remotes)
+local Security = require(script.Parent.Security)
+local Use = require(script.Parent.Use)
+
+local Cars = {}
+
+local V, at = Vector3.new, CFrame.new
+local FLAT = V(1, 0, 1)
+local rng = Random.new()
+
+local out = {} -- [player] = the car they have on the street
+local byModel = {} -- [model] = car
+local riding = {} -- [player] = { car, seat }
+local ray, lot -- the person, and where he stands
+
+local folder = Instance.new("Folder")
+folder.Name = "Cars"
+folder.Parent = workspace
+
+local function pick(list)
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function say(player, text)
+	Phone.text(player, "Ray", text)
+end
+
+-- Building one ---------------------------------------------------------------------------
+local function ghost(part)
+	part.CanCollide, part.CanTouch, part.CanQuery, part.Massless = false, false, false, true
+	return part
+end
+
+-- Returns the model, standing on the ground at cf. Used for the lot too.
+local function build(kind, tint, cf)
+	local def = Motors.Kinds[kind]
+	local assets = ServerStorage.CityAssets
+	local model = Instance.new("Model")
+	model.Name = def.Name
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local function box(name, size, spot)
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.CFrame = name, size, cf * spot
+		part.Transparency, part.CastShadow = 1, false
+		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		return part
+	end
+	local low, high = def.Low, def.Cabin
+	local root = box("Chassis", V(low[1], low[2], low[3]), at(0, low[4], low[5]))
+	root.CustomPhysicalProperties = PhysicalProperties.new(2.4, 0.25, 0.05)
+	root.Anchored, root.CanTouch, root.RootPriority = true, false, 100
+	root.Parent = model
+	model.PrimaryPart = root
+	local function stick(part)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1, weld.Parent = root, part, part
+		part.Parent = model
+		return part
+	end
+	local cabin = box("Cabin", V(high[1], high[2], high[3]), at(0, high[4], high[5]))
+	cabin.Massless, cabin.CanTouch = true, false
+	stick(cabin)
+	local body = assets[def.Body[1]]:Clone()
+	body.Name = "Body"
+	body.CFrame = cf * at(0, def.Body[2], 0)
+	body.Anchored, body.CanCollide, body.CanTouch, body.Massless = false, false, false, true
+	body.SurfaceAppearance.Color = def.Tints[tint] or def.Tints[1]
+	stick(body)
+	local name, radius, track, front, back = table.unpack(def.Wheel)
+	for i, spot in { V(-track, radius, front), V(track, radius, front), V(-track, radius, back), V(track, radius, back) } do
+		local wheel = ghost(assets[name]:Clone())
+		wheel.Name, wheel.Anchored = "Wheel" .. i, false
+		local joint = Instance.new("Motor6D") -- devices turn these (Client.Drive)
+		joint.Name = "Joint"
+		joint.C0 = root.CFrame:ToObjectSpace(cf * at(spot) * CFrame.Angles(0, i % 2 == 0 and math.pi or 0, 0))
+		joint.Part0, joint.Part1 = root, wheel
+		wheel.CFrame = root.CFrame * joint.C0
+		joint.Parent = wheel
+		wheel.Parent = model
+	end
+	stick(ghost(box("Eye", V(0.2, 0.2, 0.2), at(0, def.Eye, 0)))) -- what the camera follows
+	for _, part in model:GetChildren() do
+		part.CollisionGroup = "Cars" -- people don't stop a car: runOver decides what happens to them
+	end
+	return model, root, def
+end
+
+-- Where to leave a car ---------------------------------------------------------------------
+local ROADS = { -210, -70, 70, 210 }
+local function clear(cf, kind, ignore)
+	local def = Motors.Kinds[kind]
+	local params = OverlapParams.new()
+	params.RespectCanCollide = true
+	params.FilterDescendantsInstances = { ignore }
+	return #workspace:GetPartBoundsInBox(cf * at(0, 3.6, 0), V(def.Low[1] + 0.8, 5.4, def.Low[3] + 8), params) == 0
+end
+
+-- The closest free spot along a curb, pointing the way traffic goes.
+local function curb(near, kind, ignore)
+	local spots = {}
+	for _, road in ROADS do
+		for _, side in { -13.8, 13.8 } do
+			for along = -196, 196, 7 do
+				local crossing = false
+				for _, other in ROADS do
+					crossing = crossing or math.abs(along - other) < 32
+				end
+				if not crossing then
+					table.insert(spots, at(road + side, 0, along) * CFrame.Angles(0, side > 0 and 0 or math.pi, 0))
+					table.insert(spots, at(along, 0, road + side) * CFrame.Angles(0, side > 0 and -math.pi / 2 or math.pi / 2, 0))
+				end
+			end
+		end
+	end
+	table.sort(spots, function(a, b)
+		return (a.Position - near).Magnitude < (b.Position - near).Magnitude
+	end)
+	for _, spot in spots do
+		if clear(spot, kind, ignore) then
+			return spot
+		end
+	end
+	return spots[1]
+end
+
+-- In and out -----------------------------------------------------------------------------------
+local function mine(player, car)
+	return player == car.owner or Orgs.same(player, car.owner)
+end
+
+local function speedOf(car)
+	return car.root.Anchored and 0 or car.root.AssemblyLinearVelocity.Magnitude
+end
+
+local function show(car)
+	local full = true
+	for _, seat in car.seats do
+		full = full and seat.who ~= nil
+	end
+	local driver = car.seats[1].who
+	car.model:SetAttribute("Driver", driver and driver.UserId or 0)
+	car.model:SetAttribute("Full", full)
+end
+
+-- Next to the car, on the side you were sitting if there's room.
+local function beside(car, index)
+	local root, low = car.root, car.def.Low
+	local yaw = CFrame.lookAlong(root.Position, (root.CFrame.LookVector * FLAT).Magnitude > 0.1 and root.CFrame.LookVector * FLAT or Vector3.zAxis)
+	local side = index % 2 == 1 and -1 or 1
+	local params = OverlapParams.new()
+	params.RespectCanCollide = true
+	params.FilterDescendantsInstances = { car.model }
+	local ray = RaycastParams.new()
+	ray.FilterDescendantsInstances = { car.model }
+	ray.RespectCanCollide = true
+	local x, z = low[1] / 2 + 2, index > 2 and 2.4 or -0.8
+	for _, spot in { V(side * x, 0, z), V(-side * x, 0, z), V(side * x, 0, 5), V(-side * x, 0, 5), V(0, 0, low[3] / 2 + 2.6), V(0, 0, -low[3] / 2 - 2.6) } do
+		local here = (yaw * at(spot)).Position
+		local floor = workspace:Raycast(here + V(0, 2.5, 0), V(0, -9, 0), ray)
+		if floor and #workspace:GetPartBoundsInBox(at(floor.Position + V(0, 3.2, 0)), V(1.8, 4.4, 1.8), params) == 0 then
+			return at(floor.Position + V(0, 3.2, 0)) * yaw.Rotation
+		end
+	end
+	return yaw * at(0, low[2] + 8, 0)
+end
+
+local function park(car) -- nobody's driving: the server rolls it to a stop
+	if not car.root.Anchored then
+		car.rolling = os.clock()
+		car.root:SetNetworkOwner(nil)
+	end
+end
+
+local function getOut(player)
+	local ride = riding[player]
+	if not ride then
+		return
+	end
+	local car, seat = ride.car, ride.seat
+	riding[player] = nil
+	seat.who = nil
+	local speed = speedOf(car)
+	local spot = beside(car, seat.index)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if seat.index == 1 then
+		park(car)
+		car.model:SetAttribute("Running", nil)
+	end
+	show(car)
+	if player.Parent then
+		player:SetAttribute("InCar", nil)
+	end
+	Remotes.WorldSound:FireAllClients("CarDoor", car.root.Position)
+	if not character or not character.Parent then
+		return
+	end
+	local weld = seat.part:FindFirstChild("SeatWeld")
+	if weld then
+		weld:Destroy()
+	end
+	if humanoid then
+		humanoid.Sit = false
+	end
+	Security.allowTeleport(player, 2)
+	character:PivotTo(spot)
+	task.delay(0.12, function() -- their own device has to let go first
+		if character.Parent and not riding[player] then
+			if not character.PrimaryPart.Anchored then
+				character:PivotTo(spot)
+			end
+			character:SetAttribute("InCar", nil)
+		end
+	end)
+	if humanoid and speed > 22 then
+		humanoid:TakeDamage((speed - 18) * 0.9)
+		Remotes.WorldSound:FireAllClients("HitBody", spot.Position)
+	end
+end
+Cars.getOut = getOut
+
+local function getIn(player, car, index)
+	local seat = car.seats[index]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if riding[player] or seat.who or not humanoid or humanoid.Health <= 0 or humanoid.Sit or player:GetAttribute("Jailed") or player:GetAttribute("CarryingBox") then
+		return
+	end
+	humanoid:UnequipTools()
+	riding[player] = { car = car, seat = seat, at = os.clock() }
+	seat.who = player
+	player:SetAttribute("InCar", car.model.Name)
+	character:SetAttribute("InCar", true)
+	Remotes.WorldSound:FireAllClients("CarDoor", car.root.Position)
+	if index == 1 then
+		car.rolling = nil
+		car.root.Anchored = false
+	end
+	seat.part:Sit(humanoid)
+	show(car)
+	if index == 1 then
+		car.safe, car.safeAt = car.root.CFrame, os.clock()
+		car.model:SetAttribute("Running", true)
+		Remotes.WorldSound:FireAllClients("Ignition", car.root.Position)
+	end
+	-- sitting down joins the two bodies, and that can change who moves them
+	local driver = car.seats[1].who
+	for _, wait in { 0, 0.2 } do
+		task.delay(wait, function()
+			if driver and driver.Parent and car.seats[1].who == driver and not car.root.Anchored then
+				car.root:SetNetworkOwner(driver)
+			end
+		end)
+	end
+end
+
+-- On the street -----------------------------------------------------------------------------------
+local function remove(car)
+	if car.gone then
+		return
+	end
+	for _, seat in car.seats do
+		if seat.who then
+			getOut(seat.who)
+		end
+	end
+	car.gone = true
+	byModel[car.model] = nil
+	Machines.dropTrunk(car.trunk)
+	if out[car.owner] == car then
+		out[car.owner] = nil
+	end
+	car.model:Destroy()
+end
+
+local function spawnCar(player, record, cf)
+	local model, root, def = build(record.Kind, record.Tint, cf)
+	local car = { model = model, root = root, def = def, record = record, owner = player, seats = {}, hit = {}, loud = 0 }
+	local low = def.Low
+	local rows = { V(-1.5, 0, def.Door.Z + 0.2), V(1.5, 0, def.Door.Z + 0.2), V(-1.5, 0, def.Door.Z + 3.8), V(1.5, 0, def.Door.Z + 3.8) }
+	for i = 1, def.Seats do
+		local part = Instance.new("Seat")
+		part.Name, part.Size, part.Transparency = "Seat" .. i, V(1.6, 0.3, 1.6), 1
+		part.CFrame = cf * at(rows[i] + V(0, math.min(low[4] + low[2] / 2, 4) - 1.2, 0))
+		ghost(part)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1, weld.Parent = root, part, part
+		part.Parent = model
+		car.seats[i] = { part = part, index = i }
+	end
+	local function handle(name, spot) -- an invisible spot to put a prompt on
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.Transparency, part.CFrame = name, V(0.4, 0.4, 0.4), 1, cf * at(spot)
+		ghost(part)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1, weld.Parent = root, part, part
+		part.Parent = model
+		return part
+	end
+	local left, right, hatch = handle("Left", def.Door), handle("Right", def.Door * V(-1, 1, 1)), handle("Hatch", def.Hatch)
+	for _, side in { -1, 1 } do
+		local spot = Instance.new("Attachment")
+		spot.Name = "Lamp"
+		spot.CFrame = root.CFrame:ToObjectSpace(cf * at(def.Lamp * V(side, 1, 1)))
+		local beam = Instance.new("SpotLight")
+		beam.Angle, beam.Range, beam.Brightness, beam.Color = 62, 60, 2.6, Color3.fromRGB(255, 222, 170)
+		beam.Shadows, beam.Enabled = side == 1, false
+		beam.Parent, spot.Parent = spot, root
+		local rear = Instance.new("Attachment")
+		rear.Name = "Tail"
+		rear.CFrame = root.CFrame:ToObjectSpace(cf * at(def.Tail * V(side, 1, 1) + V(0, 0, 0.5)))
+		local glow = Instance.new("PointLight")
+		glow.Range, glow.Brightness, glow.Color, glow.Enabled = 7, 0.8, Color3.fromRGB(255, 34, 18), false
+		glow.Parent, rear.Parent = rear, root
+	end
+
+	local function prompt(part, name, action, hold, reach)
+		local p = Use.prompt(part, action, def.Name, hold, Enum.KeyCode.E)
+		p.Name, p.MaxActivationDistance = name, reach
+		p.Enabled = false -- each device turns on the ones that are for you (Client.Drive)
+		return p
+	end
+	Use.on(prompt(left, "Drive", "Drive", 0.2, 6), left, function(who)
+		if not mine(who, car) then
+			return
+		elseif car.seats[1].who then
+			return
+		end
+		getIn(who, car, 1)
+	end)
+	Use.on(prompt(left, "Pull", "Pull them out", 2.2, 6), left, function(who)
+		local driver = car.seats[1].who
+		local tool = who.Character:FindFirstChildOfClass("Tool")
+		if not driver or mine(who, car) or speedOf(car) > 7 then
+			return
+		elseif not tool or not tool:GetAttribute("IsGun") then
+			Remotes.notify(who, "They're not getting out because you asked.")
+			return
+		elseif Protection.isProtected(driver) then
+			Remotes.notify(who, driver.DisplayName .. " is a new player and is protected.")
+			return
+		end
+		getOut(driver)
+		Remotes.notify(driver, who.DisplayName .. " pulled you out of the car.")
+		Protection.crime(who, "pulled " .. driver.Name .. " out of a car", "Carjack")
+		Combat.tag(who)
+		Combat.tag(driver)
+	end)
+	Use.on(prompt(right, "Ride", "Get in", 0.2, 6), right, function(who)
+		if not car.seats[1].who and not mine(who, car) or speedOf(car) > 9 then
+			return
+		end
+		for i = 2, #car.seats do
+			if not car.seats[i].who then
+				getIn(who, car, i)
+				return
+			end
+		end
+	end)
+
+	-- the trunk
+	local opened = {} -- [player] = until when a pried trunk stays open for them
+	local stash = record.Trunk
+	car.trunk = Machines.trunk(player, hatch, { Name = "Trunk", Holds = def.Trunk, Trunk = true }, stash, function(who)
+		return speedOf(car) < 4 and (mine(who, car) or (opened[who] or 0) > os.clock())
+	end, function(who)
+		return mine(who, car)
+	end)
+	Use.on(prompt(hatch, "Trunk", "Open the trunk", 0.35, 6.5), hatch, function(who)
+		if mine(who, car) and speedOf(car) < 4 then
+			Remotes.WorldSound:FireAllClients("TrunkOpen", hatch.Position)
+			Machines.openTrunk(who, car.trunk)
+		end
+	end)
+	local pry = prompt(hatch, "Pry", "Pry it open", Motors.PryTime, 6.5)
+	local began = {}
+	pry.PromptButtonHoldBegan:Connect(function(who)
+		began[who] = os.clock()
+		while began[who] and os.clock() - began[who] < Motors.PryTime do
+			Remotes.WorldSound:FireAllClients("Pry", hatch.Position)
+			task.wait(1.4)
+		end
+	end)
+	pry.PromptButtonHoldEnded:Connect(function(who)
+		task.delay(0.3, function()
+			began[who] = nil
+		end)
+	end)
+	Use.on(pry, hatch, function(who)
+		local held = began[who] and os.clock() - began[who] or 0
+		if mine(who, car) or held < Motors.PryTime * 0.85 or speedOf(car) > 4 then
+			return
+		elseif Protection.isProtected(player) then
+			Remotes.notify(who, "Won't budge.")
+			return
+		end
+		opened[who] = os.clock() + 90
+		Protection.crime(who, "broke into " .. player.Name .. "'s trunk", "BreakIn")
+		Moderation.log("Cars", who.Name .. " broke into " .. player.Name .. "'s trunk", who)
+		Remotes.WorldSound:FireAllClients("TrunkOpen", hatch.Position)
+		Remotes.notify(player, "Your car alarm's going off.")
+		Machines.openTrunk(who, car.trunk)
+	end)
+
+	for i, seat in car.seats do -- knocked out, dead, or the device let go by itself
+		seat.part:GetPropertyChangedSignal("Occupant"):Connect(function()
+			local who = seat.who
+			if who and not seat.part.Occupant and riding[who] and os.clock() - riding[who].at > 0.5 then
+				getOut(who)
+			end
+		end)
+	end
+
+	model:SetAttribute("Kind", record.Kind)
+	model:SetAttribute("OwnerId", player.UserId)
+	model:SetAttribute("Friends", "")
+	car.safe, car.safeAt = root.CFrame, os.clock()
+	byModel[model] = car
+	out[player] = car
+	show(car)
+	model.Parent = folder
+	CollectionService:AddTag(model, "Car")
+	Data.get(player).CarOut = record.Id
+	return car
+end
+
+local function recordOf(data, id)
+	for i, record in data.Cars do
+		if record.Id == id then
+			return record, i
+		end
+	end
+	return nil
+end
+
+local function homeOf(player)
+	local place = Property.placeOf(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return place and place.door.Position or root and root.Position or Vector3.zero
+end
+
+-- Buying and selling ---------------------------------------------------------------------------------
+local function busy(car)
+	for _, seat in car.seats do
+		if seat.who then
+			return true
+		end
+	end
+	return false
+end
+
+local function buy(player, kind, tint)
+	local data, def = Data.get(player), Motors.Kinds[kind]
+	if not data then
+		return
+	end
+	local old = out[player]
+	local line
+	if #data.Cars >= Motors.Most then
+		line = Motors.Ray.Full
+	elseif old and busy(old) then
+		line = "Get everybody out of the other one first."
+	elseif not Inventory.payBill(player, def.Price, "Bought a " .. def.Plain) then
+		line = Motors.Ray.Short
+	end
+	if line then
+		Remotes.Say:FireAllClients(ray, line)
+		return
+	end
+	local record = { Id = HttpService:GenerateGUID(false), Kind = kind, Tint = tint, Trunk = { Items = {}, Cash = 0, Guns = {} } }
+	table.insert(data.Cars, record)
+	if old then
+		remove(old)
+	end
+	local car = spawnCar(player, record, curb(lot, kind))
+	Remotes.Say:FireAllClients(ray, pick(Motors.Ray.Sold))
+	Remotes.WorldSound:FireAllClients("Coins", ray:GetPivot().Position)
+	Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. def.Plain, 120)
+	Moderation.log("Cars", "Bought a " .. def.Name .. " for $" .. def.Price, player)
+	if Phone.add(player, "Ray") then
+		task.delay(6, say, player, Motors.Ray.First .. (old and " Your other one's in my back lot." or ""))
+	elseif old then
+		task.delay(4, say, player, "I put your other one in my back lot. Text me if you want to switch.")
+	end
+end
+
+local function talk(player)
+	local data = Data.get(player)
+	local choices = {}
+	for _, record in data and data.Cars or {} do
+		local def = Motors.Kinds[record.Kind]
+		table.insert(choices, { record.Id, ("Sell the %s, $%d"):format(def.Plain, def.Price * Motors.SellBack) })
+	end
+	table.insert(choices, { "leave", "Just looking" })
+	local torso = ray:FindFirstChild("HumanoidRootPart")
+	Dialog.open(player, torso, "Ray", pick(Motors.Ray.Hello), choices, function(id)
+		local record, index = recordOf(data, id)
+		if not record then
+			return
+		end
+		local def, trunk, car = Motors.Kinds[record.Kind], record.Trunk, out[player]
+		if #trunk.Items > 0 or #trunk.Guns > 0 or trunk.Cash > 0 then
+			Remotes.Say:FireAllClients(ray, "You left something in the trunk. I didn't look. Go get it.")
+			return
+		elseif car and car.record == record then
+			if busy(car) then
+				Remotes.Say:FireAllClients(ray, "There's somebody in it.")
+				return
+			elseif (car.root.Position - lot).Magnitude > 150 then
+				Remotes.Say:FireAllClients(ray, "Bring it here first. I have to see it.")
+				return
+			end
+			remove(car)
+		end
+		table.remove(data.Cars, index)
+		if data.CarOut == record.Id then
+			data.CarOut = nil
+		end
+		Inventory.addCash(player, def.Price * Motors.SellBack, "Sold the " .. def.Plain, false)
+		Remotes.Say:FireAllClients(ray, "Pleasure. Somebody's gonna love it.")
+	end)
+end
+
+-- Ray's phone ----------------------------------------------------------------------------------------------
+local towing = {}
+local function bring(player, record)
+	local data, car = Data.get(player), out[player]
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if towing[player] then
+		say(player, "I'm on my way. Relax.")
+	elseif player:GetAttribute("Inside") or player:GetAttribute("Jailed") or player:GetAttribute("InCar") or not root then
+		say(player, player:GetAttribute("InCar") and "You're sitting in a car right now." or "Go stand outside, then text me.")
+	elseif Combat.inCombat(player) or (player:GetAttribute("Wanted") or 0) > 0 then
+		say(player, "Not with all that going on around you. Call me when it's quiet.")
+	elseif car and busy(car) then
+		say(player, "Somebody's in it. I'm not a repo man. Well. I am, but not today.")
+	elseif not Inventory.payBill(player, Motors.Tow, "Tow truck") then
+		say(player, "It's $" .. Motors.Tow .. " for the tow. You don't have it.")
+	else
+		towing[player] = true
+		say(player, pick({ "On the way. $" .. Motors.Tow .. ".", "Two minutes. $" .. Motors.Tow .. ".", "Alright. Stay where I can see you." }))
+		task.wait(rng:NextNumber(9, 16))
+		towing[player] = nil
+		root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		car = out[player]
+		if not player.Parent or not root or not recordOf(data, record.Id) or car and busy(car) then
+			return
+		end
+		local near = player:GetAttribute("Inside") and homeOf(player) or root.Position
+		if car then
+			remove(car)
+		end
+		car = spawnCar(player, record, curb(near, record.Kind))
+		say(player, "It's on the street. Keys are in it.")
+		Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 90)
+	end
+end
+
+local function answers(player, index)
+	local data, car = Data.get(player), out[player]
+	if index == 4 then
+		local list = {}
+		for _, kind in Motors.Order do
+			table.insert(list, ("%s, $%d"):format(Motors.Kinds[kind].Plain, Motors.Kinds[kind].Price))
+		end
+		say(player, table.concat(list, ". ") .. ". Lot's on the corner across from the taco place.")
+		Remotes.Waypoint:FireClient(player, lot, "Ray's Autos", 120)
+	elseif #data.Cars == 0 then
+		say(player, "You don't have a car. I can fix that.")
+	elseif index == 1 then
+		if car then
+			say(player, "Found it.")
+			Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 120)
+		else
+			say(player, "It's in my back lot. Want it?")
+		end
+	elseif index == 2 then
+		bring(player, recordOf(data, data.CarOut) or data.Cars[1])
+	elseif index == 3 then
+		local _, now = recordOf(data, data.CarOut)
+		if #data.Cars < 2 then
+			say(player, "What other one? You got one car.")
+		else
+			bring(player, data.Cars[(now or 0) % #data.Cars + 1])
+		end
+	end
+end
+
+-- Keeping an eye on them ---------------------------------------------------------------------------------------
+local function runOver(car, driver)
+	local root, low = car.root, car.def.Low
+	local velocity = root.AssemblyLinearVelocity
+	local speed = velocity.Magnitude
+	if speed < 4 then
+		return
+	end
+	local hurts = speed >= Motors.Hurts
+	local now = os.clock()
+	local function struck(body)
+		local spot = root.CFrame:PointToObjectSpace(body.Position)
+		if math.abs(spot.X) > low[1] / 2 + 1.1 or math.abs(spot.Z) > low[3] / 2 + 1.2 + speed * 0.09 or math.abs(spot.Y) > 5 or (car.hit[body] or 0) > now then
+			return false
+		end
+		if velocity:Dot(body.Position - root.Position) < 0 then
+			return false -- it's already past them
+		end
+		car.hit[body] = now + 1.6
+		if hurts then
+			Remotes.WorldSound:FireAllClients("CarHit", body.Position)
+		end
+		return true
+	end
+	local damage = (speed - Motors.Hurts) * 1.5 * (car.def.Heavy and 1.5 or 1) + 12
+	for _, player in Players:GetPlayers() do
+		local body = not riding[player] and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if body and hurts and struck(body) and Combat.hurt(driver, player, damage, "ran over ", player:GetAttribute("OnDuty") and "Cop" or "HitRun") then
+			Police.stun(player, 1.6)
+		end
+	end
+	for model, person in table.clone(People.each()) do
+		if person:alive() and person.root and struck(person.root) then
+			person:knock(hurts and 2.4 or 1.1) -- slowly, it only shoves them out of the way
+			local side = root.CFrame.RightVector * (root.CFrame:PointToObjectSpace(person.root.Position).X > 0 and 1 or -1)
+			person.root:ApplyImpulse((hurts and velocity * 0.55 + Vector3.yAxis * 14 or side * 26) * person.root.AssemblyMass)
+			if hurts and People.hit(model, damage, driver) then
+				Protection.crime(driver, "ran somebody over", People.isCop(model) and "Cop" or "HitRun")
+			end
+			People.danger(person.root.Position, 45)
+		end
+	end
+end
+
+local function check(car, dt)
+	local root = car.root
+	local driver = car.seats[1].who
+	local now = os.clock()
+	if driver and not root.Anchored then
+		runOver(car, driver)
+		if now - car.safeAt > 0.5 then
+			local moved = ((root.Position - car.safe.Position) * FLAT).Magnitude
+			local allowed = car.def.Top * 1.45 * (now - car.safeAt) + 14
+			if moved > allowed or root.Position.Y > 60 or root.Position.Y < -20 then
+				root.CFrame, root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = car.safe, Vector3.zero, Vector3.zero
+				Security.addSuspicion(driver, moved > allowed + 60 and 3 or 1, ("Car moved %d studs too far"):format(moved - allowed))
+			else
+				car.safe = root.CFrame
+			end
+			car.safeAt = now
+		end
+	elseif not driver and not root.Anchored then
+		local left = speedOf(car)
+		if left < 0.7 and root.CFrame.UpVector.Y > 0.5 or now - (car.rolling or 0) > 7 then
+			if root.CFrame.UpVector.Y < 0.5 or root.Position.Y > 40 then -- on its roof: back on its wheels
+				local look = root.CFrame.LookVector * FLAT
+				root.CFrame = CFrame.lookAlong(V(root.Position.X, car.def.Low[4] + 0.6, root.Position.Z), look.Magnitude > 0.1 and look or Vector3.zAxis)
+			end
+			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+			root.Anchored = true
+			car.chassis = nil
+		end
+	end
+end
+
+-- Ray's lot ------------------------------------------------------------------------------------------------------------
+local function openLot()
+	local spots = workspace:FindFirstChild("CarLot")
+	if not spots then
+		return
+	end
+	lot = spots.Ray.Position
+	ray = Looks.npc("Ray")
+	ray.Name = "Ray"
+	ray:PivotTo(spots.Ray.CFrame * at(0, ray:GetAttribute("StandHeight") - spots.Ray.Size.Y / 2, 0))
+	ray.HumanoidRootPart.Anchored = true
+	ray.Parent = workspace
+	Use.idle(ray)
+	Use.on(Use.prompt(ray.HumanoidRootPart, "Talk", "Ray"), ray.HumanoidRootPart, talk)
+	for i, kind in Motors.Order do
+		local spot = spots:FindFirstChild(kind)
+		if spot then
+			local def = Motors.Kinds[kind]
+			local model = build(kind, i, spot.CFrame * at(0, -spot.Size.Y / 2, 0))
+			model.Parent = spots
+			local board = spots:FindFirstChild(kind .. "Price")
+			local prompt = Use.prompt(board, "Buy it, $" .. def.Price, ("%s, trunk holds %d lb"):format(def.Name, def.Trunk), 0.9)
+			prompt.MaxActivationDistance = 6
+			Use.on(prompt, board, function(player)
+				buy(player, kind, rng:NextInteger(1, #def.Tints))
+			end)
+		end
+	end
+end
+
+-- Players ---------------------------------------------------------------------------------------------------------------------
+function Cars.setup(player)
+	local data = Data.get(player)
+	if not data then
+		return
+	end
+	for _, name in { "Stunned", "Jailed" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			if player:GetAttribute(name) then
+				getOut(player)
+			end
+		end)
+	end
+	local function onCharacter(character)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid then
+			humanoid.Died:Connect(function()
+				getOut(player)
+			end)
+		end
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+	if #data.Cars > 0 then
+		task.delay(3, function()
+			if player.Parent and not out[player] then
+				local record = recordOf(data, data.CarOut) or data.Cars[1]
+				if Motors.Kinds[record.Kind] then
+					spawnCar(player, record, curb(homeOf(player), record.Kind))
+				end
+			end
+		end)
+	end
+end
+
+function Cars.leaving(player)
+	getOut(player)
+	towing[player] = nil
+	if out[player] then
+		remove(out[player])
+	end
+end
+
+function Cars.init()
+	PhysicsService:RegisterCollisionGroup("Cars")
+	PhysicsService:CollisionGroupSetCollidable("Cars", "People", false)
+	Police.unseat = getOut
+	Police.carOf = function(character)
+		local player = Players:GetPlayerFromCharacter(character)
+		return player and riding[player] and riding[player].car.model
+	end
+	openLot()
+	Phone.onAsk("Ray", answers)
+
+	Security.on(Remotes.CarOut, { rate = 2, burst = 4, types = {} }, getOut)
+	Security.on(Remotes.Horn, { rate = 3, burst = 5, types = {} }, function(player)
+		local ride = riding[player]
+		if ride and ride.seat.index == 1 then
+			Remotes.WorldSound:FireAllClients(ride.car.def.Heavy and "TruckHorn" or "Horn", ride.car.root.Position)
+		end
+	end)
+
+	-- a bullet through the glass finds whoever's sitting there
+	Combat.onBullet(function(player, part, position, damage)
+		local car = byModel[part:FindFirstAncestorOfClass("Model")]
+		if not car or not damage or damage <= 0 then
+			return
+		end
+		Remotes.WorldSound:FireAllClients("HitMetal", position)
+		if car.root.CFrame:PointToObjectSpace(position).Y < car.def.Low[2] * 0.2 then
+			return -- into the door or the engine
+		end
+		local best, bestAway
+		for _, seat in car.seats do
+			local away = seat.who and seat.who ~= player and (seat.part.Position - position).Magnitude
+			if away and away < 6 and (not best or away < bestAway) then
+				best, bestAway = seat.who, away
+			end
+		end
+		if best then
+			Combat.hurt(player, best, damage * 0.6)
+		end
+	end)
+
+	RunService.Heartbeat:Connect(function(dt)
+		for _, car in byModel do
+			if car.rolling and not car.root.Anchored and not car.seats[1].who then
+				car.chassis = car.chassis or Chassis.new(car.model)
+				local characters = {}
+				for _, seat in car.seats do
+					if seat.who and seat.who.Character then
+						table.insert(characters, seat.who.Character)
+					end
+				end
+				Chassis.ignore(car.chassis, characters)
+				local speed = car.root.AssemblyLinearVelocity:Dot(car.root.CFrame.LookVector)
+				Chassis.step(car.chassis, speed > 2.2 and -0.6 or 0, 0, speed < 3, 0, dt)
+			end
+		end
+	end)
+	task.spawn(function()
+		local tick = 0
+		while true do
+			task.wait(0.1)
+			tick += 1
+			for _, car in table.clone(byModel) do
+				local ok, problem = pcall(check, car)
+				if not ok then
+					warn("Car check: " .. tostring(problem))
+				end
+				if tick % 10 == 0 then
+					local friends = {}
+					for _, other in Players:GetPlayers() do
+						if Orgs.same(other, car.owner) then
+							table.insert(friends, other.UserId)
+						end
+					end
+					car.model:SetAttribute("Friends", table.concat(friends, ","))
+					local trunk = car.record.Trunk
+					car.model:SetAttribute("Fill", math.clamp((Goods.weight(trunk.Items) + Goods.extra(trunk.Guns, trunk.Cash)) / car.def.Trunk, 0, 1))
+					local lights = car.seats[1].who ~= nil and (Lighting.ClockTime > 18.4 or Lighting.ClockTime < 6.3 or workspace:GetAttribute("Weather") == "Storm")
+					for _, item in car.root:GetDescendants() do
+						if item:IsA("Light") then
+							item.Enabled = lights
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+Cars.free = curb -- for the other systems that leave a car somewhere
+
+return Cars
