@@ -12,9 +12,9 @@ Atlas.Sat = {
 	Scale = 1.1,
 	Tile = 1024,
 	Ids = { -- [column][row], west to east, north to south
-		{ "rbxassetid://101313343114826", "rbxassetid://88990169728133" },
-		{ "rbxassetid://108409559603454", "rbxassetid://84311473853557" },
-		{ "rbxassetid://71117258897802", "rbxassetid://98597992569324" },
+		{ "rbxassetid://100287902456824", "rbxassetid://76022284306085" },
+		{ "rbxassetid://138411362352203", "rbxassetid://131128654207704" },
+		{ "rbxassetid://87466115792895", "rbxassetid://129117790252044" },
 	},
 }
 

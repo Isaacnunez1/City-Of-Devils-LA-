@@ -16,7 +16,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~The bare ground east of the hills, between Jade Row and Barrio Ceniza (orange, right): give it a purpose~~ (Round 122: Las Lomas Oil Field, Lomas substation, Lomas Rd)
    - [x] ~~The bare lot in the north-west between the port freeway and Downtown (orange, top left)~~ (Round 123: Depot St, Metro Division 9 bus yard, Arroyo Field, the police impound)
    - [x] ~~The strip along the desert edge east of Jade Row and Barrio Ceniza (orange, right edge)~~ (Round 124: self storage, salvage yard, truck parking, billboards, power poles)
-   - [ ] Take the Maps satellite picture again so the app shows all of it
+   - [x] ~~Take the Maps satellite picture again so the app shows all of it~~ (Round 125)
 
 **000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
    - [x] ~~FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place~~ (Round 111)
@@ -118,6 +118,14 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 125 (Dec 18, 2026): the Maps picture shows the new places
+
+**What I did.** I photographed the whole map from above again (16 shots, same grid as before) and swapped the six Maps pictures. The phone map now shows Cresta Heights' villas and roads, the oil field with its tanks and pump jacks, the substation and towers, Depot St with the bus yard, the ballpark and the impound, and the storage, salvage yard, truck lot and billboards along the desert edge.
+
+**What to test.** Open Maps on the phone and drag to the top left (bus yard, ballpark, impound), the middle right (the oil field east of the hills) and the far right edge (salvage yard, storage). The pictures should line up with the streets and names drawn over them.
+
+**Decisions.** None. That finishes your map notes (000a); next is the reload fix.
 
 ## Round 124 (Dec 18, 2026): the desert edge east of Jade Row and Barrio Ceniza
 Your map notes said the strip where the city meets the desert looked unfinished. It now has the things that sit at the edge of a real LA-style city.
