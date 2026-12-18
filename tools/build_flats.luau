@@ -981,8 +981,8 @@ function F.west()
 	end)
 end
 
--- Kingsdale Ave: the street behind the west column. Kingsdale itself isn't built yet: a fence with
--- a screen, and low shapes of it far off, so nobody looks out at empty desert.
+-- Kingsdale Ave: the street behind the west column, with a fence and low far shapes behind it from
+-- before Kingsdale was built. KingsdaleBuilder K.ground() takes those away again: run it after this.
 function F.kingsdale()
 	local edge = workspace.City.Edge
 	for _, p in edge:GetDescendants() do
@@ -1834,8 +1834,7 @@ local FAR = {
 	-- (map version 2, Dec 17: a smaller city, everything closer)
 	{ "Downtown", -490, 350, -1380, -960, "towers" },
 	{ "Jade Row", 490, 1050, -1330, -960, "mid" },
-	{ "Kingsdale", -910, -490, -350, 210, "low" }, -- the first column is the far side of Kingsdale Ave, already there
-	-- (the Industrial Belt is built now: tools/build_belt.luau)
+	-- (the Industrial Belt and Kingsdale are built now: tools/build_belt.luau, tools/build_kingsdale.luau)
 }
 F.FAR = FAR
 

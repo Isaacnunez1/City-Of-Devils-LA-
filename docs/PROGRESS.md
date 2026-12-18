@@ -64,7 +64,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
-   - [ ] Step 7: Kingsdale, then Jade Row
+   - [ ] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85). Next: Kingsdale's shops that pay, sneaker wires and murals, then Jade Row
    - [ ] Step 8: Downtown
    - [ ] Step 9: The Hills and the north desert
 
@@ -83,6 +83,24 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 85 (Dec 18, 2026): Kingsdale
+
+Map step 7, part one: the neighborhood across Kingsdale Ave from The Flats, west to the river, is built. Before this it was a fence with a green screen and some far-off shapes.
+
+- **16 blocks** on The Flats' street grid. The Flats' streets carry on west (Sereno St, Calle Ceniza, Ash St, 7th St, Mission Rd), crossed by Alambre St, Cerco Ave and Polvo St (the same streets as in Frontera West, carried north past the B6 ramp), and Zanja St along the river. Lamps, power poles with shoes on the wires, trash, crosswalks on Ash St and two bus stops.
+- **Ash St is the strip.** Miss Odessa's Soul Food, Fish & Chicken, Uptown Cuts and Sharp Line Barbers, a beauty supply, braids and weaves, a storefront church (Holy Light Tabernacle), Kings Wings, a laundromat, a donut shop, checks cashed, Kingsdale Market, a smokehouse barbecue, records, phones and bail bonds.
+- **Greater New Hope Missionary Baptist Church:** red brick with a white steeple and columns, stained glass down the sides, a letter board out front ("Sunday worship 11 AM", "Food pantry Sat 9 AM"), a parking lot and a fellowship hall.
+- **Kingsdale Park,** across from the church: two basketball courts behind tall chain-link, with half-gone chain nets, a lawn going brown with dirt paths, benches, locked restrooms covered in tags, and palms.
+- **Apartments** on two corners, and **76 packed houses**. **65 of them are homes to rent**, with rooms inside and house numbers. I checked all 197 homes that existed before: not one changed address or moved.
+- **The edges:** a chain-link fence along the river channel, cut through in places, and a tagged concrete retaining wall where the B6 ramp climbs off Mission Rd.
+- **16 blocks to take,** with names: Riverside Courts, Sereno Lots, Zanja Row, Kingsdale Towers, Canal Row, New Hope, The Courts, Crown Row, Odessa's Corner, Uptown Row, Kings Plaza, Ash & Kingsdale, Zanja Bottoms, Polvo Row, Cerco Lots and Under the Ramp. People walk its sidewalks like in the barrio.
+- **Tested:** in a play test, 12 people were walking Kingsdale (11 of them moving), the block names showed on the phone's map, and all 65 new homes had their door prompt. No errors.
+- **Decisions:**
+  - Kingsdale homes count as outside The Flats, like the barrio's: deliveries, phone orders and traffic errands don't go there yet.
+  - The shops on Ash St are scenery for now. Next round they get owners who pay, the way the barrio's did, along with sneaker wires on the corners and murals.
+  - A lifted SUV model among the curb cars (all over the city, not only here) looks like it floats a little over the road. I left it for a later round.
+- **To test:** walk Ash St from Kingsdale Ave to the river, shoot around at the park courts, look at the church, and rent a house on Cerco Ave or Polvo St.
 
 ## Round 84 (Dec 18, 2026): Smuggling by sea
 

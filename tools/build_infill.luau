@@ -381,6 +381,28 @@ function I.ceniza()
 	return tostring(r) .. " | " .. total .. " houses"
 end
 
+-- Kingsdale (KingsdaleBuilder): every block but the church and the park, packed like The Flats
+function I.kingsdale()
+	bins = nil
+	local rng = Random.new(8840)
+	local total = 0
+	local Kd = require(script.Parent.KingsdaleBuilder)
+	local r = stage("Infill_Kingsdale", function(f)
+		for i = 1, #Kd.X - 1 do
+			for j = 1, #Kd.Z - 1 do
+				local skip = (i == Kd.CHURCH[1] and j == Kd.CHURCH[2]) or (i == Kd.PARK[1] and j == Kd.PARK[2])
+				if not skip then
+					local x0, x1, z0, z1 = Kd.blockOf(i, j)
+					x0, x1, z0, z1 = x0 + Kd.WALK, x1 - Kd.WALK, z0 + Kd.WALK, z1 - Kd.WALK
+					total += I.block((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, f, rng)
+					task.wait()
+				end
+			end
+		end
+	end)
+	return tostring(r) .. " | " .. total .. " houses"
+end
+
 -- Cars along every curb and trees along the sidewalks (the owner's photos in docs/art/refs).
 -- The cars are scenery (CurbCar), not ParkedCar: those turn into real cars at the start, and
 -- hundreds of real cars would be too much for the server. Gaps are left for drivers to pull in.
@@ -509,7 +531,9 @@ function I.curbs()
 		local c3, t3 = grid(f, rng, F.WEST_STREETS, { 350 }, F.RIVER_SIDE + 4, -372, 350, 496)
 		local Cz = require(script.Parent.CenizaBuilder) -- Barrio Ceniza (last, so the others stay as they were)
 		local c4, t4 = grid(f, rng, Cz.X, { -350, -210, -70 }, Cz.X[1], Cz.X[#Cz.X], -362, 52, { palms = true })
-		said = (c1 + c2 + c3 + c4) .. " cars, " .. (t1 + t2 + t3 + t4) .. " trees"
+		local Kd = require(script.Parent.KingsdaleBuilder) -- Kingsdale (after Ceniza, for the same reason)
+		local c5, t5 = grid(f, rng, { -910, -770, -630, -490 }, Kd.Z, -922, -372, -362, 222, { palms = true })
+		said = (c1 + c2 + c3 + c4 + c5) .. " cars, " .. (t1 + t2 + t3 + t4 + t5) .. " trees"
 	end)
 	return tostring(r) .. " | " .. tostring(said)
 end
@@ -530,10 +554,12 @@ local ACROSS = { -- streets running north and south: x, name, z from, z to
 	-- Barrio Ceniza: La Línea's streets carry on north across Dos Rios Rd
 	{ 490, "Mesquite Ave", -400, 40 }, { 630, "Agave St", -400, 40 }, { 770, "Ocotillo St", -400, 40 }, { 910, "Yucca Ave", -400, 40 },
 	{ 1050, "Sotol St", -400, 40 },
+	-- Kingsdale: Frontera West's streets carry on north past the B6 ramp, and Zanja St runs along the river
+	{ -910, "Zanja St", -400, 240 }, { -770, "Polvo St", -400, 240 }, { -630, "Cerco Ave", -400, 240 }, { -490, "Alambre St", -400, 240 },
 }
 local ALONG = { -- streets running east and west: z, name, x from, x to
-	{ -354, "Sereno St", -400, 480 }, { -210, "Calle Ceniza", -400, 480 }, { -70, "Ash St", -400, 480 },
-	{ 70, "7th St", -400, 480 }, { 210, "Mission Rd", -400, 480 }, { 350, "Frontera St", -930, 480 },
+	{ -354, "Sereno St", -930, 480 }, { -210, "Calle Ceniza", -930, 480 }, { -70, "Ash St", -930, 480 }, -- on west through Kingsdale
+	{ 70, "7th St", -930, 480 }, { 210, "Mission Rd", -930, 480 }, { 350, "Frontera St", -930, 480 },
 	{ -350, "Sereno St", 470, 1070 }, { -210, "Calle Ceniza", 470, 1070 }, { -70, "Calle San Miguel", 470, 1070 },
 	{ 70, "Dos Rios Rd", 470, 1360 }, { 210, "Garita St", 470, 1360 }, { 350, "Frontera St", 470, 1360 }, { 468, "Hwy 66", 470, 1360 },
 }
@@ -563,6 +589,8 @@ local function district(p)
 		return "Barrio Ceniza"
 	elseif p.X > 470 then
 		return "La Línea"
+	elseif p.X < -381 and p.Z < 240 then
+		return "Kingsdale"
 	elseif p.X < -381 then
 		return "Frontera West"
 	end
@@ -604,6 +632,9 @@ function I.rentable()
 	-- each newer district comes after the ones before it, so their addresses never move
 	local houses = housesIn({ "Infill_Flats", "Infill_FronteraWest", "Infill_Linea" })
 	for _, m in housesIn({ "Infill_Ceniza" }) do
+		table.insert(houses, m)
+	end
+	for _, m in housesIn({ "Infill_Kingsdale" }) do
 		table.insert(houses, m)
 	end
 	for _, m in houses do

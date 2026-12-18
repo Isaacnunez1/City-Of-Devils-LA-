@@ -44,6 +44,16 @@ Hoods.DISTRICTS = {
 			{ "Gantry Row", "Under P4" },
 		},
 	},
+	{
+		-- tools/build_kingsdale.luau: across Kingsdale Ave from The Flats, west to the river; the B6 ramp along its south edge
+		Name = "Kingsdale", West = -6, North = -2, Box = { -926, -351, -420, 230 },
+		Grid = {
+			{ "Riverside Courts", "Sereno Lots", "Zanja Row", "Kingsdale Towers" },
+			{ "Canal Row", "New Hope", "The Courts", "Crown Row" },
+			{ "Odessa's Corner", "Uptown Row", "Kings Plaza", "Ash & Kingsdale" },
+			{ "Zanja Bottoms", "Polvo Row", "Cerco Lots", "Under the Ramp" },
+		},
+	},
 }
 
 local function inside(d, position)
