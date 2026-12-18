@@ -2,6 +2,8 @@
 	CarFx: what a car gives off. Smoke when it's been through too much, fire when
 	the engine goes, and the lights and siren on a police car. The server says
 	what state it's in (the attributes Hurt, Burning and Siren on the car).
+	Stalled = steam pouring out of the hood (Server.TruckRun). Dust: a cloud behind any car going
+	fast on dirt or sand, seen from far off.
 	A stolen car shows it: Smashed = the driver's window is broken out (glass hanging in
 	the frame, bits on the seat and the road), Wired = the plastic is off the steering
 	column and a bundle of wires hangs under the dash.
@@ -47,7 +49,8 @@ end
 
 local function engine(car)
 	local hurt, burning = car.model:GetAttribute("Hurt") or 0, car.model:GetAttribute("Burning") == true
-	local on = hurt >= D.Smoke or burning
+	local stalled = car.model:GetAttribute("Stalled") == true
+	local on = hurt >= D.Smoke or burning or stalled
 	if on and not car.smoke then
 		local low = car.def.Low
 		car.hood = place(car, "Hood", V3(low[1] * 0.14, low[4] + low[2] * 0.42, -low[3] * 0.34))
@@ -66,6 +69,12 @@ local function engine(car)
 	car.smoke.Transparency = fade(0.86 - share * 0.4)
 	car.smoke.Size = NumberSequence.new(0.5 + share, 3 + share * 4)
 	car.smoke.Rate = (6 + share * 14) * Settings.level().Particles
+	if stalled and not burning and share < 0.5 then -- steam: white, thick, quick
+		car.smoke.Color = ColorSequence.new(rgb(236, 236, 232))
+		car.smoke.Transparency = fade(0.5)
+		car.smoke.Size = NumberSequence.new(1.2, 5)
+		car.smoke.Rate = 26 * Settings.level().Particles
+	end
 	if burning and not car.flames then
 		car.flames = emitter(car.hood, {
 			Texture = FIRE, Color = ColorSequence.new(rgb(255, 196, 110), rgb(214, 72, 24)), LightEmission = 0.75, LightInfluence = 0, Brightness = 4,
@@ -316,7 +325,7 @@ local function add(model)
 		cars[model] = car
 		engine(car)
 		bar(car)
-		for _, name in { "Hurt", "Burning" } do
+		for _, name in { "Hurt", "Burning", "Stalled" } do
 			model:GetAttributeChangedSignal(name):Connect(function()
 				engine(car)
 			end)
@@ -350,6 +359,57 @@ end)
 for _, model in CollectionService:GetTagged("Car") do
 	add(model)
 end
+
+-- Dust behind cars on dirt and sand: a check a few times a second for the ones close enough to see.
+local DUSTY = {
+	[Enum.Material.Sand] = rgb(186, 164, 128), [Enum.Material.Ground] = rgb(150, 128, 98), [Enum.Material.Mud] = rgb(140, 118, 92),
+	[Enum.Material.Sandstone] = rgb(178, 140, 104), [Enum.Material.Salt] = rgb(200, 192, 176), [Enum.Material.Rock] = rgb(150, 140, 128),
+}
+local below = RaycastParams.new()
+below.FilterType = Enum.RaycastFilterType.Include
+below.FilterDescendantsInstances = { workspace.Terrain }
+local function dust(car, camera)
+	local speed = car.root.AssemblyLinearVelocity.Magnitude
+	local far = (car.root.Position - camera).Magnitude
+	local color
+	if speed > 14 and far < 900 then
+		local hit = workspace:Raycast(car.root.Position + V3(0, 1, 0), V3(0, -10, 0), below)
+		color = hit and DUSTY[hit.Material]
+	end
+	if color and not car.dust then
+		local low = car.def.Low
+		car.dust = emitter(place(car, "Dust", V3(0, 0.6, (low and low[3] or 16) * 0.45)), {
+			Texture = SMOKE, LightInfluence = 1, Lifetime = NumberRange.new(2.5, 4.5), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(40, 20),
+			WindAffectsDrag = true, Drag = 1.2, Acceleration = V3(0, 1, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-20, 20),
+		})
+	end
+	if car.dust then
+		car.dust.Enabled = color ~= nil
+		if color then
+			local share = math.clamp((speed - 14) / 50, 0, 1)
+			car.dust.Color = ColorSequence.new(color)
+			car.dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2 + share * 2), NumberSequenceKeypoint.new(1, 9 + share * 9) })
+			car.dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+			car.dust.Rate = (10 + share * 30) * Settings.level().Particles
+		end
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(0.3)
+		local camera = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position
+		if camera then
+			for _, car in cars do
+				if car.root.Parent then
+					local ok = pcall(dust, car, camera)
+					if not ok and car.dust then
+						car.dust.Enabled = false
+					end
+				end
+			end
+		end
+	end
+end)
 
 -- two quick flashes on one side, two on the other
 RunService.PreRender:Connect(function()

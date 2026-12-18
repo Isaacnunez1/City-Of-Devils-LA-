@@ -60,7 +60,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
-   - [ ] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). Next: truck runs
+   - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
    - [ ] Step 5: The Industrial Belt
    - [ ] Step 6: Port Diablo
@@ -83,6 +83,24 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 76 (Dec 17, 2026): truck runs across the desert
+
+The next map step. Once you fill drums and know Ozzie at the port, Fausto starts asking for whole drums too:
+
+- **Fausto texts a drum order** (2 to 6 drums, an hour to deliver). You bring them in a box truck to **El Pozo**, an old dry well with a windmill out in the desert on his side, east of La Línea. His cousin **Chato** waits there by his pickup. Back the truck up, open the back and talk to him: his guys roll the drums off and you get paid in cash. That cash still has to get back over the line.
+- **The pay:** about $5,400 for a 90 octane drum, more for better octane. That's 2.2 times what Ozzie pays at the port.
+- **Two ways there, same pay:**
+  - **Through the checkpoint:** quick, but they open the back of every truck. A drum can't be hidden, so 9 times in 10 they take everything and you're wanted.
+  - **The dirt back road and the gap in the fence:** no search, but the fence sensors and the patrol trucks are out there. It's a long, rough drive, and the dust behind you shows from far away.
+- **Breakdowns:** a loaded box truck driven on dirt or sand out past the city can overheat. Steam pours out of the cab and it won't go. It starts again by itself after 40 seconds, or get out and hold **F** at the front for 7 seconds to fix it.
+- **Dust:** every car going fast on dirt or sand now kicks up a dust cloud.
+- **Tested:** got a drum order, drove a truck with 4 drums to El Pozo and opened the back. Chato took the 3 he asked for and paid $17,780, and the order closed. The truck overheated, steamed, and was fixed with F. A truck with 3 drums at the checkpoint had them all taken and the driver got wanted. No errors.
+- **Decisions:**
+  - The fix prompt uses F, because the truck's own prompts already use E.
+  - The checkpoint route stays possible but almost never works. That makes the back road the real way, as the design says.
+  - Ambushes by rival crews are left to real players for now. NPC bandits can come later if the desert feels too safe.
+- **To test:** fill a drum, wait for Fausto's text, then do the run both ways.
 
 ## Round 75 (Dec 17, 2026): four places out in the desert
 

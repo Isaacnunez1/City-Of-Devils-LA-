@@ -218,6 +218,13 @@ local function search(player, car, north)
 			cans += words(trunk, found)
 			takeFromStore(car.trunk, trunk)
 		end
+		local drums = car.record.Drums
+		if drums and #drums > 0 and rng:NextNumber() < Smuggle.Found.Cargo then -- you can't hide a drum
+			table.insert(found, #drums == 1 and "a drum of Redline" or #drums .. " drums of Redline")
+			cans += #drums * 55
+			table.clear(drums)
+			Cars.showDrums(car)
+		end
 		local level = car.record.Stash and car.record.Stash.Level
 		local hidden = car.stash and level and contraband(car.stash.record.S.Items, car.stash.record.S.Guns, car.stash.record.S.Cash, north)
 		if hidden and rng:NextNumber() < Smuggle.Compartments[level].Found then

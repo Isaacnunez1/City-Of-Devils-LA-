@@ -463,6 +463,9 @@ RunService.PreSimulation:Connect(function(dt)
 				Chassis.ignore(car, people)
 			end
 			car.kick = model:GetAttribute("Boost") and model:GetAttribute("Kick") or nil
+			if model:GetAttribute("Stalled") then -- overheated out in the desert (Server.TruckRun): no power until it's fixed
+				go = 0
+			end
 			Chassis.step(car, go, math.clamp(push.X, -1, 1), held.hand, model:GetAttribute("Fill") or 0, dt)
 			car.gas += (math.max(go * (car.speed > -2 and 1 or -1), 0) - car.gas) * math.min(dt * 8, 1)
 			car.braking = go < -0.1 and car.speed > 2 or held.hand

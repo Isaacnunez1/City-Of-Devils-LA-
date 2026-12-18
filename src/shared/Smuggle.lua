@@ -20,7 +20,7 @@ Smuggle.Compartments = {
 Smuggle.Build = 6 -- seconds Nando takes
 
 -- The search at the booths.
-Smuggle.Found = { Pockets = 0.85, Trunk = 0.8 } -- chance each place gets found, if there's something in it
+Smuggle.Found = { Pockets = 0.85, Trunk = 0.8, Cargo = 0.92 } -- chance each place gets found, if there's something in it (Cargo: drums in a truck)
 Smuggle.CashLimit = 1500 -- more cash than this going north (on you, or in one place in the car) gets taken
 Smuggle.Seconds = 7 -- how long the search takes
 Smuggle.Line = 560 -- the booths (z): north of this is the city, south of it the other side
@@ -35,6 +35,27 @@ Smuggle.Want = { 6, 14 } -- cans he asks for
 Smuggle.Every = { 1200, 2100 } -- seconds between orders
 Smuggle.First = 300 -- seconds after you're in the business before he first texts
 Smuggle.Within = 2700 -- seconds you have before he finds somebody else
+
+-- Truck runs (Server.TruckRun): Fausto wants whole drums, brought in a box truck to El Pozo, a dry well
+-- out in the desert on his side, east of La Línea. Two ways there: through the checkpoint (they open the
+-- back, and a drum can't be hidden) or the dirt back road and the gap in the fence (the sensors, the
+-- patrol trucks, a long rough drive where a loaded truck can overheat). Same pay either way.
+Smuggle.Truck = {
+	Meet = Vector3.new(1640, 0, 712), -- where Chato waits by his pickup (DesertBuilder D.pozo)
+	Near = 34, -- the truck's back this close to him
+	Pay = 2.2, -- a drum pays this many times what Ozzie gives at the port (about $5,400 for 90 octane)
+	Want = { 2, 6 }, -- drums he asks for
+	Every = { 1800, 3000 }, -- seconds between drum orders
+	First = 240, -- after you first fill a drum, before he asks
+	Within = 3600, -- seconds you get
+	Unload = 1.6, -- seconds a drum for his guys
+	-- breakdowns: a truck with drums in it, off the paved roads, past the city
+	Rough = 20, -- every this many seconds of driving on dirt or sand
+	Chance = 0.12, -- it might overheat
+	Cool = 40, -- seconds before it starts again by itself
+	Fix = 7, -- holding the key at the hood: back on the road at once
+	Pinch = { 1300, -1400, 1820, 500 }, -- the desert (x from, z from, x to, z to) plus everything past the fence
+}
 
 Smuggle.Lines = {
 	Stop = { "Pull up to the line. Engine off.", "Stop there. Window down.", "Right there. Don't move the car." },
@@ -57,6 +78,26 @@ Smuggle.Lines = {
 	Nothing = "You came all this way with nothing? Don't waste my time.",
 	Idle = { "Not now.", "I'll text you.", "Keep walking." },
 	Drone = "Got the drop. That counts. Thank you.",
+	-- Truck runs
+	TruckHello = "Ozzie says you fill drums now. I'll take whole drums, more than anybody pays. Bring them in a truck to El Pozo, the old well out east on my side. My cousin Chato waits there.",
+	TruckOrder = {
+		"%d drums. El Pozo, the well out in the desert on my side. Chato has the money.",
+		"I need %d drums for the big race. Truck them to El Pozo. Come through the line or come round, your call.",
+		"%d drums, El Pozo. Don't let them open the back at the checkpoint.",
+	},
+	TruckLate = "Chato waited all day. Forget the drums, I'll text you next time.",
+	TruckWhere = "El Pozo. Past La Línea, east into the desert on my side, the old well with the windmill. The checkpoint opens the back of every truck. The back road ends at a gap in the fence, if you can find it.",
+	Chato = {
+		Idle = { "Fausto didn't say nothing about you.", "Keep driving, man.", "You lost?" },
+		NoTruck = { "Where's the truck?", "Back the truck up here first." },
+		Shut = { "Open the back.", "Doors are shut, güey." },
+		Empty = { "It's empty, man.", "There's nothing back there." },
+		Start = { "Órale. Roll them off.", "Vámonos, quick, before somebody sees the dust." },
+		Paid = { "Fausto says thanks. Don't get stopped going back with all that.", "All there. Go back the way you came.", "Bueno. Now get out of here." },
+		Short = "That's it? He said %d. Bring the rest.",
+	},
+	Overheat = { "The engine's cooked. Let it cool, or get out and fix it.", "Steam's pouring out of the hood." },
+	Fixed = "That'll hold. Go.",
 	-- Nando's side of it
 	Build = { "Give me a few minutes. Nobody's gonna find this.", "Stand back. This is art." },
 	Built = "Done. Under the seats, behind the panels, whatever you paid for. Don't tell nobody who did it.",

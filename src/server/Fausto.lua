@@ -24,6 +24,7 @@ local Phone = require(script.Parent.Phone)
 local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
 local Supplier = require(script.Parent.Supplier)
+local TruckRun = require(script.Parent.TruckRun)
 local Use = require(script.Parent.Use)
 
 local Fausto = {}
@@ -224,11 +225,14 @@ function Fausto.init()
 	Phone.onAsk("Fausto", function(player, index)
 		local f = recordOf(player)
 		if index == 1 then
+			local drums = TruckRun.status(player)
 			if f and f.Order then
-				Phone.text(player, "Fausto", ("%d cans. You've got %d minutes."):format(f.Order.Left, math.max(1, math.floor((f.Order.Until - os.time()) / 60))))
+				Phone.text(player, "Fausto", ("%d cans. You've got %d minutes."):format(f.Order.Left, math.max(1, math.floor((f.Order.Until - os.time()) / 60))) .. (drums and " " .. drums or ""))
 			else
-				Phone.text(player, "Fausto", "Nothing right now. I'll text you.")
+				Phone.text(player, "Fausto", drums and drums:gsub("^And ", "") or "Nothing right now. I'll text you.")
 			end
+		elseif not (f and f.Order) and TruckRun.where(player) then
+			return
 		else
 			Phone.text(player, "Fausto", "The alley behind the shops, my side of the line. Come through the checkpoint like everybody else.")
 			showWay(player)

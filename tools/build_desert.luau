@@ -27,6 +27,7 @@ D.PLACES = {
 	Motel = { x = 1590, z = -140, face = SOUTH, w = 104, d = 58 }, -- Hwy 66 on the way out east
 	Ranch = { x = 1205, z = -600, face = EAST, w = 124, d = 112 }, -- by the back road's bend
 	Strip = { x = 1610, z = -1320, face = NORTH, w = 372, d = 120 }, -- runs east and west, off the canyon road
+	Pozo = { x = 1640, z = 712, face = NORTH, w = 84, d = 66 }, -- El Pozo, past the fence: Fausto's drum buyer waits here (Smuggle.Truck.Meet)
 }
 
 -- The terrain's height here (roads and buildings don't count).
@@ -351,9 +352,55 @@ function D.strip()
 	end)
 end
 
+-- El Pozo: a dry well on the other side, where Chato buys drums out of the back of your truck ------
+local function well(f, cf)
+	local m = model(f, "Well")
+	for i = 0, 11 do -- a ring of old stones
+		local a = i * 2 * pi / 12
+		solid(m, V(2.4, 3, 1.4), cf * CFrame.Angles(0, a, 0) * at(0, 1.5, 3.2) * turn(rng:NextNumber(-0.06, 0.06)), rgb(132 + rng:NextInteger(-12, 12), 120, 104), M.Slate)
+	end
+	deco(m, V(6, 0.1, 6), cf * at(0, 0.9, 0), DARK, M.SmoothPlastic) -- the dark inside
+	for _, x in { -3.6, 3.6 } do
+		solid(m, V(0.6, 7, 0.6), cf * at(x, 3.5, 0), OLDWOOD, M.Wood)
+	end
+	solid(m, V(8, 0.6, 0.6), cf * at(0, 7, 0), OLDWOOD, M.Wood)
+	cyl(m, 3, 0.25, cf * at(0, 4, 0), rgb(96, 84, 70), M.Fabric) -- the rope, hanging down into it
+	prop(m, "JerryCan", cf * at(2.4, 0, 4.4))
+	return m
+end
+
+function D.pozo()
+	local spot = D.PLACES.Pozo
+	return stage("D_Pozo", function(f)
+		local cf = flatten(spot, M.Ground)
+		well(f, cf * at(-16, 0, 10))
+		windmill(f, cf * at(-26, 0, 20))
+		prop(f, "WaterTank", cf * at(-34, 0, 8), 1, true)
+		-- a cinder-block lean-to with a tarp and an old couch: where they wait out the heat
+		local shed = model(f, "LeanTo")
+		local base = cf * at(24, 0, 20)
+		solid(shed, V(18, 8, 1), base * at(0, 4, 6), rgb(148, 142, 132), M.Concrete)
+		for _, x in { -9, 9 } do
+			solid(shed, V(1, 8, 12), base * at(x, 4, 0), rgb(148, 142, 132), M.Concrete)
+		end
+		deco(shed, V(20, 0.15, 14), base * at(0, 8.4, -0.6) * CFrame.Angles(0.1, 0, 0), rgb(68, 92, 104), M.Fabric) -- tarp
+		prop(shed, "Couch", base * at(-1, 0, 2.5), nil, true)
+		prop(shed, "Boxes", base * at(6, 0, 3))
+		for i = 1, 5 do -- empties waiting to go back
+			prop(f, "Drum", cf * at(34 + (i % 2) * 2.6, 0, 2 - i * 2.6), nil, true).Color = rgb(70 + i * 9, 74, 62)
+		end
+		prop(f, "Pickup1", cf * at(10, 0, 8) * turn(0.3), nil, true).Color = rgb(64, 70, 76) -- Chato's
+		-- the tracks trucks leave, coming in from the north
+		for i = 0, 6 do
+			deco(f, V(9, 0.1, 14), cf * at(-2 + math.sin(i) * 2, 0.04, -spot.d / 2 - 6 + i * 6), rgb(124, 104, 80), M.Ground)
+		end
+		tumbleweeds(f, cf, spot.w + 30, spot.d + 30, 12)
+	end)
+end
+
 function D.all()
 	local out = {}
-	for _, fn in { D.gas, D.motel, D.ranch, D.strip } do
+	for _, fn in { D.gas, D.motel, D.ranch, D.strip, D.pozo } do
 		table.insert(out, fn())
 		task.wait()
 	end
