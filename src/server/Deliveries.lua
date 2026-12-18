@@ -4,6 +4,7 @@
 	goes in your phone. Then people text: accept one and the door's marked on your
 	Maps app. Get there before they give up, hand it over, get paid.
 	What's in the boxes: stereos, sneakers, car parts. Fell off a truck.
+	Who texts is a client (Server.Clients): a resident with a face, a home and a way of being.
 	Trust (DESIGN.md 12b, numbers in Config.Courier): every box delivered is a point, letting him
 	down costs some. A regular gets more boxes, more pay and texts; a trusted courier borrows his van
 	(car.lent) for runs to the other districts and brings it back to get paid.
@@ -16,6 +17,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cars = require(script.Parent.Cars)
+local Clients = require(script.Parent.Clients)
+local ClientData = require(ReplicatedStorage.Shared.Clients)
 local Machines = require(script.Parent.Machines)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Data = require(script.Parent.Data)
@@ -99,6 +102,9 @@ local function drop(player, why) -- the offer's gone
 	local offer = offers[player]
 	if offer then
 		offers[player] = nil
+		if offer.client then
+			Clients.free(offer.client)
+		end
 		Remotes.Offer:FireClient(player, "gone", offer.id, why)
 	end
 end
@@ -108,6 +114,9 @@ local function finish(player)
 	if job then
 		job.done = true
 		active[player] = nil
+		if job.client then
+			Clients.free(job.client)
+		end
 		if player.Parent then
 			Remotes.Waypoint:FireClient(player, nil, "Delivery")
 		end
@@ -145,13 +154,23 @@ local function ask(player)
 		end
 		from = known[1] and pick(known) or from
 	end
-	local door = pick(doors)
+	local client = Clients.pick(player, root) -- somebody who lives here, if anybody's home
+	local door = client and client.door or pick(doors)
 	local far = math.min((door.Position - root.Position).Magnitude, 420)
 	local pay = math.floor((Config.ParcelPay[1] + far * Config.ParcelPay[2]) * (1 + math.min(data.Courier.N, 20) * 0.015) * C.Pay[level(player)] / 5 + 0.5) * 5
-	local offer = { id = HttpService:GenerateGUID(false), from = from, door = door, pay = pay, ends = os.clock() + Config.OfferSeconds }
-	offers[player] = offer
 	local address = door:GetAttribute("Address") or door.Name
-	Phone.text(player, from, pick(ASKS):format(address, pay))
+	if client then
+		from = client.key
+		pay = Clients.pay(player, client, pay)
+		Clients.hold(client, Config.OfferSeconds + Config.ParcelSeconds + 30)
+	end
+	local offer = { id = HttpService:GenerateGUID(false), from = from, door = door, pay = pay, ends = os.clock() + Config.OfferSeconds, client = client }
+	offers[player] = offer
+	if client then
+		Clients.ask(player, client, address, pay)
+	else
+		Phone.text(player, from, pick(ASKS):format(address, pay))
+	end
 	Remotes.Offer:FireClient(player, "new", offer.id, { Contact = from, Where = address, Pay = pay, Position = door.Position })
 	return true
 end
@@ -166,10 +185,14 @@ local function accept(player)
 		return
 	end
 	offers[player] = nil
-	active[player] = { from = offer.from, door = offer.door, pay = offer.pay, ends = os.clock() + Config.ParcelSeconds }
+	active[player] = { from = offer.from, door = offer.door, pay = offer.pay, ends = os.clock() + Config.ParcelSeconds, at = os.clock(), client = offer.client }
 	Remotes.Offer:FireClient(player, "taken", offer.id)
 	Remotes.Waypoint:FireClient(player, offer.door.Position, "Delivery", nil, true)
-	task.delay(1.6, Phone.text, player, offer.from, "Bet. Five minutes.")
+	if offer.client then
+		task.delay(1.6, Clients.text, player, offer.client, "Ok")
+	else
+		task.delay(1.6, Phone.text, player, offer.from, "Bet. Five minutes.")
+	end
 end
 
 local nextStop -- (player, run): further down
@@ -180,7 +203,7 @@ local function inBack(run) -- the boxes still in the van (or their own car)
 end
 
 local function handOver(player, job)
-	if job.done or active[player] ~= job or not job.person:alive() then
+	if job.done or job.paying or active[player] ~= job or not job.person:alive() then
 		return
 	end
 	local want = job.boxes or 1
@@ -204,11 +227,56 @@ local function handOver(player, job)
 	local mine = courier(player)
 	mine.N += want
 	trust(player, run and 0 or 1)
-	job.person:say(pick(THANKS))
-	if run and not run.own then
-		run.earned += job.pay -- paid when the van's back
+	local client = job.client
+	if client then
+		job.paying = true -- nobody hands it over twice, and the job waits while they look at it or count
+		local pay = job.pay
+		if client.def.Check then -- opens it and looks before paying
+			job.person:say(Clients.line(client, "Check"))
+			task.wait(2.6)
+		end
+		if client.def.Offer and not job.neighbor then -- tries to pay less: take it or push back
+			local low = math.floor(pay * 0.7 / 5 + 0.5) * 5
+			local answered = Instance.new("BindableEvent")
+			local said = nil
+			Dialog.open(player, job.person.root, client.name, (Clients.line(client, "Offer"):gsub("%%d", tostring(low))), {
+				{ "take", "Take the $" .. low },
+				{ "push", '"We said $' .. pay .. '."' },
+			}, function(key)
+				said = key
+				answered:Fire()
+			end, function()
+				answered:Fire()
+			end)
+			task.delay(20, answered.Fire, answered)
+			answered.Event:Wait()
+			answered:Destroy()
+			Dialog.close(player)
+			if said == "push" and rng:NextNumber() < 0.65 then
+				job.person:say(Clients.line(client, "Gave"))
+			else
+				pay = low
+				job.person:say(said == "push" and Clients.line(client, "Kept") or Clients.line(client, "Thanks"))
+			end
+		else
+			job.person:say(job.neighbor and "Thanks." or Clients.line(client, "Thanks"))
+		end
+		if client.def.Gift and not job.neighbor then -- a plate or a cold drink with the money
+			Inventory.addGoods(player, pick(client.def.Gift), 1)
+		end
+		Inventory.addCash(player, pay, "Delivery", "job", true)
+		local left = (job.ends - os.clock()) / Config.ParcelSeconds
+		Clients.went(player, client, left > ClientData.Fast and "fast" or "slow")
+		if left > ClientData.Fast and rng:NextNumber() < ClientData.Again then
+			task.delay(rng:NextNumber(12, 25), Phone.text, player, client.key, pick(ClientData.AgainLines))
+		end
 	else
-		Inventory.addCash(player, job.pay, "Delivery", "job", true) -- Beto pays cash and asks nothing: it's dirty
+		job.person:say(pick(THANKS))
+		if run and not run.own then
+			run.earned += job.pay -- paid when the van's back
+		else
+			Inventory.addCash(player, job.pay, "Delivery", "job", true) -- Beto pays cash and asks nothing: it's dirty
+		end
 	end
 	finish(player)
 	if run then
@@ -222,11 +290,39 @@ end
 
 -- They open up when you're close.
 local function comeOut(player, job)
-	local front = job.door.CFrame * CFrame.new(1.5, 0, -5.5)
+	local client = job.client
+	if client and client.def.Wait and not job.waited then -- not home yet: wait a minute
+		job.waited = true
+		Clients.text(player, client, "Wait")
+		task.wait(rng:NextNumber(25, 40))
+	end
+	if client and client.def.Cop and not job.circled and Clients.copsNear(client) then -- a cop on the street: go around
+		job.circled = true
+		Clients.text(player, client, "Cop")
+		task.wait(ClientData.CopWait)
+	end
+	if job.done then
+		return
+	end
+	local front = client and Clients.spot(client) or job.door.CFrame * CFrame.new(1.5, 0, -5.5)
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { workspace.Homes, workspace.People }
 	local floor = workspace:Raycast(Vector3.new(front.X, job.door.Position.Y + 1, front.Z), Vector3.new(0, -14, 0), params)
-	local person = People.make(floor and floor.Position or Vector3.new(front.X, 0.6, front.Z), rng:NextInteger(1000, 90000), "him")
+	local who = rng:NextInteger(1000, 90000)
+	if client then
+		job.neighbor = not client.def.Brother and rng:NextNumber() < ClientData.Neighbor -- somebody else takes it in
+		if not job.neighbor and not client.def.Brother then
+			who = Clients.body(client) or client.life.seed -- the same face you see on the street
+		end
+	end
+	local person = People.make(floor and floor.Position or Vector3.new(front.X, 0.6, front.Z), who, "him")
+	if client then
+		task.delay(0.6, function()
+			if person:alive() then
+				person:say(job.neighbor and pick(ClientData.NeighborLines) or Clients.line(client, "Door"))
+			end
+		end)
+	end
 	if job.done then
 		person:remove()
 		return
@@ -586,7 +682,9 @@ local function follow(player, now)
 			return
 		end
 	end
-	if job then
+	if job and job.paying then
+		return -- they have the box and are paying
+	elseif job then
 		if not job.run and carrying(player) < 1 then
 			Phone.text(player, job.from, "Beto said you lost the box. Forget it.")
 			trust(player, -C.Lose)
@@ -599,10 +697,19 @@ local function follow(player, now)
 			finish(player)
 			nextStop(player, job.run)
 		elseif now > job.ends then
-			Phone.text(player, job.from, "I'm not standing out here all night. Forget it.")
+			if job.client then -- they remember, and they tell Beto
+				Clients.text(player, job.client, "Late")
+				Clients.went(player, job.client, "late")
+				task.delay(8, Phone.text, player, "Beto", ClientData.Complain:format(job.client.name))
+			else
+				Phone.text(player, job.from, "I'm not standing out here all night. Forget it.")
+			end
 			trust(player, -C.Late)
 			finish(player)
 			soon(player, 25, 50)
+		elseif job.client and job.client.def.Nag and not job.nagged and not job.person and now - job.at > 75 then
+			job.nagged = true
+			Clients.text(player, job.client, "Nag")
 		elseif not job.person and not job.coming and Use.alive(player) and Use.near(player, job.door, 100) then
 			job.coming = true
 			task.spawn(comeOut, player, job)

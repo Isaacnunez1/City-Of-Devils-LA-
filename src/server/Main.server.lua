@@ -119,6 +119,7 @@ Stores.init()
 Mirror.init()
 Trade.init()
 Residents.init()
+require(script.Parent.Clients).init() -- Beto's clients are residents
 Strollers.init()
 Objects.init()
 Happenings.init()

@@ -13,6 +13,16 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+-- Beto's clients are people who live here (Server.Clients): their names come from the server.
+local function addClients()
+	local ok, names = pcall(game:GetService("HttpService").JSONDecode, game:GetService("HttpService"), ReplicatedStorage:GetAttribute("Clients") or "{}")
+	for key, name in ok and names or {} do
+		Config.Contacts[key] = Config.Contacts[key] or { Name = name, Asks = { "You need another one?" } }
+	end
+end
+addClients()
+ReplicatedStorage:GetAttributeChangedSignal("Clients"):Connect(addClients)
 local Guide = require(script.Parent.Guide)
 local UIKit = require(script.Parent.UIKit)
 local Messages = require(script.Parent.Messages)
@@ -462,7 +472,13 @@ local function talk(contact)
 end
 
 local function contacts()
-	return string.split(player:GetAttribute("Contacts") or "", ",")
+	local list = {}
+	for _, key in string.split(player:GetAttribute("Contacts") or "", ",") do
+		if Config.Contacts[key] then -- (a client's name may still be on its way)
+			table.insert(list, key)
+		end
+	end
+	return list
 end
 
 App.talk = talk

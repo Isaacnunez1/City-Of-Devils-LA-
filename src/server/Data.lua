@@ -39,6 +39,7 @@ local function defaults()
 		Courier = { N = 0, Trust = 0 }, -- packages delivered, how much Beto trusts you (Deliveries)
 		Work = { N = 0 }, -- the last shift you worked: Job, Last (when), N (rounds ever) (Jobs)
 		Customers = {}, -- { [name] = { N = orders you came through on } }
+		Clients = {}, -- Beto's clients: { [key] = { N = boxes, Like } } (Clients)
 		Cars = {}, -- { { Id, Kind, Tint, Trunk = { Items, Cash, Guns } } } (Cars). CarOut = the one on the street
 		Goods = {}, -- { { K, N, Q } }: what's in your pockets
 		Impound = { Items = {}, Cash = 0 }, -- your stuff after an eviction

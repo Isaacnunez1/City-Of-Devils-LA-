@@ -31,7 +31,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)~~ (Round 126)
    - [x] ~~Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)~~ (Round 127)
    - [x] ~~Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)~~ (Round 128)
-   - [ ] Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)
+   - [x] ~~Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)~~ (Round 129)
    - [ ] "You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)
    - [ ] Carjacking with someone inside: a scene you see (door yanked, hands up or dragged out); no gun, they mostly drive off, lock up or fight; gun out, they mostly comply; a player driver chooses to comply or floor it (DESIGN.md 12b item 17)
    - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
@@ -118,6 +118,40 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 129 (Dec 18, 2026): Beto's clients are real people
+
+**What I did**
+- Most delivery orders now come from a real person who lives in the city: one of the 30 residents you already see walking around, with their own name and face. The first time, they text "Beto gave me your number" and get saved in your phone under their name.
+- Ten kinds of customer, each with their own way of texting and their own hand-off:
+  - Impatient: texts again if you're slow.
+  - Paranoid: meets you at the side gate, and waits inside if a cop is standing near the house.
+  - Grandma: meets you on the porch and gives you a drink or a fruit cup with the money.
+  - Tipper: pays about 40% more.
+  - Cheap: says they're short at the door. Take less, or push back ("We said $80"); about 2 in 3 times they pay in full.
+  - Gamer: sometimes his brother comes to the door instead.
+  - Mechanic: meets you at the garage.
+  - Checker: opens the box and looks before paying.
+  - Not home: texts "be there in a minute" and shows up a bit later.
+  - Nurse: knocks on the window, evenings only.
+- They remember you: fast deliveries make them like you more (and they text again, sometimes on their own); late ones make them like you less, and they complain to Beto. Someone who's had enough stops ordering. The street hears about it too.
+- Sometimes a neighbor answers the door instead.
+- When nobody fits (everybody's out, or too close), Beto texts the order himself like before.
+- They walk home while you're on your way, so the person at the door is the same one you passed on the street.
+
+**Tested in Studio**
+- Forced an order: Ms. Bea (the checker) texted from her own contact, said "Sealed." when I said yes, and was standing outside her second-floor door on Rust St when I got there. She looked in the box, paid $70 and texted later that she'd need another one.
+- Forced the cheap customer: Rosario came out at Frontera St and said "I'm a little short. $55." I pushed back, and that time she still paid only $55.
+- Beto's trust went up on each delivery. The console had no errors.
+
+**What to test**
+- Do a few deliveries with Beto's boxes. Check that most orders come from people with names, that they're saved in your phone, and that the hand-offs (gate, porch, window, garage) feel right.
+- Be late on purpose once: the customer should text you, and Beto should complain.
+
+**Decisions**
+- Residents who live upstairs always meet you at their door or on the walkway (no side gate or garage up there).
+- Customer pay is still Beto's dirty cash, like before.
+- How much each customer likes you is saved in your data (`Clients`).
 
 ## Round 128 (Dec 18, 2026): guns in cars, hands up only on H
 
