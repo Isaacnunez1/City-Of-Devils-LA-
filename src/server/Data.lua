@@ -37,6 +37,7 @@ local function defaults()
 		Food = 100, -- and water: both run down (Needs)
 		Water = 100,
 		Courier = { N = 0, Trust = 0 }, -- packages delivered, how much Beto trusts you (Deliveries)
+		Work = { N = 0 }, -- the last shift you worked: Job, Last (when), N (rounds ever) (Jobs)
 		Customers = {}, -- { [name] = { N = orders you came through on } }
 		Cars = {}, -- { { Id, Kind, Tint, Trunk = { Items, Cash, Guns } } } (Cars). CarOut = the one on the street
 		Goods = {}, -- { { K, N, Q } }: what's in your pockets

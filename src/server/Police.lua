@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Law = require(ReplicatedStorage.Shared.Law)
+local Work = require(ReplicatedStorage.Shared.Work)
 local Combat = require(script.Parent.Combat)
 local Corner = require(script.Parent.Corner)
 local Dialog = require(script.Parent.Dialog)
@@ -217,6 +218,7 @@ Police.backup = function() -- (player, where) send a car. True if one's coming
 end
 Police.callCar = function() end -- (position) somebody heard something
 Police.bribed = function() end -- (player, who) when one of them takes the money
+Police.cover = function() end -- (player) -> "I work ...", their story (Server.Jobs)
 Police.marked = function() end -- (player, level, why) the second they're caught for good
 
 -- Server.Jail takes over what happens after this.
@@ -320,15 +322,33 @@ local function caught(unit, player)
 		finish(book, player, unit)
 	end
 	local function ask()
-		Dialog.open(player, unit.person.root, unit.who.Name, unit.who.Caught, {
+		local story = Police.cover(player) -- Server.Jobs: where they work, if they've been lately
+		local choices = {
 			{ "quiet", "Go quietly" },
 			{ "bribe", "\"Maybe $" .. price .. " says you never saw me.\"" },
 			{ "run", "Snatch your arm away and run" },
-		}, function(key)
+		}
+		if story then
+			table.insert(choices, 2, { "work", "\"" .. story .. " Call them.\"" })
+		end
+		Dialog.open(player, unit.person.root, unit.who.Name, unit.who.Caught, choices, function(key)
 			if done or held[player] ~= unit then
 				return
 			end
-			if key == "bribe" then
+			if key == "work" then
+				if rng:NextNumber() < (Work.Cover[Wanted.level(player)] or 0) then
+					finish(function()
+						unit.person:say("...Fine. Get out of here. Go home.")
+						unit.blind[player] = os.clock() + 90
+						unit.target = nil
+						Wanted.drop(player)
+						free(player)
+					end)
+				else
+					unit.person:say("Sure you do.")
+					quiet()
+				end
+			elseif key == "bribe" then
 				local watched = false
 				for _, other in units do
 					watched = watched or other ~= unit and (other.person.root.Position - unit.person.root.Position).Magnitude < 32

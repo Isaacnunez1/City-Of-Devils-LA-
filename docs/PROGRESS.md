@@ -74,13 +74,34 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Street races and takeovers (Redline makes cars faster; no betting)~~ (Round 96)
    - [x] ~~Dirty cash and clean cash, front businesses~~ (clean cash in Round 70, crews fighting over fronts in Round 97)
    - [x] ~~Decorating your home~~ (Round 98)
-   - [ ] Legit side jobs (tow truck, mechanic at Ray's, dockworker, taco truck)
+   - [x] ~~Legit side jobs~~ (Round 99: dockworker, cook, mechanic; the tow truck comes later)
    - [ ] Camera app and car radio
    - [ ] Crew tags and colors on held blocks
    - [ ] Crew heists (armored truck, port container, warehouse safe)
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 99 (Dec 18, 2026): legit side jobs
+
+Three honest jobs for when you're broke, laying low or need a story for the cops. The money is small but clean, and it goes straight into your bank.
+
+- **Dockworker at Terminal 4.** Marisol's desk is by the fence near the container stacks. Ask her for work, then grab a crate off the stack by the container (hold E), carry it to the pallet that's marked and stack it. $16 a crate, 15 crates a shift.
+- **Cook at the Taco Spot.** Talk to Chava (the owner) and pick "Need a cook?". Cook the order on the grill behind the counter (hold E for 3 seconds), carry the plate to the counter and hand it over. $11 a plate, sometimes a $4 to $9 tip, 20 plates a shift. Chava calls out the orders.
+- **Mechanic at Rust St Llantas** (the tire shop on Tire Row). Lalo stands at the bay door. Get the parts from the tool chest in the back, then fix the beat-up sedan under the hoist (hold E for 6 seconds). $24 a job, 10 jobs a shift.
+- Only the spot you're headed to shows a prompt, and the Maps app marks it. Nothing new on screen.
+- You're paid when the shift ends: you finish it, tell the boss you're done, or walk more than about 90 feet away (you still get paid for what you did).
+- **Your story with the cops:** while you're working, and for 20 minutes after a shift, a cop who stops you gets a new choice: "I work as a dockworker at Terminal 4. Call them." At one star it gets you let go 60% of the time, at two stars 30%, at three or more never. If it doesn't work you just go quietly; it's never a crime to try.
+
+**What to test:** work a few rounds of each job and look at the Bank app afterwards; walk away mid-shift; get one star and try the work story on a cop.
+
+**Choices I made (change any of them):**
+- The pay: $16 a crate, $11 a plate plus tips, $24 a car job. A full shift is about $240 at the dock, about $250 at the grill, $240 at the garage: a few minutes of work, less than any crime, but clean.
+- The mechanic job is at the tire shop on Tire Row instead of Ray's lot: Ray's lot has no work bay and the spot next to it is the Flats Plaza spawn. Lalo jokes about Ray.
+- The tow truck job is for later: it needs a tow truck that can hook cars, which is a bigger build.
+- The work story chances (60%, 30%, none).
 
 ---
 
