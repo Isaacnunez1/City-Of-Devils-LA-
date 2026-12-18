@@ -92,6 +92,11 @@ return {
 	Pound = { Ids = { 9113481220, 9113481028 }, Vol = 1.6, Reach = 110, Speed = { 1.15, 1.3 }, Region = { 0, 0.5 } },
 	Ram = { Ids = { 9113431334 }, Vol = 1.6, Reach = 200, Speed = { 0.82, 0.9 } },
 	DoorBreak = { Ids = { 9113647302 }, Vol = 1.8, Reach = 220 },
+	-- Doors and gates (Server.Doors)
+	DoorOpen = { Ids = { 9114135682 }, Vol = 0.7, Reach = 45, Region = { 0, 1.2 }, Speed = { 0.95, 1.08 } },
+	DoorShut = { Ids = { 9114136719 }, Vol = 0.8, Reach = 60, Region = { 1.1, 2.3 }, Speed = { 0.95, 1.05 } },
+	DoorLocked = { Ids = { 9114129572 }, Vol = 0.5, Reach = 35, Speed = { 1.05, 1.2 } },
+	RollUp = { Ids = { 9119208088 }, Vol = 0.9, Reach = 110, Region = { 0, 3.4 } },
 	Siren = { Ids = { 9112871933, 9112871822 }, Vol = 0.7, Reach = 420, Region = { 4, 13 } },
 	-- Cars. The three engine loops are Roblox's own (Client.Drive blends them)
 	Ignition = { Ids = { 9112969241 }, Vol = 0.7, Reach = 90, Region = { 0, 2 }, Speed = { 0.95, 1.05 } },

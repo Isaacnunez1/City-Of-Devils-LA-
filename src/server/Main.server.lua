@@ -60,6 +60,7 @@ local Checkpoint = require(script.Parent.Checkpoint)
 local Fausto = require(script.Parent.Fausto)
 local Haul = require(script.Parent.Haul)
 local Dock = require(script.Parent.Dock)
+local Doors = require(script.Parent.Doors)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -120,6 +121,7 @@ Checkpoint.init()
 Fausto.init()
 Haul.init()
 Dock.init()
+Doors.init()
 Drones.onDrop = Fausto.dropped
 Death.onDeath(Wanted.drop)
 

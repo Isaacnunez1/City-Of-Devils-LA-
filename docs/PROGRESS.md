@@ -18,7 +18,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
      - **About 20 other solid buildings** you can walk up to: the plaza's two shops, the 5 shops on Calle Ceniza, the Ash Tower and Diablo Arms, the motel, Diablo Freight, the checkpoint office, the port sheds and the shed under the freeway.
      - **The far buildings stay solid**: about 70 backdrop blocks past the edge streets, plus the skyline. You can't reach them.
      - **Rooms change size.** A real kit house is about 40 by 17 inside, where today's house room is 36 by 28. Machines are placed by where they stand in the room, so a saved machine that doesn't fit the real room goes into your moving boxes.
-   - [ ] Real doors that swing open and roll-up gates that lift (locked for anybody but the renter, kicked in on a break-in)
+   - [x] ~~Real doors that swing open~~ (Round 57). Roll-up gates work the same way, and the first real ones come with the warehouse. Locks for renters and kicking doors in come with the homes step
    - [ ] Rented homes (studios, houses) inside their own buildings: the machines, boxes, storage and workers move with them. A saved machine that doesn't fit the new room goes into your moving boxes, never lost
    - [ ] Warehouse bays inside the Rust St Warehouse: the roll-up door lifts and you really drive the box truck in (this replaces Round 56's drive-in, which still moved you)
    - [ ] Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing
@@ -61,6 +61,28 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 57 (Dec 17, 2026): doors that open
+
+**What's new**
+- **The city's 253 doors swing open.** Walk up and press E: the door swings into the room against the wall, with a creak, and you walk in. Press E again to shut it (hard close and latch). A door nobody's near shuts itself after 45 seconds.
+- **Shops open for anybody.** The strip malls, Palmera Plaza, Ceniza Strip and the corner stores.
+- **Houses nobody rents are locked for now.** The handle rattles: "Locked. Nobody's answering." Boarded-up houses say "Boarded up. Nobody lives here." They open up later, in the "every other building" step.
+- **Homes you can rent still work the old way this round.** Their doors are set aside for the next step, which moves the rooms into the real buildings.
+- Every player sees the same door open or shut, and hears it.
+- **Gates that roll up** work the same way, ready for the warehouse.
+
+**What to test**
+- Go to a strip mall, open a door, walk in and shut it behind you. Try a house door.
+
+**Checks I ran**
+- Opened a strip mall door in a test: it swung in against the wall, the taqueria was behind it, and I could walk through. A house door stayed shut and rattled. No errors.
+
+**Choices I made (please check)**
+- **Doors swing in**, and **shut themselves after 45 seconds** with nobody near, so the city doesn't end up with every door hanging open.
+- **Sounds**, all from Roblox's licensed Pro Sound Effects library: "Door Creak 1" for opening, "Door Hard Closes 4" for shutting, "Door Bang Rattle 8" (quiet) for locked, "Sliding Metal Door 1" for the roll-up gates.
 
 ---
 
