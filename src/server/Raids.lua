@@ -193,9 +193,6 @@ end
 
 local function hear(raid, sound) -- at the door, on both sides of it
 	Remotes.WorldSound:FireAllClients(sound, raid.place.door.Position)
-	if raid.place.exit then
-		Remotes.WorldSound:FireAllClients(sound, raid.place.exit.Position)
-	end
 end
 
 local function carryRam(unit)

@@ -24,7 +24,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing~~ (Round 61)
    - [x] ~~Every packed cottage and fourplex opens: furnished inside, some empty and open, the rest lived in and locked~~ (Round 62)
    - [x] ~~The shop rows: shops you can walk into behind the shutters, and the flats upstairs~~ (Round 63)
-   - [ ] Take the old underground rooms out
+   - [x] ~~Take the old underground rooms out~~ (Round 64): the 10 old solid houses with homes in them were rebuilt from the kit first
+   - [ ] The last 10 small solid houses in the packed streets (scenery, nobody rents them): a smaller kit house for the tight gaps
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -74,6 +75,27 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 64 (Dec 17, 2026): no more rooms under the map
+
+**What's new**
+- **The 10 old solid houses that had homes for rent were rebuilt** from your building kit, in the same spots, with their fronts on the same street line. That's the 2 bungalows, 3 craftsman houses and the duplex on Flats Ave, Rust St and Diablo Ave, the 2 brick walk-ups (Calle Ceniza and Ash St), and the 2 dingbats at 900 Flats Ave. A house with one home became a cottage, one with two became a fourplex. All 15 addresses stayed the same, so saves aren't touched.
+- **Every one of the 139 homes and bays you can rent is now a real room in the city.** The rooms under the map are gone, and so is the old drive-in trick for warehouse bays. Nothing teleports you in or out of anywhere any more.
+- If a door ever ends up with no room behind it, it's simply not for rent (the server writes a warning), instead of sending you under the map.
+
+**What to test**
+- Rent one of the rebuilt houses (485 Flats Ave or 443 Flats Ave are close to the start), open the door and walk in.
+- If you had a home at one of those 15 addresses: your stuff is still yours. Machines that don't fit the new room go into moving boxes, as in Round 58.
+
+**Checks I ran**
+- Rented 485 Flats Ave with real keys: the door swung open, I walked in and the game counted me inside. No errors. All 139 doors came up with a real room.
+- Checked that no rebuilt house overlaps a neighbour. Yard trees, fences and bushes that stood where the new walls are were taken out.
+
+**Choices I made (please check)**
+- The Calle Ceniza walk-up sits in a 27-stud gap between the laundromat and the barber. A fourplex is 31 wide, so that one has no outside stairs and is built 12% smaller (doors about 7 feet instead of 8). Everywhere else the kit is full size.
+- 10 small solid houses are left in the packed streets (7 duplexes, 3 craftsman houses). Nobody rents them, and the kit's cottage is too big for their gaps. They get a smaller kit house next.
 
 ---
 

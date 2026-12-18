@@ -1322,7 +1322,7 @@ local function kindOf(m)
 		return "Bungalow"
 	elseif m:FindFirstChild("Building") then
 		return "Apartments"
-	elseif m:FindFirstChild("Stairs") and m:FindFirstChild("House") then
+	elseif (m:FindFirstChild("Stairs") or m.Name == "Fourplex") and m:FindFirstChild("House") then
 		return "Fourplex"
 	elseif m.Name == "Cottage" and m:FindFirstChild("House") then
 		return "Cottage"
@@ -1366,6 +1366,8 @@ function Kit.insides()
 						p.CFrame = move * p.CFrame
 					end
 				end
+				inside.WorldPivot = m:GetPivot()
+				inside:ScaleTo(m:GetScale()) -- a house squeezed into a gap (InfillBuilder I.solids) is a little smaller
 				inside.Parent = m
 				made += 1
 				local pairs, taken = {}, {} -- every room with every door on its floor, closest first
@@ -1426,6 +1428,8 @@ function Kit.openAll()
 					p.CFrame = move * p.CFrame
 				end
 			end
+			inside.WorldPivot = m:GetPivot()
+			inside:ScaleTo(m:GetScale())
 			inside.Parent = m
 			made += 1
 			local at = m:GetPivot().Position

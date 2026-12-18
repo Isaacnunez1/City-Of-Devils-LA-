@@ -625,4 +625,134 @@ function I.rentable()
 	return made .. " homes, " .. skipped .. " houses left shut"
 end
 
+-- The old solid houses (owner, Dec 17: every building you can walk into). The first blocks of The Flats
+-- had homes for rent inside whole-house 3D models (Bungalow, Craftsman, Duplex, Dingbat, BrickWalkup)
+-- that can't be hollowed out. Each one with rentable doors becomes a kit building in the same spot,
+-- with its front on the same line: one door, a Cottage; two, a Fourplex. The doors in workspace.Homes
+-- move onto the kit's front doors and keep their address (the saves are keyed by it). Tags and lamps
+-- that hung on the old walls go with them. Run after CityBuilder.homes() and I.rentable(), then
+-- Kit.insides() and Kit.numbers().
+local SOLID = { Bungalow = true, Craftsman = true, Duplex = true, Dingbat = true, BrickWalkup = true }
+local KIT_HALF = { Cottage = 13.5, Fourplex = 14 } -- from the middle to the front wall
+function I.solids()
+	local homes = workspace:FindFirstChild("Homes")
+	assert(homes, "run CityBuilder.homes() first")
+	local doors = {}
+	for _, d in homes:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("Address") then
+			table.insert(doors, d)
+		end
+	end
+	local made, moved, n = 0, 0, 0
+	for _, mesh in workspace.City:GetDescendants() do
+		if not (mesh:IsA("MeshPart") and SOLID[mesh.Name]) then
+			continue
+		end
+		local mine = {}
+		for _, d in doors do
+			local o = mesh.CFrame:PointToObjectSpace(d.Position)
+			if math.abs(o.X) < mesh.Size.X / 2 + 4 and math.abs(o.Z) < mesh.Size.Z / 2 + 4 then
+				table.insert(mine, d)
+			end
+		end
+		if #mine == 0 then
+			continue -- scenery in the infill gaps: its turn comes with a smaller kit house
+		end
+		-- which way it faces: where its doors look, or where the model looks if they disagree
+		local f = mine[1].CFrame.LookVector
+		for _, d in mine do
+			if d.CFrame.LookVector:Dot(f) < 0.5 then
+				f = mesh.CFrame.LookVector
+			end
+		end
+		f = math.abs(f.X) > math.abs(f.Z) and V(math.sign(f.X), 0, 0) or V(0, 0, math.sign(f.Z))
+		local half = (math.abs(mesh.CFrame.RightVector:Dot(f)) * mesh.Size.X + math.abs(mesh.CFrame.LookVector:Dot(f)) * mesh.Size.Z) / 2
+		local wide = math.abs(mesh.CFrame.RightVector:Dot(f)) * mesh.Size.Z + math.abs(mesh.CFrame.LookVector:Dot(f)) * mesh.Size.X
+		local kind = #mine == 1 and "Cottage" or "Fourplex"
+		local ground = mesh.Position.Y - mesh.Size.Y / 2
+		local mid = V(mesh.Position.X, ground, mesh.Position.Z) + f * (half - KIT_HALF[kind])
+		local lot = mesh.Parent
+		-- what hung on the old walls: graffiti, lamps, signs
+		local inflate = mesh.Size + V(2.4, 0, 2.4)
+		for _, p in lot:GetChildren() do
+			if p:IsA("BasePart") and p ~= mesh then
+				local o = mesh.CFrame:PointToObjectSpace(p.Position)
+				if math.abs(o.X) < inflate.X / 2 and math.abs(o.Z) < inflate.Z / 2 and p.Position.Y > ground + 2 then
+					p:Destroy()
+				end
+			end
+		end
+		mesh:Destroy()
+		n += 1
+		local look = (n % #Kit.Looks[kind]) + 1
+		local m = Kit.place(kind, lot, CFrame.lookAt(mid, mid + f), look, { Front = true })
+		local near = OverlapParams.new()
+		near.FilterType, near.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, { lot, homes }
+		local function clash()
+			local cf, size = m.House:GetBoundingBox()
+			for _, h in workspace:GetPartBoundsInBox(cf * CFrame.new(0, 2, 0), size - V(1, 4, 1), near) do
+				if h.CanCollide then
+					return true
+				end
+			end
+			return false
+		end
+		if clash() then -- squeezed between other buildings: no outside stairs, and a little smaller to fit the gap
+			m:Destroy()
+			m = Kit.place(kind, lot, CFrame.lookAt(mid, mid + f), look, { Front = true, Stairs = true })
+			local _, size = m.House:GetBoundingBox()
+			local s = math.min(1, (wide - 0.6) / size.X)
+			m:ScaleTo(s)
+			m:PivotTo(m:GetPivot() + f * KIT_HALF[kind] * (1 - s)) -- keep the front on the street line
+		end
+		m:SetAttribute("Rebuilt", true)
+		-- the old yard where the new walls stand: trees, fences, bushes, junk
+		local cf, size = m.House:GetBoundingBox()
+		for _, c in lot:GetChildren() do
+			if c ~= m and (c.Name == "Tree" or c.Name == "Fence" or c.Name == "Bush" or c.Name == "Junk" or c.Name == "TrashPile" or c.Name == "Mailbox") then
+				local at = cf:PointToObjectSpace(c:GetPivot().Position)
+				if math.abs(at.X) < size.X / 2 + 1 and math.abs(at.Z) < size.Z / 2 + 1 then
+					c:Destroy()
+				end
+			end
+		end
+		made += 1
+		local slabs = {}
+		for _, d in m:GetDescendants() do
+			local slab = d.Name == "Door" and d:FindFirstChild("Slab")
+			if slab and slab.Position.Y - slab.Size.Y / 2 < ground + 3 and slab.CFrame.LookVector:Dot(f) > 0.9 then
+				table.insert(slabs, slab)
+			end
+		end
+		local pivot = m:GetPivot()
+		table.sort(slabs, function(a, b)
+			return pivot:PointToObjectSpace(a.Position).X < pivot:PointToObjectSpace(b.Position).X
+		end)
+		table.sort(mine, function(a, b)
+			return a:GetAttribute("Address") < b:GetAttribute("Address")
+		end)
+		for i, d in mine do
+			local slab = slabs[i]
+			if slab then
+				local cf = slab.CFrame * CFrame.new(0, 0, -0.65)
+				local shift = cf * d.CFrame:Inverse()
+				for _, p in d:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.CFrame = shift * p.CFrame
+					end
+				end
+				d.CFrame = cf
+				d.Size = V(slab.Size.X, slab.Size.Y, 0.6)
+				for _, old in d:GetChildren() do -- the painted door and number plate of the old house: the kit has real ones
+					if old.Name == "Looks" or old.Name == "Number" then
+						old:Destroy()
+					end
+				end
+				moved += 1
+			end
+		end
+	end
+	return ("%d old houses rebuilt from the kit, %d doors moved onto them"):format(made, moved)
+end
+
 return I

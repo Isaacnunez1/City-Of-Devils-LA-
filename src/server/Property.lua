@@ -12,8 +12,8 @@
 
 	Real rooms (owner, Dec 17: nothing teleports you): a place whose building has a Room part
 	with its address (tag HomeRoom, from KitBuilder Kit.insides()) is that room, in the city. You
-	open the door and walk in; who's inside is worked out from where they stand. Places without
-	one (the old solid buildings, the warehouse bays) still use a room under the map until rebuilt.
+	open the door and walk in; who's inside is worked out from where they stand. Every place is one
+	(Round 64): the rooms under the map are gone, and a door without a room isn't offered for rent.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -32,7 +32,6 @@ local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
 local Moderation = require(script.Parent.Moderation)
 local Machines = require(script.Parent.Machines)
-local Interiors = require(script.Parent.Interiors)
 local Doors = require(script.Parent.Doors)
 local Phone = require(script.Parent.Phone)
 local Use = require(script.Parent.Use)
@@ -134,14 +133,6 @@ local function showDoor(place)
 end
 
 -- Going in and out ----------------------------------------------------------------
-local function move(player, cf)
-	local character = player.Character
-	if character then
-		Security.allowTeleport(player, 2)
-		character:PivotTo(cf)
-	end
-end
-
 local enterHooks, leaveHooks = {}, {}
 function Property.onEnter(fn) -- fn(player, place, kicked)
 	table.insert(enterHooks, fn)
@@ -150,23 +141,12 @@ function Property.onLeave(fn) -- fn(player, place) once they're standing outside
 	table.insert(leaveHooks, fn)
 end
 
-local function goIn(player, place, kicked)
+local function goIn(_player, place)
 	if not place.room then
 		return
 	end
-	if place.real then -- the door opens; they walk in themselves
-		place.doorOpen = true
-		swing(place)
-		return
-	end
-	for _, fn in enterHooks do
-		task.spawn(fn, player, place, kicked)
-	end
-	insideOf[player] = place
-	place.people[player] = true
-	player:SetAttribute("Inside", place.address)
-	local size = Rooms.Sizes[place.size]
-	move(player, place.origin * CFrame.new(size.DoorX, 3.2, -size.Depth / 2 + 2.6) * CFrame.Angles(0, math.pi, 0))
+	place.doorOpen = true -- the door opens; they walk in themselves
+	swing(place)
 end
 
 local function goOut(player)
@@ -176,10 +156,7 @@ local function goOut(player)
 	end
 	insideOf[player] = nil
 	place.people[player] = nil
-	player:SetAttribute("Inside", nil)
-	if not place.real then -- (a real room: you're already standing where you are)
-		move(player, place.door.CFrame * CFrame.new(0, 3.2 - place.door.Size.Y / 2, -2.6))
-	end
+	player:SetAttribute("Inside", nil) -- (nobody is moved: they're already standing where they are)
 	for _, fn in leaveHooks do
 		task.spawn(fn, player, place)
 	end
@@ -295,22 +272,16 @@ local function occupy(player, place, home)
 	place.owner, place.home = player, home
 	place.people, place.openUntil, place.doorOpen = {}, nil, nil
 	home.Address = place.address
-	if place.real then
-		local shape = place.shape
-		place.room = Instance.new("Model")
-		place.room.Name = "Inside " .. place.address
-		place.room:SetAttribute("Size", place.size)
-		place.room:SetAttribute("Origin", place.origin)
-		place.room:SetAttribute("Width", shape.Width)
-		place.room:SetAttribute("Depth", shape.Depth)
-		place.room:SetAttribute("Power", shape.Power)
-		place.room:SetAttribute("Blocks", HttpService:JSONEncode(shape.Blocks))
-		place.exit = nil
-		fit(player, place, home)
-	else
-		place.room, place.exit = Interiors.build(place.address, place.size, place.origin)
-		Use.on(Use.prompt(place.exit, "Go out", place.address), place.exit, goOut)
-	end
+	local shape = place.shape
+	place.room = Instance.new("Model") -- what the machines are kept in, and what Client.Placement reads
+	place.room.Name = "Inside " .. place.address
+	place.room:SetAttribute("Size", place.size)
+	place.room:SetAttribute("Origin", place.origin)
+	place.room:SetAttribute("Width", shape.Width)
+	place.room:SetAttribute("Depth", shape.Depth)
+	place.room:SetAttribute("Power", shape.Power)
+	place.room:SetAttribute("Blocks", HttpService:JSONEncode(shape.Blocks))
+	fit(player, place, home)
 	place.room.Parent = roomsFolder
 	place.site = {
 		owner = player, cf = place.origin, size = place.shape,
@@ -333,7 +304,7 @@ local function vacate(place)
 	if place.owner.Parent then
 		place.owner:SetAttribute("Home", nil)
 	end
-	place.owner, place.home, place.site, place.room, place.exit, place.openUntil, place.doorOpen = nil, nil, nil, nil, nil, nil, nil
+	place.owner, place.home, place.site, place.room, place.openUntil, place.doorOpen = nil, nil, nil, nil, nil, nil
 	showDoor(place)
 end
 
@@ -746,7 +717,7 @@ function Property.setOpen(place, open)
 	end
 end
 
--- The room's size: Rooms.Sizes for the old rooms under the map, measured for a real one.
+-- The room's size, measured from the real room (Rooms.Sizes only names the kind and its rent).
 function Property.shape(place)
 	return place.shape or Rooms.Sizes[place.size]
 end
@@ -759,12 +730,7 @@ end
 
 -- Everybody out, and tape on the door if it's sealed.
 function Property.seal(place)
-	for person in table.clone(place.people) do
-		if not person:GetAttribute("Cuffed") and not place.real then -- (in a real room they walk out the door themselves)
-			goOut(person)
-		end
-	end
-	place.openUntil = nil
+	place.openUntil = nil -- (nobody is moved: whoever is inside walks out the door themselves)
 	showDoor(place)
 end
 
@@ -824,10 +790,7 @@ function kicking(player, place, began)
 		end
 		player.Character:SetAttribute("Act", "Push")
 		Remotes.WorldSound:FireAllClients("Pound", place.door.Position)
-		if place.exit then
-			Remotes.WorldSound:FireAllClients("Pound", place.exit.Position)
-		end
-		for _, model in place.real and realDoors(place) or {} do -- the door jumps in its frame
+		for _, model in realDoors(place) do -- the door jumps in its frame
 			model:SetAttribute("Kick", os.clock())
 		end
 		if not warned and os.clock() - started > 1.5 then
@@ -865,7 +828,7 @@ Property.friends = function() -- (a, b) same organization (Server.Orgs)
 	return false
 end
 
--- A real room: its floor faces the door (-Z, like the rooms under the map), and the box you count
+-- A real room: its floor faces the door (-Z), and the box you count
 -- as standing inside reaches the walls round it (rays that only see walls, not the furniture).
 function measure(place, part)
 	local toDoor = (place.door.Position - part.Position) * Vector3.new(1, 0, 1)
@@ -951,16 +914,6 @@ function Property.init()
 	outside.Name = "StreetMachines"
 	outside.Parent = workspace
 
-	local homes = workspace:WaitForChild("Homes", 10)
-	for _, door in homes and homes:GetChildren() or {} do
-		local address = door:GetAttribute("Address")
-		if address and Rooms.Sizes[door:GetAttribute("Size")] then
-			table.insert(ordered, { address = address, size = door:GetAttribute("Size"), door = door, people = {} })
-		end
-	end
-	table.sort(ordered, function(a, b)
-		return a.address < b.address
-	end)
 	local real = {}
 	for _, r in CollectionService:GetTagged("HomeRoom") do
 		local address = r:GetAttribute("Address")
@@ -968,14 +921,25 @@ function Property.init()
 			real[address] = r
 		end
 	end
-	for i, place in ordered do
-		places[place.address] = place
-		place.origin = CFrame.new(((i - 1) % 6 - 2.5) * 70, -140, (math.floor((i - 1) / 6) - 1) * 70)
-		place.shape = Rooms.Sizes[place.size]
-		if real[place.address] then
-			measure(place, real[place.address])
+	local homes = workspace:WaitForChild("Homes", 10)
+	for _, door in homes and homes:GetChildren() or {} do
+		local address = door:GetAttribute("Address")
+		if address and Rooms.Sizes[door:GetAttribute("Size")] then
+			if real[address] then
+				table.insert(ordered, { address = address, size = door:GetAttribute("Size"), door = door, people = {} })
+			else -- no room behind this door (KitBuilder Kit.insides() wasn't run on it): not for rent
+				warn("Property: no room for " .. address)
+			end
 		end
-		place.door:SetAttribute("Real", place.real ~= nil or nil)
+	end
+	table.sort(ordered, function(a, b)
+		return a.address < b.address
+	end)
+	for _, place in ordered do
+		places[place.address] = place
+		place.shape = Rooms.Sizes[place.size]
+		measure(place, real[place.address])
+		place.door:SetAttribute("Real", true)
 		place.door:SetAttribute("Rent", Rooms.Sizes[place.size].Rent)
 		showDoor(place)
 		-- The words on the prompt are different for everyone, so each device writes

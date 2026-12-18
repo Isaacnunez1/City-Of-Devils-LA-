@@ -162,7 +162,7 @@ RunService.RenderStepped:Connect(function(dt)
 	camera = workspace.CurrentCamera
 	local hard = Sky.now.Rain
 	local eye = camera.CFrame.Position
-	if hard < 0.04 or eye.Y < -15 then -- homes are under the map
+	if hard < 0.04 then
 		off()
 		return
 	end
