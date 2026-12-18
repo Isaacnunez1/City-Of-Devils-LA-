@@ -66,7 +66,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
    - [x] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87), ~~its shops that pay, sneaker wires and murals~~ (Round 88)
    - [x] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89), ~~lofts to rent~~ (Round 90), ~~shops that pay, sneaker wires, murals and a cash machine~~ (Round 91)
-   - [ ] Step 9: The Hills and the north desert: ~~Cresta Rd, the mansions and Diablo Point~~ (Round 92), ~~wild Diablo Thorn on the slopes~~ (Round 93). Next: the north desert
+   - [x] Step 9: The Hills and the north desert: ~~Cresta Rd, the mansions and Diablo Point~~ (Round 92), ~~wild Diablo Thorn on the slopes~~ (Round 93), ~~the north desert~~ (Round 94)
 
 **2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
 
@@ -83,6 +83,21 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 94 (Dec 18, 2026): The north desert
+
+The desert north of Hwy 66 isn't flat empty sand anymore. This finishes map step 9, so **the whole map from MAP.md is built**.
+
+- **Rock buttes:** seven sandstone and rock buttes stand between the canyon road and the back road, with boulders fallen around them. They break up the view, so you never see the whole road ahead (MAP.md, "Making the desert feel far").
+- **Plants and rocks:** 70 Joshua trees, 320 dry bushes and 80 boulder piles across the whole desert, thicker in the north. None of them stand on a road or the dirt back road.
+- **Power line:** wooden poles and sagging wires run along the canyon road (C3) out into the desert.
+- **Sol Seco:** a run-down trailer camp off the back road, about halfway between the ranch and the canyon road. It has six old trailers on cinder blocks with tarp awnings and camp chairs, a fire barrel with old couches around it, a water tank on stilts, a clothesline, junk cars, drums, a post fence and a hand-painted "SOL SECO / KEEP OUT" sign at the drive. At night the fire barrel is the only light for miles.
+- **New 3D models:** a Joshua tree, a boulder pile and a single-wide trailer, all made with Studio's model maker and added to the model builder.
+- **Tested:** I stood in the camp at night in a play test. The fire glows and you walk on the ground, not on top of anything strange. No errors.
+- **Decisions for you:**
+  - The trailers are closed for now (you can't go in). Sol Seco could later be a cheap place to hide out or rent, or a spot for meets and deals.
+  - The fire barrel burns all the time, day and night.
+- **To test:** drive the back road north from Hwy 66 and tell me if the desert feels empty enough, or too empty.
 
 ## Round 93 (Dec 18, 2026): Wild Diablo Thorn on The Hills
 

@@ -14,10 +14,12 @@ local B = require(script.Parent.CityBuilder)
 local Kit = require(script.Parent.KitBuilder)
 local T = B.tools
 local solid, deco, cyl, ghost, words, at, turn, prop, model, stage, tag, weeds = T.solid, T.deco, T.cyl, T.ghost, T.words, T.at, T.turn, T.prop, T.model, T.stage, T.tag, T.weeds
+local powerPole, wire = T.powerPole, T.wire
 local V, rgb, M, pi = Vector3.new, Color3.fromRGB, Enum.Material, math.pi
 local NORTH, SOUTH, WEST, EAST = turn(0), turn(pi), turn(pi / 2), turn(-pi / 2) -- which way the front faces
 local WOOD, OLDWOOD, RUST, DARK, WHITE = rgb(118, 92, 66), rgb(96, 82, 68), rgb(120, 74, 48), rgb(40, 38, 36), rgb(226, 222, 210)
 local DUST = rgb(160, 138, 106)
+local STEEL_OLD = rgb(112, 108, 102)
 local rng = Random.new(4466)
 
 local D = {}
@@ -398,9 +400,292 @@ function D.pozo()
 	end)
 end
 
+-- The north desert (docs/MAP.md step 9) ---------------------------------------------------
+-- Between Jade Row, the canyon road (C3) and the back road: rock buttes, Joshua trees, scrub and
+-- boulders, the power line along C3, and Sol Seco, a trailer camp off the back road.
+D.DESERT = { 1060, 1812, -1410, 480 } -- x from / to, z from / to: where scrub grows
+D.BUTTES = { -- x, z, how wide, how tall: north of Hwy 66, away from both roads
+	{ 1200, -1000, 70, 34 }, { 1300, -1250, 56, 26 }, { 1760, -1240, 64, 40 }, { 1420, -980, 40, 18 },
+	{ 1120, -760, 48, 22 }, { 1780, -680, 60, 30 }, { 1520, -540, 44, 20 }, { 1150, -380, 58, 24 },
+	{ 1790, -900, 46, 36 },
+}
+D.CAMP = { x = 1480, z = -790, face = SOUTH, w = 110, d = 74 } -- Sol Seco: its front faces the back road
+
+local anything = RaycastParams.new()
+anything.FilterType = Enum.RaycastFilterType.Exclude
+anything.FilterDescendantsInstances = {}
+anything.IgnoreWater = false
+-- Open desert here? (terrain first, not the dirt road (Mud), no road or building, not too steep)
+local function openAt(x, z, steep)
+	local hit = workspace:Raycast(V(x, 500, z), V(0, -900, 0), anything)
+	if not hit or hit.Instance ~= workspace.Terrain or hit.Normal.Y < (steep or 0.8) then
+		return nil
+	end
+	local m = hit.Material
+	if m == M.Mud or m == M.Water or m == M.Asphalt or m == M.Concrete or m == M.Pavement then
+		return nil
+	end
+	return hit
+end
+local function clearAround(x, z, r) -- nothing but open desert in a ring this wide
+	for i = 0, 7 do
+		local a = i * pi / 4
+		if not openAt(x + math.cos(a) * r, z + math.sin(a) * r, 0.3) then
+			return false
+		end
+	end
+	return openAt(x, z, 0.3) ~= nil
+end
+local function nearPlace(x, z, pad)
+	for _, spot in D.PLACES do
+		if math.abs(x - spot.x) < spot.w / 2 + pad and math.abs(z - spot.z) < spot.w / 2 + pad then
+			return true
+		end
+	end
+	local c = D.CAMP
+	return math.abs(x - c.x) < c.w / 2 + pad and math.abs(z - c.z) < c.d / 2 + pad
+end
+
+-- Rock buttes: piled terrain, wide at the foot and broken at the top (terrain only).
+function D.buttes()
+	return stage("D_Buttes", function(f)
+		local terrain, r = workspace.Terrain, Random.new(7301)
+		local made = 0
+		for _, b in D.BUTTES do
+			local x, z, w, h = b[1], b[2], b[3], b[4]
+			if clearAround(x, z, w * 0.75 + 14) and not nearPlace(x, z, w) then
+				local hit = openAt(x, z, 0.3)
+				local y = hit.Position.Y - 3
+				-- a wide skirt of rubble, then the body in layers that shrink and wander
+				terrain:FillBall(V(x, y - w * 0.25, z), w * 0.7, M.Sandstone)
+				local layers = math.max(2, math.floor(h / 6))
+				local cx, cz = x, z
+				for i = 0, layers do
+					local t = i / layers
+					local s = w * (0.95 - 0.45 * t)
+					cx += r:NextNumber(-3, 3)
+					cz += r:NextNumber(-3, 3)
+					terrain:FillBlock(CFrame.new(cx, y + i * 6, cz) * CFrame.Angles(0, r:NextNumber(0, pi), 0), V(s, 7, s * r:NextNumber(0.6, 0.9)), i % 2 == 0 and M.Sandstone or M.Rock)
+				end
+				terrain:FillBall(V(cx, y + layers * 6, cz), w * 0.22, M.Rock) -- the cap, rounded by the wind
+				for _ = 1, 5 do -- boulders fallen off it
+					local a, d = r:NextNumber(0, 2 * pi), w * r:NextNumber(0.55, 0.8)
+					local gx, gz = x + math.cos(a) * d, z + math.sin(a) * d
+					local g = openAt(gx, gz, 0.5)
+					if g then
+						prop(f, "Boulders", CFrame.new(g.Position - V(0, 1, 0)) * turn(r:NextNumber(0, 6)), r:NextNumber(0.7, 1.4), true)
+					end
+				end
+				made += 1
+			end
+			task.wait()
+		end
+		f:SetAttribute("Buttes", made)
+	end)
+end
+
+-- Joshua trees, creosote and boulders over the whole desert, thicker in the north.
+D.SCRUB = { Trees = 70, Bushes = 320, Rocks = 80 }
+function D.scrub()
+	return stage("D_Scrub", function(f)
+		local r = Random.new(7302)
+		local d = D.DESERT
+		local function place(name, n, gap, size)
+			local made, tries = 0, 0
+			while made < n and tries < n * 12 do
+				tries += 1
+				local x = r:NextNumber(d[1], d[2])
+				local z = d[3] + (d[4] - d[3]) * r:NextNumber() ^ 1.4 -- more of it to the north
+				local hit = openAt(x, z, 0.8)
+				if hit and not nearPlace(x, z, 12) and clearAround(x, z, gap) then
+					local cf = CFrame.new(hit.Position - V(0, 0.3, 0)) * turn(r:NextNumber(0, 2 * pi))
+					local p = prop(f, name, cf, r:NextNumber(size[1], size[2]), name ~= "Bush")
+					if name == "Bush" then
+						p.CastShadow = false
+					end
+					made += 1
+					if made % 40 == 0 then
+						task.wait()
+					end
+				end
+			end
+			return made
+		end
+		f:SetAttribute("Trees", place("JoshuaTree", D.SCRUB.Trees, 12, { 0.55, 1.05 }))
+		f:SetAttribute("Bushes", place("Bush", D.SCRUB.Bushes, 6, { 0.25, 0.6 }))
+		f:SetAttribute("Rocks", place("Boulders", D.SCRUB.Rocks, 10, { 0.5, 1.6 }))
+	end)
+end
+
+-- The power line along the canyon road: wooden poles on the south side, the wires sagging between.
+function D.poles()
+	return stage("D_Poles", function(f)
+		local W = require(script.Parent.WorldBuilder)
+		local road
+		for _, rd in W.ROADS do
+			if rd.name == "C3" then
+				road = rd
+			end
+		end
+		local pts = {}
+		for i = 1, #road.points - 1 do -- from the edge of Jade Row east
+			local a, b = road.points[i], road.points[i + 1]
+			local A, Bv = Vector2.new(a[1], a[2]), Vector2.new(b[1], b[2])
+			local len = (Bv - A).Magnitude
+			local dir = (Bv - A).Unit
+			local side = Vector2.new(-dir.Y, dir.X) -- the right-hand side going east is south
+			for s = 0, len - 1, 96 do
+				local p = A + dir * s + side * 34
+				if p.X > 1070 and p.X < 1800 then
+					table.insert(pts, { p, V(dir.X, 0, dir.Y) })
+				end
+			end
+		end
+		local last
+		for _, pt in pts do
+			local p = pt[1]
+			local hit = openAt(p.X, p.Y, 0.3)
+			if hit then
+				local foot = hit.Position - V(0, 0.5, 0)
+				local cf = CFrame.lookAt(foot, foot + pt[2]) -- the cross arm square to the line
+				powerPole(f, cf)
+				if last and (cf.Position - last.Position).Magnitude < 140 then
+					for _, dx in { -3.6, 3.6 } do
+						wire(f, (last * at(dx, 29.2, 0)).Position, (cf * at(dx, 29.2, 0)).Position)
+					end
+				end
+				last = cf
+			else
+				last = nil
+			end
+		end
+	end)
+end
+
+-- Sol Seco: a trailer camp off the back road. People who couldn't make rent in the city, and some
+-- who don't want to be found. The trailers are closed; the camp is somewhere to meet and hide a car.
+local function trailer(f, cf, r)
+	local m = model(f, "Trailer")
+	prop(m, "Trailer", cf * turn(r:NextNumber(-0.04, 0.04)), r:NextNumber(0.95, 1.05), true)
+	for _, z in { -8, 8 } do -- cinder blocks under it
+		solid(m, V(1.2, 0.8, 1.6), cf * at(-4, 0.4, z), rgb(130, 126, 118), M.Concrete)
+		solid(m, V(1.2, 0.8, 1.6), cf * at(4, 0.4, z), rgb(130, 126, 118), M.Concrete)
+	end
+	-- an awning of tarp and poles on the door side, a couple of chairs under it
+	local tarp = deco(m, V(8, 0.15, 14), cf * at(9.4, 8.2, 0) * CFrame.Angles(0, 0, -0.18), r:NextNumber() < 0.5 and rgb(70, 92, 110) or rgb(118, 96, 62), M.Fabric)
+	tarp.CastShadow = true
+	for _, z in { -6.5, 6.5 } do
+		cyl(m, 7.4, 0.3, cf * at(13, 3.7, z), STEEL_OLD, M.Metal)
+	end
+	for i = 1, 2 do
+		local c = cf * at(10 + i, 0, -2 + i * 2.5) * turn(r:NextNumber(-1, 1))
+		solid(m, V(1.8, 0.2, 1.8), c * at(0, 1.4, 0), rgb(64, 84, 70), M.Fabric)
+		solid(m, V(1.8, 1.8, 0.2), c * at(0, 2.3, 0.9), rgb(64, 84, 70), M.Fabric)
+	end
+	return m
+end
+
+local function fireBarrel(f, cf)
+	local m = model(f, "FireBarrel")
+	cyl(m, 3, 2.2, cf * at(0, 1.5, 0), rgb(84, 56, 40), M.CorrodedMetal)
+	local glow = deco(m, V(1.7, 0.2, 1.7), cf * at(0, 2.9, 0), rgb(255, 120, 40), M.Neon)
+	glow.Shape = Enum.PartType.Cylinder
+	glow.CFrame = cf * at(0, 2.9, 0) * CFrame.Angles(0, 0, pi / 2)
+	local fire = Instance.new("Fire")
+	fire.Size, fire.Heat, fire.Color, fire.SecondaryColor = 3, 6, rgb(255, 120, 40), rgb(120, 40, 10)
+	fire.Parent = glow
+	local light = Instance.new("PointLight")
+	light.Range, light.Brightness, light.Color = 18, 1.4, rgb(255, 140, 60)
+	light.Parent = glow
+	return m
+end
+
+local function waterTower(f, cf) -- a plastic tank up on a wooden stand
+	local m = model(f, "WaterTank")
+	for _, c in { { -2.6, -2.6 }, { 2.6, -2.6 }, { -2.6, 2.6 }, { 2.6, 2.6 } } do
+		solid(m, V(0.7, 10, 0.7), cf * at(c[1], 5, c[2]), OLDWOOD, M.Wood)
+	end
+	solid(m, V(6.6, 0.5, 6.6), cf * at(0, 10.2, 0), OLDWOOD, M.WoodPlanks)
+	local tank = cyl(m, 6.5, 6, cf * at(0, 13.7, 0), rgb(46, 46, 44), M.Plastic)
+	tank.CFrame = cf * at(0, 13.7, 0) * CFrame.Angles(0, 0, pi / 2)
+	cyl(m, 10, 0.3, cf * at(3.2, 5, 0), rgb(40, 40, 40), M.Plastic) -- the hose down
+	return m
+end
+
+function D.camp()
+	local spot = D.CAMP
+	return stage("D_Camp", function(f)
+		local r = Random.new(7303)
+		local cf = flatten(spot, M.Ground)
+		local yard = deco(f, V(spot.w, 0.1, spot.d), cf * at(0, 0.02, 0), rgb(134, 116, 92), M.Ground)
+		yard.Transparency = 0.3
+		-- trailers in two rough rows, doors facing the middle, with the fire between them
+		local rows = { { -40, -18, -pi / 2 }, { -12, -20, -pi / 2 }, { 18, -16, -pi / 2 }, { -30, 20, pi / 2 }, { 4, 22, pi / 2 }, { 36, 18, pi / 2 } }
+		for _, t in rows do
+			trailer(f, cf * at(t[1], 0, t[2]) * turn(t[3] + r:NextNumber(-0.12, 0.12)), r)
+		end
+		fireBarrel(f, cf * at(-6, 0, 2))
+		for i = 1, 4 do -- old seats round the fire
+			local a = i * pi / 2 + 0.4
+			prop(f, i == 2 and "Couch" or "Bench", cf * at(-6 + math.cos(a) * 6, 0, 2 + math.sin(a) * 6) * turn(-a - pi / 2), nil, true)
+		end
+		waterTower(f, cf * at(spot.w / 2 - 8, 0, spot.d / 2 - 8))
+		-- the fence: posts and chicken wire on three sides, the front open to the road
+		local hw, hd = spot.w / 2, spot.d / 2
+		local corners = { cf * at(-hw, 0, -hd), cf * at(-hw, 0, hd), cf * at(hw, 0, hd), cf * at(hw, 0, -hd) } -- (-Z is the front)
+		for i = 1, 3 do
+			postFence(f, corners[i].Position, corners[i + 1].Position, 4.5, OLDWOOD)
+		end
+		-- what people left: cars on blocks, junk, a clothesline, drums
+		prop(f, "Wreck", cf * at(hw - 14, 0, 2) * turn(0.3), nil, true)
+		prop(f, "Pickup2", cf * at(-hw + 10, 0, -2) * turn(1.5), nil, true)
+		prop(f, "Junk", cf * at(24, 0, -30) * turn(2), nil, true)
+		prop(f, "Mattress", cf * at(-20, 0, -30) * turn(0.6) * CFrame.Angles(0.15, 0, 0))
+		prop(f, "TrashPile", cf * at(30, 0, 2) * turn(1), nil, true)
+		for i = 1, 3 do
+			prop(f, "Drum", cf * at(hw - 16 - i * 2.4, 0, hd - 5), nil, true).Color = rgb(96, 72, 54)
+		end
+		local a, b = cf * at(-20, 0, 6), cf * at(-4, 0, 10)
+		for _, p in { a, b } do
+			cyl(f, 7, 0.3, p * at(0, 3.5, 0), OLDWOOD, M.Wood)
+		end
+		wire(f, a.Position + V(0, 6.6, 0), b.Position + V(0, 6.6, 0))
+		for i = 1, 4 do -- clothes on the line
+			local p = a.Position:Lerp(b.Position, i / 5) + V(0, 5.2 - math.sin(i / 5 * pi) * 2.2, 0)
+			deco(f, V(1.6, 2.2, 0.08), CFrame.lookAt(p, p + (b.Position - a.Position):Cross(V(0, 1, 0))), ({ rgb(150, 60, 50), rgb(70, 80, 110), rgb(190, 184, 170), rgb(60, 60, 64) })[i], M.Fabric)
+		end
+		-- the sign at the road: hand painted on a sheet of plywood
+		local sign = model(f, "CampSign")
+		local s = cf * at(-hw + 14, 0, -hd - 6) * turn(pi)
+		for _, x in { -3.6, 3.6 } do
+			solid(sign, V(0.5, 7, 0.5), s * at(x, 3.5, 0), OLDWOOD, M.Wood)
+		end
+		words(solid(sign, V(9, 3.4, 0.3), s * at(0, 5.6, 0), rgb(150, 128, 96), M.WoodPlanks), "SOL SECO", rgb(60, 36, 28), Enum.Font.PermanentMarker)
+		words(solid(sign, V(7, 1.4, 0.3), s * at(0, 3.2, 0), rgb(140, 120, 92), M.WoodPlanks), "KEEP OUT", rgb(140, 40, 30), Enum.Font.PermanentMarker)
+		-- the drive from the back road, and dust everywhere
+		deco(f, V(14, 0.1, 60), cf * at(-hw + 14, 0.03, -hd - 30), rgb(130, 112, 88), M.Ground).Transparency = 0.25
+		tumbleweeds(f, cf, spot.w + 30, spot.d + 30, 16)
+		local lamp = deco(f, V(0.9, 0.5, 0.8), cf * at(18, 9.6, -16), DARK, M.Metal) -- one bulb on a trailer: the only light out here
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness, light.Color, light.Enabled = 22, 0.9, rgb(255, 176, 96), false
+		light.Parent = lamp
+		tag(lamp, "StreetLamp")
+	end)
+end
+
+function D.north()
+	local out = {}
+	for _, fn in { D.buttes, D.camp, D.scrub, D.poles } do
+		local ok, r = pcall(fn)
+		table.insert(out, tostring(r))
+		task.wait()
+	end
+	return table.concat(out, " | ")
+end
+
 function D.all()
 	local out = {}
-	for _, fn in { D.gas, D.motel, D.ranch, D.strip, D.pozo } do
+	for _, fn in { D.gas, D.motel, D.ranch, D.strip, D.pozo, D.north } do
 		table.insert(out, fn())
 		task.wait()
 	end
