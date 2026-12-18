@@ -1403,6 +1403,42 @@ function Kit.insides()
 	return ("%d buildings, %d rooms; no room yet: %s"):format(made, rooms, table.concat(left, ", "))
 end
 
+-- Every other house opens too (owner, Dec 17): the packed cottages and fourplexes nobody rents
+-- get the kit's insides (no HomeRoom, nobody's address), and the Dark block comes out. About a
+-- third stand empty (attribute Vacant: Server.Doors leaves their doors unlocked), the rest are
+-- lived in and locked. Same answer every run: the dice come from where the house stands.
+function Kit.openAll()
+	local made, empty = 0, 0
+	for _, m in workspace:GetDescendants() do
+		local kind = m:IsA("Model") and kindOf(m)
+		local kit = kind and ServerStorage.CityKit[kind]:FindFirstChild("Inside")
+		if kit and not m:FindFirstChild("Inside") then
+			local dark = m:FindFirstChild("Dark", true)
+			if dark then
+				dark:Destroy()
+			end
+			local inside = kit:Clone()
+			local move = m:GetPivot() * ServerStorage.CityKit[kind]:GetPivot():Inverse()
+			for _, p in inside:GetDescendants() do
+				if p.Name == "Room" then
+					p:Destroy()
+				elseif p:IsA("BasePart") then
+					p.CFrame = move * p.CFrame
+				end
+			end
+			inside.Parent = m
+			made += 1
+			local at = m:GetPivot().Position
+			local vacant = Random.new(math.floor(at.X * 7 + at.Z * 13)):NextNumber() < 0.35
+			m:SetAttribute("Vacant", vacant or nil)
+			if vacant then
+				empty += 1
+			end
+		end
+	end
+	return ("%d houses opened, %d of them empty"):format(made, empty)
+end
+
 -- The number by each front door: the real address on homes you can rent, its own made-up
 -- number on every other house (the kit's copies all said the same one). Run after I.rentable().
 function Kit.numbers()

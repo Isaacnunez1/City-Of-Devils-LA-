@@ -36,6 +36,12 @@ local function shutBuilding(model)
 	return b and (b:GetAttribute("Shut") or (b.Parent and b.Parent:GetAttribute("Shut")))
 end
 
+-- Empty houses (KitBuilder Kit.openAll, attribute Vacant) are left unlocked: anyone can walk in.
+local function vacant(model)
+	local b = building(model)
+	return b and (b:GetAttribute("Vacant") or (b.Parent and b.Parent:GetAttribute("Vacant")))
+end
+
 function Doors.guard(fn)
 	table.insert(guards, fn)
 end
@@ -130,7 +136,7 @@ local function add(model, kind, part)
 	part:SetAttribute("Solid", part.CanCollide or nil)
 	if kind == "swing" then
 		local b = building(model)
-		if not COMMERCE[b and b.Name or ""] and not model:GetAttribute("Locked") then
+		if not COMMERCE[b and b.Name or ""] and not model:GetAttribute("Locked") and not vacant(model) then
 			model:SetAttribute("Locked", shutBuilding(model) and "Boarded up. Nobody lives here." or "Locked. Nobody's answering.")
 		end
 	end

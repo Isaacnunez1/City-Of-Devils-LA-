@@ -22,7 +22,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Rented homes inside their own buildings~~ (Round 58): 121 of the 139 homes. The 18 in the old solid buildings still use the rooms under the map until those buildings are rebuilt
    - [x] ~~Warehouse bays inside the Rust St Warehouse~~ (Round 60): the gate lifts and you really drive the box truck in
    - [x] ~~Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing~~ (Round 61)
-   - [ ] Every other building in the playable city opens: the packed cottages and fourplexes, the flats over the shop rows. Some are lived in and locked, some empty
+   - [x] ~~Every packed cottage and fourplex opens: furnished inside, some empty and open, the rest lived in and locked~~ (Round 62)
+   - [ ] The shop rows: shops you can walk into behind the shutters, and the flats upstairs
    - [ ] Take the old underground rooms out
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
@@ -73,6 +74,25 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 62 (Dec 17, 2026): every house opens
+
+**What's new**
+- **The last closed-up houses have real rooms.** 11 houses nobody rents (packed cottages and fourplexes in Frontera West, and two apartment blocks in La Línea) were dark boxes behind their windows. Now they have the same rooms and furniture as the ones you rent: kitchen, bed, couch, lights.
+- **Some are empty, some are lived in.** About a third stand empty, with the door unlocked: you can walk straight in. (In Frontera West that's one fourplex and two cottages; in La Línea, both apartment blocks.) The rest are lived in and locked: the handle rattles and "Locked. Nobody's answering."
+- Every rentable home already had its own real room (Round 58), so every house in the playable city is now a real place on the same map. Nothing teleports you.
+
+**What to test**
+- Go to Frontera West (south-west, by the border fence), find a boarded cottage and try its door. Some open, some don't.
+
+**Checks I ran**
+- Walked up to an empty cottage in Frontera West, opened the door, and walked 14 studs in with the W key: kitchen and bed inside, no errors. Counted the doors: all 21 doors of the empty houses are unlocked, every other house door is still locked.
+
+**Choices I made (please check)**
+- Which house is empty is fixed by where it stands, so it's the same every server. Empty houses have nothing worth taking for now; squatters, stuff to steal and residents living in the locked ones can come later.
+- The shop rows (shops downstairs, flats upstairs) are a bigger job: the next round.
 
 ---
 
