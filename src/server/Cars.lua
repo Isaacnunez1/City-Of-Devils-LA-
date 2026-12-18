@@ -188,7 +188,7 @@ local function belongs(player, who)
 	return who ~= nil and (player == who or Orgs.same(player, who))
 end
 local function mine(player, car)
-	return car.def.Police and not car.holder and player:GetAttribute("OnDuty") ~= nil or belongs(player, car.owner) or belongs(player, car.holder)
+	return car.def.Police and not car.holder and player:GetAttribute("OnDuty") ~= nil or belongs(player, car.owner) or belongs(player, car.holder) or car.lent == player
 end
 
 local function speedOf(car)
@@ -1603,7 +1603,7 @@ function Cars.init()
 					warn("Car check: " .. tostring(problem))
 				end
 				if tick % 10 == 0 then
-					if car.owner or car.holder or car.def.Police then
+					if car.owner or car.holder or car.lent or car.def.Police then
 						local friends = {}
 						for _, other in Players:GetPlayers() do
 							if mine(other, car) then

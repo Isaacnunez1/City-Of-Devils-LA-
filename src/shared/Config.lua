@@ -18,6 +18,28 @@ return {
 	ParcelPay = { 34, 0.11 }, -- for one, and more for every stud it's away
 	ParcelSeconds = 330, -- how long they wait for you
 	OfferSeconds = 75, -- how long you have to accept
+	-- Beto's trust (Server.Deliveries, DESIGN.md 12b): one point a delivery, less for letting him down
+	Courier = {
+		Regular = 15, -- 5 boxes at a time, a little more pay, he texts you when he has work
+		Trusted = 40, -- he lends you his van for runs to other districts
+		Hand = { 3, 5, 5 }, -- boxes he gives you: new face, regular, trusted
+		Pay = { 1, 1.15, 1.25 }, -- on top of the usual pay
+		Lose = 3, -- trust lost when a box goes missing (dead, robbed, dropped)
+		Late = 1, -- when they give up waiting
+		Ping = { 300, 480 }, -- seconds between his "come through" texts once you're a regular
+		Van = {
+			Boxes = { 8, 12 }, -- in the back
+			Stops = { 3, 4 }, -- places in other districts
+			PerBox = 50, -- a box out of town pays this, plus 0.03 a stud from his spot
+			Minutes = 22, -- to drop everything and bring it back
+			Back = 30, -- studs from his spot that count as brought back
+			Repair = 6, -- dollars per point of damage (0 to 100), out of your pay
+			Wreck = 5, -- trust lost bringing it back badly hurt (over 60)
+			Abandon = 10, -- trust lost not bringing it back at all
+			Ban = 7200, -- seconds (real time) before he lends it again after that
+			Run = 3, -- trust for a run done right
+		},
+	},
 
 	WithdrawAmount = 100,
 	Hideout = { -- stash houses: spots in empty casitas Nestor rents out (Server.Hideouts)

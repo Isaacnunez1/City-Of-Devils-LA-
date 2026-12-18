@@ -68,7 +68,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89), ~~lofts to rent~~ (Round 90), ~~shops that pay, sneaker wires, murals and a cash machine~~ (Round 91)
    - [x] Step 9: The Hills and the north desert: ~~Cresta Rd, the mansions and Diablo Point~~ (Round 92), ~~wild Diablo Thorn on the slopes~~ (Round 93), ~~the north desert~~ (Round 94)
 
-**2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
+**2. ~~Right after the map: Beto's trust~~ (done, Round 95)** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
 
 **3. Then the owner's Dec 18 additions** (all approved; full rules in DESIGN.md section 13b), in this order:
    - [ ] Street races and takeovers (Redline makes cars faster; no betting)
@@ -83,6 +83,24 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 95 (Dec 18, 2026): Beto's trust and his van
+
+Beto now remembers how you work for him, and moves you up. This is the first item after the map.
+
+- **Trust:** every box you deliver is a point. Losing a box (you died, got robbed, dropped it) costs 3. Letting a customer give up on you costs 1. If you'd already delivered boxes before this update, each of them counts.
+- **New face (under 15):** same as before: 3 boxes at a time, on foot, drop-offs only in The Flats.
+- **Regular (15 and up):** 5 boxes at a time, 15% more pay, and Beto texts you every 5 to 8 minutes when you have no boxes ("Got a stack for you. Come through."). When you reach it he texts you about it.
+- **Trusted (40 and up):** talking to Beto now offers **"Give me the van."** He lends you his white van with 8 to 12 boxes in the back and texts you 3 or 4 stops in other districts (Barrio Ceniza, La Línea, Kingsdale, Jade Row, Frontera West, Downtown...), in the order you'd drive them. At each stop the customer comes out; park the van close and hold E, and the boxes come out of the back (or from your pockets). After the last one, bring the van back to the plaza and leave it. Then he pays you everything at once, about $800 to $1,000 a run, as dirty cash, and you gain 3 trust.
+- **Your own car:** a trusted courier with their own car parked near Beto also gets **"I'll take a load in my car."** It works the same, but you're paid at each stop and don't have to bring anything back.
+- **Damage and losing the van:** the repair comes out of your pay ($6 per point of damage). Bring it back badly wrecked and you also lose 5 trust. If the van is gone (blown up, or not back within 22 minutes), you lose 10 trust and he won't lend it again for 2 hours.
+- **Cops:** the boxes in the van are a trunk like any other, so a trunk search after an arrest finds them ("Sealed package from the trunk"). Then the run can't be finished.
+- **Tested:** in a play test I set my trust to 45 and took the van. It had 12 boxes for 4 stops (La Línea, Kingsdale, Jade Row, Frontera West). At every stop the customer came out, and pressing E took the boxes from the van. After I brought it back, Beto paid $1,460 (before I lowered the pay), my trust went up by 3 and the van was gone. I also tested losing the van: trust went from 45 to 35 (back to regular), with the 2-hour wait. No errors.
+- **Decisions for you:**
+  - Van runs pay about $50 a box plus a bit for distance: roughly $800 to $1,000 for 20 minutes. The first try paid $1,460, which felt like too much next to the other jobs, so I lowered it.
+  - Pay for van runs is held until the van is back. That's how the repair can come out of it, and it gives you a reason to bring it back.
+  - I didn't test the dialog buttons themselves (the menu with "Give me the van."), only what they do.
+- **To test:** get to 40 trust (or ask me to set it), take the van and do a full run.
 
 ## Round 94 (Dec 18, 2026): The north desert
 
