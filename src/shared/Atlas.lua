@@ -34,6 +34,9 @@ Atlas.Districts = {
 	{ "METRO DIVISION 9", -740, -1310 },
 	{ "ARROYO FIELD", -820, -1060 },
 	{ "POLICE IMPOUND", -640, -1060 },
+	{ "RAMOS SALVAGE", 1135, -50 },
+	{ "SELF STORAGE", 1130, -260 },
+	{ "TRUCK YARD", 1125, -1100 },
 	{ "DESERT", 1500, -300 },
 }
 

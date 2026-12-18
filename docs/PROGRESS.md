@@ -15,7 +15,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Cresta Heights rules: dealing has to be quieter (neighbours notice twice as fast), crimes there add heat faster, private security and more cops on the streets~~ (Round 121)
    - [x] ~~The bare ground east of the hills, between Jade Row and Barrio Ceniza (orange, right): give it a purpose~~ (Round 122: Las Lomas Oil Field, Lomas substation, Lomas Rd)
    - [x] ~~The bare lot in the north-west between the port freeway and Downtown (orange, top left)~~ (Round 123: Depot St, Metro Division 9 bus yard, Arroyo Field, the police impound)
-   - [ ] The strip along the desert edge east of Jade Row and Barrio Ceniza (orange, right edge) (plan: billboards, storage yards, a salvage yard, power lines)
+   - [x] ~~The strip along the desert edge east of Jade Row and Barrio Ceniza (orange, right edge)~~ (Round 124: self storage, salvage yard, truck parking, billboards, power poles)
    - [ ] Take the Maps satellite picture again so the app shows all of it
 
 **000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
@@ -118,6 +118,19 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 124 (Dec 18, 2026): the desert edge east of Jade Row and Barrio Ceniza
+Your map notes said the strip where the city meets the desert looked unfinished. It now has the things that sit at the edge of a real LA-style city.
+- **A sidewalk and power poles** down the east side of the districts' last street, with weeds in the cracks and driveways into each yard.
+- **Desert Lock Self Storage** (east of Barrio Ceniza): three long rows of roll-up units in faded orange and blue, an office, a keypad at the gate, yard lights.
+- **Ramos Auto Salvage** (east of Barrio Ceniza): a sheet-metal front wall with graffiti, rows of junked cars with more stacked on top, tyre piles, a crusher with crushed cubes, an old crane with a magnet, the office shack and a BEWARE OF DOG sign with a dog house.
+- **Truck & trailer parking** (east of Jade Row): trailers in a row on their wheels, semi cabs and box trucks, a fuel shack.
+- **Five billboards** facing the city, all made-up ads: a lawyer, the Desert Rose motel, the Metro, a tyre shop, the salvage yard. They have catwalks and lamps that come on at night.
+- **Maps:** the three yards are in the Maps data.
+
+**What to test:** drive the east street of Barrio Ceniza and Jade Row and look out at the edge; walk into each yard; check the billboards at night.
+
+**Decisions I made:** everything is scenery for now. The salvage yard could later sell car parts or buy stolen cars (like Nando), and storage units could become a cheap place to stash things. Tell me if you want either.
 
 ## Round 123 (Dec 18, 2026): the north-west lot gets a bus yard, a ballpark and the police impound
 Your map notes said the bare lot between the river and Downtown, north of the D1 freeway, looked like a map bug. It now has three things a real city puts on land like that.
