@@ -1142,6 +1142,25 @@ function Kit.place(name, parent, cf, look, skip)
 	return m
 end
 
+-- A shop row's own signs: the kit's copy has one set, so every copy on the map gets new names
+-- (from names, or Kit.SIGNS) and colors. r = a Random.
+Kit.SIGNS = SIGNS
+function Kit.reSign(m, r, names)
+	local left = table.clone(names or SIGNS)
+	for _, board in m:GetDescendants() do
+		if board.Name == "ShopSign" and board:IsA("BasePart") and #left > 0 then
+			local label = board:FindFirstChildWhichIsA("TextLabel", true)
+			local color = SIGN_COLORS[r:NextInteger(1, #SIGN_COLORS)]
+			board.Color = color
+			if label then
+				label.Text = table.remove(left, r:NextInteger(1, #left))
+				label.TextColor3 = (color.R + color.G + color.B) > 1.6 and rgb(40, 34, 30) or rgb(236, 226, 200)
+			end
+		end
+	end
+	return m
+end
+
 -- The dealer's car (docs/art/black-market-dealer.png): the front of our sedan joined to an open,
 -- loaded trunk. Both meshes are cut to fit, uploaded, and kept as CityAssets.DealerCar.
 function Kit.dealerCar()

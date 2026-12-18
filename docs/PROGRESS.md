@@ -15,7 +15,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Two-storey shop rows with roll-up shutters, signs, flats upstairs and a fire escape~~ (Round 45). Still to come: painted murals and narrow alleys
    - [x] ~~The LA side of the border populated: Frontera West, from Fence Row to the river~~ (Round 45)
    - [ ] The Flats' home streets re-laid tight (see Round 45: the blocks are already full of rentable homes, their yards and shop parking, so this means rebuilding those blocks around the homes, not filling gaps)
-   - [ ] The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it
+   - [x] ~~The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it~~ (Round 46)
    - [ ] Border patrol and county sheriffs watching the border area for smugglers and anything suspicious
    - [ ] Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks (the port's own step moves up)
    - [ ] More rentable homes in the packed-in houses (they're shut for now)
@@ -34,6 +34,25 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 46 (Dec 17, 2026): the border crossing comes alive
+
+**What's new**
+- **The line of cars.** About 15 cars and trucks wait nose to tail to come north into the city, back to the edge of the map. The front one stops at the booth for 7 to 14 seconds, the arm lifts, it drives through and turns onto Hwy 66, and the line creeps up. A short line goes south too: cars come off Hwy 66, wait a few seconds and drive into Mexico. At night they have their lights on. They're only for looks: every phone runs its own, like the freeway cars, so they cost the server nothing.
+- **Vendors between the lanes.** Three of them walk up and down the line carrying a cooler or a tray, stop by the cars and call out ("¡Churros, churros calientes!", "Water, cold water, one dollar!", "Chargers, phone chargers, five dollars!"). There's no alcohol or cigarettes, only food, water and junk.
+- **People crossing on foot.** A covered walkway outside the east fence, with its own fence, lamps and queue rails, leads to a pedestrian crossing building on the fence line ("PEDESTRIANS · PEATONES"). Seven people at a time walk it, most coming north into the city. They go in at the building's door.
+- **The other side.** Two rows of two-storey shops face the line from Mexico, with Spanish signs: Casa de Cambio, Farmacia, Curios, Seguros Auto, Dentista, Tacos el Güero and more.
+- **Every shop row has its own signs now.** Before this, every copy had the same three names.
+
+**How to test**
+- Drive down the checkpoint road to the booths and watch the line move and the arms go up. Walk along Hwy 66 by the pedestrian crossing and watch people come out of the walkway.
+- On a phone: 60 fps on the emulated Galaxy A06 at the crossing, with no errors.
+
+**Choices I made**
+- The people and vendors only exist while a player is within about 330 studs of the crossing, like everybody else.
+- You can't get onto the walkway or into Mexico through the crossing building. Its doors are the other country's, and the walkway is fenced. The way across is still the gap the back road uses.
+- The cars in line are scenery. The truck runs will use these same lanes and the inspection bay with real trucks later.
+- **Next:** border patrol and county sheriffs watching the border area.
 
 ## Round 45 (Dec 17, 2026): Frontera West, and shop rows
 

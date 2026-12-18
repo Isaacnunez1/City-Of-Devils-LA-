@@ -247,6 +247,9 @@ function I.block(cx, cz, hx, hz, folder, rng, ground, only)
 		else
 			local name = size.kit or kind
 			m = Kit.place(name, folder, cf, rng:NextInteger(1, #Kit.Looks[name]), size.skip)
+			if size.shop then
+				Kit.reSign(m, rng)
+			end
 		end
 		m:SetAttribute("Shut", true)
 		count += 1

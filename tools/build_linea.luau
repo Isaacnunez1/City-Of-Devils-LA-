@@ -447,9 +447,73 @@ function L.checkpoint()
 	end)
 end
 
+-- Life round the checkpoint (the owner, Dec 17: "way too empty and isolated"). The walkway for people
+-- on foot outside the east fence, the pedestrian crossing on the fence line, and the other side's
+-- shops facing the line of cars. The cars and the people are Client.Crossing and Server.Crossing.
+L.WALK = { x = 959, top = 1.2, north = 516, south = 812 } -- Server.Crossing walks people along this
+local OTHER_SIDE = { "CASA DE CAMBIO", "FARMACIA", "CURIOS", "SEGUROS AUTO", "DENTISTA", "TACOS EL GÜERO", "ARTESANIAS", "ABARROTES", "OPTICA", "CAMBIO $", "BOTICA", "RECUERDOS", "MARISCOS", "TORTILLERIA", "CELULARES", "PLATERIA" }
+function L.crossing()
+	local x = L.CHECK
+	local Kit = require(script.Parent.KitBuilder)
+	local r = Random.new(9191)
+	return stage("L_Crossing", function(f)
+		local w = L.WALK
+		-- the walkway: raised concrete, its own fence on the outside, a roof over the last stretch
+		local walk = solid(f, V(12, w.top + 1, w.south - w.north + 8), at(w.x, (w.top - 1) / 2, (w.north + w.south) / 2), rgb(170, 164, 152), M.Concrete)
+		picture(walk, "GroundGrime", Enum.NormalId.Top, 30, 30, 0.1)
+		T.fence(f, V(w.x + 6.4, w.top, w.north + 2), V(w.x + 6.4, w.top, w.south + 4), 10)
+		for z = w.north + 30, w.south, 60 do
+			T.streetLamp(f, CFrame.lookAt(V(w.x + 5.6, w.top, z), V(w.x - 1, w.top, z)))
+		end
+		for z = w.north + 4, w.north + 120, 12 do -- the covered stretch, where the line forms at rush hour
+			for _, dx in { -5.6, 5.6 } do
+				solid(f, V(0.5, 10, 0.5), at(w.x + dx, w.top + 5, z), rgb(120, 122, 124), M.Metal)
+			end
+		end
+		local roof = solid(f, V(13, 0.5, 120), at(w.x, w.top + 10.2, w.north + 62), rgb(150, 154, 156), M.Metal)
+		picture(roof, "WallGrime", Enum.NormalId.Top, 20, 20, 0.3)
+		for z = w.north + 20, w.north + 110, 30 do -- the rails people queue between
+			deco(f, V(0.2, 0.2, 26), at(w.x, w.top + 3, z), rgb(160, 162, 164), M.Metal)
+		end
+		-- the pedestrian crossing: a low hall on the fence line, doors at both ends
+		local hall = model(f, "PedestrianCrossing")
+		local hc = at(w.x + 4, 0, 501)
+		local tone = rgb(196, 188, 172)
+		for _, s in { { V(26, 14, 1), at(0, 7, -15) }, { V(26, 14, 1), at(0, 7, 15) }, { V(1, 14, 30), at(-13, 7, 0) }, { V(1, 14, 30), at(13, 7, 0) } } do
+			local wall = solid(hall, s[1], hc * s[2], tone, M.Concrete)
+			picture(wall, "WallGrime", Enum.NormalId.Front, 20, 14, 0.2)
+		end
+		solid(hall, V(28, 1, 32), hc * at(0, 14.5, 0), rgb(120, 116, 110), M.Concrete)
+		solid(hall, V(26, w.top, 30), hc * at(0, w.top / 2, 0), rgb(150, 146, 140), M.Concrete)
+		for _, z in { -15.6, 15.6 } do -- dark glass doors: you can't get through, they're the other country's
+			local door = solid(hall, V(8, 9, 0.3), hc * at(-4, w.top + 4.5, z), rgb(30, 36, 40), M.Glass)
+			door.Transparency = 0.15
+			local sign = deco(hall, V(16, 2.4, 0.3), hc * at(0, 12, z + (z > 0 and 0.4 or -0.4)), rgb(36, 60, 92), M.Metal)
+			words(sign, z < 0 and "PEDESTRIANS  ·  PEATONES" or "MÉXICO  ·  PEATONES", rgb(232, 232, 222), Enum.Font.GothamBold, z < 0 and Enum.NormalId.Front or Enum.NormalId.Back)
+			local tube = deco(hall, V(6, 0.25, 0.6), hc * at(-4, 10, z + (z > 0 and 0.6 or -0.6)), rgb(240, 244, 248), M.Neon)
+			local light = Instance.new("SpotLight")
+			light.Face, light.Angle, light.Range, light.Brightness, light.Shadows, light.Parent = Enum.NormalId.Bottom, 120, 18, 1.2, false, tube
+		end
+		-- the other side: shop rows on both sides of the line, facing it, their signs in Spanish
+		for _, side in { -1, 1 } do
+			local face = side < 0 and x - 55 or x + 72 -- the middle of each row (east of the walkway on that side)
+			local pad = solid(f, V(34, 1.6, 270), at(face, -0.2, 680), rgb(150, 144, 136), M.Concrete)
+			picture(pad, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.1)
+			for z = 565, 800, 43 do
+				local m = Kit.place("ShopRow", f, CFrame.lookAt(V(face + side * 3, 0.6, z), V(face + side * 3 - side, 0.6, z)), r:NextInteger(1, #Kit.Looks.ShopRow))
+				Kit.reSign(m, r, OTHER_SIDE)
+				m:SetAttribute("Shut", true)
+			end
+			for z = 560, 800, 48 do
+				T.streetLamp(f, CFrame.lookAt(V(face - side * 15, 0.6, z), V(face - side * 20, 0.6, z)))
+			end
+		end
+	end)
+end
+
 function L.all()
 	local out = {}
-	for _, step in { L.ground, L.homes, L.strip, L.under, L.checkpoint } do
+	for _, step in { L.ground, L.homes, L.strip, L.under, L.checkpoint, L.crossing } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then
