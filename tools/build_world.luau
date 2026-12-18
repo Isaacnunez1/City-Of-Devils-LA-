@@ -223,7 +223,8 @@ function W.ground(first, last)
 						local m, o = M.Air, 0
 						if fill > 0 then
 							m, o = mat, fill
-						elseif y < W.SEA_LEVEL and kinds[i][k] ~= "river" and kinds[i][k] ~= "flats" and kinds[i][k] ~= "wash" then
+						elseif y < W.SEA_LEVEL and kinds[i][k] ~= "river" and kinds[i][k] ~= "flats" and kinds[i][k] ~= "wash"
+							and (cx + i * 4 - 2) - W.coast(cz + k * 4 - 2) < 140 then -- the sea only: low ground inland (the desert) stays dry
 							m, o = M.Water, math.clamp((W.SEA_LEVEL - y) / 4, 0, 1)
 						end
 						local vx, vz = cx + i * 4 - 2, cz + k * 4 - 2

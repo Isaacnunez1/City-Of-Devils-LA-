@@ -6,6 +6,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
+- **Packing The Flats tighter:** almost every block in The Flats is already full of rentable homes. What spreads it out is the wide street grid (a block every 140 studs, streets 52 wide). Making it tighter means narrower streets, which moves every home, and that would break the saved homes. Do you want me to rebuild The Flats tighter anyway (people would lose the homes they rent there), or leave The Flats as it is and pack the new districts tighter instead?
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
@@ -59,7 +60,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
-   - [ ] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). Next: the places out in the desert (gas station, motel, ranch, airstrip), then truck runs
+   - [ ] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). Next: truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
    - [ ] Step 5: The Industrial Belt
    - [ ] Step 6: Port Diablo
@@ -82,6 +83,20 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 75 (Dec 17, 2026): four places out in the desert
+
+The next map step. The desert had nothing in it between La Línea and the mountains. Now there are four places to find, each beat-up and empty, ready for jobs later:
+
+- **The gas station** on Hwy 66, just past where it turns east: the pumps and the mart from The Flats, boarded up and dusty, with a dead "GAS FOOD / CLOSED" sign, a wrecked car, a dead pickup, trash and a pile of tires.
+- **The Desert Rose motel** further out on Hwy 66: a two-storey motel facing the road, doors you can open, and a pole sign whose "DESERT ROSE / MOTEL / VACANCY" lights up at night so you can see it from far off.
+- **A ranch** by the bend of the dirt back road: a small house, a pole barn with hay, a windmill, a water tank and trough, a corral, an old pickup and junk.
+- **A dirt airstrip** in the far southeast desert, by the canyon road: a runway marked with white tires, a hangar with drums, an engine hoist and a tool chest, a windsock and a shack.
+- **Fixed:** the low desert ground had a dozen stray ponds left over from the sea fill. They're gone, and the builder now only puts water where the sea is.
+- **Tested:** looked at each place from the road and from the air, turned the motel round to face the highway, played a test: no errors. None of these buildings can be rented, so no addresses changed.
+- **Decision:** they're empty for now. The airstrip and the ranch are where truck runs and gun running will go; the motel can rent rooms by the night later.
+- **Decision you need to make (below in "Needs you"):** packing The Flats tighter.
+- **To test:** drive Hwy 66 east out of La Línea at night and look for the motel sign.
 
 ## Round 74 (Dec 17, 2026): you can see someone using a car's hidden compartment
 
