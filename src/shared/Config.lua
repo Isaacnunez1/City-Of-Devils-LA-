@@ -20,6 +20,14 @@ return {
 	OfferSeconds = 75, -- how long you have to accept
 
 	WithdrawAmount = 100,
+	Hideout = { -- stash houses: spots in empty casitas Nestor rents out (Server.Hideouts)
+		Rent = 300, -- for Days days, from the bank first, then cash
+		Days = 3,
+		Ahead = 9, -- most days you can have paid for
+		Most = 2, -- spots one person can rent
+		Holds = 120, -- pounds, and cash and guns take room too (like a trunk)
+		PryTime = 10, -- seconds of loud work for somebody else to get in
+	},
 	Clean = { -- dirty and clean cash (Server.Fronts)
 		Week = 10000, -- dirty cash an account takes in a week (every ATM together); past that it won't
 		Fronts = { "Palmera Laundromat", "Suds & Duds Laundry", "Taco Spot" }, -- the owners who'll run your money
@@ -107,7 +115,7 @@ return {
 	CareOctane = 10, -- extra octane for a plant that never went dry
 
 	-- The supplier
-	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone", "EmptyDrum", "DrumFiller" },
+	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "FloorSafe", "Vault", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone", "EmptyDrum", "DrumFiller" },
 	WholesalePrice = 30, -- per can at 90 octane
 	-- Bulk: 55-gallon drums on a hand truck (Server.Haul), in the back of a box truck (Server.Cars),
 	-- sold to Ozzie at the Terminal 4 workshop (Server.Dock)

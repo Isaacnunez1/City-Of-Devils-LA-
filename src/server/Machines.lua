@@ -631,6 +631,8 @@ local function storage(title)
 end
 KINDS.Shelf = storage("Metal shelf")
 KINDS.Stash = storage("Floor stash")
+KINDS.FloorSafe = storage("Floor safe")
+KINDS.Vault = storage("Hidden vault")
 KINDS.Boxes = storage("Your boxes")
 
 local function closeStore(player)
@@ -847,6 +849,11 @@ function Machines.build(site, record)
 		body.Size = Vector3.new(def.W, def.Hidden and 0.12 or 3, def.D)
 		body.Color = Color3.fromRGB(84, 64, 46)
 		body.Material = Enum.Material.WoodPlanks -- a stash is just a few loose boards
+		if record.K == "FloorSafe" then -- a worn rug over the safe
+			body.Color, body.Material = Color3.fromRGB(96, 44, 38), Enum.Material.Fabric
+		elseif record.K == "Vault" then -- a stained steel plate in the concrete
+			body.Color, body.Material = Color3.fromRGB(70, 70, 68), Enum.Material.DiamondPlate
+		end
 		body.TopSurface, body.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		body.Anchored = true
 	end

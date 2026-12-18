@@ -27,6 +27,7 @@ local function defaults()
 		Cash = 0, -- carried: lost when you die
 		Bank = 0, -- safe
 		Dirty = 0, -- how much of Cash is dirty: crime money that hasn't been cleaned (Fronts)
+		Hideouts = {}, -- { [spot id] = { Until, S } } rented from Nestor (Hideouts)
 		Wallet = {}, -- { [coin id] = how many } from Silvio the broker (Broker, Shared.Coins)
 		Fronts = {}, -- { [shop] = { N = dirty cash being cleaned there, T, Own, D, U } } (Fronts)
 		Weapons = {}, -- { { Id, Kind, Ammo } }

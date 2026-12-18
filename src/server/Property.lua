@@ -522,6 +522,10 @@ local function placeInside(player, place, kind, x, z, r)
 	if not Rooms.fits(place.site.size, x, z, w, d, others) then
 		return
 	end
+	if def.Only and place.size ~= def.Only then
+		Remotes.notify(player, "That only goes in a warehouse.")
+		return
+	end
 	if power > place.site.size.Power then
 		Remotes.notify(player, "The wiring in here can't take any more.")
 		return

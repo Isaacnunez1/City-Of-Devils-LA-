@@ -41,7 +41,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Box trucks drive into your warehouse bay through the roll-up door (so you can load drums inside, out of sight)~~ (Round 56)
    - [x] ~~Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record~~ (Round 70)
    - [x] ~~The broker (your idea, Dec 17): a specialist turns a weekly amount of dirty cash into made-up crypto coins in a Crypto Wallet app on the phone, keeping 20%. Each coin's price moves; what you get in the bank depends on when you sell~~ (Round 71)
-   - [ ] Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline
+   - [x] ~~Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline~~ (Round 72)
    - [ ] Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)
 
 **0. Your Dec 17 calls: a smaller map, and everything packed and bunched up** like your photos in docs/art/refs (a dense aerial of houses, a corner shop row with roll-up shutters and murals, an alley with fire escapes, a palm-lined street). Only the desert stays empty. In this order, before the next map step:
@@ -80,6 +80,26 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 72 (Dec 17, 2026): stash houses and bigger hiding places
+
+**What's new**
+- **Stash houses.** Three empty casitas (one in the west Flats, one in the east Flats, one in La Línea) each have three hiding places: **loose floorboards**, a **wall vent** and a **ceiling panel**. Press E on one and you find Nestor's number scratched in the wood: **$300 holds a spot for 3 days**, no questions. Then it's yours to keep Redline, cash (dirty stays dirty) and guns in, away from your home. It holds 120 lb, and cash and guns take room like in a trunk. You can rent up to **2 spots** and pay up to 9 days ahead.
+- **Anybody can try to pry a spot up.** It takes 10 seconds of loud work. If the spot belongs to somebody in the server, they get in: it's a break-in (wanted level) and the renter's phone says "Somebody's in your stash at…". If nobody in the server rents it, there's "Nothing under there but dust". So a thief has to watch who goes in.
+- **Bigger hiding places for your home**, at the supplier: a **floor safe** ($2,400, 120 lb, a rug over a steel box) and a **hidden vault** ($9,000, 400 lb, **warehouse only**, a steel plate in the concrete). Like the floor stash, burglars can't see them and raids don't take what's inside.
+
+**Decisions to check**
+- You can only rent one home, and changing that touches rent, raids and workers all at once. So a stash house is a rented hiding spot in an empty house, not a second home.
+- Your things are only in the spot while you're in the game, like your home (no offline anything), so nobody can rob a spot while you're away. They never disappear: if the rent runs out, the spot stays shut to you until you pay again.
+- Nestor is a number scratched in the wood, not a person standing there.
+- Raids don't touch stash houses: they're not production places.
+
+**To test**
+- Go into the empty casita in the west Flats (north of the plaza), press E on the darker floorboards, pay $300, and put some cash in. Leave, come back and open it again.
+- With a friend: they hold R on your spot for 10 seconds while you're in the server. They should get in and your phone should buzz. I couldn't test this one alone.
+- Buy a floor safe from the supplier and place it in your home. Try placing a hidden vault in a home: it should say it only goes in a warehouse.
 
 ---
 
