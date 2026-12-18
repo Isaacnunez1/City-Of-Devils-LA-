@@ -33,7 +33,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)~~ (Round 128)
    - [x] ~~Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)~~ (Round 129)
    - [x] ~~"You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)~~ (Round 130)
-   - [ ] Carjacking with someone inside: a scene you see (door yanked, hands up or dragged out); no gun, they mostly drive off, lock up or fight; gun out, they mostly comply; a player driver chooses to comply or floor it (DESIGN.md 12b item 17)
+   - [x] ~~Carjacking with someone inside: a scene you see (door yanked, hands up or dragged out); no gun, they mostly drive off, lock up or fight; gun out, they mostly comply; a player driver chooses to comply or floor it (DESIGN.md 12b item 17)~~ (Round 131)
    - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
 
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
@@ -118,6 +118,40 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 131 (Dec 18, 2026): carjacking someone who's inside
+
+**What I did**
+- Holding "Pull them out" on a car somebody's driving is now a scene, and the driver decides what happens:
+  - **Gun out:** most give up. The door swings open, they step out with their hands up and back away from the gun, begging or cursing, then run. About 1 in 3 calls the cops once you're gone (more heat, less if you wore a mask). A few floor it or get out swinging.
+  - **No gun:** most floor it. If you're hanging on the door, it can knock you down (8 damage and a limp). Some lock the doors ("They locked the doors.") and drive off. Some get out and fight you with their fists. Only the odd scared one lets you drag them out by the shirt, and they stumble to the ground.
+  - A driver who gets out to fight leaves the door open and the keys in it. Whoever's standing after can take it: the prompt says "Take it" instead of "Hotwire it".
+  - A car taken off its driver has the key in it, so it isn't marked as hotwired.
+- **When the driver is a player:**
+  - With a gun, they get 5 seconds and a card: "Rico has a gun on you. Out, or floor it / E Get out of the car". Get out (then the usual hands-up rules), or drive off and risk getting shot. Sit still and you're pulled out, and the car is theirs.
+  - Without a gun, it's a struggle. They get 3 seconds: drive off, or press F (D-pad up, or tap the card) to shove the robber off with a heavy punch that knocks them back. Do nothing and you're dragged out onto the street.
+  - New players are still protected.
+
+**Tested in Studio**
+- Street drivers, each answer forced in turn:
+  - Gun: the driver backed off 8 studs with hands up, and I was in their car with the key in it.
+  - Fight: the driver came out swinging and hit me (100 to 90), and the car was left open with the keys in.
+  - Floor it: the driver drove off, and the door knocked me down (100 to 92, then a limp).
+  - Lock: the doors locked and the driver drove away.
+  - Drag-out: the driver was dragged out and the car was mine.
+- A player in a car, with a stand-in robber:
+  - Gun: the card showed. After 5 seconds I was pulled out and the car was handed over.
+  - No gun: the card read "pulling at your door / F Shove them off". The shove hit the robber (15 damage) and I stayed in.
+- The console had no errors.
+
+**What to test**
+- Hold "Pull them out" on cars stopped at lights, with and without a gun. See how often you get the car, and whether it feels fair.
+- With a friend: one of you drives, the other pulls, with and without a gun. Try getting out, driving off and shoving.
+
+**Decisions**
+- The odds are in `Motors.Traffic.Jack`: gun 78% give up, 14% floor it, 8% fight; no gun 50% floor it, 22% lock, 16% fight, 12% give up. Tell me if they feel off.
+- I didn't make tough-looking people more likely to fight yet. Every driver uses the same odds.
+- The thief gets the key with the car (no hotwire mark). The owner's tracker and phone warning still work like any stolen car.
 
 ## Round 130 (Dec 18, 2026): your first crime, without the big message
 

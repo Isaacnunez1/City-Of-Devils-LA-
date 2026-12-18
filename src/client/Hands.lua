@@ -2,7 +2,8 @@
 	Hands: putting them up. H (or the button) whenever you like, and only then: nothing
 	else ever puts them up for you. If somebody points a gun at you up close, or a cop
 	tells you to, it says so in the middle of the screen; you choose to give up, run or
-	fight. In a car it says to get out (hands go up on your feet).
+	fight. In a car it says to get out (hands go up on your feet). Somebody at your car door
+	(attribute Jacked, Server.Cars): with a gun, get out or floor it; with bare hands, floor it or F to shove them off.
 	Also what a taser does to you: your legs stop listening.
 ]]
 
@@ -44,14 +45,27 @@ local function key(out)
 	end
 	return kind == Enum.PreferredInput.Touch and "" or kind == Enum.PreferredInput.Gamepad and "D-pad down   " or "H   "
 end
+local function shoveKey()
+	local kind = UserInputService.PreferredInput
+	return kind == Enum.PreferredInput.Touch and "" or kind == Enum.PreferredInput.Gamepad and "D-pad up   " or "F   "
+end
+local function jacked() -- somebody's at your door, gun ("Gun") or hands ("Hands")
+	return player:GetAttribute("InCar") and player:GetAttribute("Jacked") or nil
+end
 
 local function show()
 	local held, ordered = player:GetAttribute("HeldUp"), player:GetAttribute("Ordered")
 	local gone = player:GetAttribute("Cuffed") or player:GetAttribute("Stunned") or player:GetAttribute("Booked")
-	button.Visible = not gone and (up() or held ~= nil or ordered ~= nil)
+	local jack = jacked()
+	button.Visible = not gone and (up() or held ~= nil or ordered ~= nil or jack ~= nil)
 	-- in a car the speed and the tracker are down there
 	button.Position = UDim2.new(0.5, 0, 1, player:GetAttribute("InCar") and -190 or -128)
-	if player:GetAttribute("InCar") and not up() then -- hands up starts with getting out
+	if jack and not ordered then
+		local who = player:GetAttribute("JackedBy") or "Somebody"
+		why.Text = jack == "Gun" and who .. " has a gun on you. Out, or floor it" or who .. " is pulling at your door. Drive, or"
+		what.Text = jack == "Gun" and key(true) .. "Get out of the car" or shoveKey() .. "Shove them off"
+		what.TextColor3, edge.Transparency = RED, 0.3
+	elseif player:GetAttribute("InCar") and not up() then -- hands up starts with getting out
 		why.Text = (ordered or held == "Police") and "Police" or "There's a gun on you"
 		what.Text = key(true) .. "Get out of the car"
 		what.TextColor3, edge.Transparency = RED, 0.3
@@ -65,7 +79,7 @@ local function show()
 		what.TextColor3, edge.Transparency = RED, 0.3
 	end
 end
-for _, name in { "HandsUp", "HeldUp", "Ordered", "Cuffed", "Stunned", "Booked", "InCar" } do
+for _, name in { "HandsUp", "HeldUp", "Ordered", "Cuffed", "Stunned", "Booked", "InCar", "Jacked", "JackedBy" } do
 	player:GetAttributeChangedSignal(name):Connect(show)
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(show)
@@ -77,8 +91,15 @@ local function toggle()
 	end
 	remote:FireServer(not up())
 end
+local function shove()
+	if jacked() == "Hands" then
+		ReplicatedStorage.Remotes.Jack:FireServer()
+	end
+end
 button.Activated:Connect(function()
-	if player:GetAttribute("InCar") then
+	if jacked() == "Hands" then
+		shove()
+	elseif player:GetAttribute("InCar") then
 		ReplicatedStorage.Remotes.CarOut:FireServer()
 	else
 		toggle()
@@ -91,6 +112,14 @@ UIKit.make("InputBinding", { KeyCode = Enum.KeyCode.DPadDown }, action)
 action.Pressed:Connect(function()
 	if not UserInputService:GetFocusedTextBox() then
 		toggle()
+	end
+end)
+local shoving = UIKit.make("InputAction", { Name = "Shove", Type = Enum.InputActionType.Bool }, context)
+UIKit.make("InputBinding", { KeyCode = Enum.KeyCode.F }, shoving)
+UIKit.make("InputBinding", { KeyCode = Enum.KeyCode.DPadUp }, shoving)
+shoving.Pressed:Connect(function()
+	if not UserInputService:GetFocusedTextBox() then
+		shove()
 	end
 end)
 

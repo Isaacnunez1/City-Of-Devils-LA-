@@ -799,7 +799,53 @@ local function driverOf(car)
 	return nil
 end
 
--- Somebody grabbed the door: they freeze up, or they floor it.
+local J = T.Jack
+
+local function roll(odds) -- { { name, chance }, ... }
+	local r, sum = rng:NextNumber(), 0
+	for _, entry in odds do
+		sum += entry[2]
+		if r <= sum then
+			return entry[1]
+		end
+	end
+	return odds[#odds][1]
+end
+
+local function openDoor(car) -- the driver's door swings open (Client.CarFx), then shuts
+	car.model:SetAttribute("Door", 1)
+	task.delay(2.4, function()
+		if car.model.Parent and car.model:GetAttribute("Door") == 1 and not car.seats[1].who then
+			car.model:SetAttribute("Door", nil)
+		end
+	end)
+end
+
+-- They floored it while you had the door: it might take you down with it.
+local function doorHit(who, car)
+	local character = who.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health <= 0 or who:GetAttribute("InCar") or rng:NextNumber() > J.Door then
+		return
+	end
+	local away = (root.Position - car.root.Position) * Vector3.new(1, 0, 1)
+	if away.Magnitude > 8 or away.Magnitude < 0.1 then
+		return
+	end
+	humanoid:TakeDamage(J.Hurt)
+	Remotes.WorldSound:FireAllClients("HitBody", root.Position)
+	character:SetAttribute("Thrown", away.Unit * 26 + car.root.AssemblyLinearVelocity * 0.4 + Vector3.yAxis * 9)
+	character:SetAttribute("LimpUntil", workspace:GetServerTimeNow() + 6)
+	require(script.Parent.Police).stun(who, 1.4)
+	task.delay(1, function()
+		if character.Parent then
+			character:SetAttribute("Thrown", nil)
+		end
+	end)
+end
+
+-- Somebody grabbed the door: they give up, floor it, lock up or get out swinging.
 function Cars.grab(who, car, armed)
 	local d = driverOf(car)
 	if car.armored then -- the guard won't open up, gun or not
@@ -810,29 +856,88 @@ function Cars.grab(who, car, armed)
 		Remotes.notify(who, Heists.Lines.Locked)
 		return
 	end
-	if not d or os.clock() < (d.frozen or 0) or os.clock() < d.panic then
+	if not d or os.clock() < (d.frozen or 0) or os.clock() < d.panic or os.clock() < (d.locked or 0) then
 		return
-	elseif not armed and rng:NextNumber() < T.Run then
+	end
+	-- what they do is up to them: a gun out mostly gets the car, bare hands mostly don't (owner, Dec 18)
+	local how = roll(armed and J.Armed or J.Bare)
+	d.jack = { who = who, how = how }
+	if how == "Floor" then
 		Remotes.Say:FireAllClients(car.model, pick(T.Away))
 		d.panic, d.ignore, d.ignoreTill = os.clock() + 9, who, os.clock() + 3
 		Protection.crime(who, "tried to pull somebody out of their car", "Carjack")
-	else
+		task.delay(0.4, doorHit, who, car)
+	elseif how == "Lock" then
+		Remotes.WorldSound:FireAllClients("DoorLocked", car.root.Position)
+		Remotes.Say:FireAllClients(car.model, pick(J.Locked))
+		d.locked = os.clock() + 4
+		Protection.crime(who, "tried to pull somebody out of their car", "Carjack")
+		task.delay(rng:NextNumber(1.2, 2.2), function()
+			if driverOf(car) == d then
+				d.panic, d.ignore, d.ignoreTill = os.clock() + 9, who, os.clock() + 3
+			end
+		end)
+	elseif how == "Fight" then -- out of the car, fists up; the car stays where it is
+		Protection.crime(who, "tried to pull somebody out of their car", "Carjack")
+		stop(d)
+		forget(d)
+		car.traffic = nil
+		Theft.adopt(car)
+		openDoor(car)
+		car.model:SetAttribute("Open", true) -- door open, keys in it: whoever's standing after can take it
+		car.model:SetAttribute("Keys", true)
+		local person = hop(d)
+		person:say(pick(J.Fight))
+		require(script.Parent.Brawl).fight(person, who)
+	else -- "Comply" or "Give": they freeze while you pull
 		d.frozen = os.clock() + 2.8
 	end
 end
 
 function Cars.yank(who, car)
 	local d = driverOf(car)
-	if not d or car.armored or os.clock() > (d.frozen or 0) + 1 then
+	if d and os.clock() < (d.locked or 0) then
+		Remotes.notify(who, J.LockedNote)
+		return
+	elseif not d or car.armored or os.clock() > (d.frozen or 0) + 1 then
 		return
 	end
+	local how = d.jack and d.jack.how or "Give"
 	stop(d)
 	forget(d)
 	car.traffic = nil
 	Theft.adopt(car)
 	Protection.crime(who, "pulled somebody out of their car", "Carjack")
-	Theft.take(who, car)
+	openDoor(car)
 	local person = hop(d)
+	local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+	if how == "Comply" and root then -- out with their hands up, backing away from the gun
+		Theft.take(who, car, true)
+		person.model:SetAttribute("Act", "HandsUp")
+		person:face(root.Position)
+		person:say(pick(rng:NextNumber() < 0.6 and J.Beg or J.Curse))
+		local back = (person.root.Position - root.Position) * Vector3.new(1, 0, 1)
+		back = back.Magnitude > 0.1 and back.Unit or -car.root.CFrame.RightVector
+		person.humanoid.AutoRotate = false -- eyes on the gun the whole way back
+		person:go(person.root.Position + back * 7, 5)
+		task.wait(0.8)
+		if person:alive() then
+			person.humanoid.AutoRotate = true
+			person.model:SetAttribute("Act", nil)
+			person:flee(car.root.Position)
+		end
+		task.delay(rng:NextNumber(5, 9), function() -- once you're gone, some of them call it in
+			if who.Parent and rng:NextNumber() < J.Call then
+				local masked = require(script.Parent.Looks).masked(who)
+				if Wanted.add(who, "Carjack", masked and require(ReplicatedStorage.Shared.Law).Masked or 1, masked) then
+					Remotes.notify(who, J.Called)
+				end
+			end
+		end)
+		return
+	end
+	-- dragged out by the shirt: they stumble and go down, then run
+	Theft.take(who, car, true)
 	person:knock(1.1)
 	person:say(pick(T.Yell))
 	task.wait(1.6)

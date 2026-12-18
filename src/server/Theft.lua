@@ -279,10 +279,12 @@ local function canSteal(who, car)
 	return true
 end
 
-local function hotwired(who, car)
+local function hotwired(who, car, keys) -- keys: taken off the driver, the key's still in it (no wires hanging)
 	car.holder, car.alarm = who, 0
-	car.record.Wired = true -- the plastic off the column and the wires out: anybody looking in can tell
-	car.model:SetAttribute("Wired", true)
+	if not keys then
+		car.record.Wired = true -- the plastic off the column and the wires out: anybody looking in can tell
+		car.model:SetAttribute("Wired", true)
+	end
 	car.tracker = os.clock() + Hot.Tracker
 	car.ping = os.clock() + Hot.Ping
 	car.model:SetAttribute("Tracked", workspace:GetServerTimeNow() + Hot.Tracker)
@@ -306,6 +308,7 @@ local function hotwired(who, car)
 end
 
 Theft.take = hotwired
+Cars.take = hotwired -- a car taken off a player behind the wheel (Server.Cars)
 
 Cars.lock = function(car, jimmy, wire, part)
 	local jimmied, wired = working(jimmy, part, "Pry", 1.3), working(wire, part, "Gear", 0.7)
@@ -344,7 +347,9 @@ Cars.lock = function(car, jimmy, wire, part)
 	end)
 	Use.on(wire, part, function(who)
 		if wired(who) and car.model:GetAttribute("Open") and canSteal(who, car) then
-			hotwired(who, car)
+			local keys = car.model:GetAttribute("Keys") -- the driver got out to fight and left them in it (Server.Traffic)
+			car.model:SetAttribute("Keys", nil)
+			hotwired(who, car, keys)
 		end
 	end)
 end

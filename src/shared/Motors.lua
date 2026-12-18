@@ -117,7 +117,20 @@ return {
 	Traffic = { -- the people driving around (Server.Traffic)
 		Drivers = 20, -- how many are out at once
 		Cruise = { 23, 31 }, Turn = 12.5, Rush = 52, -- studs a second: normal, around a corner, when somebody's shooting
-		Run = 0.3, -- odds they floor it when you grab the door without a gun
+		Jack = { -- grabbing the door of a car somebody's driving (Server.Traffic, Server.Cars). Odds add up to 1.
+			Armed = { { "Comply", 0.78 }, { "Floor", 0.14 }, { "Fight", 0.08 } }, -- a gun on them
+			Bare = { { "Floor", 0.5 }, { "Lock", 0.22 }, { "Fight", 0.16 }, { "Give", 0.12 } }, -- just your hands
+			Call = 0.35, -- odds somebody who gave it up calls it in once you're gone
+			Door = 0.55, Hurt = 8, -- odds the door knocks you down when they floor it while you hang on, and how much it hurts
+			Window = 5, -- seconds a player behind the wheel has to get out (gun) before they're pulled
+			Struggle = 3, -- seconds a player behind the wheel has to drive off or shove you (no gun)
+			Beg = { "Okay! Okay! It's yours!", "Please, I got kids!", "Don't shoot, man. Take it.", "Keys are in it! Just go!" },
+			Curse = { "You're gonna regret this.", "Take it then. Coward.", "I know your face.", "Hope it breaks down on you." },
+			Locked = { "Nope!", "Get away from my car!", "I'm calling the cops!" },
+			Fight = { "You picked the wrong car!", "Oh, you want it? Come take it!", "Get your hands off me!" },
+			LockedNote = "They locked the doors.",
+			Called = "Somebody called it in. They gave the cops your car.",
+		},
 		Yell = { "Hey! What the hell!", "Alright, alright! Take it!", "Are you crazy?!", "My kid's school stuff is in there!", "Help! Somebody!" },
 		Away = { "Get off my car!", "Not today!", "Uh uh. No." },
 		Hit = { "My car! Look at my car!", "Are you blind?!", "You got insurance? Of course you don't.", "I just got that fixed!", "Hey! I got your plates!" },

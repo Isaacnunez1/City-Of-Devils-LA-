@@ -331,6 +331,15 @@ Server.land = function(fromModel, model, kind)
 	land(nil, fromModel, model, Brawl[kind] or Brawl.Jab)
 end
 
+-- A person who gets out of their car swinging (Server.Traffic)
+Server.fight = function(person, player)
+	if busy[person] or not person:alive() then
+		return
+	end
+	busy[person] = true
+	task.spawn(fightBack, person, player)
+end
+
 function Server.init()
 	Security.on(Remotes.Fists, { rate = 4, burst = 6, types = { "boolean" } }, Server.raise)
 	Security.on(Remotes.Punch, { rate = 6, burst = 8, types = { "string", "Vector3", "number" } }, punch)

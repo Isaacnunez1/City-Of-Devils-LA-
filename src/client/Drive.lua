@@ -209,6 +209,13 @@ local function label(car)
 		end
 	end
 	set("Left", "Wire", not ours and not driver and slow and open == true)
+	local wire = model:FindFirstChild("Left") and model.Left:FindFirstChild("Wire")
+	if wire and wire.Enabled then -- the keys are still in it when the driver got out to fight (Server.Traffic)
+		local words = model:GetAttribute("Keys") and "Take it" or "Hotwire it"
+		if wire.ActionText ~= words then
+			wire.ActionText = words
+		end
+	end
 	set("Cap", "Pour", ours and slow and carryingCan())
 	set("Right", "Ride", (ours or driver) and not stranger and slow and not model:GetAttribute("Full"))
 	set("Hatch", "Trunk", ours and slow)

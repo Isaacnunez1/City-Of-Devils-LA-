@@ -373,6 +373,93 @@ local function getOut(player, quick)
 	end
 end
 Cars.getOut = getOut
+
+-- Somebody at the door of a player's car. A gun: a few seconds to get out (hands up after that is the
+-- usual rules), or floor it and maybe get shot. No gun: a struggle; drive off or shove them (Remotes.Jack).
+-- Nobody moves: pulled out, and the car's theirs (Cars.take, from Server.Theft). Owner, Dec 18.
+local jacks = {} -- [driver] = { by, armed, over }
+function Cars.jack(who, car, driver, armed)
+	if jacks[driver] then
+		return
+	end
+	local J = Motors.Traffic.Jack
+	local j = { by = who, armed = armed }
+	jacks[driver] = j
+	driver:SetAttribute("JackedBy", who.DisplayName)
+	driver:SetAttribute("Jacked", armed and "Gun" or "Hands")
+	car.model:SetAttribute("Door", 1)
+	Protection.crime(who, (armed and "pulled a gun on " or "grabbed ") .. driver.Name .. " in their car", "Carjack")
+	Combat.tag(who)
+	Combat.tag(driver)
+	local ends = os.clock() + (armed and J.Window or J.Struggle)
+	while os.clock() < ends and not j.over do
+		task.wait(0.1)
+		local ride = riding[driver]
+		local character = who.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local tool = character and character:FindFirstChildOfClass("Tool")
+		if not ride or ride.car ~= car then
+			j.over = "out" -- they got out
+		elseif speedOf(car) > 7 then
+			j.over = "gone" -- they floored it
+		elseif not Use.alive(who) or not root or who:GetAttribute("Stunned") or (root.Position - beside(car, 1).Position).Magnitude > 8 then
+			j.over = "left"
+		elseif armed and not (tool and tool:GetAttribute("IsGun")) then
+			j.over = "left" -- put the gun away
+		end
+	end
+	jacks[driver] = nil
+	if driver.Parent then
+		driver:SetAttribute("Jacked", nil)
+		driver:SetAttribute("JackedBy", nil)
+	end
+	if car.model.Parent and car.model:GetAttribute("Door") == 1 then
+		car.model:SetAttribute("Door", nil)
+	end
+	if j.over or not riding[driver] then
+		return
+	end
+	local character = driver.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	getOut(driver, true)
+	Remotes.notify(driver, who.DisplayName .. " pulled you out of the car.")
+	if not armed and root then -- dragged out by the shirt: down on the street for a second
+		local away = (root.Position - car.root.Position) * Vector3.new(1, 0, 1)
+		character:SetAttribute("Thrown", (away.Magnitude > 0.1 and away.Unit or -car.root.CFrame.RightVector) * 14 + Vector3.yAxis * 8)
+		Police.stun(driver, 1.2)
+		task.delay(1, function()
+			if character.Parent then
+				character:SetAttribute("Thrown", nil)
+			end
+		end)
+	end
+	task.wait(0.35)
+	if Cars.take and Use.alive(who) and car.model.Parent and not car.seats[1].who then
+		Cars.take(who, car, true)
+	end
+end
+
+local function shove(driver) -- the driver swings at whoever's pulling them
+	local j = jacks[driver]
+	local by = j and j.by.Character
+	local ride = riding[driver]
+	if not j or j.armed or j.over or not by or not ride or not driver.Character then
+		return
+	end
+	j.over = "shoved"
+	require(script.Parent.Brawl).land(driver.Character, by, "Heavy")
+	local root = by:FindFirstChild("HumanoidRootPart")
+	if root then
+		local away = (root.Position - ride.car.root.Position) * Vector3.new(1, 0, 1)
+		by:SetAttribute("Thrown", (away.Magnitude > 0.1 and away.Unit or Vector3.xAxis) * 22 + Vector3.yAxis * 7)
+		Police.stun(j.by, 1.1)
+		task.delay(1, function()
+			if by.Parent then
+				by:SetAttribute("Thrown", nil)
+			end
+		end)
+	end
+end
 Cars.onRide = function() -- (who, car) -> true if it took care of it (Server.Down)
 	return false
 end
@@ -540,18 +627,11 @@ local function spawnCar(player, record, cf)
 			return
 		elseif not driver or mine(who, car) and driver ~= car.holder or speedOf(car) > 7 then
 			return
-		elseif not tool or not tool:GetAttribute("IsGun") then
-			Remotes.notify(who, "They're not getting out because you asked.")
-			return
 		elseif Protection.isProtected(driver) then
 			Remotes.notify(who, driver.DisplayName .. " is a new player and is protected.")
 			return
 		end
-		getOut(driver)
-		Remotes.notify(driver, who.DisplayName .. " pulled you out of the car.")
-		Protection.crime(who, "pulled " .. driver.Name .. " out of a car", "Carjack")
-		Combat.tag(who)
-		Combat.tag(driver)
+		task.spawn(Cars.jack, who, car, driver, tool ~= nil and tool:GetAttribute("IsGun") == true)
 	end)
 	Use.on(prompt(right, "Ride", "Get in", 0.2, 6), right, function(who)
 		if Cars.onRide(who, car) then -- dragging somebody who's down: they go in the back (Server.Down)
@@ -1644,8 +1724,9 @@ function Cars.init()
 		-- with the law on you or a gun in your hand, no slow door: straight out
 		local character = player.Character
 		local armed = character and character:FindFirstChildOfClass("Tool") ~= nil
-		getOut(player, (player:GetAttribute("Wanted") or 0) > 0 or armed or player:GetAttribute("Ordered") ~= nil)
+		getOut(player, (player:GetAttribute("Wanted") or 0) > 0 or armed or player:GetAttribute("Ordered") ~= nil or player:GetAttribute("Jacked") ~= nil)
 	end)
+	Security.on(Remotes.Jack, { rate = 2, burst = 3, types = {} }, shove)
 	Security.on(Remotes.Horn, { rate = 3, burst = 5, types = {} }, function(player)
 		local ride = riding[player]
 		if ride and ride.seat.index == 1 and ride.car.def.Police then
