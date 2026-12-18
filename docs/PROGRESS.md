@@ -11,7 +11,13 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
 Homes and warehouse bays you rent are still rooms far under the map that you get teleported into. That goes. Every building gets a real inside, inside its own walls, at street level: doors swing open, roll-up gates lift, and you hear the street (gunshots, cars, people) from indoors, and they hear you. Steps, one per round:
-   - [ ] Survey: which buildings are solid blocks and need hollowing, and how big each one's inside really is
+   - [x] ~~Survey~~ (Round 57). What I found:
+     - **Most homes are already hollow.** The kit buildings (from your building kit sheet: 103 houses, 60 cottages, 11 fourplexes, 22 shop rows, 4 apartment blocks, 3 corner stores, 2 strip malls) have real walls, doorways and floors. 121 of the 139 doors you can rent are in them. 11 houses and 22 shop fronts in La Línea and Frontera West have a dark block inside that hides the empty room: those get real rooms instead.
+     - **20 older buildings are solid 3D models** that can't be hollowed out: the 2 bungalows, 6 craftsman houses, 8 duplexes, 2 dingbats and 2 brick walk-ups in the first blocks of The Flats. 18 rentable doors are in them. They get rebuilt from the kit in the same spot and shape, so every address (and your save) stays the same.
+     - **The Rust St Warehouse is one solid block**, 60 by 42 feet, but each bay you rent today is 60 by 44 inside. Three real bays won't fit in it, so the warehouse gets rebuilt bigger.
+     - **About 20 other solid buildings** you can walk up to: the plaza's two shops, the 5 shops on Calle Ceniza, the Ash Tower and Diablo Arms, the motel, Diablo Freight, the checkpoint office, the port sheds and the shed under the freeway.
+     - **The far buildings stay solid**: about 70 backdrop blocks past the edge streets, plus the skyline. You can't reach them.
+     - **Rooms change size.** A real kit house is about 40 by 17 inside, where today's house room is 36 by 28. Machines are placed by where they stand in the room, so a saved machine that doesn't fit the real room goes into your moving boxes.
    - [ ] Real doors that swing open and roll-up gates that lift (locked for anybody but the renter, kicked in on a break-in)
    - [ ] Rented homes (studios, houses) inside their own buildings: the machines, boxes, storage and workers move with them. A saved machine that doesn't fit the new room goes into your moving boxes, never lost
    - [ ] Warehouse bays inside the Rust St Warehouse: the roll-up door lifts and you really drive the box truck in (this replaces Round 56's drive-in, which still moved you)
