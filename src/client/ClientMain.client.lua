@@ -5,7 +5,7 @@
 ]]
 
 local modules = {
-	"Intro", "UIKit", "Settings", "Messages", "Guide", "Prompts", "Audio", "Fx", "Guns", "Bodies", "Climb", "Movement", "View", "Steps", "Hotbar", "Hands", "Phone", "Crew", "Turf", "Apps", "Dialog", "Loot",
+	"Intro", "UIKit", "Settings", "Messages", "Guide", "Prompts", "Audio", "Fx", "Guns", "Bodies", "Climb", "Movement", "View", "Steps", "Hotbar", "Hands", "Phone", "Crew", "Turf", "Apps", "Wallet", "Dialog", "Loot",
 	"Facing", "Stock", "Mirror", "ATM", "Pockets", "Placement", "Shop", "Homes",
 	"Talk", "FeedbackUI", "AdminUI", "Sky", "Rain", "Ground", "Breeze", "CityLights", "Signals", "Puddles", "CitySound", "HUD", "Labels", "Badge", "Drive", "CarFx", "Doors", "Freeway", "Crossing", "Linewatch", "Drone",
 }

@@ -40,7 +40,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price~~ (Round 55)
    - [x] ~~Box trucks drive into your warehouse bay through the roll-up door (so you can load drums inside, out of sight)~~ (Round 56)
    - [x] ~~Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record~~ (Round 70)
-   - [ ] The broker (your idea, Dec 17): a specialist turns a weekly amount of dirty cash into made-up crypto coins in a Crypto Wallet app on the phone, keeping 20%. Each coin's price moves; what you get in the bank depends on when you sell
+   - [x] ~~The broker (your idea, Dec 17): a specialist turns a weekly amount of dirty cash into made-up crypto coins in a Crypto Wallet app on the phone, keeping 20%. Each coin's price moves; what you get in the bank depends on when you sell~~ (Round 71)
    - [ ] Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline
    - [ ] Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)
 
@@ -80,6 +80,29 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 71 (Dec 17, 2026): Silvio the broker and the Wallet app
+
+**What's new**
+- **Silvio, the broker (your idea).** He works behind the glass at the CHECK CASHING place in Palmera Plaza. Talk to him and pick "Put some cash into coins", then how much ($1,000 / $2,500 / $5,000 / all of it) and which coin. He takes your cash (dirty bills first), **keeps 20%**, and puts the rest into coins. He takes up to **$15,000 from one person a week**.
+- **Three made-up coins** (no real names): **Diablo Coin** (DIAB, about $40, moves a fair bit), **Smogcoin** (SMOG, about $3, wild) and **Palm Token** (PALM, about $180, steady).
+- **The Wallet app on your phone.** It shows what your coins are worth, each coin's price, how much it moved today, and a chart of the last day. You can sell half or all of a coin (tap twice to confirm). Whatever the coins are worth at that moment goes into your bank, **clean**. Below that is a **News** feed: city gossip about the coins ("Cops seize servers tied to Smogcoin", "Chop shops on Tire Row now take Diablo Coin"). Good news pushes a price up and bad news pulls it down, and the effect fades over a few hours.
+- Prices are the same on every server and every phone, worked out from the clock, so nobody can hop servers to get a better price.
+
+**Decisions to check**
+- **Roblox rules:** Roblox's rules don't mention crypto that I could find. I made it like the stock-market games already on Roblox: made-up coins, never bought with Robux, never worth real money, and no house edge (over time prices go up and down around the same level). You choose when to sell, so it's a market, not a bet. Still check this before publishing (DESIGN section 14).
+- He takes any cash, not only dirty cash (dirty goes first).
+- $15,000 a week, on top of the ATM's $10,000. Over a week the coins are a third way to clean money.
+- In my test week, Diablo Coin went between $21 and $70 and Palm Token between $141 and $241. Smogcoin swung from $0.80 to $11, so I calmed it down a little. Change the numbers in `Shared.Coins` if you want it calmer or wilder.
+- Selling works from anywhere with your phone (not in jail). Buying is only in person, with Silvio.
+- The check-cashing room is dim and yellow-green at dusk: it has no light of its own yet. I left it for the shop lighting pass.
+
+**To test**
+- Go to Palmera Plaza and find the CHECK CASHING shop. Talk to Silvio across the counter and put $1,000 into a coin.
+- Open the phone, then Wallet: the coin should be there, worth about $800.
+- Come back an hour later and see what it's worth. Sell half (tap twice), then check your bank.
 
 ---
 
