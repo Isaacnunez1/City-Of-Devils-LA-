@@ -72,7 +72,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 **3. Then the owner's Dec 18 additions** (all approved; full rules in DESIGN.md section 13b), in this order:
    - [x] ~~Street races and takeovers (Redline makes cars faster; no betting)~~ (Round 96)
-   - [ ] Dirty cash and clean cash, front businesses (the clean-cash part is done in Round 70; crews fighting over fronts is still to do)
+   - [x] ~~Dirty cash and clean cash, front businesses~~ (clean cash in Round 70, crews fighting over fronts in Round 97)
    - [ ] Decorating your home
    - [ ] Legit side jobs (tow truck, mechanic at Ray's, dockworker, taco truck)
    - [ ] Camera app and car radio
@@ -81,6 +81,30 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 97 (Dec 18, 2026): crews fight over the fronts
+
+The three places that wash dirty cash (Palmera Laundromat, Suds & Duds Laundry, Taco Spot) are shops like any other, so they can pay a crew for protection. Now that's worth fighting for:
+
+- **The crew a front pays gets a slice of every dollar washed there:** 10% of everything anybody runs through its books goes into that crew's Vault, once a minute (it comes out of the owner's cut, so nobody washing pays more). The Vault log says "from the books at Palmera Laundromat".
+- **That crew's own people get the family rate:** 18% instead of 30% as a favor, and up to $4,000 an hour instead of $2,000.
+- **Crews at war with it are turned away:** "Your people and (crew) are at war. They look after this place. I can't touch your money."
+- **Taking it over:** it's the same as any shop. Lean on the owner, get them paying you, and the books come with it. Lose the shop and you lose the slice.
+
+### How to test it
+1. Start a crew, get one of the laundromats or the Taco Spot paying you (Crew tab, then talk to the owner).
+2. Bring dirty cash, talk to the owner: they offer "Run some cash for the crew" at 18%.
+3. Five minutes later the clean money is in your bank and your crew's Vault has gone up by 10% of what you washed.
+4. With a friend in a rival crew at war with yours: they get turned away there.
+
+### What I tested
+I started a crew, made Palmera Laundromat pay it, and washed $2,500: Gloria offered the family rate, and 5 minutes later $2,050 was in my bank and $250 in the crew's Vault. No errors. I couldn't test being turned away alone, because that needs two crews at war.
+
+### Choices I made
+- **10% to the crew, 18% for its own people.** `Crew` in `Config.Clean`.
+- **The partner buy-in ($25,000) stays yours whoever holds the front.** Only new money from a crew at war with the holders is refused; what's already going through keeps going.
 
 ---
 

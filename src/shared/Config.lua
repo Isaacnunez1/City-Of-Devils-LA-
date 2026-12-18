@@ -55,6 +55,7 @@ return {
 		Fronts = { "Palmera Laundromat", "Suds & Duds Laundry", "Taco Spot" }, -- the owners who'll run your money
 		Walk = { Cut = 0.3, Hour = 2000, Minutes = 5 }, -- as a favor: their slice, the most an hour, how long it takes
 		Own = { Price = 25000, Cut = 0.1, Cap = 15000, PerMinute = 150 }, -- once you've bought in
+		Crew = { Take = 0.1, Cut = 0.18, Hour = 4000 }, -- the crew a front pays protection to: its slice of every dollar washed there (out of the owner's cut, to the Vault), and the rate its own people get
 	},
 	GunsForSale = { -- what the dealer carries: what you ask for, then what he has
 		{ "Something cheap", "Knife", "Deuce", "Pistol" },
