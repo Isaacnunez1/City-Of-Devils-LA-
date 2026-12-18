@@ -65,7 +65,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
    - [x] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87), ~~its shops that pay, sneaker wires and murals~~ (Round 88)
-   - [ ] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89). Next: lofts to rent, shops that pay, people, sneaker wires and murals
+   - [ ] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89), ~~lofts to rent~~ (Round 90). Next: shops that pay, sneaker wires, murals and a cash machine
    - [ ] Step 9: The Hills and the north desert
 
 **2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
@@ -83,6 +83,19 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 90 (Dec 18, 2026): Downtown lofts to rent
+
+Downtown's two brick loft buildings on Civic Blvd (Ledger Lofts and Artists Lofts) are real buildings now, and their 24 flats are homes you can rent.
+
+- **Inside:** a lobby with mailboxes off the street, a stair hall up the back, and a corridor on each of three floors with four flats off it. Each flat has two big windows onto Civic Blvd, a kitchenette, a bed, a couch and a mirror.
+- **Renting:** each flat door has an address, from 421 Civic Blvd #2A to 420 Civic Blvd #4D. It's a studio at $60 a day, the same as the other studios, and it works like every other home (rent, lock, open, and machines go inside).
+- **Outside:** the fire escape, the "LOFTS NOW LEASING" banner (moved to the side wall so it doesn't cover windows), the lobby canopy, and the name over the door.
+- **Tested:** in a play test I walked up to #2A, rented it for $60, unlocked the door and walked in, and the game knew I was inside. None of the 289 old addresses moved, and every home still has a room. No errors.
+- **Decisions for you:**
+  - The street numbers are 421 (south side) and 420 (north side) Civic Blvd, with the floor and a letter for each flat (#2A is floor 2, the first flat from the west end of the corridor).
+  - Loft flats cost the same as other studios ($60 a day). If you want Downtown to cost more, it's one number.
+- **To test:** go up the stairs in Ledger Lofts, rent a flat, and look out the window at Civic Blvd.
 
 ## Round 89 (Dec 18, 2026): Downtown
 

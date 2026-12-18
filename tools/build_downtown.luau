@@ -202,18 +202,47 @@ local function oldBuilding(f, c, w, d, h, name, tone, mat, blade)
 	return m
 end
 
--- A brick loft building: an old warehouse, four floors, big windows, a fire escape, a banner.
-local function lofts(f, c, w, d, name)
-	local m = oldBuilding(f, c, w, d, 46, name, BRICK, M.Brick)
-	m.Name = "Lofts"
-	local fe = c * at(-w / 2 + 14, 0, -d / 2 - 2.2)
-	for y = 18, 42, 10 do -- the fire escape
-		solid(m, V(12, 0.3, 3.6), fe * at(0, y, 0), rgb(38, 36, 34), M.Metal)
-		deco(m, V(12, 2.6, 0.15), fe * at(0, y + 1.4, -1.7), rgb(38, 36, 34), M.Metal)
-		deco(m, V(0.3, 11.6, 3.2), fe * at(-5.4, y - 4.6, 0) * CFrame.Angles(0.6, 0, 0), rgb(38, 36, 34), M.Metal)
+-- A brick loft building: an old warehouse made into flats you can rent. A lobby on the street, the
+-- stair hall along the back, four flats a floor on three floors (Kit FILL.tower), big front windows,
+-- a fire escape, a banner. D.homes() turns each flat's door into a home to rent.
+local LOFT_H, LOFT_FIRST = 50, 14.9
+local function lofts(f, c, w, d, name, street)
+	local m = model(f, "Lofts")
+	local b = solid(m, V(w, LOFT_H, d), c * at(0, LOFT_H / 2, 0), BRICK, M.Brick)
+	picture(b, "WallGrime", Enum.NormalId.Front, 30, 40, 0.2)
+	local Wi = w - 1.6
+	local k = math.max(1, math.floor(Wi / 19))
+	local holes = { { "Front", 0, 0, 5.2, 8, "door" }, { "Front", -w / 4, 3, 6, 6, "window" }, { "Front", w / 4, 3, 6, 6, "window" } }
+	local y = LOFT_FIRST
+	while y + 11 <= LOFT_H - 9 + 0.01 do
+		for i = 1, k do
+			local cx = -Wi / 2 + (i - 0.5) * Wi / k
+			for _, s in { -1, 1 } do
+				table.insert(holes, { "Front", cx + s * Wi / k / 4, y + 2.8, 4.4, 5, "pane" })
+			end
+		end
+		y += 11
 	end
-	local banner = deco(m, V(10, 22, 0.2), c * at(w / 2 - 10, 30, -d / 2 - 0.6), rgb(150, 40, 34), M.Fabric)
-	words(banner, "LOFTS\nNOW\nLEASING", rgb(236, 226, 206), Enum.Font.Oswald, Enum.NormalId.Front)
+	Kit.hollow(b, { name = "LoftFlats", fill = "tower", open = true, beams = false, first = LOFT_FIRST, dir = 1, holes = holes })
+	m:SetAttribute("Frame", c)
+	m:SetAttribute("Width", w)
+	m:SetAttribute("Depth", d)
+	m:SetAttribute("Street", street)
+	m:SetAttribute("Flats", k)
+	solid(m, V(w + 2.4, 2.2, d + 2.4), c * at(0, LOFT_H + 0.6, 0), BRICK:Lerp(WHITE, 0.15), M.Concrete) -- the cornice
+	prop(m, "WaterTank", c * at(w * 0.25, LOFT_H + 1.7, d * 0.2), 1.2)
+	prop(m, "RoofHVAC", c * at(-w * 0.2, LOFT_H + 1.7, 0), 1.2)
+	solid(m, V(12, 1, 5), c * at(0, 8.5, -d / 2 - 2.5), rgb(40, 38, 36), M.Metal) -- the canopy over the lobby
+	local plate = deco(m, V(w * 0.4, 2.4, 0.3), c * at(0, 11.4, -d / 2 - 0.3), BRICK:Lerp(DARK, 0.5), M.Concrete)
+	words(plate, name, rgb(226, 220, 204), Enum.Font.Fondamento, Enum.NormalId.Front)
+	local fe = c * at(-w / 2 + 14, 0, -d / 2 - 2.2)
+	for y2 = LOFT_FIRST, LOFT_FIRST + 22, 11 do -- the fire escape
+		solid(m, V(12, 0.3, 3.6), fe * at(0, y2, 0), rgb(38, 36, 34), M.Metal)
+		deco(m, V(12, 2.6, 0.15), fe * at(0, y2 + 1.4, -1.7), rgb(38, 36, 34), M.Metal)
+		deco(m, V(0.3, 12.6, 3.2), fe * at(-5.4, y2 - 5, 0) * CFrame.Angles(0.6, 0, 0), rgb(38, 36, 34), M.Metal)
+	end
+	local banner = deco(m, V(0.2, 22, 8), c * at(w / 2 + 0.6, 30, -d / 2 + 6), rgb(150, 40, 34), M.Fabric) -- down the side
+	words(banner, "LOFTS\nNOW\nLEASING", rgb(236, 226, 206), Enum.Font.Oswald, Enum.NormalId.Right)
 	return m
 end
 
@@ -392,7 +421,7 @@ D.BUILDINGS = {
 	{ 6, 2, "old", 100, "RIVERSIDE BUILDING", rgb(184, 170, 150) },
 	{ 4, 3, "old", 62, "ORPHEUS BUILDING", rgb(160, 120, 96), "ORPHEUS" },
 }
-D.LOFTS = { { 1, 2, "LEDGER LOFTS" }, { 1, 3, "ARTISTS LOFTS" } }
+D.LOFTS = { { 1, 2, "LEDGER LOFTS", "421 Civic Blvd" }, { 1, 3, "ARTISTS LOFTS", "420 Civic Blvd" } }
 
 function D.towers()
 	return stage("D_Towers", function(f)
@@ -417,7 +446,7 @@ function D.towers()
 		end
 		for _, l in D.LOFTS do
 			local c, w, d = middle(l[1], l[2])
-			lofts(f, c * at(0, 0, -d / 2 + 34), w - 16, 52, l[3])
+			lofts(f, c * at(0, 0, -d / 2 + 34), w - 16, 52, l[3], l[4])
 			T.dumpster(f, c * at(20, 0, d / 2 - 5) * SOUTH)
 			lot(f, w - 10, d - 70, c * at(0, 0, d / 2 - (d - 70) / 2 - 3), GRAVEL, M.Asphalt)
 		end
@@ -677,6 +706,58 @@ function D.far()
 		end
 	end)
 	return tostring(r) .. " | " .. count .. " stand-ins"
+end
+
+-- The loft flats to rent: a door part in workspace.Homes and a HomeRoom over each flat's floor
+-- (Server.Property links them). Run after every CityBuilder.homes(). Floors are 2, 3, 4; flats A to D.
+function D.homes()
+	local folder = workspace:FindFirstChild("Homes")
+	assert(folder, "run CityBuilder.homes() first")
+	local n = 0
+	for _, m in workspace.City.D_Towers:GetChildren() do
+		if m.Name ~= "Lofts" or not m:GetAttribute("Frame") then
+			continue
+		end
+		local F, w, d, k = m:GetAttribute("Frame"), m:GetAttribute("Width"), m:GetAttribute("Depth"), m:GetAttribute("Flats")
+		local Wi, Di = w - 1.6, d - 1.6
+		local zC = Di / 2 - 14.35
+		for _, old in m:GetChildren() do
+			if old.Name == "Room" then
+				old:Destroy()
+			end
+		end
+		for _, s in m:GetDescendants() do
+			if s.Name ~= "Slab" or s.Parent.Name ~= "Door" then
+				continue
+			end
+			local o = F:PointToObjectSpace(s.Position)
+			if o.Y < 10 then
+				continue
+			end
+			local y0 = o.Y - 3.8
+			local floor = math.floor((y0 - 0.1 - LOFT_FIRST) / 11 + 0.5) + 2
+			local i = math.clamp(math.floor((o.X + Wi / 2) / (Wi / k)) + 1, 1, k)
+			local name = m:GetAttribute("Street") .. " #" .. floor .. string.char(64 + i)
+			local old = folder:FindFirstChild(name)
+			if old then
+				old:Destroy()
+			end
+			s.Parent:SetAttribute("Vacant", nil)
+			s.Parent:SetAttribute("Locked", nil)
+			local door = deco(folder, V(4, 7.6, 0.6), CFrame.new(s.Position) * (s.CFrame - s.Position), DARK, M.SmoothPlastic)
+			door.Name, door.Transparency, door.CanCollide = name, 1, false
+			door:SetAttribute("Address", name)
+			door:SetAttribute("Size", "Studio")
+			door:SetAttribute("Out", "Downtown")
+			local fw = Wi / k
+			local room = deco(m, V(fw - 0.6, 0.2, zC + Di / 2 - 0.6), F * at(o.X, y0 + 0.1, (zC - Di / 2) / 2), DARK, M.SmoothPlastic)
+			room.Name, room.Transparency, room.CanCollide = "Room", 1, false
+			room:SetAttribute("Address", name)
+			CollectionService:AddTag(room, "HomeRoom")
+			n += 1
+		end
+	end
+	return n .. " loft flats"
 end
 
 function D.all()
