@@ -176,7 +176,7 @@ function serve(corner, buyer)
 	person:say(pick(ASKS):format(buyer.want))
 	local words = ("Sell %d %s"):format(buyer.want, buyer.want == 1 and "can" or "cans")
 	local terms = ("$%d each%s"):format(buyer.pay, buyer.least > 0 and (", " .. buyer.least .. " octane or better") or "")
-	local prompt = Use.prompt(person.root, words, terms, 0.6)
+	local prompt = Use.first(Use.prompt(person.root, words, terms, 0.6))
 	prompt.Parent = nil
 	prompt:SetAttribute("OnlyFor", corner.owner and corner.owner.UserId or 0)
 	CollectionService:AddTag(prompt, "Private")

@@ -581,7 +581,7 @@ function opened(shop)
 	end
 	person:face(lookAt(shop))
 	shop.person = person
-	local prompt = Use.prompt(person.root, "Talk", shop.owner, 0)
+	local prompt = Use.first(Use.prompt(person.root, "Talk", shop.owner, 0))
 	prompt.MaxActivationDistance = 8.5 -- across the counter
 	Use.on(prompt, person.root, function(player)
 		talk(shop, player)

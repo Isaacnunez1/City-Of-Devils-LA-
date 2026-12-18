@@ -41,6 +41,13 @@ function Use.prompt(part, actionText, objectText, holdSeconds, key)
 	return prompt
 end
 
+-- Somebody you deal with face to face (a buyer, a client, a contact): while you're in reach of them,
+-- Client.Prompts takes the same key off the cars, doors and things around, so they can't steal it.
+function Use.first(prompt)
+	prompt:AddTag("FirstPrompt")
+	return prompt
+end
+
 -- When a prompt fires: only for living players standing next to it.
 function Use.on(prompt, part, handler)
 	prompt.Triggered:Connect(function(player)

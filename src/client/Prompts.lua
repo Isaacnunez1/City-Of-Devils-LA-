@@ -208,4 +208,58 @@ for _, prompt in CollectionService:GetTagged("Private") do
 	private(prompt)
 end
 
+-- Somebody you deal with face to face (tag FirstPrompt, Use.first on the server) wins their key:
+-- while you're in reach of them, prompts on the same key around you (a parked car's window, a
+-- door, the shoes on the wire) go quiet, or the nearest one would take the key off them.
+local all, quieted = {}, {} -- quieted[prompt] = its real reach
+local function track(object)
+	if object:IsA("ProximityPrompt") then
+		all[object] = true
+	end
+end
+workspace.DescendantAdded:Connect(track)
+workspace.DescendantRemoving:Connect(function(object)
+	all[object], quieted[object] = nil, nil
+end)
+for _, object in workspace:GetDescendants() do
+	track(object)
+end
+local function spotOf(prompt)
+	local parent = prompt.Parent
+	return parent and (parent:IsA("Attachment") and parent.WorldPosition or parent:IsA("BasePart") and parent.Position) or nil
+end
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local keys = {}
+		if root then
+			for _, first in CollectionService:GetTagged("FirstPrompt") do
+				local at = first.Enabled and spotOf(first)
+				if at and (at - root.Position).Magnitude <= first.MaxActivationDistance + 1 then
+					keys[first.KeyboardKeyCode] = true
+				end
+			end
+		end
+		for prompt, reach in quieted do
+			if not keys[prompt.KeyboardKeyCode] then
+				quieted[prompt] = nil
+				prompt.MaxActivationDistance = reach
+			end
+		end
+		if root and next(keys) then
+			for prompt in all do
+				if keys[prompt.KeyboardKeyCode] and not quieted[prompt] and prompt.MaxActivationDistance > 0 and not prompt:HasTag("FirstPrompt") then
+					local at = spotOf(prompt)
+					if at and (at - root.Position).Magnitude < 16 then
+						quieted[prompt] = prompt.MaxActivationDistance
+						prompt.MaxActivationDistance = 0
+					end
+				end
+			end
+		end
+	end
+end)
+
 return Prompts

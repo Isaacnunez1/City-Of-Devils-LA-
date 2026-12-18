@@ -186,7 +186,7 @@ local function body()
 				made:face(Smuggle.Alley + V3(0, 0, 10)) -- looking down the alley to the street
 			end
 		end)
-		local prompt = Use.prompt(root, "Talk", "Fausto", 0.4)
+		local prompt = Use.first(Use.prompt(root, "Talk", "Fausto", 0.4))
 		prompt.MaxActivationDistance = 6
 		Use.on(prompt, root, function(player)
 			if person == made then

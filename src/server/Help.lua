@@ -377,7 +377,7 @@ local function appear(hand)
 	end
 	hand.person = person
 	person.brave, person.worker = true, hand -- they don't run out into the street
-	local prompt = Use.prompt(person.root, "Talk", hand.who.Name, 0)
+	local prompt = Use.first(Use.prompt(person.root, "Talk", hand.who.Name, 0))
 	prompt.MaxActivationDistance = 6
 	Use.on(prompt, person.root, function(player)
 		if hand.person == person then

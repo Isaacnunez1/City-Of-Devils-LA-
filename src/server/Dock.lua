@@ -16,6 +16,7 @@ local Inventory = require(script.Parent.Inventory)
 local Moderation = require(script.Parent.Moderation)
 local People = require(script.Parent.People)
 local Phone = require(script.Parent.Phone)
+local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
 local Supplier = require(script.Parent.Supplier)
 local Use = require(script.Parent.Use)
@@ -111,6 +112,7 @@ local function sell(player, made)
 	end
 	if count > 0 and player.Parent then
 		Inventory.addCash(player, pay, ("Sold %d %s at the port"):format(count, count == 1 and "drum" or "drums"), "crime")
+		Protection.crime(player, "sold Redline at the port", "Redline")
 		Moderation.log("Port", ("Sold %d drums to Ozzie for $%d"):format(count, pay), player)
 		made:say(pick(L.Paid))
 	end
@@ -142,7 +144,7 @@ local function body()
 			end
 		end)
 		local root = person.root
-		local prompt = Use.prompt(root, "Talk", "Ozzie", 0.4)
+		local prompt = Use.first(Use.prompt(root, "Talk", "Ozzie", 0.4))
 		prompt.MaxActivationDistance = 7
 		Use.on(prompt, root, function(player)
 			if person ~= made then

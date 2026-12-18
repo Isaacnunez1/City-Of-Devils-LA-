@@ -232,7 +232,7 @@ local function bodies()
 						person:face(b.base.Position + b.base.CFrame.LookVector * 10)
 					end
 				end)
-				local prompt = Use.prompt(person.root, "Talk", def.Boss, 0.3)
+				local prompt = Use.first(Use.prompt(person.root, "Talk", def.Boss, 0.3))
 				prompt.MaxActivationDistance = 7
 				Use.on(prompt, person.root, function(player)
 					if b.person == person then

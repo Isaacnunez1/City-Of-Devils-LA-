@@ -330,7 +330,7 @@ local function comeOut(player, job)
 	job.person = person
 	person:face((front * CFrame.new(0, 0, -10)).Position)
 	local many = (job.boxes or 1) > 1
-	local prompt = Use.prompt(person.root, many and "Hand them over" or "Hand it over", many and job.boxes .. " packages" or "One package", 0.6)
+	local prompt = Use.first(Use.prompt(person.root, many and "Hand them over" or "Hand it over", many and job.boxes .. " packages" or "One package", 0.6))
 	prompt.Parent = nil
 	prompt:SetAttribute("OnlyFor", player.UserId)
 	CollectionService:AddTag(prompt, "Private")

@@ -312,7 +312,7 @@ return {
 	HydroRack = { Kind = "Machine", Name = "Hydro rack", Price = 1450, Weight = 26, W = 8, D = 3, Power = 4, Grow = { Plants = 4, Speed = 1.5, Octane = 4, Auto = true, Scale = 0.52 }, Note = "Four plants. No soil, waters itself, faster" },
 	BoilerStill = { Kind = "Machine", Name = "Boiler Still", Price = 750, Weight = 22, W = 4, D = 2, Power = 2, Work = { Seconds = 10, Holds = 12, Octane = 5 }, Note = "Resin in, raw Redline out. +5 octane" },
 	ColumnRefinery = { Kind = "Machine", Name = "Column Refinery", Price = 2800, Weight = 26, W = 4, D = 3, Power = 5, Work = { Seconds = 5, Holds = 24, Octane = 10 }, Note = "Twice as fast. +10 octane" },
-	Cracker = { Kind = "Machine", Name = "Industrial Cracker", Price = 12500, Weight = 27, W = 12, D = 7, Power = 18, Work = { Seconds = 2, Holds = 60, Octane = 16 }, Note = "Warehouse only. Fast. +16 octane" },
+	Cracker = { Kind = "Machine", Name = "Industrial Cracker", Price = 12500, Weight = 27, W = 12, D = 7, Power = 18, Work = { Seconds = 2, Holds = 60, Octane = 16 }, Only = "Warehouse", Note = "Warehouse only. Fast. +16 octane" },
 	MixingDrum = { Kind = "Machine", Name = "Mixing drum", Price = 900, Weight = 24, W = 6, D = 4, Power = 2, Work = { Seconds = 4, Holds = 24, Octane = 1 }, Note = "Raw and jugs in, a blend out" },
 	Press = { Kind = "Machine", Name = "Resin press", Price = 400, Weight = 20, W = 4, D = 3, Power = 2, Note = "Pods in, resin out" },
 	DrumFiller = { Kind = "Machine", Name = "Drum filler", Price = 1100, Weight = 22, W = 4, D = 4, Power = 2, Work = { Seconds = 30, Holds = 110 }, Note = "Pumps a blend, raw or cans into 55-gallon drums" },

@@ -624,6 +624,9 @@ local function placeOutside(player, kind, position, r)
 	elseif def.Decor then
 		Remotes.notify(player, "Furniture goes inside your place.")
 		return
+	elseif def.Only then
+		Remotes.notify(player, "That only goes in a warehouse.")
+		return
 	end
 	if #site.records >= Config.StreetMachines then
 		Remotes.notify(player, "You can't watch any more machines out here.")

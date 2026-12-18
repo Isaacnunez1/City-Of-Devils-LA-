@@ -223,7 +223,7 @@ local function body()
 			end
 		end)
 		local root = made.root
-		local prompt = Use.prompt(root, "Talk", "Teo", 0.4)
+		local prompt = Use.first(Use.prompt(root, "Talk", "Teo", 0.4))
 		prompt.MaxActivationDistance = 7
 		Use.on(prompt, root, function(player)
 			if person == made then

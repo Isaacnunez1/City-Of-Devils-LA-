@@ -189,7 +189,7 @@ local function body()
 				made:face(s.Position + s.CFrame.LookVector * 10)
 			end
 		end)
-		local prompt = Use.prompt(root, "Talk", "Hollis", 0.4)
+		local prompt = Use.first(Use.prompt(root, "Talk", "Hollis", 0.4))
 		prompt.MaxActivationDistance = 7
 		Use.on(prompt, root, function(player)
 			if hollis == made then
@@ -272,7 +272,7 @@ local function comeOut(player, order)
 	end
 	order.person = person
 	person:face((front * CFrame.new(0, 0, -10)).Position)
-	local prompt = Use.prompt(person.root, "Hand over the " .. Items[order.case.Gun].Name, Config.Contacts.Iron.Name, 0.8)
+	local prompt = Use.first(Use.prompt(person.root, "Hand over the " .. Items[order.case.Gun].Name, Config.Contacts.Iron.Name, 0.8))
 	prompt.Parent = nil
 	prompt:SetAttribute("OnlyFor", player.UserId)
 	CollectionService:AddTag(prompt, "Private")
