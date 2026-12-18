@@ -59,8 +59,7 @@ local function closest(position)
 end
 
 -- A fight --------------------------------------------------------------------------------
-local PUNCH = Instance.new("Animation")
-PUNCH.AnimationId = "rbxassetid://522635514"
+-- the same fist moves as players (Server.Brawl, drawn by Client.Bodies)
 
 local function fight()
 	local watching = eyes()
@@ -79,6 +78,8 @@ local function fight()
 	b:hold(true)
 	a.model:SetAttribute("Act", nil)
 	b.model:SetAttribute("Act", nil)
+	a.model:SetAttribute("Fists", true)
+	b.model:SetAttribute("Fists", true)
 	a:say(pick(Lives.Fight.start))
 	b:face(a.root.Position)
 	local middle = b.root.Position
@@ -104,16 +105,19 @@ local function fight()
 		end
 		from:face(to.root.Position)
 		to:face(from.root.Position)
-		local track = from.humanoid:FindFirstChildOfClass("Animator"):LoadAnimation(PUNCH)
-		track.Priority = Enum.AnimationPriority.Action
-		track:Play(0.05, 1, rng:NextNumber(1.2, 1.5))
-		task.wait(0.22)
+		local heavy = i == rounds or rng:NextNumber() < 0.2
+		from.model:SetAttribute("Punch", (heavy and "Heavy" or "Jab") .. ":" .. i)
+		Remotes.WorldSound:FireAllClients("Whoosh", from.root.Position + Vector3.yAxis * 1.5)
+		task.wait(heavy and 0.5 or 0.12)
 		if i == rounds then
-			Remotes.WorldSound:FireAllClients("Hit", to.root.Position)
+			Remotes.WorldSound:FireAllClients("PunchHard", to.root.Position + Vector3.yAxis * 1.4)
+			to.model:SetAttribute("Fists", nil)
 			to:knock(5)
 			up = { from, to }
 		elseif rng:NextNumber() < 0.75 then -- some of them miss
-			Remotes.WorldSound:FireAllClients("Hit", to.root.Position)
+			Remotes.WorldSound:FireAllClients("Punch", to.root.Position + Vector3.yAxis * 1.4)
+			to.model:SetAttribute("Flinch", (to.model:GetAttribute("Flinch") or 0) + 1)
+			to.model:SetAttribute("FlinchWay", from.root.Position)
 			to.root:ApplyImpulse((to.root.Position - from.root.Position).Unit * FLAT * 13 * to.root.AssemblyMass)
 		end
 		Residents.remark(middle, 24, Lives.Fight.crowd, 1)
@@ -128,6 +132,7 @@ local function fight()
 	end
 	for _, body in { a, b } do
 		if body:alive() then
+			body.model:SetAttribute("Fists", nil)
 			body:hold(false)
 		end
 	end

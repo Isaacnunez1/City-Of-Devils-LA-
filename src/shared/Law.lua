@@ -34,6 +34,7 @@ Law.Crimes = {
 	Firing = { Name = "firing a gun", Heat = 34 },
 	Shooting = { Name = "a shooting", Heat = 58 },
 	Stabbing = { Name = "a stabbing", Heat = 46 },
+	Assault = { Name = "an assault", Heat = 14 }, -- starting a fist fight (Server.Brawl)
 	Cop = { Name = "attacking the police", Heat = 90 },
 	Escape = { Name = "breaking out of County", Heat = 120 },
 	Smuggling = { Name = "smuggling over the border", Heat = 40, Every = 60 },

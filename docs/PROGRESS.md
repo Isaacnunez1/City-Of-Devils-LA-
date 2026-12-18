@@ -29,7 +29,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)~~ (Round 119)
    - [x] ~~The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)~~ (Round 120)
    - [x] ~~Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)~~ (Round 126)
-   - [ ] Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)
+   - [x] ~~Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)~~ (Round 127)
    - [ ] Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)
    - [ ] Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)
    - [ ] "You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)
@@ -118,6 +118,34 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 127 (Dec 18, 2026): fists in slot 1
+
+**What I did.** You can now fight with your hands (DESIGN.md 12b item 10).
+- **Slot 1 is always your fists.** Press 1 (or tap it) to put them up, press again to drop them. Guns and the knife moved to slots 2 to 4, and things you use (food, water, tools) to 5 and 6. Taking out a gun puts the fists down.
+- **With them up** your body squares up and turns wherever you look, and the mouse turns the camera like aiming.
+  - **Click** for a quick jab, left and right in turn.
+  - **Hold the click** and let go for a big right hook (a wind-up you can see coming).
+  - **Hold the right button** to block: facing the punch, a guard takes three quarters of it.
+  - On a phone, Punch and Block buttons show up; on a controller it's the triggers.
+- **Every punch costs breath**, from the same stamina as sprinting. Run out and your arms won't go. Blocking a punch costs breath too.
+- **Fists never kill.** They take you down to a little health, or leave you too dazed, and then you're **knocked out**: on the ground for 10 seconds, then back up hurt. While you're out, anyone can go through your pockets, like a holdup. Nobody can keep hitting you while you're down.
+- **Jumping somebody is a crime** (assault, a little heat). Hitting back within 20 seconds of being hit isn't. Hitting a cop is the cop crime.
+- **People on the street answer back.** About half the time they put their fists up and fight you, a third of the time they run, and the rest call it in (which also counts as the crime).
+- **Street fights between residents** now use the same moves, sounds and flinches as players, instead of the stock Roblox punch animation.
+- The fist moves (guard, jab, hook, block, flinch) are drawn on the same body code as everything else, so everybody sees them the same.
+
+Tested in Studio: the fists went up on 1 and the body faced where I looked. Jabs and a heavy landed on a street person (15 for the heavy, 7 a jab). He fought back and took me from 100 to 62, then ran off when he was nearly beaten. A camera caught the assault, and police came and arrested me. A person went down on the sixth jab in a row and took no more damage while on the ground. A man knocked me out with three heavy hooks: I stayed at 56 health, was stunned, and the rob prompt opened on me. A street fight between two residents started and ran with the new moves. The console was clean.
+
+**What to test.**
+- Press 1, then jab, hold for a hook, and hold right click to block. It should feel quick and heavy, never floaty.
+- Punch a stranger a few times: does he fight back, run or call the cops?
+- With a friend: fight each other, block, and knock them out. While they're out, rob them. Then check that whoever started it got the heat and the other one didn't.
+- On a phone, check the Punch and Block buttons.
+
+**Decisions.**
+- The numbers: jab 7 damage, hook 15, a block takes 25%, knocked out for 10 seconds, fists stop at 12 health. They are all in `Shared.Brawl`, waiting for your OK.
+- When you can rob someone knocked out, it uses the holdup's robbing (same prompt, same rules).
 
 ## Round 126 (Dec 18, 2026): the magazine stays in the hand
 

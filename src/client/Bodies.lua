@@ -26,6 +26,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CF, ANG, rad, clamp, V3 = CFrame.new, CFrame.Angles, math.rad, math.clamp, Vector3.new
 local HOMEPOSE = CFrame.identity
 
+local Bodies = {}
 local people = {} -- [character] = what we know about them
 
 local function ease(now, goal, rate, dt)
@@ -127,6 +128,50 @@ local ACTS = {
 	HandsUp = { V3(1.02, 1.95, -0.28), V3(-1.02, 1.95, -0.28) },
 	Carry = { V3(0.82, -0.28, -1.35), V3(-0.82, -0.28, -1.35) },
 }
+
+-- Fists (Server.Brawl). Where each wrist goes, from the same frame as ACTS.
+local GUARD = { V3(0.36, 0.72, -0.8), V3(-0.32, 0.8, -0.92) } -- up by the chin
+local COVER = { V3(0.18, 1.04, -0.66), V3(-0.18, 1.08, -0.66) } -- forearms over the face
+local REACH = { V3(0.1, 0.82, -2.1), V3(-0.08, 0.84, -2.1) } -- all the way out
+local WIND = V3(0.74, 0.56, -0.16) -- drawn back for the big one
+local HOOK = V3(-0.12, 0.86, -1.85) -- where the big one ends up
+local function eased(t)
+	t = clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+local function fistPose(person, character, now, dt)
+	person.cover = ease(person.cover or 0, character:GetAttribute("Blocking") and 1 or 0, 16, dt)
+	local r, l = GUARD[1]:Lerp(COVER[1], person.cover), GUARD[2]:Lerp(COVER[2], person.cover)
+	local twist = 0
+	local punch = person.punch
+	local t = punch and now - punch.at or 9
+	if punch and punch.kind == "Jab" and t < 0.32 then
+		local out = t < 0.1 and math.sin(t / 0.1 * math.pi / 2) or t < 0.14 and 1 or 1 - eased((t - 0.14) / 0.18)
+		if punch.left then
+			l = l:Lerp(REACH[2], out)
+			twist = -rad(16) * out
+		else
+			r = r:Lerp(REACH[1], out)
+			twist = rad(18) * out
+		end
+	elseif punch and punch.kind == "Heavy" and t < 0.62 then
+		local rest = r
+		if t < 0.2 then
+			local s = math.sin(t / 0.2 * math.pi / 2)
+			r, twist = rest:Lerp(WIND, s), -rad(26) * s
+		elseif t < 0.32 then
+			local s = eased((t - 0.2) / 0.12)
+			r, twist = WIND:Lerp(HOOK, s), -rad(26) + rad(64) * s
+		else
+			local s = eased((t - 0.32) / 0.3)
+			r, twist = HOOK:Lerp(rest, s), rad(38) * (1 - s)
+		end
+	elseif person.winding then -- your own, while you hold the button
+		r, twist = r:Lerp(WIND, 0.8), -rad(22)
+	end
+	person.swingTwist = ease(person.swingTwist or 0, twist, 30, dt)
+	return r, l
+end
 
 local function screen(person, on) -- the phone in their hand
 	if on and not person.phone then
@@ -321,6 +366,7 @@ local function add(character)
 		local ankle = ends(legs.LeftAnkle)
 		person.shin = hip.Y - knee0.Y + knee1.Y - ankle.Y -- hip to ankle, joint to joint
 	end
+	person.punchSeen, person.flinchSeen = character:GetAttribute("Punch"), character:GetAttribute("Flinch")
 	people[character] = person
 	local gone
 	gone = root.AncestryChanged:Connect(function()
@@ -332,6 +378,14 @@ local function add(character)
 end
 
 Folks.watch(add)
+
+-- Your own fists while you hold for the big one (Client.Fists): only you see the wind-up.
+function Bodies.winding(on)
+	local mine = Players.LocalPlayer.Character and people[Players.LocalPlayer.Character]
+	if mine then
+		mine.winding = on
+	end
+end
 
 -- The gun in somebody else's hands: the slide, the pump, the magazine, and the hand
 -- doing it. Returns how the whole gun tips, and where the left hand has moved to.
@@ -485,7 +539,7 @@ RunService.PreSimulation:Connect(function(dt)
 			end
 			if person.middle then
 				local breath = math.sin(now * (1.5 + person.effort * 2.6) + person.phase) * rad(1 + person.effort * 2.2)
-				pose(person.middle, ANG(0, -person.twist, 0), ANG(breath, 0, 0))
+				pose(person.middle, ANG(0, -person.twist + (person.swingTwist or 0) * (person.fist or 0), 0), ANG(breath, 0, 0))
 			end
 			if person.neck then
 				local yaw, pitch = gaze(person, now)
@@ -496,8 +550,17 @@ RunService.PreSimulation:Connect(function(dt)
 					yaw = clamp(math.noise(now * 0.38, person.phase + 3) * 2.6, -1.1, 1.1)
 				end
 				person.headYaw, person.headPitch = ease(person.headYaw, yaw, 6, dt), ease(person.headPitch, pitch, 6, dt)
+				-- took a punch: the head snaps back and away from it
+				local flinch = character:GetAttribute("Flinch")
+				if flinch ~= person.flinchSeen then
+					person.flinchSeen, person.flinchAt = flinch, now
+					local from = character:GetAttribute("FlinchWay")
+					person.flinchSide = typeof(from) == "Vector3" and (root.CFrame:PointToObjectSpace(from).X > 0 and 1 or -1) or 0
+				end
+				local since = now - (person.flinchAt or -9)
+				local snap = since < 0.7 and math.min(since / 0.04, 1) * math.exp(-since * 7) or 0
 				-- the head stays up when the back bends
-				pose(person.neck, ANG(0, person.headYaw * 0.8, 0) * ANG(person.headPitch * 0.75 + tuck * 0.7, 0, 0), HOMEPOSE)
+				pose(person.neck, ANG(0, person.headYaw * 0.8 + (person.flinchSide or 0) * rad(24) * snap, 0) * ANG(person.headPitch * 0.75 + tuck * 0.7 + rad(32) * snap, 0, 0), HOMEPOSE)
 			end
 			if (person.crouch > 0.01 or person.sit > 0.01) and person.waist and (person.feet or stance(person)) then
 				plant(person, person.sit, person.crouch, speed)
@@ -541,7 +604,27 @@ RunService.PreSimulation:Connect(function(dt)
 				stretch(person.right, torso, V3(0.7, 0.15, -1.15), nil, person.climb)
 				stretch(person.left, torso, V3(-0.7, 0.15, -1.15), nil, person.climb)
 			end
-			local doing = not armed and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
+			-- fists up (Server.Brawl): guard, jabs left and right, the big swing, blocking
+			local fists = not armed and character:GetAttribute("Fists") == true and person.sit < 0.05
+			local thrown = character:GetAttribute("Punch")
+			if thrown ~= person.punchSeen then
+				person.punchSeen = thrown
+				local kind, n = tostring(thrown):match("^(%a+):(%d+)$")
+				if kind then
+					person.punch = { kind = kind, left = tonumber(n) % 2 == 1, at = now }
+				end
+			end
+			person.fist = ease(person.fist or 0, fists and 1 or 0, 10, dt)
+			if person.fist > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then
+				local a, b = ends(person.waist)
+				local c, d = ends(person.middle)
+				local torso = a * person.waist.Transform * b:Inverse() * c * person.middle.Transform * d:Inverse()
+				local frame = torso * CF(0, -person.chest.Y, 0)
+				local r, l = fistPose(person, character, now, dt)
+				stretch(person.right, torso, frame * r, nil, person.fist)
+				stretch(person.left, torso, frame * l, nil, person.fist)
+			end
+			local doing = not armed and not fists and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
 			person.act = ease(person.act or 0, doing and 1 or 0, 6, dt)
 			person.doing = doing or person.doing
 			screen(person, doing == ACTS.Phone or doing == ACTS.Burner)
@@ -655,4 +738,4 @@ remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, kind, h
 	end
 end)
 
-return {}
+return Bodies

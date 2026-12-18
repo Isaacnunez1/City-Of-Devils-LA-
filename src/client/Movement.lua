@@ -246,4 +246,10 @@ if player.Character then
 	task.spawn(onCharacter, player.Character)
 end
 
+-- Breath spent on something other than running (a punch, catching one: Client.Fists).
+function Moving.spend(amount)
+	breath = math.max(breath - amount, 0)
+	Moving.breath = breath
+end
+
 return Moving

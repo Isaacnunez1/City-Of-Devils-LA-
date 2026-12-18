@@ -120,7 +120,7 @@ end
 local function move(viewer, what)
 	local view = looking[viewer]
 	local who = view.who
-	if not close(viewer, who) or not view.give and not who:GetAttribute("HandsUp") then
+	if not close(viewer, who) or not view.give and not who:GetAttribute("HandsUp") and not who:GetAttribute("KnockedOut") then
 		stop(viewer)
 		return
 	end
@@ -248,6 +248,38 @@ function Holdup.hands(player, up)
 		elseif Protection.isProtected(player) then
 			Remotes.notify(viewer, player.DisplayName .. " is a new player and is protected.")
 		else
+			open(viewer, player)
+		end
+	end)
+end
+
+-- Knocked out in a fight (Server.Brawl): anybody close can go through their pockets until they come to.
+function Holdup.knocked(player, out)
+	local root = rootOf(player)
+	local old = root and root:FindFirstChild("RobPrompt")
+	if not out then
+		if old and not player:GetAttribute("HandsUp") then
+			old:Destroy()
+		end
+		for viewer, view in looking do
+			if view.who == player and not view.give and not player:GetAttribute("HandsUp") then
+				stop(viewer)
+			end
+		end
+		return
+	end
+	if not root or old then
+		return
+	end
+	stop(player)
+	local prompt = onThem(player, root, "RobPrompt", "Go through their pockets", player.DisplayName, 0.8)
+	CollectionService:AddTag(prompt, "RobPrompt")
+	Use.on(prompt, root, function(viewer)
+		if viewer:GetAttribute("OnDuty") then
+			Remotes.notify(viewer, Wanted.level(player) > 0 and "Cuff them. Everything gets searched downtown." or "They're not wanted for anything.")
+		elseif Protection.isProtected(player) then
+			Remotes.notify(viewer, player.DisplayName .. " is a new player and is protected.")
+		elseif player:GetAttribute("KnockedOut") or player:GetAttribute("HandsUp") then
 			open(viewer, player)
 		end
 	end)

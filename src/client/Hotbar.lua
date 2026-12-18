@@ -1,7 +1,8 @@
 --[[
-	Hotbar: five slots at the bottom, and your pockets at the end. 1 to 3 are weapons (that's all you can carry),
-	4 and 5 are the things you can eat, drink or use. Press the number to take
-	something out, put it away, or use it.
+	Hotbar: six slots at the bottom, and your pockets at the end. 1 is your fists, always
+	(Client.Fists: not an item). 2 to 4 are weapons (that's all you can carry), 5 and 6 the
+	things you can eat, drink or use. Press the number to take something out, put it away,
+	or use it.
 ]]
 
 local Players = game:GetService("Players")
@@ -11,13 +12,15 @@ local StarterGui = game:GetService("StarterGui")
 
 local Items = require(ReplicatedStorage:WaitForChild("Shared").Items)
 local Guns = require(script.Parent.Guns)
+local Fists = require(script.Parent.Fists)
 local Icons = require(script.Parent.Icons)
 local UIKit = require(script.Parent.UIKit)
 
 local player = Players.LocalPlayer
 local make = UIKit.make
 local useItem = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UseItem")
-local WEAPONS, SLOTS, SIZE, BIG = 3, 5, 72, 82
+local WEAPONS, SLOTS, SIZE, BIG = 3, 6, 72, 82
+local FIRST = 2 -- the first weapon slot: 1 is your fists
 
 task.spawn(function()
 	for _ = 1, 20 do
@@ -29,7 +32,7 @@ task.spawn(function()
 end)
 
 local bar = make("Frame", {
-	Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(480, BIG), BackgroundTransparency = 1,
+	Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(580, BIG), BackgroundTransparency = 1,
 }, UIKit.stage)
 make("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -59,14 +62,18 @@ local function use(index)
 	if not body or player:GetAttribute("InCar") then
 		return
 	end
-	if index > WEAPONS then
-		local entry = handy[index - WEAPONS]
+	if index == 1 then
+		Fists.toggle()
+		return
+	end
+	if index >= FIRST + WEAPONS then
+		local entry = handy[index - FIRST - WEAPONS + 1]
 		if entry then
 			useItem:FireServer(entry.K)
 		end
 		return
 	end
-	local tool = order[index]
+	local tool = order[index - FIRST + 1]
 	if tool and tool.Parent == player.Character then
 		body:UnequipTools()
 	elseif tool then
@@ -74,7 +81,7 @@ local function use(index)
 	end
 end
 
-local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
+local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six }
 for index = 1, SLOTS do
 	local button = UIKit.round(make("TextButton", {
 		Name = "Slot" .. index, Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(SIZE, SIZE), LayoutOrder = index, BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.2,
@@ -112,9 +119,9 @@ cycle.Pressed:Connect(function()
 	local held = player.Character and player.Character:FindFirstChildOfClass("Tool")
 	local at = held and table.find(order, held) or 0
 	if order[at + 1] then
-		use(at + 1)
+		use(at + FIRST)
 	elseif at > 0 then
-		use(at)
+		use(at + FIRST - 1)
 	end
 end)
 
@@ -149,8 +156,19 @@ local function refresh()
 	end
 	local inHand, mag, total = Guns.current()
 	local holding
-	for index = 1, WEAPONS do
-		local slot, tool = slots[index], order[index]
+	do -- your fists
+		local slot, up = slots[1], Fists.up()
+		show(slot, "Fists")
+		slot.button.Size = up and UDim2.fromOffset(BIG, BIG) or UDim2.fromOffset(SIZE, SIZE)
+		slot.edge.Color, slot.edge.Thickness, slot.edge.Transparency = up and UIKit.HOT or UIKit.LINE, up and 2 or 1, up and 0 or 0.3
+		slot.number.TextColor3 = up and UIKit.HOT or UIKit.WHITE
+		slot.count.Text = ""
+		if up then
+			holding = "Fists"
+		end
+	end
+	for index = FIRST, FIRST + WEAPONS - 1 do
+		local slot, tool = slots[index], order[index - FIRST + 1]
 		local held = tool ~= nil and tool.Parent == player.Character
 		show(slot, tool and tool:GetAttribute("Kind"))
 		slot.button.Size = held and UDim2.fromOffset(BIG, BIG) or UDim2.fromOffset(SIZE, SIZE)
@@ -170,7 +188,7 @@ local function refresh()
 	if holding ~= lastHeld then
 		lastHeld, shownAt = holding, os.clock()
 		if holding then
-			name.Text = holding.Name
+			name.Text = holding == "Fists" and "Fists" or holding.Name
 		end
 	end
 	local gone = holding and math.clamp((os.clock() - shownAt - 1.6) / 0.5, 0, 1) or 1
@@ -180,12 +198,12 @@ local function refresh()
 	table.clear(handy)
 	for _, entry in require(script.Parent.Pockets).goods do
 		local def = Items[entry.K]
-		if def and def.Use and not def.Use.Pockets and #handy < SLOTS - WEAPONS then
+		if def and def.Use and not def.Use.Pockets and #handy < SLOTS - WEAPONS - 1 then
 			table.insert(handy, entry)
 		end
 	end
-	for i = 1, SLOTS - WEAPONS do
-		local slot, entry = slots[WEAPONS + i], handy[i]
+	for i = 1, SLOTS - WEAPONS - 1 do
+		local slot, entry = slots[FIRST + WEAPONS - 1 + i], handy[i]
 		show(slot, entry and entry.K)
 		slot.count.Text = entry and entry.N > 1 and "x" .. entry.N or ""
 	end

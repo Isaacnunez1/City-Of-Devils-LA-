@@ -85,6 +85,11 @@ return {
 	Glass = { Ids = { 9119913393 }, Vol = 1, Reach = 160 },
 	Wood = { Ids = { 9120957636 }, Vol = 1, Reach = 160 },
 	Hit = { Ids = { 9119330371 }, Vol = 1, Reach = 60 },
+	-- fists (Server.Brawl): a knuckle on a face, a big one, a forearm catching it, the swing through the air
+	Punch = { Ids = { 9119330371, 9113532211 }, Vol = 1.3, Reach = 45, Speed = { 1.05, 1.3 } },
+	PunchHard = { Ids = { 9119330371 }, Vol = 1.8, Reach = 60, Speed = { 0.8, 0.92 } },
+	Block = { Ids = { 9113532211 }, Vol = 1.6, Reach = 35, Speed = { 1.25, 1.45 } },
+	Whoosh = { Ids = { 9118168585, 9118168273, 9118168320 }, Vol = 0.35, Reach = 18, Speed = { 0.4, 0.5 } },
 	Drink = { Ids = { 9114172109, 9114172114 }, Vol = 0.5, Reach = 25 },
 	Pour = { Ids = { 9117864897 }, Vol = 0.7, Reach = 30, Speed = { 0.7, 0.8 } }, -- gas out of a can (Server.Happenings)
 	CarBlast = { Ids = { 138533090376585 }, Vol = 1.5, Reach = 900, Speed = { 0.72, 0.84 } }, -- a burning car going up (Client.CarFx)

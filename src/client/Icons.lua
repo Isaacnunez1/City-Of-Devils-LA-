@@ -36,6 +36,13 @@ local CORNER = CFrame.Angles(0, R(150), 0) * CFrame.Angles(R(-18), 0, 0)
 local KNIFE = CFrame.Angles(R(-52), 0, 0)
 
 local function build(kind, world)
+	if kind == "Fists" then -- slot 1: a closed fist, the same one you see in your hand
+		local fist = guns.Hands.RightFist:Clone()
+		fist.Anchored, fist.CFrame = true, CF()
+		fist.Color = Color3.fromRGB(150, 104, 74)
+		fist.Parent = world
+		return CFrame.Angles(0, R(-28), 0) * CFrame.Angles(R(-12), 0, 0)
+	end
 	local folder = guns:FindFirstChild(kind)
 	if folder then
 		local only = Weapons[kind] and Weapons[kind].Only or {}
