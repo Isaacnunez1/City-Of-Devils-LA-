@@ -83,10 +83,34 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md):
    - [x] ~~Gun running~~ (Round 106)
    - [x] ~~Gigs crews post on the phone (drive a car to the port, hold a package, watch a corner)~~ (Round 107)
-   - [x] Selling information to crews (rival shoe spots, grow houses)
-   - [ ] Trial period: money made with a crew earns a recruitment offer the Kingpin approves
+   - [x] ~~Selling information to crews (rival shoe spots, grow houses)~~ (Round 108)
+   - [x] ~~Trial period: money made with a crew earns a recruitment offer the Kingpin approves~~ (Round 109)
+
+**5. Next:** the "Later" list in ROADMAP.md (prison yard, city events, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 109 (Dec 18, 2026): the trial period
+
+Somebody who isn't in a crew can earn their way into one by working for it.
+
+- **What counts:** money you make for a crew while you're in no crew: gigs you finish for them, and word you sell them. It's saved with your character, separately for each crew.
+- **Seeing it:** Night Shift has a "Who's watching you" part: "Ash Kings: $600 of work. Keep it up and they'll notice."
+- **At $1,500** for one crew, its Kingpin gets a text ("Dre keeps putting in work for us. $1,600 so far. Bring them in?"), and a request goes in the Crew app's "Waiting on you". You get "Ash Kings noticed the work you put in for them."
+- **Approve:** only the Kingpin can say yes. If you're in the same city, you get their invite on your phone, the usual one, open for 10 minutes. If you aren't around, the Kingpin is told to ask again later and the request stays.
+- **Deny:** your count for that crew starts over, and you're told "they ain't ready for you".
+
+**Tested in Studio:** I made a crew, and a test helper let the server treat me as outside it while I put in work: $600, then $1,600. At $1,600 the request came up in "Waiting on you" with the right words. Approving it for somebody who wasn't in the server said they weren't around. Deny removed it and wrote it in the crew's log. Night Shift drew "Ash Kings: $1,600 of work. They know your name." No errors.
+
+**Not checked by hand:** the invite after an approval, because it needs a second player. It uses the same invite and "accept" as "Bring somebody in".
+
+**Decisions for you to check:**
+- $1,500, the same as the first promotion target (`Config.OrgTrial`).
+- Only gigs and word sold count for now: there's no crew wholesale or street tax yet for outsiders.
+- Only the Kingpin can approve (an Underboss sees the request but can't say yes).
+- Approving sends an invite rather than putting you straight in, so you can still say no.
+
+**To test:** with a friend: one of you starts a crew and posts gigs, the other takes and finishes them until $1,500, then the Kingpin approves from "Waiting on you".
 
 ## Round 108 (Dec 18, 2026): selling what you know to crews
 

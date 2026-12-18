@@ -516,6 +516,43 @@ function Orgs.takeCut(player, amount)
 	return amount - cut
 end
 
+-- Trial period (DESIGN.md section 7): money somebody in no crew made working for this one (gigs,
+-- word sold to it). At Config.OrgTrial the Kingpin gets a "join" request; approving it sends them an
+-- invite. Kept in their data as Trial = { [org id] = money }.
+function Orgs.trial(player, id, amount)
+	local data = Data.get(player)
+	local org = Orgs.byId(id)
+	if not data or not org or Orgs.of(player) or data.Org or not amount or amount <= 0 then
+		return
+	end
+	data.Trial = data.Trial or {}
+	local made = (data.Trial[id] or 0) + math.floor(amount)
+	data.Trial[id] = made
+	if made < Config.OrgTrial then
+		return
+	end
+	local uid, name = uidOf(player), player.DisplayName
+	local fresh = false
+	write(org, function(record)
+		if record.Members[uid] or #record.Requests >= 30 then
+			return false
+		end
+		for _, request in record.Requests do
+			if request.U == uid and request.K == "join" then
+				return false
+			end
+		end
+		table.insert(record.Requests, { Id = HttpService:GenerateGUID(false), U = uid, N = name, K = "join", M = made })
+		OrgStore.log(record, name, "keeps putting in work for us (" .. money(made) .. ")")
+		fresh = true
+		return true
+	end)
+	if fresh then
+		news(org, KINGPIN, name .. " keeps putting in work for us. " .. money(made) .. " so far. Bring them in? Check your phone.")
+		Remotes.notify(player, Orgs.name(org) .. " noticed the work you put in for them.")
+	end
+end
+
 -- Business costs: the Street Fund pays if you're running things and switched it on.
 function Orgs.payFor(player, amount, what)
 	local org = belongs[player]
@@ -757,7 +794,7 @@ local function answer(player, id, yes)
 		return
 	end
 	local mine = uidOf(player)
-	local request, rank
+	local request, rank, joining
 	local ok, why = write(org, function(record)
 		local me = record.Members[mine]
 		local index
@@ -782,6 +819,20 @@ local function answer(player, id, yes)
 			them.R = rank or them.R
 			them.T = yes and 0 or math.floor(them.T / 2)
 			OrgStore.log(record, player.DisplayName, yes and ("made " .. them.N .. " " .. RANKS[rank]) or ("said no to moving up " .. them.N))
+		elseif request.K == "join" then -- somebody from outside who did enough work for us
+			if yes then
+				local other = Players:GetPlayerByUserId(tonumber(request.U:sub(2)) or 0)
+				local data = other and Data.get(other)
+				if me.R < KINGPIN then
+					return false, "Only the Kingpin brings somebody in."
+				elseif not data then
+					return false, request.N .. " isn't around. Ask again when they are."
+				elseif Orgs.of(other) or data.Org then
+					return false, request.N .. " is with somebody now."
+				end
+				joining = other
+			end
+			OrgStore.log(record, player.DisplayName, yes and ("asked " .. request.N .. " to come in") or ("passed on " .. request.N))
 		elseif them and request.K == "cash" then
 			if yes then
 				if record.Vault < request.A then
@@ -798,7 +849,23 @@ local function answer(player, id, yes)
 	if not ok then
 		return why
 	end
-	if request.K == "rank" then
+	if request.K == "join" then
+		local other = joining or Players:GetPlayerByUserId(tonumber(request.U:sub(2)) or 0)
+		local data = other and Data.get(other)
+		if data and data.Trial then
+			data.Trial[org.id] = nil -- in, or start over
+		end
+		if joining then
+			local list = invites[joining] or {}
+			invites[joining] = list
+			list[org.id] = { Name = Orgs.name(org), From = player.DisplayName, Until = os.clock() + 600, By = player }
+			Remotes.notify(joining, Orgs.name(org) .. " wants you in. You earned it. Check your phone.")
+			push(joining)
+			return "Asked " .. request.N .. " in."
+		elseif other then
+			Remotes.notify(other, "Word is " .. Orgs.name(org) .. " ain't ready for you. Keep working.")
+		end
+	elseif request.K == "rank" then
 		news(org, request.U, yes and ("You moved up. " .. RANKS[rank] .. ".") or "Not yet. Keep working.")
 	else
 		news(org, request.U, not yes and "The boss said no on the money." or nil)

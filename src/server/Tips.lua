@@ -222,6 +222,7 @@ function Tips.buy(player, id)
 	Inventory.addCash(offer.seller, offer.price, "Sold word", "crime")
 	Remotes.notify(offer.seller, L.Paid:format(money(offer.price)))
 	Protection.crime(offer.seller, "sold word")
+	Orgs.trial(offer.seller, org.id, offer.price)
 	local text = L.Bought:format(tip.orgName, tip.text)
 	for _, member in buyersIn(org) do
 		Remotes.OrgNews:FireClient(member, "Word", text)

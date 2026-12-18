@@ -24,6 +24,7 @@ local Goods = require(ReplicatedStorage.Shared.Goods)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local G = require(ReplicatedStorage.Shared.Gigs)
 local Cars = require(script.Parent.Cars)
+local Data = require(script.Parent.Data)
 local Inventory = require(script.Parent.Inventory)
 local Moderation = require(script.Parent.Moderation)
 local Orgs = require(script.Parent.Orgs)
@@ -104,6 +105,17 @@ local function viewFor(player)
 		left = gig.ends and math.max(0, math.floor(gig.ends - os.clock())) or nil,
 	}
 	local view = { list = list, doing = current }
+	local data = not org and Data.get(player)
+	if data and data.Trial then -- crews you've been working for (Orgs.trial)
+		local trial = {}
+		for id, made in data.Trial do
+			local crew = Orgs.byId(id)
+			if crew and made > 0 then
+				table.insert(trial, { n = Orgs.name(crew), m = made, t = Config.OrgTrial })
+			end
+		end
+		view.trial = #trial > 0 and trial or nil
+	end
 	for _, fn in Gigs.extras do
 		fn(player, view)
 	end
@@ -189,6 +201,7 @@ local function finish(gig, ok, why)
 	end
 	if ok then
 		Inventory.addCash(player, gig.pay, "Gig: " .. G.Kinds[gig.kind].Name, "crime")
+		Orgs.trial(player, gig.org, gig.pay)
 		Remotes.notify(player, L.Paid:format(money(gig.pay)))
 		tellCrew(gig, L.Done:format(what(gig)))
 		Moderation.log("Gigs", ("Did a gig for %s: %s, %s"):format(gig.orgName, what(gig), money(gig.pay)), player)

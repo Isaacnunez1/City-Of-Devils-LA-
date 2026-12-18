@@ -301,6 +301,8 @@ function pages.requests()
 	for _, request in view.requests do
 		if request.K == "rank" then
 			words(("%s brought in %s. Make them %s?"):format(request.N, money(request.M or 0), RANKS[request.A]))
+		elseif request.K == "join" then
+			words(("%s isn't with anybody, but put in %s of work for us. Bring them in? Only the Kingpin says yes."):format(request.N, money(request.M or 0)))
 		else
 			words(("%s needs %s from the Vault."):format(request.N, money(request.A)))
 		end

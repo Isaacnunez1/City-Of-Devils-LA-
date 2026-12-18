@@ -91,6 +91,13 @@ local function draw()
 			end)
 		end
 	end
+	-- crews that have seen you work for them (Orgs.trial): enough and their Kingpin may bring you in
+	if state.trial then
+		text("Who's watching you", { FontFace = UIKit.BOLD, TextSize = 18, TextColor3 = UIKit.WHITE })
+		for _, crew in state.trial do
+			text(("%s: %s of work. %s"):format(crew.n, money(crew.m), crew.m >= crew.t and "They know your name." or "Keep it up and they'll notice."))
+		end
+	end
 	-- what you know about crews, and who here would pay for it (Server.Tips)
 	local tips = state.tips
 	if tips and #tips.list > 0 then

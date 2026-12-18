@@ -231,6 +231,7 @@ return {
 	OrgTargets = { 1500, 4000, 12000, 40000 }, -- what you bring in before you're up for the next rank (Underboss is the Kingpin's pick)
 	OrgPrice = 2500, -- to start one
 	OrgMaxMembers = 50,
+	OrgTrial = 1500, -- money somebody in no crew makes working for one (gigs, word) before its Kingpin is asked to bring them in
 	OrgCut = { 10, 30 }, -- lowest and highest cut, in percent
 	OrgBossShare = 0.2, -- of the cut: to whoever runs things here
 	OrgFundShare = 0.2, -- of the cut: to this server's Street Fund. The rest goes to the Vault
