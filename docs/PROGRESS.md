@@ -14,7 +14,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~The Hills become a rich neighborhood with lots more houses, its own territory, a new name: **Cresta Heights**~~ (Round 121)
    - [x] ~~Cresta Heights rules: dealing has to be quieter (neighbours notice twice as fast), crimes there add heat faster, private security and more cops on the streets~~ (Round 121)
    - [x] ~~The bare ground east of the hills, between Jade Row and Barrio Ceniza (orange, right): give it a purpose~~ (Round 122: Las Lomas Oil Field, Lomas substation, Lomas Rd)
-   - [ ] The bare lot in the north-west between the port freeway and Downtown (orange, top left) (plan: a city bus yard, the police tow yard, a ball field)
+   - [x] ~~The bare lot in the north-west between the port freeway and Downtown (orange, top left)~~ (Round 123: Depot St, Metro Division 9 bus yard, Arroyo Field, the police impound)
    - [ ] The strip along the desert edge east of Jade Row and Barrio Ceniza (orange, right edge) (plan: billboards, storage yards, a salvage yard, power lines)
    - [ ] Take the Maps satellite picture again so the app shows all of it
 
@@ -118,6 +118,18 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 123 (Dec 18, 2026): the north-west lot gets a bus yard, a ballpark and the police impound
+Your map notes said the bare lot between the river and Downtown, north of the D1 freeway, looked like a map bug. It now has three things a real city puts on land like that.
+- **Depot St.** A new street from Downtown's west edge to the river, through a cut in Downtown's west sidewalk and fence. Sidewalks, streetlights, a barrier at the river end.
+- **Metro Division 9, the city bus yard** (north side). Four rows of parked buses (a new generated bus model), a fuel and wash canopy, a brick maintenance garage with three bay doors, the dispatch office by the gate, tall yard lights, staff-only signs.
+- **Arroyo Field** (south-west). A worn little ballpark: diamond, mound, bases, foul lines, a chain-link backstop, two dugouts, bleachers, a scoreboard, four light towers, a fence round the outfield, a bench and a trash can by the way in.
+- **The police impound** (south-east). LDPD's tow yard behind a tall fence with wire on top: rows of towed cars with orange stickers, some wrecked, three tow trucks (another new generated model), a barred office, and two security cameras, so you get the ON CAMERA chip near its gate.
+- **Maps:** the three places and Depot St are in the Maps data.
+
+**What to test:** walk Depot St from Downtown; look round the bus yard, the ballpark and the impound; check the ON CAMERA chip at the impound gate.
+
+**Decisions I made:** all the cars and buses there are scenery and can't be stolen (a police lot and a city yard). Later the impound could be where the cops take your car after an arrest, and you'd pay to get it back. I'll put that on the list if you want it.
 
 ## Round 122 (Dec 18, 2026): Las Lomas Oil Field, east of the hills
 Your map notes said the bare ground between Jade Row and Barrio Ceniza looked like a map bug. It's now a working oil field, the way the real LA basin has them right next to houses.

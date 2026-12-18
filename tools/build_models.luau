@@ -42,6 +42,8 @@ local MODELS = {
 	{ "Car8", 91222547758001, 115004976742246, V(7, 4.6, 13.8), rgb(120, 90, 110) },
 	{ "BoxTruck", 92520789868797, 130602373488744, V(9, 11.5, 19.5) },
 	{ "SemiCab", 135085789958837, 120100993409976, V(8.363, 11, 13.102) }, -- Port Diablo (generated Dec 17): a worn white tractor, no trailer, front faces -Z
+	{ "Bus", 84175014212248, 128213058765835, V(8.925, 9.469, 27.054) }, -- the Metro bus yard (generated Dec 18, stretched 1.55 long), front faces -Z
+	{ "TowTruck", 129892156338663, 95584670966258, V(8.8, 9.73, 17.974) }, -- the police impound (generated Dec 18), front faces +Z
 	{ "Dumpster", 70835448125432, 109567059023411, V(6.6, 4.9, 4.4), rgb(140, 112, 128) },
 	{ "Dumpster2", 70835448125432, 109567059023411, V(6.6, 4.9, 4.4), rgb(150, 120, 190) },
 	{ "WindowAC", 131671233449550, 91735067331606, V(2.6, 1.8, 1.7) },
