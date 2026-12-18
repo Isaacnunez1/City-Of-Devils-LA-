@@ -82,11 +82,34 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md):
    - [x] ~~Gun running~~ (Round 106)
-   - [ ] Gigs crews post on the phone (drive a car to the port, hold a package, watch a corner)
+   - [x] ~~Gigs crews post on the phone (drive a car to the port, hold a package, watch a corner)~~ (Round 107)
    - [ ] Selling information to crews (rival shoe spots, grow houses)
    - [ ] Trial period: money made with a crew earns a recruitment offer the Kingpin approves
 
 ---
+
+## Round 107 (Dec 18, 2026): gigs crews post for strangers
+
+Crews can now hire people outside the crew for small one-off jobs.
+
+- **Posting:** in the Crew app there's a new "Gigs" page. A Crew Chief or higher posts a gig and picks the pay ($150, $300 or $600), paid up front from their cash, or from the Street Fund if they're running things here and it's switched on. Up to 3 open at once per crew.
+- **Finding work:** the "Night Shift" site in the phone's Underground browser (it used to be locked) now lists every gig up in the server: what it is, who's paying and how long it stays up. Tap "Take it". You can't take your own crew's gigs or a gig from a crew you're at war with. Taking one ends new-player protection.
+- **The three gigs:**
+  - **Watch a corner:** go to one of the crew's blocks (it's on your map) and stay on it for 4 minutes in all, within 15 minutes. Anybody from another crew who walks through gets texted to the crew that hired you.
+  - **Hold a package:** a taped-up package goes in your pockets. Keep it for 10 minutes. Lose it (die, get searched, hand it off) and the gig is off. The police take it if they search you.
+  - **Drive a car to the port:** a car is lent to you on the curb near where the gig was posted. Drive it to the workshop at the south end of Terminal 4 within 10 minutes.
+- **Getting paid:** done, you get the pay in dirty cash and the crew gets a text. Nobody took it after 20 minutes: the money goes back to whoever posted it (or the crew's Vault if they left). Taken and failed: the money's gone, that's the risk of hiring strangers.
+
+**Tested in Studio:** I made a crew, took a block and posted all three gigs ($1,050 came out of my cash). Then I left the crew and took them. Losing the package ended that gig. Four minutes on the block paid $300 dirty. The lent car, moved to the Terminal 4 workshop, paid $600 and went away. The Night Shift page looks right on the phone. No errors.
+
+**Decisions for you to check:**
+- Gigs only exist in the server they were posted in, and disappear when it shuts down.
+- The board is Night Shift in the Underground browser, not a new app.
+- Gig pay is always dirty cash, and an unclaimed gig's money comes back to the poster as dirty cash.
+- I tested taking gigs by leaving my own crew, since a second player wasn't available. With friends, one of you posts and another takes.
+- All numbers are first guesses (`Shared.Gigs`).
+
+**To test:** with a friend: one of you posts a gig from the Crew app, the other opens Underground > Night Shift and takes it.
 
 ## Round 106 (Dec 18, 2026): gun running
 

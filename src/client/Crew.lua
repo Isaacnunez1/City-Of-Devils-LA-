@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Marks = require(ReplicatedStorage.Shared:WaitForChild("Marks"))
 local Heists = require(ReplicatedStorage.Shared:WaitForChild("Heists"))
+local Gigs = require(ReplicatedStorage.Shared:WaitForChild("Gigs"))
 local UIKit = require(script.Parent.UIKit)
 local Phone = require(script.Parent.Phone)
 
@@ -227,6 +228,10 @@ function pages.home()
 	if view.heists then
 		local plan = view.heists.plan
 		button(plan and "Heists, " .. Heists.Jobs[plan.job].Name:lower() .. " is on" or "Heists", to("heists"), plan and UIKit.RED or nil)
+	end
+	if view.gigs then
+		local out = #view.gigs.list
+		button(out > 0 and "Gigs, " .. out .. " posted" or "Gigs", to("gigs"))
 	end
 	if view.mark then
 		button("Our tag: " .. Marks.Tags[view.mark.t].Word .. ", " .. Marks.Colors[view.mark.c].Name, to("tag"))
@@ -505,6 +510,35 @@ function pages.heists()
 		else
 			small("A Captain or higher sets it up.")
 		end
+	end
+end
+
+-- Gigs (Server.Gigs): one-off work for people outside the crew, posted on Night Shift.
+function pages.gigs()
+	app.title("Gigs")
+	local g = view.gigs
+	if not g then
+		return pages.home()
+	end
+	small("Work for people outside the crew. They find it on Night Shift, in the Underground. You pay up front; if nobody takes it, the money comes back.")
+	for _, gig in g.list do
+		local def = Gigs.Kinds[gig.k]
+		line(def.Name .. (gig.b and ", " .. gig.b or ""), money(gig.p))
+		small(gig.t and gig.t .. " is on it." or "Nobody's taken it yet.")
+	end
+	if not g.can then
+		small("A Crew Chief or higher posts them.")
+		return
+	end
+	for _, kind in Gigs.Order do
+		local def = Gigs.Kinds[kind]
+		words(def.Name, { FontFace = UIKit.BOLD })
+		small(def.Does)
+		local choices = {}
+		for _, pay in Gigs.Pay do
+			table.insert(choices, { "Post, " .. money(pay), function() act("gig", "post|" .. kind .. "|" .. pay) end })
+		end
+		pair(choices)
 	end
 end
 

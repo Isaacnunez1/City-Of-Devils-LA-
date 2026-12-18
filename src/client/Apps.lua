@@ -1,7 +1,7 @@
 --[[
 	Apps: the smaller apps on your phone. Bank, Garage, Jobs, Camera, Settings, and
-	the Underground: a private browser whose sites are still invite only (the market
-	comes with a later phase).
+	the Underground: a private browser. Night Shift is crews' gigs (Client.Gigs, through
+	Phone.sites); the other sites are still invite only.
 ]]
 
 local Players = game:GetService("Players")
@@ -154,7 +154,13 @@ local SITES = { -- name, what it says it is, address
 }
 local trip = 0 -- going somewhere else stops whatever was loading
 local home
+local function leave()
+	if Phone.sites and Phone.sites.leave then
+		Phone.sites.leave()
+	end
+end
 local function visit(site)
+	leave()
 	trip += 1
 	local mine = trip
 	UIKit.clear(screen)
@@ -168,6 +174,11 @@ local function visit(site)
 		end
 		loading.Size = UDim2.new()
 		UIKit.clear(screen)
+		local page = Phone.sites and Phone.sites[site[1]] -- a site somebody built (Client.Gigs: Night Shift)
+		if page then
+			page(screen, home)
+			return
+		end
 		icon("lock", screen, { Size = UDim2.fromOffset(52, 52), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), ImageColor3 = ONION })
 		middle(site[1] .. " is invite only", 136, { FontFace = UIKit.BOLD, TextSize = 21, TextColor3 = UIKit.WHITE })
 		middle("This onion site answered, then it closed the door. Somebody inside has to let you in.", 166, { Size = UDim2.new(1, -50, 0, 62), Position = UDim2.fromOffset(25, 166) })
@@ -177,6 +188,7 @@ local function visit(site)
 	end)
 end
 function home()
+	leave()
 	trip += 1
 	UIKit.clear(screen)
 	loading.Size = UDim2.new()
@@ -197,6 +209,7 @@ function home()
 end
 local RELAYS = { "Guard relay, Reykjavik", "Middle relay, Bucharest", "Exit relay, somewhere" }
 function connect()
+	leave()
 	trip += 1
 	local mine = trip
 	UIKit.clear(screen)
