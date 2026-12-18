@@ -32,6 +32,12 @@ return {
 	TailStreet = { Ids = { 9117401872 }, Vol = 0.8, Reach = 600, Speed = { 0.95, 1.04 } },
 	TailRoom = { Ids = { 9114694481 }, Vol = 1.1, Reach = 120, Speed = { 0.42, 0.48 }, Cut = 2200 },
 	Whiz = { Ids = { 9118168585, 9118168273, 9118168320, 9118168291 }, Vol = 0.7, Reach = 40, Speed = { 0.94, 1.1 } },
+	PassBy = { Ids = { 9114114853, 9114114986, 9114115352, 9114115499, 9114115498, 9114115577 }, Vol = 0.8, Reach = 40, Speed = { 0.95, 1.08 } }, -- zingy pass-bys
+	-- a few feet from your head: the high whistle, and the snap of it breaking the air right by your ear
+	Whistle = { Ids = { 9113616954, 9113617425, 9113617556 }, Vol = 1.4, Reach = 30, Speed = { 0.9, 1.05 } },
+	Snap = { Ids = { 9114710079 }, Vol = 1.1, Reach = 30, Speed = { 2.2, 2.6 }, Region = { 0, 0.12 } },
+	Ricochet = { Ids = { 9114114782, 9114114991, 9114115094, 9114115144, 9114115371, 9114115466, 9114115640 }, Vol = 0.85, Reach = 140, Speed = { 0.92, 1.1 } },
+	RicochetMetal = { Ids = { 9118168612 }, Vol = 0.8, Reach = 150, Speed = { 0.95, 1.1 } },
 
 	-- Handling
 	MagOut = { Ids = { 9117396156 }, Vol = 0.8, Reach = 35 },
@@ -58,7 +64,7 @@ return {
 
 	-- What a bullet lands in
 	HitHard = { Ids = { 9114115198 }, Vol = 0.5, Reach = 70 },
-	HitDirt = { Ids = { 9113480915 }, Vol = 0.5, Reach = 45, Speed = { 1.7, 2 } },
+	HitDirt = { Ids = { 9113480915, 9118598240, 9118598279 }, Vol = 0.55, Reach = 50, Speed = { 1.5, 1.9 } },
 	HitMetal = { Ids = { 9113634065, 9113634061 }, Vol = 0.45, Reach = 90 },
 	HitWood = { Ids = { 9120962232, 9120962381, 9120962638 }, Vol = 0.55, Reach = 60, Speed = { 0.8, 0.95 } },
 	HitGlass = { Ids = { 9114615970, 9114615986 }, Vol = 0.8, Reach = 80 },

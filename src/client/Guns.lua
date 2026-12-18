@@ -363,7 +363,7 @@ local function fire(now)
 		elseif result then
 			local model = result.Instance:FindFirstAncestorOfClass("Model")
 			local flesh = model ~= nil and (model:FindFirstChildOfClass("Humanoid") or model.Parent:FindFirstChildOfClass("Humanoid")) ~= nil
-			Fx.impact(position, result.Normal, result.Instance, flesh, 1 / (#pellets) ^ 0.6)
+			Fx.impact(position, result.Normal, result.Instance, flesh, 1 / (#pellets) ^ 0.6, eye.Position)
 		end
 	end
 

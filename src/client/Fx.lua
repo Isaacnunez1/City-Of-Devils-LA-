@@ -294,7 +294,67 @@ function Fx.slash(position, normal, on, flesh) -- a blade landing
 	end
 end
 
-function Fx.impact(position, normal, on, flesh, amount)
+-- A bullet that skips off instead of going in: a hot streak flying off at a low angle,
+-- sometimes skipping once more off the ground, with the whine. Only off hard things.
+local SKIPS = { Concrete = 1, Asphalt = 1, Brick = 0.7, Metal = 1.6 }
+local flying = 0
+local skipParams = RaycastParams.new()
+skipParams.FilterType = Enum.RaycastFilterType.Exclude
+function Fx.ricochet(position, normal, way, kind)
+	if flying >= 6 then
+		return
+	end
+	local d = way.Unit
+	local out = d - 2 * d:Dot(normal) * normal -- the mirror of how it came in
+	out = (out + rng:NextUnitVector() * 0.22 + normal * rng:NextNumber(0.05, 0.25)).Unit
+	Fx.burst("Metal", facing(position, (out + normal).Unit), 0.35, kind == "Metal" and 0.5 or 0.25)
+	Audio.play(kind == "Metal" and "RicochetMetal" or "Ricochet", position)
+	local streak = Instance.new("Part")
+	streak.Name = "Ricochet"
+	streak.Size = V3(0.05, 0.05, 1.6)
+	streak.Material, streak.Color = Enum.Material.Neon, rgb(255, 206, 140)
+	streak.Anchored, streak.CanCollide, streak.CanQuery, streak.CanTouch, streak.CastShadow = true, false, false, false, false
+	streak.CFrame = CFrame.lookAt(position, position + out)
+	streak.Parent = folder
+	flying += 1
+	local character = game.Players.LocalPlayer.Character
+	skipParams.FilterDescendantsInstances = { folder, character, workspace.CurrentCamera }
+	local at, velocity = position + out * 0.1, out * rng:NextNumber(120, 190)
+	local life, skipped, whizzed = 0, false, false
+	local connection
+	connection = RunService.Heartbeat:Connect(function(dt)
+		life += dt
+		local nextAt = at + velocity * dt
+		velocity -= V3(0, 50 * dt, 0)
+		local hit = workspace:Raycast(at, nextAt - at, skipParams)
+		if hit then
+			if not skipped and rng:NextNumber() < 0.45 then -- skips once more, slower and lower
+				skipped = true
+				local n = hit.Normal
+				velocity = (velocity - 2 * velocity:Dot(n) * n) * 0.45
+				nextAt = hit.Position + n * 0.05
+				Fx.burst("Concrete", facing(hit.Position, n), 0.3, 0.25)
+			else
+				Fx.burst("Concrete", facing(hit.Position, hit.Normal), 0.35, 0.3)
+				life = 1
+			end
+		end
+		if not whizzed and life > 0.04 then -- it can come your way
+			whizzed = true
+			Audio.whiz(at, at + velocity.Unit * 60)
+		end
+		streak.CFrame = CFrame.lookAt(nextAt, nextAt + velocity)
+		streak.Transparency = math.clamp(life / 0.4, 0, 1) * 0.9
+		at = nextAt
+		if life >= 0.4 then
+			connection:Disconnect()
+			streak:Destroy()
+			flying -= 1
+		end
+	end)
+end
+
+function Fx.impact(position, normal, on, flesh, amount, from)
 	amount = amount or 1
 	local quiet = amount < 1 and rng:NextNumber() > 0.4
 	if flesh then
@@ -312,6 +372,16 @@ function Fx.impact(position, normal, on, flesh, amount)
 	Fx.burst(kind, facing(position, normal), amount < 1 and 0.8 or 1, amount)
 	if not quiet then
 		Audio.play(recipe.Sound, position, { Vol = 0.4 + amount * 0.6 })
+	end
+	-- now and then it skips off instead, mostly when it comes in low and flat
+	local skips = SKIPS[kind]
+	if skips and typeof(from) == "Vector3" and (position - from).Magnitude > 4 then
+		local way = (position - from).Unit
+		local flat = 1 - math.abs(way:Dot(normal))
+		if rng:NextNumber() < (0.03 + 0.22 * flat ^ 3) * skips * (amount < 1 and 0.5 or 1) then
+			Fx.ricochet(position, normal, way, kind)
+			return -- it didn't go in: no hole
+		end
 	end
 	if recipe.Hole and not ground and on.Transparency < 0.95 then
 		mark(recipe.Hole, position, normal, on)

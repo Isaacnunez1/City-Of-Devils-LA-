@@ -616,11 +616,18 @@ remotes:WaitForChild("ShotFx").OnClientEvent:Connect(function(character, kind, h
 		task.delay(0.16, Fx.slash, hits[1].P, hits[1].N, hits[1].I, hits[1].F)
 		return
 	end
+	-- where it came from: the muzzle, or their head if we can't see the gun (streamed out, NPCs)
+	local head = character and character:FindFirstChild("Head")
+	local from = muzzle and muzzle.Position or head and head.Position
 	for _, hit in look.Wires and {} or hits do
-		Fx.impact(hit.P, hit.N, hit.I, hit.F, 1 / (item.Pellets or 1) ^ 0.6)
+		Fx.impact(hit.P, hit.N, hit.I, hit.F, 1 / (item.Pellets or 1) ^ 0.6, from)
 	end
-	if muzzle and hits[1] then
-		Audio.whiz(muzzle.Position, hits[1].P)
+	if from and hits[1] and not look.Wires and character ~= Players.LocalPlayer.Character then
+		local rest = {}
+		for i = 2, #hits do
+			rest[i - 1] = hits[i].P
+		end
+		Audio.whiz(from, hits[1].P, rest)
 	end
 end)
 

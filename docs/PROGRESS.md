@@ -12,7 +12,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
    - [x] ~~Every car can be stolen: lockpick or smash the window, then hotwire it, and you can tell it's stolen~~ (Round 52)
-   - [ ] Gunfire up close: the whizz/crack of bullets passing near your head, impact sounds on walls and ground, and now and then a bullet skipping off the floor
+   - [x] ~~Gunfire up close: the death whistle, impact sounds, bullets skipping off the ground~~ (Round 53)
    - [ ] Getting in and out of cars shows you opening the door, sliding in and shutting it (and climbing out)
    - [ ] Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price. Box trucks fit in warehouse bays
    - [ ] Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record
@@ -43,6 +43,24 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 53 (Dec 17, 2026): the death whistle and bullets skipping
+
+**What's new**
+- **When a bullet comes within a few feet of your head,** you hear a sharp snap right by your ear and then the high death whistle. Further out (up to about 9 feet), it's a zing going past. A shotgun blast counts as one shot, by its closest pellet. It works for every shooter: players, cops, sheriffs and anyone else.
+- **Bullets hitting things are louder and more varied,** especially on dirt.
+- **Now and then a bullet skips off** concrete, asphalt, brick or metal instead of going in. You get a spark, a glowing streak flying off at a low angle with the ricochet whine, and sometimes it skips a second time off the ground. It happens more when the shot comes in low and flat, and more off metal. A skipped bullet leaves no hole. If one flies at you, you hear it go past too.
+- **Every sound is from Roblox's licensed sound library,** nothing taken from other games.
+
+**What to test**
+- Have a friend shoot just past you from down the street. You should hear the whistle, not just the gun.
+- Shoot the street at a low angle from far away and watch for skips.
+
+**Choices I made (please check)**
+- A skip happens about 1 time in 4 at most (a very flat shot off metal can go higher), and about 1 in 8 for a normal shot at the ground nearby. Tell me if you want it more or less often.
+- Ricochets are only something you see and hear. They don't hurt anybody, so a fight never turns on luck.
 
 ---
 

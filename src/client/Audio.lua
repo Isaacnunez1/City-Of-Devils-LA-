@@ -146,16 +146,39 @@ function Audio.shot(weapon, at, mine)
 	Audio.play("TailStreet", position, { Vol = (1 - inside * 0.8) * (0.4 + near * 0.4), Delay = delay + 0.02, Cut = cut })
 end
 
--- A bullet going past your head.
-function Audio.whiz(from, to)
-	local head, way = ear(), to - from
+-- A bullet going past your head: how close it came (math.huge = nowhere near).
+local function miss(from, to)
+	local character = game.Players.LocalPlayer.Character
+	local own = character and character:FindFirstChild("Head") -- your head, not the camera behind it
+	local head, way = own and own.Position or ear(), to - from
 	if way.Magnitude < 1 then
-		return
+		return math.huge
 	end
 	local along = math.clamp((head - from):Dot(way.Unit), 0, way.Magnitude)
+	if along < 6 then -- you're the one holding it, or right next to them
+		return math.huge
+	end
 	local closest = from + way.Unit * along
-	if along > 12 and (closest - head).Magnitude < 9 then
-		Audio.play("Whiz", closest)
+	return (closest - head).Magnitude, closest
+end
+Audio.miss = miss
+
+-- Within a few feet you hear the death whistle and the snap of it splitting the air by your ear;
+-- further out, a zing going by. A shotgun's pellets count as one shot: the closest one.
+function Audio.whiz(from, to, more)
+	local best, at = miss(from, to)
+	for _, other in more or {} do
+		local near, spot = miss(from, other)
+		if near < best then
+			best, at = near, spot
+		end
+	end
+	if best < 3.5 then
+		Audio.play("Snap", at)
+		Audio.play("Whistle", at, { Vol = 1.2 - best / 7 })
+		Audio.flinched = os.clock()
+	elseif best < 9 then
+		Audio.play(rng:NextNumber() < 0.5 and "Whiz" or "PassBy", at, { Vol = 1.1 - best / 18 })
 	end
 end
 
