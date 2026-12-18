@@ -1862,18 +1862,21 @@ local function holedWall(f, c, len, h, holes, src, face)
 	end
 	for i = 1, #cuts - 1 do
 		local a, b = cuts[i], cuts[i + 1]
-		local hole
+		local over = {} -- the holes in this strip, bottom to top (windows stacked floor over floor)
 		for _, o in holes do
 			if (a + b) / 2 > o.fx - o.w / 2 and (a + b) / 2 < o.fx + o.w / 2 then
-				hole = o
+				table.insert(over, o)
 			end
 		end
-		if hole then
-			piece(a, b, 0, hole.y)
-			piece(a, b, hole.y + hole.h, h)
-		else
-			piece(a, b, 0, h)
+		table.sort(over, function(p, q)
+			return p.y < q.y
+		end)
+		local y = 0
+		for _, o in over do
+			piece(a, b, y, o.y)
+			y = o.y + o.h
 		end
+		piece(a, b, y, h)
 	end
 end
 local function rollGate(f, c, w, h, color, locked, noDrum) -- c = the bottom of the hole, middle of the wall
@@ -2214,7 +2217,7 @@ function Kit.hollow(b, o)
 		local fc = sideOf[h[1]][1]
 		local along = (h[1] == "Front" or h[1] == "Back") and V(h[2], 0, 0) or V(0, 0, h[2])
 		local fx = fc:PointToObjectSpace(along).X
-		local hole = { face = h[1], fx = fx, y = h[3], w = h[4], h = h[5], kind = h[6], lock = h[7], dx = h[8], maybe = h[9] }
+		local hole = { face = h[1], fx = fx, y = h[3], w = h[4], h = h[5], kind = h[6], lock = h[7], dx = h[8], maybe = h[9], tight = h[10] }
 		byFace[h[1]] = byFace[h[1]] or {}
 		table.insert(byFace[h[1]], hole)
 	end
@@ -2247,7 +2250,7 @@ function Kit.hollow(b, o)
 			for face, list in byFace do
 				local l = (base * sideOf[face][1]):PointToObjectSpace(p.Position)
 				for _, hole in list do
-					if math.abs(l.Z) < 1.6 and math.abs(l.X - hole.fx) < hole.w / 2 + 0.3 and l.Y > hole.y - 0.3 and l.Y < hole.y + hole.h + 0.3 and math.max(s.X, s.Z) <= hole.w + 0.65 and math.min(s.X, s.Y, s.Z) < 1.2 then
+					if math.abs(l.Z) < 1.6 and math.abs(l.X - hole.fx) < hole.w / 2 + (hole.tight and -0.1 or 0.3) and l.Y > hole.y - 0.3 and l.Y < hole.y + hole.h + 0.3 and math.max(s.X, s.Z) <= hole.w + 0.65 and math.min(s.X, s.Y, s.Z) < 1.2 then
 						if s.Y > hole.h * 0.6 then
 							colors[hole] = p.Color
 						end
@@ -2596,6 +2599,261 @@ function Kit.walkups()
 		end
 	end
 	return table.concat(done, ", ")
+end
+
+
+-- Apartment blocks: a stair hall along the back (a switchback, one flight a floor; two with a
+-- landing between for a tall ground floor), a corridor in front of it and two to four flats a floor
+-- off the corridor. o.first = a lobby that high (no flats on the ground), o.dir = the stairs start at
+-- the -dir end.
+function FILL.tower(f, F, W, D, H, r, holes, o)
+	local dir = o.dir or 1
+	local L = { 0 }
+	if o.first then
+		table.insert(L, o.first)
+	end
+	while L[#L] + 11 <= H - 9 do
+		table.insert(L, L[#L] + 11)
+	end
+	local laneA, laneB, zP = D / 2 - 2.3, D / 2 - 6.9, D / 2 - 9.35
+	local zC = zP - 5 -- the corridor runs between zC and zP
+	local wallC, slabC = rgb(190, 182, 166), rgb(150, 140, 126)
+	local function wallX(x0, x1, z, y0, h)
+		if x1 - x0 > 0.05 and h > 0.05 then
+			box(f, V(x1 - x0, h, 0.3), F * at((x0 + x1) / 2, y0 + h / 2, z), wallC, M.Plaster)
+		end
+	end
+	-- the walls between flats stand between two front windows
+	local k = math.max(1, math.floor(W / 19))
+	local xs = {}
+	for _, h in holes do
+		if h.y > (o.first or -1) + (o.lift or 0) then
+			table.insert(xs, h.fx)
+		end
+	end
+	table.sort(xs)
+	local cuts = { -W / 2 }
+	for b = 1, k - 1 do
+		local want, best = -W / 2 + b * W / k, nil
+		for i = 1, #xs - 1 do
+			local m = (xs[i] + xs[i + 1]) / 2
+			if xs[i + 1] - xs[i] > 0.5 and (not best or math.abs(m - want) < math.abs(best - want)) then
+				best = m
+			end
+		end
+		table.insert(cuts, best and math.abs(best - want) < 4 and best or want)
+	end
+	table.insert(cuts, W / 2)
+	-- the stairs, run by run; arrive[i] = the run that reaches level i
+	local arrive, j = {}, 0
+	for i = 1, #L - 1 do
+		local rise = L[i + 1] - L[i]
+		local parts = rise > 12.6 and 2 or 1
+		for p = 1, parts do
+			local g = (j % 2 == 0) and dir or -dir
+			local z = (j % 2 == 0) and laneA or laneB
+			local y0 = L[i] + rise * (p - 1) / parts
+			flight(f, F, -g * RUN / 2, y0, z, g, rise / parts, RUN, 4.4, rgb(110, 92, 72), M.Wood)
+			if p < parts then -- a landing halfway, at the far end
+				local yM = y0 + rise / parts
+				box(f, V(4.4, 0.4, laneA - laneB + 4.4), F * at(g * (RUN / 2 + 2.2), yM - 0.2, (laneA + laneB) / 2), slabC, M.Concrete)
+				rail(f, (F * at(g * (RUN / 2 + 4.3), yM, laneB - 2.2)).Position, (F * at(g * (RUN / 2 + 4.3), yM, laneA + 2.2)).Position, 3.2, IRON)
+			end
+			arrive[i + 1] = { z = z, g = g }
+			j += 1
+		end
+	end
+	for i = 1, #L do
+		local y0 = L[i]
+		local top = (i < #L and L[i + 1] - 0.6 or H) - y0 -- the room's height
+		local s = i == 1 and -dir or arrive[i].g -- the end where you get on and off the stairs here
+		if i > 1 then -- this floor, with the hole the stairs come up through
+			local a = arrive[i]
+			local hz0, hz1 = a.z - 2.3, a.z + 2.3
+			local function slab(x0, x1, z0, z1)
+				if x1 - x0 > 0.05 and z1 - z0 > 0.05 then
+					box(f, V(x1 - x0, 0.6, z1 - z0), F * at((x0 + x1) / 2, y0 - 0.3, (z0 + z1) / 2), slabC, M.Concrete)
+				end
+			end
+			slab(-W / 2, W / 2, -D / 2, hz0)
+			slab(-W / 2, W / 2, hz1, D / 2)
+			slab(-W / 2, -RUN / 2, hz0, hz1)
+			slab(RUN / 2, W / 2, hz0, hz1)
+			local inner = a.z == laneA and hz0 or hz1
+			rail(f, (F * at(-a.g * RUN / 2, y0, inner)).Position, (F * at(a.g * (RUN / 2 - 1.2), y0, inner)).Position, 3.2, IRON)
+			rail(f, (F * at(-a.g * RUN / 2, y0, hz0)).Position, (F * at(-a.g * RUN / 2, y0, hz1)).Position, 3.2, IRON)
+		end
+		-- the wall between the stair hall and the rest, open at the landing
+		local ox = s * (RUN / 2 + 2.6)
+		wallX(-W / 2, ox - 2.2, zP, y0, top)
+		wallX(ox + 2.2, W / 2, zP, y0, top)
+		if top > 8.2 then
+			box(f, V(4.4, top - 8, 0.3), F * at(ox, y0 + 8 + (top - 8) / 2, zP), wallC, M.Plaster)
+		end
+		bulb(f, F * at(s * (RUN / 2 + 2.2), y0 + top - 0.4, (laneA + laneB) / 2), nil, 18, 0.6)
+		if i == 1 and o.first then -- the lobby: mailboxes, a light, what people leave behind
+			local mz = (zP - D / 2) / 2
+			deco(f, V(0.5, 3.2, 6.4), F * at(-W / 2 + 0.25, y0 + 4.2, mz), rgb(120, 118, 110), M.Metal)
+			for a = 0, 3 do
+				for b = 0, 5 do
+					deco(f, V(0.1, 0.6, 0.9), F * at(-W / 2 + 0.55, y0 + 3 + a * 0.78, mz - 2.6 + b * 1.04), rgb(150, 146, 136), M.Metal)
+				end
+			end
+			bulb(f, F * at(0, y0 + top - 0.4, mz), nil, 30, 0.8)
+			prop(f, "TrashPile", F * at(W / 2 - 4, y0, zP - 3) * turn(r:NextNumber(0, 6)), 1)
+			deco(f, V(W - 0.4, 0.06, zP + D / 2 - 0.4), F * at(0, y0 + 0.04, mz), rgb(122, 112, 98), M.Slate)
+			continue
+		end
+		-- the corridor and the flats off it
+		local doors = {}
+		for b = 1, k do
+			table.insert(doors, (cuts[b] + cuts[b + 1]) / 2)
+		end
+		local x = -W / 2
+		for _, dx in doors do
+			wallX(x, dx - 1.8, zC, y0, top)
+			x = dx + 1.8
+		end
+		wallX(x, W / 2, zC, y0, top)
+		for b = 2, k do
+			box(f, V(0.3, top, zC + D / 2), F * at(cuts[b], y0 + top / 2, (zC - D / 2) / 2), wallC, M.Plaster)
+		end
+		deco(f, V(W - 0.4, 0.06, zP - zC - 0.3), F * at(0, y0 + 0.04, (zC + zP) / 2), rgb(96, 84, 74), M.Fabric) -- worn carpet
+		local fz, fd = (-D / 2 + zC) / 2, zC + D / 2
+		for b, cx in doors do
+			local fw = cuts[b + 1] - cuts[b]
+			if top > 7.7 then
+				box(f, V(3.6, top - 7.6, 0.3), F * at(cx, y0 + 7.6 + (top - 7.6) / 2, zC), wallC, M.Plaster)
+			end
+			local d = door(f, F * at(cx, y0, zC + 0.15) * turn(pi), 3.4, 7.6, rgb(120, 96, 72):Lerp(rgb(80, 96, 110), r:NextNumber()), r:NextNumber() < 0.3)
+			local vacant = r:NextNumber() < 0.3
+			if vacant then
+				d:SetAttribute("Vacant", true)
+			else
+				d:SetAttribute("Locked", "Locked. Nobody's answering.")
+			end
+			if b % 2 == 1 then
+				bulb(f, F * at(cx, y0 + top - 0.4, (zC + zP) / 2), nil, 18, 0.5)
+			end
+			local q = r:NextNumber() < 0.5 and 1 or -1
+			if vacant then
+				prop(f, "Mattress", F * at(cx + q * (fw / 2 - 4), y0, fz) * turn(0.3), 1, true)
+				prop(f, "TrashPile", F * at(cx, y0, fz + 2), 1)
+				prop(f, "Boxes", F * at(cx - q * (fw / 2 - 3), y0, zC - 2.5) * turn(0.4), 1, true)
+			else
+				prop(f, "Kitchenette", F * at(cx + q * (fw / 2 - 4), y0, zC - 1.5), 1, true)
+				prop(f, "Mattress", F * at(cx - q * (fw / 2 - 3.5), y0, -D / 2 + 5), 1, true)
+				prop(f, "Couch", F * at(cx + q * 2, y0, -D / 2 + 2.2) * turn(pi), 1, true)
+				prop(f, "Boxes", F * at(cx - q * (fw / 2 - 2), y0, zC - 2), 1, true)
+				standMirror(f, F * at(cx + q * (fw / 2 - 0.4), y0, fz - 2) * turn(-q * pi / 2))
+				bulb(f, F * at(cx, y0 + top - 0.4, fz))
+			end
+			deco(f, V(fw - 0.5, 0.06, fd - 0.4), F * at(cx, y0 + 0.04, fz), rgb(150, 120, 92):Lerp(rgb(110, 110, 100), r:NextNumber()), M.WoodPlanks)
+		end
+	end
+end
+
+-- Every glass window on all four sides (the building() windows in CityBuilder): real holes.
+local function panesOf(b)
+	local holes = {}
+	local W, H, D = b.Size.X, b.Size.Y, b.Size.Z
+	for _, p in b.Parent:GetDescendants() do
+		if p:IsA("BasePart") and p ~= b and p.Material == M.SmoothPlastic then
+			local o = b.CFrame:PointToObjectSpace(p.Position)
+			local s = p.Size
+			local h, v = math.max(s.X, s.Z), s.Y
+			local c = p.Color
+			if math.min(s.X, s.Z) < 0.7 and h > 2.4 and h < 6 and v > 3 and v < 8 and (c.R + c.G + c.B) / 3 < 0.25 and o.Y - v / 2 + H / 2 > 0.5 then
+				local y = o.Y - v / 2 + H / 2
+				if math.abs(math.abs(o.Z) - D / 2) < 0.7 and math.abs(o.X) < W / 2 - 2 then
+					table.insert(holes, { o.Z < 0 and "Front" or "Back", o.X, y, h, v, "pane", nil, nil, nil, true })
+				elseif math.abs(math.abs(o.X) - W / 2) < 0.7 and math.abs(o.Z) < D / 2 - 2 then
+					table.insert(holes, { o.X < 0 and "Left" or "Right", o.Z, y, h, v, "pane", nil, nil, nil, true })
+				end
+			end
+		end
+	end
+	return holes
+end
+
+-- Ash Alley's two apartment blocks. Ash Tower: in through the lobby door under its sign.
+-- Diablo Arms (its flats over the shops): a steel stair up the alley side to the first floor.
+local TOWERS = {
+	{ folder = "NE_AshAlley", name = "AshTowerA", first = 14.9, dir = 1, door = { "Front", 0, 0, 5.2, 8, "door" } },
+	{ folder = "NE_AshAlley", name = "DiabloArms", lift = 3.9 },
+}
+function Kit.towers()
+	local done = {}
+	for _, t in TOWERS do
+		local holder = workspace.City[t.folder]:FindFirstChild(t.name)
+		local b
+		for _, p in holder and holder:GetChildren() or {} do
+			if p:IsA("Part") and p.Size.Y > 40 and (not b or p.Size.Y > b.Size.Y) then
+				b = p
+			end
+		end
+		if b then
+			local o = { name = t.name .. "Flats", fill = "tower", open = true, beams = false, first = t.first, lift = t.lift, dir = t.dir, holes = panesOf(b) }
+			local panes = #o.holes
+			local stair
+			if t.door then
+				table.insert(o.holes, t.door)
+			else -- the fire stair: up the back from either end, nothing fixed in the way
+				local B, H, D = b.CFrame, b.Size.Y, b.Size.Z
+				local S = B * at(0, -H / 2 + t.lift + 0.1, 0)
+				local ray = RaycastParams.new()
+				ray.FilterDescendantsInstances = { holder }
+				ray.FilterType = Enum.RaycastFilterType.Exclude
+				for _, xD in { -11.1, 11.1 } do
+					local s = xD < 0 and -1 or 1
+					local down = workspace:Raycast((S * at(xD, 0, D / 2 + 3)).Position, V(0, -40, 0), ray)
+					while down and (MOVABLE[down.Instance.Name] or MOVABLE[down.Instance.Parent.Name]) do -- the ground, not a dumpster lid
+						ray:AddToFilter(down.Instance)
+						down = workspace:Raycast((S * at(xD, 0, D / 2 + 3)).Position, V(0, -40, 0), ray)
+					end
+					local ground = down and S.Y - down.Position.Y or 14.4
+					local run = ground / 0.72
+					local x0, x1 = math.min(xD - 2.2, xD + s * (2.2 + run)), math.max(xD + 2.2, xD + s * (2.2 + run))
+					local cf = S * at((x0 + x1) / 2, -ground / 2, D / 2 + 2.1)
+					local size = V(x1 - x0, ground - 1, 4)
+					local blocked = false
+					for _, p in workspace:GetPartBoundsInBox(cf, size) do
+						if p.CanCollide and p.Transparency < 0.95 and not p:IsDescendantOf(holder) and not MOVABLE[p.Name] and not MOVABLE[p.Parent.Name] then
+							blocked = true
+						end
+						if p:IsDescendantOf(workspace.City:FindFirstChild("DealerHideouts") or holder) then
+							blocked = true
+						end
+					end
+					if not blocked then
+						for _, p in workspace:GetPartBoundsInBox(cf, size) do
+							local m = MOVABLE[p.Name] and p or MOVABLE[p.Parent.Name] and p.Parent
+							if m then
+								m:PivotTo(m:GetPivot() + S:VectorToWorldSpace(V(0, 0, 6)))
+							end
+						end
+						stair = { S = S, half = D / 2, xD = xD, s = s, ground = ground }
+						o.dir = -s -- the stairs inside start from this end
+						table.insert(o.holes, { "Back", xD, t.lift + 0.1, 3.6, 7.6, "door" })
+						break
+					end
+				end
+				if not stair then
+					table.insert(done, t.name .. ": no room for a stair, left solid")
+					continue
+				end
+			end
+			Kit.hollow(b, o)
+			local made = holder:FindFirstChild(o.name)
+			made:SetAttribute("Fill", "tower")
+			made:SetAttribute("Dir", o.dir)
+			if stair then
+				fireStair(made, stair.S, stair.half, stair.xD, stair.s, stair.ground)
+			end
+			table.insert(done, t.name .. " (" .. panes .. " windows)")
+		end
+	end
+	return #done > 0 and table.concat(done, ", ") or "nothing left to hollow"
 end
 
 return Kit

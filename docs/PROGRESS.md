@@ -29,7 +29,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Diablo Freight, the checkpoint office and the three port sheds~~ (Round 66)
    - [x] ~~The motel and the plaza's two shops~~ (Round 67)
    - [x] ~~The upper floors over the 5 shops on Calle Ceniza~~ (Round 68)
-   - [ ] The last solid buildings you can walk up to: the Ash Tower and Diablo Arms
+   - [x] ~~The last solid buildings you can walk up to: the Ash Tower and Diablo Arms~~ (Round 69)
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -79,6 +79,30 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 69 (Dec 17, 2026): the Ash Tower and Diablo Arms open up
+
+**What's new**
+- **The Ash Tower (Palmera Court) is a real apartment block.** The door under the PALMERA COURT sign opens into a lobby with mailboxes. At the back a stair goes up behind a wall (two flights with a landing for the tall ground floor, then one flight a floor). Each of the 6 floors has a corridor with 2 flats off it: 12 flats.
+- **Diablo Arms (the flats over El Gallo, Crown Threads, Smokey's and Checks Cashed) too.** A steel stair goes up from Ash Alley to a door on the first floor. Inside it's the same plan: a stair hall at the back, a corridor, 4 flats a floor on 4 floors (16 flats).
+- About a third of the flats are empty and unlocked (a bare mattress, trash, boxes). The rest are locked ("Nobody's answering"), some behind an iron security door, furnished with a kitchen, mattress, couch, mirror and a light.
+- **Every window on both buildings is real glass now** (164 windows), on all four sides: you see the rooms from the street and the street from the rooms.
+- This was the last item in "walk into every building". **Nothing in the city teleports you inside any more.**
+
+**What to test**
+- The Ash Tower: go in the front door, past the mailboxes, through the doorway at the back and up the stairs to the top (6th) floor. Try the flat doors on the way.
+- Diablo Arms: in Ash Alley, walk up the steel stair, open the door and climb to the 4th floor.
+- From inside a flat, look out the window at the street, and from the street look up at the lit rooms.
+
+**Checks I ran**
+- In a play test with the keyboard: opened the Ash Tower door, walked through the lobby and up both flights to the first floor, along the corridor, opened an empty flat and walked in. Then up Diablo Arms' alley stair, through its door, and up the inside stairs to the second floor. No errors.
+- My first alley stair stood on a dumpster lid, so it ended in the air. It now finds the real ground and moves the dumpster out of the way.
+
+**Choices I made (please check)**
+- The flats can't be rented yet (same as the Calle Ceniza flats). They could join the homes for rent later.
+- The Ash Tower's ground floor is only a lobby, no flats.
 
 ---
 
