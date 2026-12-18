@@ -100,7 +100,7 @@ end
 
 -- a steel shed you can walk into (KitBuilder Kit.hollow): cf = the middle of its front on the ground
 local function shed(f, cf, W, D, H, color, o)
-	local box = solid(f, V(W, H, D), cf * at(0, H / 2, D / 2), color, M.CorrodedMetal)
+	local box = solid(f, V(W, H, D), cf * at(0, H / 2, D / 2), color, o.mat or M.CorrodedMetal)
 	o.open = true
 	Kit.hollow(box, o)
 	return cf * at(0, 0, D / 2)
@@ -649,9 +649,94 @@ function Belt.yards()
 	end)
 end
 
+-- Packing it in: small shops in the space the big lots left (owner: dense like real LA) ----------
+-- x = the middle of the front, z = the front wall, W wide, D deep, H high, which way the front looks,
+-- the words, the board's color, the letters' color, what's inside, the gates (x along the front, width, locked?)
+Belt.SHOPS = {
+	-- behind the Boxcar St warehouse, on Smelter St
+	{ -1284, -1305, 40, 17, 14, "north", "MARQUEZ WELDING", rgb(36, 40, 46), rgb(236, 190, 70), "shed", { { -8, 12 }, { 12, 12, true } } },
+	{ -1236, -1305, 36, 17, 13, "north", "ESTRELLA PALLETS", rgb(120, 46, 36), WHITE, "shed", { { -6, 12, true } } },
+	-- the Tallow St yard's back, against D1
+	{ -1282, -953, 44, 15, 14, "north", "DIABLO RADIATOR", rgb(30, 64, 104), WHITE, "shed", { { -10, 12 } } },
+	{ -1236, -953, 40, 15, 13, "north", "SOTO TRUCK REPAIR", rgb(150, 120, 40), rgb(30, 30, 30), "shed", { { 4, 14, true } } },
+	-- along D1 behind Rivet St Storage
+	{ -1130, -863, 36, 14, 13, "north", "REEFER & TRAILER", rgb(60, 90, 70), WHITE, "shed", { { -4, 12, true } } },
+	{ -1090, -863, 32, 14, 12, "north", "KWAN PLATING", rgb(110, 30, 30), rgb(240, 220, 180), "shed", { { -4, 10 } } },
+	-- Cinder St, the north side
+	{ -1290, -653, 30, 12, 12, "south", "ANGEL'S UPHOLSTERY", rgb(70, 40, 90), WHITE, "shed", { { -3, 10 } } },
+	{ -1248, -653, 34, 12, 12, "south", "BAJA TIRE & WHEEL", rgb(200, 170, 40), rgb(30, 30, 30), "shed", { { 2, 14 } } },
+	{ -1128, -653, 40, 30, 16, "south", "HERNANDEZ BODY & PAINT", rgb(40, 44, 50), rgb(230, 80, 60), "freight", { { -8, 14 }, { 10, 14, true } } },
+	{ -1088, -653, 28, 30, 14, "south", "R & G MACHINE", rgb(90, 92, 96), WHITE, "office", { { -4, 10, true } } },
+	-- Gantry St, the north side
+	{ -1282, -518, 40, 14, 13, "south", "SEAWALL PALLET CO", rgb(110, 84, 50), WHITE, "shed", { { -6, 12 } } },
+	{ -1238, -518, 30, 14, 13, "south", "ORTEGA ROOFING", rgb(40, 70, 110), WHITE, "shed", { { -2, 10, true } } },
+	{ -1106, -518, 46, 14, 14, "south", "COAST REFRIGERATION", rgb(200, 200, 196), rgb(30, 60, 120), "shed", { { -8, 12 }, { 12, 12, true } } },
+}
+-- containers standing in the corners nobody uses: the middle of the first (x, z), how many side by side
+-- (east) and end to end (south), stacked how high, turned across?
+Belt.STACKS = {
+	{ -1301, -1271, 1, 2, 2 }, -- the Boxcar St yard's west side
+	{ -1225, -965, 1, 1, 2, true }, -- the Tallow St yard's east corner
+	{ -1078, -733, 1, 2, 2 }, -- by Canal Machine Works
+}
+local CONTAINERS = { rgb(150, 60, 40), rgb(40, 80, 120), rgb(170, 130, 40), rgb(60, 100, 70), rgb(120, 120, 116), rgb(130, 40, 40) }
+
+function Belt.infill()
+	local r = Random.new(4242)
+	return stage("B_Infill", function(f)
+		for _, s in Belt.SHOPS do
+			local x, z, W, D, H, way, title, back, color, fill, gates = table.unpack(s)
+			local front = at(x, CURB, z) * (way == "south" and SOUTH or CFrame.identity)
+			local holes = {}
+			for _, g in gates do
+				table.insert(holes, { "Front", g[1], 0, g[2], math.min(g[2], H - 3), "gate", g[3] and "Locked." or nil })
+			end
+			local last = gates[#gates]
+			local door = last[1] + last[2] / 2 + 4
+			if door < W / 2 - 2.5 then
+				table.insert(holes, { "Front", door, 0, 3.6, 7.6, "door" })
+			end
+			-- painted block mostly, some brick, now and then a steel one
+			local roll = r:NextNumber()
+			local mat = roll < 0.6 and M.Concrete or roll < 0.8 and M.Brick or M.CorrodedMetal
+			local wall = mat == M.Brick and ({ rgb(128, 84, 66), rgb(112, 92, 80) })[r:NextInteger(1, 2)]
+				or mat == M.CorrodedMetal and ({ rgb(112, 118, 120), rgb(126, 128, 124) })[r:NextInteger(1, 2)]
+				or ({ rgb(196, 188, 170), rgb(170, 176, 168), rgb(206, 192, 160), rgb(160, 170, 180), rgb(190, 160, 140) })[r:NextInteger(1, 5)]
+			local middle = shed(f, front, W, D, H, wall, { name = "BeltShop", fill = fill, holes = holes, mat = mat })
+			sign(f, front * at(0, H - 2.2, -0.5), math.min(W - 4, #title * 1.6 + 4), 2.6, title, back, color)
+			for k = 3, 4 do -- tags on the blank side walls
+				if r:NextNumber() < 0.6 then
+					local c, len = T.side(middle, W, D, k)
+					T.scrawl(f, c, len, r:NextInteger(1, 2))
+				end
+			end
+			if r:NextNumber() < 0.6 then -- something left out front
+				local spot = front * at(r:NextNumber(-W / 2 + 4, W / 2 - 4), 0, -3)
+				if r:NextNumber() < 0.5 then
+					T.crate(f, spot * turn(r:NextNumber(-0.4, 0.4)), 3)
+				else
+					prop(f, "Drum", spot)
+				end
+			end
+		end
+		for _, s in Belt.STACKS do
+			for i = 0, s[3] - 1 do
+				for k = 0, s[4] - 1 do
+					for level = 0, s[5] - 1 do
+						if level == 0 or r:NextNumber() < 0.7 then
+							local c = at(s[1] + i * 8.2, CURB + level * 8.5, s[2] + k * 21) * turn((s[6] and pi / 2 or 0) + r:NextNumber(-0.03, 0.03))
+							T.container(f, c, CONTAINERS[r:NextInteger(1, #CONTAINERS)])
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
 function Belt.all()
 	local out = {}
-	for _, step in { Belt.ground, Belt.gaps, Belt.warehouses, Belt.sheds, Belt.rails, Belt.junk, Belt.yards } do
+	for _, step in { Belt.ground, Belt.gaps, Belt.warehouses, Belt.sheds, Belt.rails, Belt.junk, Belt.yards, Belt.infill } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

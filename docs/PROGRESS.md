@@ -62,7 +62,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
-   - [ ] Step 5: The Industrial Belt: ~~streets, warehouses to rent, rail yard, junkyard, sheds~~ (Round 80), ~~blocks to take, people, sneaker wires~~ (Round 81). Next: more buildings, so it's packed
+   - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [ ] Step 6: Port Diablo
    - [ ] Step 7: Kingsdale, then Jade Row
    - [ ] Step 8: Downtown
@@ -83,6 +83,23 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 82 (Dec 18, 2026): The Industrial Belt, packed
+
+Map step 5 is done. The belt's lots were mostly bare concrete, so I filled the empty space.
+
+- **13 small shops you can walk into,** each with its own painted sign, along the streets that had nothing on them:
+  - Smelter St: Marquez Welding, Estrella Pallets.
+  - Behind the Tallow St yard, backing onto D1: Diablo Radiator, Soto Truck Repair.
+  - Along D1: Reefer & Trailer, Kwan Plating.
+  - Cinder St: Angel's Upholstery, Baja Tire & Wheel, Hernandez Body & Paint, R & G Machine.
+  - Gantry St: Seawall Pallet Co, Ortega Roofing, Coast Refrigeration.
+- **What they're made of:** most are painted cinderblock, some brick, a few steel. Each has roll-up gates (about half locked) and a door where it fits, a workbench, pallets, drums and tires inside, tags on the side walls, and a crate or drum out front.
+- **Containers** stand stacked in three dead corners: the Boxcar St yard, the Tallow St yard and next to Canal Machine Works.
+- **How I placed them:** I mapped the free ground in every block (decoration included) and checked afterwards that nothing new overlaps anything already there. One container stack hit the Tallow St warehouse, so I turned it sideways into the open corner.
+- **Tested:** in a play test, pressed E at Baja Tire & Wheel. The gate rolled up and I walked in. All 16 gates and 10 doors have their prompts, and the locked ones stay shut. No errors.
+- **Decision:** the shop names are made up and unbranded. Nobody works in these shops yet. They're places to walk through and hide in.
+- **To test:** drive down Cinder St and Gantry St and see if the belt feels full enough. Walk into a few of the shops.
 
 ## Round 81 (Dec 17, 2026): The Industrial Belt can be taken
 
