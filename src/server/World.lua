@@ -123,7 +123,8 @@ local function setupATM()
 	end
 end
 
--- Black Market dealer -----------------------------------------------------------
+-- Lefty, the Black Market dealer (DESIGN.md 12b item 8) ------------------------------
+local NAME = "Lefty" -- what he goes by; Ramón Arriaga only if you ask
 local function setupDealer()
 	local dealer = workspace:WaitForChild("BlackMarket")
 	local dealerPart = dealer
@@ -140,7 +141,10 @@ local function setupDealer()
 		if not Phone.add(player, "BlackMarket") then
 			return
 		end
-		dealerText(player, "Save this number. I don't stay in one spot. Text me when you need me.")
+		dealerText(player, "It's Lefty. Somebody said you need something.")
+		task.delay(2, function()
+			dealerText(player, "Save this number. I don't stay in one spot. Text me when you need me.")
+		end)
 	end
 
 	local function pay(player, price, what)
@@ -167,6 +171,7 @@ local function setupDealer()
 	end
 
 	local LINES = { "Quick. What you need.", "You wasn't followed, right? Look.", "Cash only. Don't point it at me.", "Everything here's clean. Cleaner than you." }
+	local NAMES = { "Ramón. Ramón Arriaga. You ain't heard it from me.", "...Ramón Arriaga. Everybody else calls me Lefty. So do you." }
 	local SHOW = { "This is what I got. Pick.", "No serials on none of it.", "You touch it, you bought it." }
 	local function commas(n)
 		return (tostring(n):gsub("^(%d+)(%d%d%d)$", "%1,%2"))
@@ -178,7 +183,7 @@ local function setupDealer()
 		end
 		return false
 	end
-	onUse(makePrompt(dealerPart, "See what he's got", "Black Market", 0.4, Enum.KeyCode.E), dealerPart, function(player)
+	onUse(makePrompt(dealerPart, "See what he's got", NAME, 0.4, Enum.KeyCode.E), dealerPart, function(player)
 		if cop(player) then
 			return
 		end
@@ -186,8 +191,13 @@ local function setupDealer()
 		for i, shelf in Config.GunsForSale do
 			table.insert(asks, { tostring(i), shelf[1] .. "." })
 		end
+		table.insert(asks, { "name", "What's your real name?" })
 		table.insert(asks, { "leave", "I'm good." })
-		Dialog.open(player, dealerPart, "Black Market", LINES[math.random(#LINES)], asks, function(index)
+		Dialog.open(player, dealerPart, NAME, LINES[math.random(#LINES)], asks, function(index)
+			if index == "name" then
+				Dialog.open(player, dealerPart, NAME, NAMES[math.random(#NAMES)], { { "leave", "Alright." } }, function() end)
+				return
+			end
 			local shelf = Config.GunsForSale[tonumber(index)]
 			local choices = {}
 			for i = 2, #shelf do
@@ -196,7 +206,7 @@ local function setupDealer()
 				table.insert(choices, { kind, gun.Name .. ", $" .. commas(gun.Price) .. "   (" .. gun.Note .. ")" })
 			end
 			table.insert(choices, { "leave", "Not today." })
-			Dialog.open(player, dealerPart, "Black Market", SHOW[math.random(#SHOW)], choices, function(kind)
+			Dialog.open(player, dealerPart, NAME, SHOW[math.random(#SHOW)], choices, function(kind)
 				sell(player, kind)
 			end)
 		end)
@@ -221,7 +231,7 @@ local function setupDealer()
 		saveContact(player)
 	end
 	-- your hands are empty when you talk to him, so he asks which gun it's for
-	onUse(makePrompt(dealerPart, "Buy rounds", "Black Market", 0.5, Enum.KeyCode.R), dealerPart, function(player)
+	onUse(makePrompt(dealerPart, "Buy rounds", NAME, 0.5, Enum.KeyCode.R), dealerPart, function(player)
 		if cop(player) then
 			return
 		end
@@ -238,7 +248,7 @@ local function setupDealer()
 			return
 		end
 		table.insert(choices, { "leave", "I'm good." })
-		Dialog.open(player, dealerPart, "Black Market", "Rounds for what?", choices, function(id)
+		Dialog.open(player, dealerPart, NAME, "Rounds for what?", choices, function(id)
 			for _, record in Inventory.weapons(player) do
 				if tostring(record.Id) == id then
 					rounds(player, record.Id)
@@ -287,7 +297,7 @@ local function setupDealer()
 				car:PivotTo(park)
 			end
 		end
-		Remotes.Waypoint:FireAllClients(nil, "Black Market") -- old directions are wrong now
+		Remotes.Waypoint:FireAllClients(nil, NAME) -- old directions are wrong now
 	end
 
 	moveDealer()
@@ -347,7 +357,7 @@ local function setupDealer()
 		else
 			dealerText(player, "Same spot as always.")
 		end
-		Remotes.Waypoint:FireClient(player, dealerPart.Position, "Black Market")
+		Remotes.Waypoint:FireClient(player, dealerPart.Position, NAME)
 	end)
 end
 

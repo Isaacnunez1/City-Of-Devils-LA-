@@ -19,7 +19,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Finding your way, part 1: tall lit signs over important places, and a marker in the sky over the place you pinned~~ (Round 117)
    - [x] ~~Finding your way, part 2: green street signs pointing to districts, and freeway signs at the ramps~~ (Round 118)
    - [x] ~~The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)~~ (Round 119)
-   - [ ] The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
+   - [x] ~~The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)~~ (Round 120)
    - [ ] Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)
    - [ ] Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)
    - [ ] Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)
@@ -108,6 +108,24 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+
+---
+
+## Round 120 (Dec 18, 2026): the dealer is Lefty
+
+**He has a name.** The Flats dealer is **Lefty** now: his prompts ("See what he's got", "Buy rounds"), his dialog, his phone contact and the pin on your map all say Lefty, not "Black Market". "Black Market" is only what people on the street call buying from him.
+
+**His face on your phone.** His contact picture is a photo of his own face (a close-up of his model in Studio), not the red mask logo.
+
+**His first text introduces him:** "It's Lefty. Somebody said you need something." Then "Save this number. I don't stay in one spot. Text me when you need me."
+
+**His real name only if you ask:** there's a new choice when you talk to him, "What's your real name?", and he tells you: Ramón Arriaga.
+
+**Tested in Studio:** his contact shows in Messages with his face and the new first text; walked up to him: the prompt says Lefty, the dialog says Lefty, and asking his real name works. No errors.
+
+**Decisions for you to check:**
+- Saves don't change: his contact is still stored under the same key, so players who already have him just see the new name and photo.
+- There's only one dealer in the game so far (in The Flats). The aliases for the other hoods (El Santo, Preacher, Mr. Lau, Gauge, Mr. Price) stay in DESIGN.md for when each hood gets its own dealer.
 
 ---
 

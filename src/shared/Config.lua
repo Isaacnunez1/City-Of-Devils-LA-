@@ -181,7 +181,7 @@ return {
 
 	-- People in your phone, and what you can text them
 	Contacts = {
-		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
+		BlackMarket = { Name = "Lefty", Asks = { "Where you stay at?" } }, -- the Flats dealer (Ramón Arriaga); people call it the Black Market
 		Beto = { Name = "Beto", Asks = { "Where you at?", "Anybody need something?" } },
 		Chuy = { Name = "Chuy", Asks = { "Anything tonight?" } }, -- street meets (Server.Races)
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },

@@ -43,7 +43,7 @@ end
 
 -- stay = it doesn't go away when you get there (the server takes it off when it's done).
 function Guide.waypoint(position, label, seconds, stay)
-	label = label or "Black Market"
+	label = label or "Lefty"
 	if typeof(position) ~= "Vector3" then
 		Guide.clear(label) -- nil means "clear it" (the dealer moved)
 		return

@@ -83,7 +83,7 @@ end
 
 -- Somebody's picture: a dark circle with their sign in it.
 local SIGNS = {
-	BlackMarket = { "horns", UIKit.HOT }, Landlord = { "house", Color3.fromRGB(196, 160, 110) }, Supplier = { "box", Color3.fromRGB(196, 160, 110) },
+	BlackMarket = { "horns", UIKit.HOT, "rbxassetid://95206337175533" }, -- Lefty: his own face (tools/art/ui/lefty.html) Landlord = { "house", Color3.fromRGB(196, 160, 110) }, Supplier = { "box", Color3.fromRGB(196, 160, 110) },
 	Beto = { "box", Color3.fromRGB(206, 170, 112) }, Ray = { "car", Color3.fromRGB(150, 176, 200) }, Nando = { "car", Color3.fromRGB(196, 110, 84) }, Bonds = { "lock", Color3.fromRGB(190, 186, 120) }, Friend = { "eye", Color3.fromRGB(150, 176, 200) },
 }
 local function portrait(holder, contact)
@@ -91,6 +91,10 @@ local function portrait(holder, contact)
 	round(holder, 99)
 	local sign = SIGNS[contact] or { "person", Color3.fromRGB(172, 130, 100) }
 	make("UIStroke", { Color = Color3.fromRGB(64, 64, 68), ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, holder)
+	if sign[3] then -- a photo of their face
+		round(make("ImageLabel", { Size = UDim2.fromScale(1, 1), Image = sign[3], BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop }, holder), 99)
+		return
+	end
 	icon(sign[1], holder, { Size = UDim2.fromScale(0.66, 0.66), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ImageColor3 = sign[2] })
 end
 
@@ -657,7 +661,7 @@ Remotes:WaitForChild("Waypoint").OnClientEvent:Connect(function(position, name)
 		return
 	end
 	for contact, info in Config.Contacts do
-		if info.Name == (name or "Black Market") and threads[contact] then
+		if info.Name == (name or "Lefty") and threads[contact] then
 			addPlace(threads[contact], position)
 		end
 	end
