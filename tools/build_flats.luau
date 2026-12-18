@@ -1796,7 +1796,6 @@ local FAR = {
 	{ "Downtown", -490, 350, -1380, -960, "towers" },
 	{ "Jade Row", 490, 1050, -1330, -960, "mid" },
 	{ "Kingsdale", -910, -490, -350, 210, "low" }, -- the first column is the far side of Kingsdale Ave, already there
-	{ "Barrio Ceniza", 490, 1050, -380, 56, "low" }, -- right across R7 from The Flats
 	{ "Industrial Belt", -1380, -1045, -1380, -380, "sheds" },
 }
 F.FAR = FAR
@@ -1904,16 +1903,7 @@ function F.farCity()
 				end
 			end
 		end
-		-- San Miguel Church in Barrio Ceniza: the one shape people should know from far away
-		local church = at(700, 0, -140)
-		box(V(34, 30, 64), church * at(0, 15, 0), rgb(222, 212, 190), M.Plaster)
-		for _, s in { -1, 1 } do
-			box(V(18.5, 1.5, 66), church * at(s * 8.6, 35, 0) * CFrame.Angles(0, 0, s * -0.55), rgb(150, 84, 62), M.Slate)
-			box(V(10, 52, 10), church * at(s * 17, 26, 34), rgb(228, 218, 196), M.Plaster)
-			box(V(9, 9, 9), church * at(s * 17, 56.5, 34), rgb(200, 190, 168), M.Plaster, Enum.PartType.Ball)
-			box(V(0.6, 6, 0.6), church * at(s * 17, 63, 34), rgb(60, 56, 50), M.Metal)
-			box(V(3, 0.6, 0.6), church * at(s * 17, 64, 34), rgb(60, 56, 50), M.Metal)
-		end
+		-- (Barrio Ceniza and San Miguel are built now: tools/build_ceniza.luau)
 		-- (La Línea is built now: tools/build_linea.luau)
 		-- (Port Diablo is built now: tools/build_port.luau)
 		-- The Hills behind Downtown, and the observatory on top

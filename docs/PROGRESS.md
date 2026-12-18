@@ -61,7 +61,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
-   - [ ] Step 4: Barrio Ceniza, the second hood to fight over
+   - [ ] Step 4: Barrio Ceniza, the second hood to fight over: ~~the streets, the church, the shops and the houses~~ (Round 77). Next: blocks to take, shops that pay, people, homes to rent
    - [ ] Step 5: The Industrial Belt
    - [ ] Step 6: Port Diablo
    - [ ] Step 7: Kingsdale, then Jade Row
@@ -83,6 +83,22 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 77 (Dec 17, 2026): Barrio Ceniza, built
+
+Map step 4, first half: the barrio across the R7 freeway from The Flats now stands where the far-away shapes were. It has 12 blocks between The Flats and La Línea.
+
+- **San Miguel Church:** white plaster with a red tile roof, two bell towers with domes and crosses, a round window, tall wooden doors and "SAN MIGUEL ARCÁNGEL" over them. In front is a plaza with a dry fountain, palms, benches, a fruit cart and a low wall. The rectory is behind.
+- **Calle San Miguel**, the street in front of the church, is the shopping street. Along it are a panadería, tortillería, carnicería, botánica, paletería, zapatería, barbería, dulcería, Mercado Ceniza and an envíos counter. There are corner stores, two-floor shop rows with roll-up shutters, a strip mall with a parking lot, crosswalks, and a taco truck at the curb.
+- **Two apartment blocks** in the top row, with parking behind them.
+- **Everything else is packed with houses:** 53 cottages, fourplexes and casitas, the same way as The Flats.
+- **The street:** cars parked along every curb, palms, lamps, power poles with sneakers hanging off the wires, trash, and 7 new murals.
+- **Tested:** looked at it from above and from street level at dusk, and walked it in a play test. No errors.
+- **Decisions:**
+  - The streets line up with The Flats' grid, so blocks are claimed the same way.
+  - The barrio has no liquor store: no alcohol, per the Roblox rules.
+- **Not yet (next round):** taking blocks over, shop owners who pay protection, people walking the streets, and homes to rent here. For now it's scenery you can walk and drive through.
+- **To test:** drive under R7 from The Flats into the barrio. Tell me whether it's packed enough and whether the church reads as the landmark.
 
 ## Round 76 (Dec 17, 2026): truck runs across the desert
 

@@ -360,6 +360,27 @@ function I.linea()
 	return tostring(r) .. " | " .. total .. " houses"
 end
 
+-- Barrio Ceniza (CenizaBuilder): every block but the church, packed like The Flats
+function I.ceniza()
+	bins = nil
+	local rng = Random.new(7740)
+	local total = 0
+	local Cz = require(script.Parent.CenizaBuilder)
+	local r = stage("Infill_Ceniza", function(f)
+		for i = 1, #Cz.X - 1 do
+			for j = 1, #Cz.Z - 1 do
+				if not (i == Cz.CHURCH[1] and j == Cz.CHURCH[2]) then
+					local x0, x1, z0, z1 = Cz.blockOf(i, j)
+					x0, x1, z0, z1 = x0 + Cz.WALK, x1 - Cz.WALK, z0 + Cz.WALK, z1 - Cz.WALK
+					total += I.block((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, f, rng)
+					task.wait()
+				end
+			end
+		end
+	end)
+	return tostring(r) .. " | " .. total .. " houses"
+end
+
 -- Cars along every curb and trees along the sidewalks (the owner's photos in docs/art/refs).
 -- The cars are scenery (CurbCar), not ParkedCar: those turn into real cars at the start, and
 -- hundreds of real cars would be too much for the server. Gaps are left for drivers to pull in.
@@ -486,7 +507,9 @@ function I.curbs()
 		local c2, t2 = grid(f, rng, L.X, L.Z, L.X[1], L.X[#L.X], L.Z[1], L.SHOULDER, { palms = true })
 		local F = require(script.Parent.FlatsBuilder) -- Frontera West
 		local c3, t3 = grid(f, rng, F.WEST_STREETS, { 350 }, F.RIVER_SIDE + 4, -372, 350, 496)
-		said = (c1 + c2 + c3) .. " cars, " .. (t1 + t2 + t3) .. " trees"
+		local Cz = require(script.Parent.CenizaBuilder) -- Barrio Ceniza (last, so the others stay as they were)
+		local c4, t4 = grid(f, rng, Cz.X, { -350, -210, -70 }, Cz.X[1], Cz.X[#Cz.X], -362, 52, { palms = true })
+		said = (c1 + c2 + c3 + c4) .. " cars, " .. (t1 + t2 + t3 + t4) .. " trees"
 	end)
 	return tostring(r) .. " | " .. tostring(said)
 end

@@ -23,6 +23,7 @@ M.AREAS = {
 	{ "Fence Row", -385, 476, 345, 500, 4 },
 	{ "Frontera West", -920, -385, 280, 500, 6 },
 	{ "La Línea", 470, 1360, 40, 800, 10 },
+	{ "Barrio Ceniza", 472, 1070, -370, 40, 14 }, -- the barrio of murals
 }
 local APART = 70 -- studs between two murals
 local SKIP = { Skyline = true, FarCity = true, Curbs = true } -- and anything P_ (the port) or World_
