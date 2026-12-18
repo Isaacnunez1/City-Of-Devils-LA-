@@ -85,6 +85,33 @@ return {
 		Yard = { Name = "Yard", Where = "Yard", Call = { "Yard's open!", "Yard time. Out you go.", "Yard. One hour, no nonsense." } },
 		Free = { Name = "Dayroom", Where = "Stand", Call = { "Dayroom's open. Keep it down.", "Free time. Phones are on the wall, don't fight over them." } },
 	},
+	-- Booking and release (the wing on the east end, JailBuilder J.wing)
+	Staff = {
+		{ Key = "Pruitt", Name = "Officer Pruitt", Seed = 171, Post = "BookOfficer", Lines = { "Line's on the floor. Stand on it.", "Smile. Or don't. Nobody looks at these.", "I've booked your cousin. I'll book your kids." } },
+		{ Key = "Dunbar", Name = "Ms. Dunbar", Seed = 188, Post = "BookClerk", Her = true, Lines = { "Your things stay in the bag till you leave. Don't ask me for them before then.", "I don't make the rules, baby. I just sign the forms.", "Next." } },
+	},
+	Booking = {
+		Line = { "Booked for %s. Stand on the line. Look at the camera.", "%s, huh. On the line. Eyes here." },
+		Turn = { "Turn to your right.", "Profile. Right side." },
+		Prints = { "Prints. The counter by the wall. Hand on the glass.", "Now your prints. Counter, over there." },
+		Bag = { "Property window. Everything goes in the bag.", "Go see Ms. Dunbar. Empty your pockets." },
+		Took = "They kept %s.",
+		Fine = "$%d fine came out of your money.",
+		NoFine = "You had nothing to pay the fine with.",
+		Easy = "You gave up, so they went easy.",
+		Done = { "%s. Block's through that door.", "%s. Through the door, find a bunk, keep your head down." },
+		Hurry = "Hey. Don't walk off on me. Fine. Put this on and go.",
+		Wait = 75, -- seconds before they stop waiting on you and just hand you the uniform
+	},
+	Release = {
+		Call = { "Pack it up, you're going home. Property window.", "You're done. Go get your stuff from the window." },
+		Collect = { "Sign here. Your stuff. Count it in front of me.", "One bag, your clothes. Don't come back." },
+		Bus = "Bus stops out front. County 9 runs to the city.",
+		Caught = { "Where do you think you're going? Back inside.", "Nice try. That door's not for you." },
+		Off = "County 9 let you off in the city.",
+	},
+	Bus = { Come = 7, Stop = 3, Reach = 14 }, -- seconds coming up the road, seconds stopped, who's close enough to get on
+
 	CountNear = 9, -- studs from a cell door that counts as "on your door"
 	CountAdds = 90, -- seconds, for missing count
 	CountMissed = { "You missed count. That's on your time.", "Where were you at count? Ninety more seconds.", "Count doesn't wait for you. Now neither does your release date." },

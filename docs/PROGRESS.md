@@ -61,7 +61,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 **001. Right after the playtest fixes: County Jail, a whole world inside** (owner, Dec 18; full plan in DESIGN.md 12b item 14). Correctional officers instead of police; booking, housing units with a dayroom, chow hall, yard, commissary, kitchen, library, infirmary, visiting room, the hole; a daily schedule; money on your books, soups and stamps; jobs and trustees; basketball, weights, handball, dominoes and chess (no stakes); respect, groups, favors that pay off outside; tattoos, haircuts, shakedowns; visits; bigger escapes. Build it in steps and commit after each.
    - [x] ~~Correctional officers (khaki and green, Officer Hale, Ruiz, Stark and Sgt. Okafor) and the daily schedule: count, chow, yard, dayroom, lockdown, called out, on a board, missing count adds time~~ (Round 133)
-   - [ ] The building, part 1: booking (photo, prints, property bag, the uniform) and the walk out through the gate to the bus stop when your time is done
+   - [x] ~~The building, part 1: booking (photo, prints, property bag, the uniform) and the walk out through the gate to the bus stop when your time is done~~ (Round 134)
    - [ ] The building, part 2: the chow hall and the dayroom (TV with city news, phones, showers)
    - [ ] Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window
    - [ ] Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)
@@ -128,6 +128,42 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 134 (Dec 18, 2026): County Jail, step 2: booking in, walking out, the County 9 bus
+
+**What I did**
+- **A booking and release room** on the east end of the cell block, with a doorway into the block. Inside: a height chart with a yellow line on the floor, a camera on a tripod with a flash, a fingerprint counter with a glass scanner, a property cage (counter, bars, shelves of old bags, a PROPERTY sign), a bench and a steel exit door. Outside: a concrete walk, a two-lane road and a bus stop with a COUNTY 9 sign and a streetlight.
+- **Two new staff:** Officer Pruitt runs the camera and Ms. Dunbar runs the property cage.
+- **Getting booked:** when you arrive you're on the line. You stand still for the front photo (shutter and flash), turn right for the profile, then do your prints at the counter (hold E). Ms. Dunbar then tells you what they kept and the fine, your things go in the bag on the counter, and you change into the orange uniform. Pruitt sends you through to the block.
+  - If you skip ahead, or take longer than 75 seconds, they just hand you the uniform.
+  - The old full-screen "Booked for..." card is gone. The officer and the clerk say it, plus a short notice.
+- **Walking out (time served, bail, or a crew paying your bond):** you're free where you stand. A guard tells you to pick up your things. At the property window you get your clothes and phone back. The steel door only opens for someone who has picked up their things, and never while an inmate is next to it. Out front, "Wait for the bus" calls County 9, which pulls up, takes you on a short dark ride and drops you in the city.
+- **Slipping out:** an inmate who ends up outside that door is dragged back to a cell with more time added.
+- Admin release and the jail closing still put you straight outside, as before.
+
+**Tested in Studio**
+- Booked myself in. You're held still for the photo, turned for the profile, prints and the bag work, the uniform goes on, and the officer gives the right line.
+- Set my time to 1 second:
+  - I was freed in the booking room.
+  - The door stayed shut before I picked up my things and opened after.
+  - The bus came from the north, stopped, and dropped me at a city spawn in my own clothes with the phone back.
+- Teleported outside while still being booked: caught, uniform on, +5 minutes, back in a cell.
+- Console clean. Saved as version 501.
+
+**Fixed while testing**
+- The "Wait for the bus" button sat on the ground under your feet, so it never came up on screen. It's now at head height.
+- If you were freed in the middle of the photo, the officer kept going. It now stops.
+- An inmate still being booked could leave without getting caught. Now they're caught too.
+
+**What to test**
+- Get arrested on purpose and go through booking. Is the photo pause too long? Is the uniform there when you get to the block?
+- Serve a short sentence or pay bail. Is it clear where to go? Pick up your bag, go out the door and take the bus. Did the bus feel right?
+- With two players: one free and one inmate, both at the door. It should stay shut.
+
+**Decisions**
+- I left out a real fingerprint mini-game. You hold E on the glass for a moment, and it beeps.
+- The bus drops you at a random city spawn point for now. Later it could stop at a real bus stop in the Flats.
+- The "County Corrections" shoulder patch is still to come. It needs a picture, and I'll make it with the uniform pieces in a later step.
 
 ## Round 133 (Dec 18, 2026): County Jail, step 1: officers and the daily schedule
 

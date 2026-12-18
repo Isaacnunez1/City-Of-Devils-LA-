@@ -6,11 +6,17 @@
 	(County.Schedule): count, chow, yard, dayroom, lockdown. The officers call it out, the people
 	inside follow it, the board on the wall shows it (workspace attribute JailPhase), and missing
 	a count adds time.
+	You come in through booking (the wing, JailBuilder J.wing): photo on the line, prints, your
+	things in a bag and the uniform on (booking[player].step). Time served, bail or bonds: your
+	things back at the property cage (leaving[player]), out the steel door, and County 9 from the
+	bus stop to the city. Admin release and the drain still put you straight outside.
 	Saved as data.Jail = { Left, Of, L = level, Why, Phone, Cutters, Asked, Loads, Worked = seconds laundry took off }.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local County = require(ReplicatedStorage.Shared.County)
 local Data = require(script.Parent.Data)
@@ -40,6 +46,10 @@ local open = false -- somebody's locked up, so the place is running
 local phase = nil -- the County.Schedule entry running now
 local board = nil -- the rows on the schedule board
 local tubes = {} -- [light] = how bright it is in the day
+local booking = {} -- [player] = { step = "photo" | "prints" | "bag", at = when they came in }
+local leaving = {} -- [player] = { collected = got their bag back }: free, walking out
+local wing = {} -- the parts that matter: camera, door, doorAt (closed), bag
+local walkOut -- (player, title, text): set further down, once the people are known
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -100,6 +110,8 @@ function Jail.mark(player, level, why)
 	end
 end
 
+local photo -- (player): the booking, set further down
+
 local function enter(player)
 	local jail = of(player)
 	if not jail then
@@ -108,18 +120,31 @@ local function enter(player)
 	open = true
 	jail.since = os.clock() -- a count doesn't catch somebody who just got here
 	show(player)
+	local line = spots.BookIn and spots.BookIn[1]
+	if line then -- through booking first
+		move(player, line * CFrame.new(0, 3.2, 0))
+		booking[player] = { step = "photo", at = os.clock() }
+		task.spawn(photo, player)
+		return
+	end
 	move(player, cell())
 	task.spawn(Looks.change, player)
-	Remotes.big(player, County.Name, long(jail.Left) .. " for " .. jail.Why .. ".")
+	Remotes.notify(player, County.Name .. ": " .. long(jail.Left) .. " for " .. jail.Why .. ".")
 end
 
-local function out(player, title, text)
+-- walk = out through the property cage and the front door, instead of straight onto the street
+local function out(player, title, text, walk)
 	local data = Data.get(player)
 	if not data or not data.Jail then
 		return
 	end
 	data.Jail = nil
+	booking[player] = nil
 	Dialog.close(player)
+	if walk and walkOut and spots.BookIn and player.Character then
+		walkOut(player, title, text)
+		return
+	end
 	player:SetAttribute("Booked", true)
 	task.wait(1.2)
 	if not player.Parent then
@@ -131,7 +156,7 @@ local function out(player, title, text)
 	move(player, point.CFrame + Vector3.new(0, 4, 0))
 	task.wait(0.4)
 	player:SetAttribute("Booked", nil)
-	Remotes.big(player, title, text)
+	Remotes.notify(player, title .. " " .. text)
 end
 
 -- Admin panel: let them out now. False if they're not inside.
@@ -210,7 +235,7 @@ local function window(part)
 				Remotes.notify(player, "You don't have it.")
 				return
 			end
-			out(player, "Out on bail.", "Don't be back here tomorrow.")
+			out(player, "Out on bail.", "Your things are at the property window.", true)
 		end)
 	end)
 end
@@ -275,7 +300,7 @@ local function bonds(player, index)
 		local price = Jail.bail(other)
 		if Orgs.payFor(player, price, "Bail for " .. other.DisplayName) then
 			Phone.text(player, "Bonds", "Done. " .. other.DisplayName .. "'s walking out right now.")
-			out(other, "Somebody paid your bail.", player.DisplayName .. " put up $" .. price .. ".")
+			out(other, "Somebody paid your bail.", player.DisplayName .. " put up $" .. price .. ". Your things are at the property window.", true)
 		else
 			Phone.text(player, "Bonds", "$" .. price .. " for " .. other.DisplayName .. ". Cash on you, or your Street Fund. Not a story.")
 		end
@@ -311,7 +336,7 @@ local function drain(part)
 		guard.person:say(pick(County.Caught))
 		guard.person:face(player.Character.HumanoidRootPart.Position)
 		knock(player, -County.CaughtAdds)
-		Remotes.big(player, "They took your bolt cutters.", math.floor(County.CaughtAdds / 60) .. " more minutes.")
+		Remotes.notify(player, "They took your bolt cutters. " .. math.floor(County.CaughtAdds / 60) .. " more minutes.")
 		move(player, cell())
 	end
 	prompt.PromptButtonHoldBegan:Connect(function(player)
@@ -425,7 +450,10 @@ local function talk(player, one)
 	one.person:hold(true)
 	one.until_ = os.clock() + 9
 	one.person:face(player.Character.HumanoidRootPart.Position)
-	if one.guard then
+	if one.post then
+		one.line = (one.line or 0) % #one.who.Lines + 1
+		say(one.who.Lines[one.line])
+	elseif one.guard then
 		local jail = of(player)
 		if jail.Asked then
 			say(pick(County.GuardLines))
@@ -481,6 +509,16 @@ end
 local function live(one) -- walks around, stands around, goes where the schedule says
 	local person = one.person
 	while person:alive() and open do
+		if one.post then -- booking staff keep to their spot
+			if not one.away and (person.root.Position - one.post.Position).Magnitude > 2.5 then
+				person:go(one.post.Position, 5)
+			end
+			if not one.away and not (one.until_ and os.clock() < one.until_) then
+				person:face((one.post * CFrame.new(0, 0, -6)).Position)
+			end
+			task.wait(2)
+			continue
+		end
 		local goal, look = where(one)
 		local seen = phase
 		local home = one.cell and goal == one.cell
@@ -515,7 +553,7 @@ end
 local function add(who, guard, at)
 	local person = People.make(at, templates[who])
 	person.brave = true
-	local one = { person = person, who = who, guard = guard }
+	local one = { person = person, who = who, guard = guard, post = who.Post and spots[who.Post] and spots[who.Post][1] }
 	if not guard and spots.Cell then -- everybody has a bunk
 		one.cell = spots.Cell[(table.find(County.Inmates, who) or 1) % #spots.Cell + 1]
 	end
@@ -549,6 +587,11 @@ local function fill()
 	for i, who in County.Guards do
 		if not here[who] and templates[who] then
 			add(who, true, spots.Guard[i].Position)
+		end
+	end
+	for _, who in County.Staff do
+		if not here[who] and templates[who] and spots[who.Post] then
+			add(who, true, spots[who.Post][1].Position)
 		end
 	end
 end
@@ -605,7 +648,7 @@ end
 local function sergeant() -- whoever's on the radio: the sergeant, or any officer
 	local any
 	for _, one in crowd do
-		if one.guard and one.person:alive() then
+		if one.guard and not one.post and one.person:alive() then
 			if one.who.Sergeant then
 				return one
 			end
@@ -618,7 +661,7 @@ end
 local function nearestGuard(position)
 	local best, far = nil, math.huge
 	for _, one in crowd do
-		if one.guard and one.person:alive() then
+		if one.guard and not one.post and one.person:alive() then
 			local d = (one.person.root.Position - position).Magnitude
 			if d < far then
 				best, far = one, d
@@ -646,7 +689,7 @@ local function clearCount() -- the count that just ended: who wasn't on their do
 	local missed = 0
 	for _, player in Players:GetPlayers() do
 		local jail = of(player)
-		if jail and not player:GetAttribute("Booked") and not player:GetAttribute("Downed") and os.clock() - (jail.since or 0) > 25 and not atCell(player) then
+		if jail and not booking[player] and not player:GetAttribute("Booked") and not player:GetAttribute("Downed") and os.clock() - (jail.since or 0) > 25 and not atCell(player) then
 			missed += 1
 			knock(player, -County.CountAdds)
 			local line = pick(County.CountMissed)
@@ -699,8 +742,317 @@ local function schedule() -- runs once a second while the place is open
 	end
 end
 
+-- Booking and release ------------------------------------------------------------------------------
+local function staffOf(key)
+	for _, one in crowd do
+		if one.who.Key == key and one.person:alive() then
+			return one
+		end
+	end
+	return nil
+end
+
+local function speaker(key, player) -- says it out loud, or on your screen if they're not there
+	local one = staffOf(key)
+	return function(text)
+		if one and one.person:alive() then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				one.until_ = os.clock() + 4
+				one.person:face(root.Position)
+			end
+			one.person:say(text)
+		else
+			Remotes.notify(player, text)
+		end
+	end
+end
+
+local function snap()
+	local camera = wing.camera
+	if camera then
+		Remotes.WorldSound:FireAllClients("Shutter", camera.Position)
+		local flash = camera:FindFirstChild("Flash")
+		if flash then
+			flash.Enabled = true
+			task.delay(0.12, function()
+				flash.Enabled = false
+			end)
+		end
+	end
+end
+
+photo = function(player)
+	local B = County.Booking
+	local say = speaker("Pruitt", player)
+	local note = Police.notes[player]
+	local jail = of(player)
+	task.wait(2.4) -- the screen coming back
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not booking[player] or not root or not jail then
+		return
+	end
+	root.Anchored = true -- hold still
+	say(pick(B.Line):format(note and note.why or jail.Why))
+	task.wait(2.4)
+	snap()
+	task.wait(1.4)
+	if not booking[player] then -- let go in the middle of it
+		root.Anchored = false
+		return
+	end
+	say(pick(B.Turn))
+	task.wait(1.1)
+	if root.Parent and booking[player] then
+		Security.allowTeleport(player, 2)
+		root.CFrame *= CFrame.Angles(0, -math.pi / 2, 0)
+	end
+	task.wait(1.2)
+	snap()
+	task.wait(0.9)
+	if root.Parent then
+		root.Anchored = false
+	end
+	if booking[player] then
+		booking[player].step = "prints"
+		say(pick(B.Prints))
+	end
+end
+
+local function finishBooking(player, byClerk)
+	local B = County.Booking
+	local jail = of(player)
+	booking[player] = nil
+	if not jail then
+		return
+	end
+	local note = Police.notes[player]
+	Police.notes[player] = nil
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and root.Anchored then
+		root.Anchored = false
+	end
+	if byClerk then
+		local said = {}
+		if note then
+			if #note.found > 0 then
+				table.insert(said, B.Took:format(table.concat(note.found, ", ")))
+			end
+			table.insert(said, note.fine > 0 and B.Fine:format(note.fine) or B.NoFine)
+			if note.easy then
+				table.insert(said, B.Easy)
+			end
+		end
+		speaker("Dunbar", player)(#said > 0 and table.concat(said, " ") or "Everything in the bag.")
+		if wing.bag then
+			wing.bag.Transparency = 0
+			task.delay(14, function()
+				wing.bag.Transparency = 1
+			end)
+		end
+	else
+		speaker("Pruitt", player)(B.Hurry)
+	end
+	task.spawn(Looks.change, player) -- the county's clothes
+	local sentence = long(jail.Left):gsub("^%l", string.upper) .. " for " .. jail.Why
+	task.delay(byClerk and 3.2 or 2, function()
+		if of(player) then
+			speaker("Pruitt", player)(pick(B.Done):format(sentence))
+		end
+	end)
+	Remotes.notify(player, County.Name .. ": " .. sentence .. ".")
+end
+
+walkOut = function(player, title, text)
+	leaving[player] = { since = os.clock() }
+	player:SetAttribute("Jailed", nil) -- free; the phone and your clothes come back with the bag
+	player:SetAttribute("JailedFor", nil)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local guard = root and nearestGuard(root.Position)
+	if guard then
+		guard.person:face(root.Position)
+		guard.person:say(pick(County.Release.Call))
+	end
+	Remotes.notify(player, title .. " " .. text)
+end
+
+local function collect(player)
+	local left = leaving[player]
+	left.collected = true
+	show(player) -- the phone's back
+	task.spawn(Looks.change, player)
+	local say = speaker("Dunbar", player)
+	say(pick(County.Release.Collect))
+	task.delay(3, function()
+		if leaving[player] then
+			say(County.Release.Bus)
+		end
+	end)
+end
+
+local function counter(part) -- the property cage: your bag in, your bag out
+	local prompt = Use.prompt(part, "Talk to the clerk", "Property")
+	prompt.MaxActivationDistance = 7
+	Use.on(prompt, part, function(player)
+		local b = booking[player]
+		if b and b.step == "bag" then
+			finishBooking(player, true)
+		elseif leaving[player] and not leaving[player].collected then
+			collect(player)
+		elseif b then
+			speaker("Dunbar", player)("Pictures and prints first. Then me.")
+		else
+			local clerk = staffOf("Dunbar")
+			if clerk then
+				clerk.line = (clerk.line or 0) % #clerk.who.Lines + 1
+				speaker("Dunbar", player)(clerk.who.Lines[clerk.line])
+			end
+		end
+	end)
+end
+
+local function scanner(part)
+	local prompt = Use.prompt(part, "Hand on the glass", "Prints", 1.2)
+	prompt.MaxActivationDistance = 6
+	Use.on(prompt, part, function(player)
+		local b = booking[player]
+		if b and b.step == "prints" then
+			b.step = "bag"
+			Remotes.WorldSound:FireAllClients("DoorLocked", part.Position + Vector3.yAxis * 3.5) -- the beep
+			speaker("Pruitt", player)(pick(County.Booking.Bag))
+		end
+	end)
+end
+
+local function setDoor(opened)
+	local door = wing.door
+	if not door or wing.opened == opened then
+		return
+	end
+	wing.opened = opened
+	door.CanCollide = not opened
+	Remotes.WorldSound:FireAllClients(opened and "DoorOpen" or "DoorShut", door.Position)
+	local from, to = door.CFrame, opened and wing.doorAt * CFrame.new(0, 0, -4.1) or wing.doorAt
+	task.spawn(function()
+		for t = 0, 1, 0.1 do
+			door.CFrame = from:Lerp(to, t * t * (3 - 2 * t))
+			task.wait(0.03)
+		end
+		door.CFrame = to
+	end)
+end
+
+local function gate() -- the steel door opens for somebody who's free, never with an inmate next to it
+	local door = wing.door
+	if not door then
+		return
+	end
+	local function near(player, reach)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local flat = root and (root.Position - wing.doorAt.Position) * Vector3.new(1, 0, 1)
+		return flat and flat.Magnitude < reach
+	end
+	local free, inmate = false, false
+	for _, player in Players:GetPlayers() do
+		if leaving[player] and leaving[player].collected and near(player, 9) then
+			free = true
+		elseif of(player) and near(player, 8) then
+			inmate = true
+		end
+	end
+	if free and not inmate then
+		wing.until_ = os.clock() + 2.5
+	end
+	setDoor(os.clock() < (wing.until_ or 0) and not inmate)
+end
+
+local function slipped(player) -- an inmate who got out the front: dragged back in
+	local jail = of(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not jail or not root or not wing.doorAt then
+		return
+	end
+	if (root.Position - wing.doorAt.Position):Dot(wing.out) > 1.5 then
+		if booking[player] then
+			finishBooking(player, false)
+		end
+		knock(player, -County.CaughtAdds)
+		move(player, cell())
+		Remotes.notify(player, pick(County.Release.Caught))
+	end
+end
+
+local riding = false
+local function bus()
+	local stop = spots.BusStop and spots.BusStop[1]
+	local asset = ServerStorage:FindFirstChild("CityAssets") and ServerStorage.CityAssets:FindFirstChild("Bus")
+	if riding or not stop or not asset then
+		return
+	end
+	riding = true
+	local Bus = County.Bus
+	local coach = asset:Clone()
+	coach.Anchored, coach.CanCollide, coach.CanQuery = true, false, false
+	local lane = stop * CFrame.new(0, 0, -5) -- the stop faces the road
+	local base = CFrame.new(lane.X, stop.Y + coach.Size.Y / 2 + 0.05, lane.Z) * CFrame.Angles(0, math.pi, 0) -- heading south, the door on the stop's side
+	local function drive(from, to, seconds, slowing)
+		local started = os.clock()
+		while true do
+			local t = math.min((os.clock() - started) / seconds, 1)
+			local k = slowing and 1 - (1 - t) ^ 2 or t * t
+			coach.CFrame = base * CFrame.new(0, 0, -(from + (to - from) * k))
+			if t >= 1 then
+				break
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end
+	coach.CFrame = base * CFrame.new(0, 0, 170)
+	coach.Parent = workspace
+	Remotes.WorldSound:FireAllClients("TruckHorn", coach.Position)
+	drive(-170, 0, Bus.Come, true)
+	Remotes.WorldSound:FireAllClients("CarDoor", coach.Position)
+	task.wait(Bus.Stop)
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and not of(player) and (root.Position - stop.Position).Magnitude < Bus.Reach then
+			task.spawn(function() -- on the bus, a dark ride, off in the city
+				player:SetAttribute("Booked", true)
+				task.wait(1.4)
+				leaving[player] = nil
+				if player.Parent then
+					show(player)
+					local point = pick(workspace.SpawnPoints:GetChildren())
+					move(player, point.CFrame + Vector3.new(0, 4, 0))
+					task.wait(0.5)
+					player:SetAttribute("Booked", nil)
+					Remotes.notify(player, County.Release.Off)
+				end
+			end)
+		end
+	end
+	task.wait(1)
+	drive(0, 170, 5, false)
+	coach:Destroy()
+	riding = false
+end
+
+local function busStop(part)
+	local prompt = Use.prompt(part, "Wait for the bus", "County 9")
+	prompt.MaxActivationDistance = 9
+	local eye = Instance.new("Attachment") -- the spot is on the ground under your feet: lift the prompt to where you look
+	eye.Position = Vector3.new(0, 4, 0)
+	eye.Parent = part
+	prompt.Parent = eye
+	Use.on(prompt, part, function(player)
+		if not of(player) then
+			task.spawn(bus)
+		end
+	end)
+end
+
 local function greet(player) -- somebody says something to the new guy
-	task.delay(9, function()
+	task.delay(spots.BookIn and 45 or 9, function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not of(player) or not root then
 			return
@@ -733,6 +1085,38 @@ function Jail.init()
 			tubes[light] = light.Brightness
 		end
 	end
+	local room = place:FindFirstChild("Wing")
+	if room then
+		wing.camera = room:FindFirstChild("BookCamera", true)
+		wing.door = room:FindFirstChild("ExitDoor", true)
+		wing.bag = room:FindFirstChild("CounterBag", true)
+		if wing.door then
+			wing.doorAt = wing.door.CFrame
+			wing.out = Vector3.new(1, 0, 0) -- the door is in the wing's east wall
+		end
+		local prints, cage = room:FindFirstChild("PrintsCounter", true), room:FindFirstChild("PropertyCounter", true)
+		if prints then
+			scanner(prints)
+		end
+		if cage then
+			counter(cage)
+		end
+	end
+	for _, part in parts.BusStop or {} do
+		busStop(part)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		booking[player], leaving[player] = nil, nil
+		Police.notes[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			if open then
+				gate()
+			end
+		end
+	end)
 	local sheet = place:FindFirstChild("ScheduleBoard", true)
 	if sheet then
 		drawBoard(sheet)
@@ -771,12 +1155,21 @@ function Jail.init()
 					anybody = true
 					jail.Left -= 1
 					if jail.Left <= 0 then
-						task.spawn(out, player, "Time served.", "They gave you your clothes back.")
+						task.spawn(out, player, "Time served.", "Your things are at the property window.", true)
 					else
 						player:SetAttribute("Jailed", math.ceil(jail.Left))
 					end
 				end
-				anybody = anybody or jail ~= nil
+				anybody = anybody or jail ~= nil or leaving[player] ~= nil
+				local b = booking[player]
+				if b and jail then
+					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					local inBlock = root and wing.doorAt and root.Position.X < wing.doorAt.X - 33 -- went through to the block
+					if os.clock() - b.at > County.Booking.Wait or (b.step ~= "photo" and inBlock) then
+						finishBooking(player, false)
+					end
+				end
+				slipped(player)
 			end
 			if open and not anybody then
 				open = false
@@ -794,6 +1187,12 @@ function Jail.init()
 				for _, who in County.Guards do
 					if not templates[who] then
 						local ok, model = pcall(Looks.npc, "CO", who.Seed, "him")
+						templates[who] = ok and model or nil
+					end
+				end
+				for _, who in County.Staff do
+					if not templates[who] then
+						local ok, model = pcall(Looks.npc, "CO", who.Seed, who.Her and "her" or "him")
 						templates[who] = ok and model or nil
 					end
 				end

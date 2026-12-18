@@ -97,6 +97,7 @@ return {
 	Rummage = { Ids = { 9113579462, 9113578871 }, Vol = 0.8, Reach = 35, Speed = { 0.8, 1 } },
 	PowerCut = { Ids = { 9116357621 }, Vol = 1.6, Reach = 260, Speed = { 0.3, 0.36 }, Cut = 1800 },
 	Radio = { Ids = { 9114311190, 9117060062 }, Vol = 0.35, Reach = 22 },
+	Shutter = { Ids = { 9113678227 }, Vol = 0.8, Reach = 30 }, -- the booking camera (Server.Jail)
 	Pound = { Ids = { 9113481220, 9113481028 }, Vol = 1.6, Reach = 110, Speed = { 1.15, 1.3 }, Region = { 0, 0.5 } },
 	Ram = { Ids = { 9113431334 }, Vol = 1.6, Reach = 200, Speed = { 0.82, 0.9 } },
 	DoorBreak = { Ids = { 9113647302 }, Vol = 1.8, Reach = 220 },

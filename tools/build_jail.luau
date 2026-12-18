@@ -361,6 +361,149 @@ function J.board(f)
 	return m
 end
 
+-- Booking and release, a wing on the east end of the cell block (Server.Jail). You come in here:
+-- photo on the line, prints, everything in a bag, the uniform. You leave through here: your bag
+-- back at the property cage, out the steel door, across the lot to the county bus stop.
+-- Safe to run again: it takes the old wing away and opens the block's east wall itself.
+J.WING = { x0 = 50, x1 = 82, z0 = -72, z1 = -38, high = 12, door = -48.5, exit = -44, road = 105 }
+function J.wing(f)
+	local w = J.WING
+	local old = f:FindFirstChild("Wing")
+	if old then
+		old:Destroy()
+	end
+	local spots = f:FindFirstChild("Spots")
+	for _, s in spots:GetChildren() do
+		if s:GetAttribute("Wing") then
+			s:Destroy()
+		end
+	end
+	local m = model(f, "Wing")
+	local function mark(name, cf)
+		local s = spot(spots, name, cf)
+		s:SetAttribute("Wing", true)
+		return s
+	end
+
+	-- a doorway through the block's east wall (and its painted band), once
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") and math.abs(p.Position.X - (J.ORIGIN.X + HALF)) < 1.2 and math.abs(p.Size.Z - (FAR * -1 + NEAR)) < 0.5 and p.Size.Z > 40 then
+			local z0, z1, y0, y1 = FAR, NEAR, p.Position.Y - p.Size.Y / 2, p.Position.Y + p.Size.Y / 2
+			local a, b = w.door - 2, w.door + 2
+			for _, piece in { { z0, a, y0, y1 }, { b, z1, y0, y1 }, { a, b, 8, y1 } } do
+				if piece[4] > piece[3] then
+					local c = p:Clone()
+					c.Size = V(p.Size.X, piece[4] - piece[3], piece[2] - piece[1])
+					c.CFrame = CFrame.new(p.Position.X, J.ORIGIN.Y + (piece[3] + piece[4]) / 2, J.ORIGIN.Z + (piece[1] + piece[2]) / 2)
+					c.Parent = f
+				end
+			end
+			p:Destroy()
+		end
+	end
+
+	-- the room
+	local floor = solid(m, V(w.x1 - w.x0, 0.4, w.z1 - w.z0), C * at((w.x0 + w.x1) / 2 + 0.5, -0.14, (w.z0 + w.z1) / 2), rgb(118, 116, 108), M.Concrete)
+	floor.MaterialVariant = "CityConcrete"
+	solid(m, V(w.x1 - w.x0 + 2, 1, w.z1 - w.z0 + 2), C * at((w.x0 + w.x1) / 2 + 0.5, w.high + 0.5, (w.z0 + w.z1) / 2), rgb(104, 104, 100), M.Concrete)
+	local function side(x1, z1, x2, z2, y1, y2, into)
+		grime(wall(m, x1, z1, x2, z2, y1, y2, BLOCK, nil, 1), 0.15)
+		if into and y1 == 0 then
+			deco(m, V(math.max(math.abs(x2 - x1), 0.06), 4.6, math.max(math.abs(z2 - z1), 0.06)), C * at((x1 + x2) / 2 + into.X * 0.52, 2.3, (z1 + z2) / 2 + into.Z * 0.52), TRIM, M.Plaster).CastShadow = false
+		end
+	end
+	side(w.x0, w.z0, w.x1, w.z0, 0, w.high, V(0, 0, 1))
+	side(w.x0, w.z1, w.x1, w.z1, 0, w.high, V(0, 0, -1))
+	side(w.x1, w.z0, w.x1, w.exit - 2, 0, w.high, V(-1, 0, 0))
+	side(w.x1, w.exit + 2, w.x1, w.z1, 0, w.high, V(-1, 0, 0))
+	side(w.x1, w.exit - 2, w.x1, w.exit + 2, 8, w.high)
+	tube(m, 60, w.high - 0.8, -62, 8, 28, 0.85)
+	tube(m, 72, w.high - 0.8, -62, 8, 28, 0.85)
+	tube(m, 66, w.high - 0.8, -46, 8, 28, 0.85)
+	words(deco(f, V(9, 1.2, 0.1), C * at(HALF - 0.62, 9.2, w.door) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "BOOKING / RELEASE", rgb(200, 198, 184), Enum.Font.SpecialElite).Parent = m
+
+	-- the line you stand on for the photo: a height chart, and the camera across from it
+	local chart = deco(m, V(6, 8, 0.08), C * at(60, 4.4, w.z0 + 0.56), rgb(196, 194, 186), M.SmoothPlastic)
+	chart.CastShadow = false
+	for k = 0, 7 do
+		deco(m, V(k % 2 == 0 and 6 or 3, 0.08, 0.05), C * at(60 - (k % 2 == 0 and 0 or 1.5), 0.8 + k, w.z0 + 0.62), rgb(40, 40, 42), M.SmoothPlastic).CastShadow = false
+	end
+	deco(m, V(3, 0.06, 0.6), C * at(60, 0.07, w.z0 + 2.6), rgb(196, 170, 60), M.SmoothPlastic) -- the line on the floor
+	mark("BookIn", C * at(60, 0, w.z0 + 2.6) * turn(pi))
+	local cam = model(m, "Camera")
+	for k = 0, 2 do
+		local a = k * pi * 2 / 3
+		deco(cam, V(0.14, 5.2, 0.14), C * at(60 + math.sin(a) * 0.7, 2.5, -62 + math.cos(a) * 0.7) * CFrame.Angles(math.cos(a) * 0.14, 0, -math.sin(a) * 0.14), rgb(30, 30, 32), M.Metal)
+	end
+	local box = solid(cam, V(1.2, 0.9, 1.4), C * at(60, 5.4, -62), rgb(34, 34, 36), M.SmoothPlastic)
+	box.Name = "BookCamera"
+	deco(cam, V(0.6, 0.6, 0.4), C * at(60, 5.4, -62.85), rgb(14, 14, 16), M.Glass)
+	local flash = Instance.new("PointLight")
+	flash.Name, flash.Range, flash.Brightness, flash.Color, flash.Enabled = "Flash", 22, 6, rgb(236, 240, 255), false
+	flash.Parent = box
+	mark("BookOfficer", C * at(62.5, 0, -60.5) * turn(0.5))
+
+	-- prints: a counter with a glass scanner
+	local prints = solid(m, V(4, 3.4, 2), C * at(70, 1.7, -67), rgb(92, 96, 92), M.Metal)
+	prints.Name = "PrintsCounter"
+	deco(m, V(1.2, 0.1, 1), C * at(70, 3.45, -66.6), rgb(60, 140, 120), M.Glass)
+	deco(m, V(1.4, 1.1, 0.2), C * at(71.3, 4.1, -67.6) * CFrame.Angles(-0.3, 0, 0), rgb(28, 30, 32), M.SmoothPlastic) -- the little screen
+
+	-- the property cage: counter, bars, a slot, and the shelf of bags behind it
+	solid(m, V(2, 3.6, 12), C * at(76, 1.8, -55), rgb(92, 96, 92), M.Metal)
+	local counter = solid(m, V(2.6, 0.3, 12.4), C * at(76, 3.75, -55), STEEL, M.Metal)
+	counter.Name = "PropertyCounter"
+	for z = -60.6, -49.4, 0.8 do
+		if math.abs(z + 55) > 1.6 then
+			deco(m, V(0.14, w.high - 3.9, 0.14), C * at(76.9, 3.9 + (w.high - 3.9) / 2, z), BAR, M.Metal)
+		end
+	end
+	solid(m, V(0.3, w.high - 9, 12), C * at(76.9, 9 + (w.high - 9) / 2, -55), BAR, M.Metal).Transparency = 1
+	words(deco(m, V(6, 1, 0.1), C * at(75.1, 10.2, -55) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "PROPERTY", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	for _, z in { -61.5, -48.5 } do -- the cage's ends, so nobody walks around the counter
+		wall(m, 76, z, w.x1, z, 0, w.high, BAR, M.Metal, 0.3).Transparency = 0.6
+	end
+	for row = 0, 2 do
+		solid(m, V(1.6, 0.2, 10), C * at(81, 2 + row * 2.4, -55), rgb(84, 70, 52), M.Wood)
+		for n = 0, 5 do
+			if rng:NextNumber() < 0.75 then
+				deco(m, V(1.1, 1.3, 0.9), C * at(81, 2.75 + row * 2.4, -59.2 + n * 1.65) * turn(rng:NextNumber(-0.2, 0.2)), rgb(112, 106, 88), M.Plastic) -- clear bags gone cloudy
+			end
+		end
+	end
+	local bag = deco(m, V(1.2, 1.4, 1), C * at(76, 4.6, -55), rgb(150, 142, 118), M.Plastic)
+	bag.Name, bag.Transparency = "CounterBag", 1
+	mark("BookClerk", C * at(78.6, 0, -55) * turn(pi / 2))
+
+	-- a bench to wait on, and the steel door out
+	solid(m, V(10, 0.4, 1.6), C * at(60, 1.7, w.z1 - 1.3), rgb(92, 96, 92), M.Metal)
+	for _, x in { 56, 64 } do
+		solid(m, V(0.3, 1.5, 1.2), C * at(x, 0.75, w.z1 - 1.3), BAR, M.Metal)
+	end
+	local door = solid(m, V(0.4, 8, 4), C * at(w.x1, 4, w.exit), rgb(78, 84, 82), M.DiamondPlate)
+	door.Name = "ExitDoor"
+	deco(door, V(0.5, 1.4, 0.8), C * at(w.x1, 5.8, w.exit), rgb(40, 50, 54), M.Glass).Parent = m
+	words(deco(m, V(4, 0.8, 0.1), C * at(w.x1 - 0.6, 9, w.exit) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "EXIT", rgb(200, 198, 184), Enum.Font.SpecialElite)
+
+	-- outside: a walk across the lot, the road, and the county bus stop
+	solid(m, V(w.road - 7 - w.x1, 0.4, 5), C * at((w.x1 + w.road - 7) / 2, -0.1, w.exit), rgb(132, 128, 118), M.Concrete)
+	local road = solid(m, V(14, 0.4, 320), C * at(w.road, -0.12, -40), rgb(58, 58, 60), M.Asphalt)
+	road.MaterialVariant = ""
+	for z = -190, 110, 12 do
+		deco(m, V(0.3, 0.03, 5), C * at(w.road, 0.09, z), rgb(186, 168, 96), M.SmoothPlastic)
+	end
+	T.busStop(m, C * at(w.road - 9.5, 0, w.exit + 4) * turn(-pi / 2))
+	local sign = model(m, "BusSign")
+	cyl(sign, 9, 0.25, C * at(w.road - 8, 4.5, w.exit - 3) * CFrame.Angles(0, 0, pi / 2), rgb(120, 124, 126), M.Metal)
+	local plate = solid(sign, V(0.15, 2, 1.6), C * at(w.road - 8, 8.2, w.exit - 3), rgb(36, 74, 120), M.Metal)
+	plate.Name = "BusPlate"
+	words(plate, "COUNTY 9", rgb(226, 224, 214), Enum.Font.GothamBold, Enum.NormalId.Right)
+	words(plate, "COUNTY 9", rgb(226, 224, 214), Enum.Font.GothamBold, Enum.NormalId.Left)
+	mark("BusStop", C * at(w.road - 8.5, 0, w.exit) * turn(-pi / 2))
+	T.streetLamp(m, C * at(w.road - 9, 0, w.exit - 12) * turn(-pi / 2))
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -369,6 +512,7 @@ function J.build()
 		cellBlock(f, spots)
 		yard(f, spots)
 		J.board(f)
+		J.wing(f)
 	end)
 end
 

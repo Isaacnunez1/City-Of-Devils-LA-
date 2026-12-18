@@ -220,6 +220,7 @@ Police.callCar = function() end -- (position) somebody heard something
 Police.bribed = function() end -- (player, who) when one of them takes the money
 Police.cover = function() end -- (player) -> "I work ...", their story (Server.Jobs)
 Police.marked = function() end -- (player, level, why) the second they're caught for good
+Police.notes = {} -- [player] = { why, found, fine, easy }: what booking took, for Server.Jail to say
 
 -- Server.Jail takes over what happens after this.
 Police.booked = function(player, level)
@@ -249,7 +250,8 @@ local function book(player, unit)
 		task.spawn(unit.paid, level, why)
 	end
 	Wanted.drop(player)
-	Remotes.big(player, "Booked for " .. why .. ".", (#found > 0 and "They took " .. table.concat(found, ", ") .. ". " or "") .. (fine > 0 and "$" .. fine .. " fine." or "You had nothing to pay the fine with.") .. (easy and " You gave up, so they went easy on you." or ""))
+	-- no card over the screen: the booking officer and the property clerk tell you (Server.Jail)
+	Police.notes[player] = { why = why, found = found, fine = fine, easy = easy }
 	Moderation.log("Police", "Arrested for " .. why .. " by " .. unit.who.Name, player)
 	task.wait(3)
 	if player.Parent then
