@@ -12,9 +12,9 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **0. Your Dec 17 calls: a smaller map, and everything packed and bunched up** like your photos in docs/art/refs (a dense aerial of houses, a corner shop row with roll-up shutters and murals, an alley with fire escapes, a palm-lined street). Only the desert stays empty. In this order, before the next map step:
    - [x] ~~Smaller map, La Línea packed~~ (Round 43)
    - [x] ~~Cars along every curb, trees and palms, La Línea's north row packed with small houses~~ (Round 44)
-   - [ ] The Flats' home streets re-laid tight: narrow lots, houses a few steps apart, driveways. Every rentable home keeps its address so no save is lost
-   - [ ] Two-storey shop rows with roll-up shutters, murals and signs; narrow alleys with fire escapes
-   - [ ] The LA side of the border populated too (the strip between Fence Row and La Línea, and along the fence)
+   - [x] ~~Two-storey shop rows with roll-up shutters, signs, flats upstairs and a fire escape~~ (Round 45). Still to come: painted murals and narrow alleys
+   - [x] ~~The LA side of the border populated: Frontera West, from Fence Row to the river~~ (Round 45)
+   - [ ] The Flats' home streets re-laid tight (see Round 45: the blocks are already full of rentable homes, their yards and shop parking, so this means rebuilding those blocks around the homes, not filling gaps)
    - [ ] The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it
    - [ ] Border patrol and county sheriffs watching the border area for smugglers and anything suspicious
    - [ ] Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks (the port's own step moves up)
@@ -34,6 +34,24 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 45 (Dec 17, 2026): Frontera West, and shop rows
+
+**What's new**
+- **Frontera West**, the LA side of the border west of Fence Row. Frontera St now runs on from Fence Row all the way west to the river. Three short streets run from it straight into the border fence, each ending in a "DEAD END" sign. Four blocks between them are packed to the fence with 39 buildings: cottages, fourplexes, small houses and shop rows. It has curb cars, trees, palms, lamps and power lines with shoes on them. On the north side, under the P4 freeway, is a long parking strip behind chain-link.
+- **The shop row**, a new kit building from your corner-shops photo. It has two floors. Downstairs are three small shops with roll-up shutters: some are down and tagged, some half up, some open with the light on. Each has its own painted sign (Botanica Luz, Pupuseria Lety, Llantas Usadas, Tintoreria and so on: made up, no real brands). Upstairs are barred windows and box ACs, with a fire escape down the side and a stepped flat roof. Open shops light their signs at night.
+- The packing tool now puts shop rows along the street side of big parking lots and leaves a way into each lot. It never puts houses on parking. Shop fronts and their parking always stay clear.
+
+**How to test**
+- Drive west on Frontera St from Fence Row to the river, then down each short street to the fence.
+- Look at the shop rows at night: some signs should light up.
+- On a phone: 60 fps on the emulated Galaxy A06 in Frontera West, with no errors.
+
+**Choices I made**
+- **The Flats' own blocks weren't refilled.** I checked every block. They're already covered by rentable homes (which can't move), their yards, the shops and those shops' parking. Making them tighter means rebuilding blocks around the homes, so that's its own job later. This round went where there was real empty ground.
+- **No shop rows under the freeway.** P4 is too low there (it comes down toward the river), so the north side is parking under the freeway for now. Vendors and people come with the border work next.
+- The new houses and shops are shut. You can't rent them yet.
+- Frontera West isn't on the phone's map picture or in the turf grid yet. That comes with the next map step.
 
 ## Round 44 (Dec 17, 2026): parked cars on every curb, street trees, packed La Línea
 

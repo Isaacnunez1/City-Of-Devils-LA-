@@ -21,6 +21,7 @@ Every hood uses the street grid The Flats already has: one block every 140 studs
 |---|---|---|---|---|---|
 | **The Flats** | -350 / 350 | -350 / 210 | 700 × 560 | 20 | Where you start. Mixed working class. 9 blocks are built |
 | **Fence Row** (part of The Flats) | -350 / 350 | 350 / 500 | 700 × 150 | 5 | Homes whose back yards touch the border fence. Drone runs start here |
+| **Frontera West** | -915 / -381 | 290 / 500 | 534 × 210 | 4 | The LA side of the border, west to the river: packed houses, shop rows, dead ends at the fence (built Round 45) |
 | **Barrio Ceniza** | 490 / 1050 | -380 / 56 | 560 × 436 | 12 | Right across R7 from The Flats. Murals, bakeries, San Miguel Church |
 | **Kingsdale** | -910 / -350 | -350 / 210 | 560 × 560 | 16 | Soul food, barbershops, churches, basketball courts |
 | **Jade Row** | 490 / 1050 | -1330 / -960 | 560 × 370 | 12 | Stacked mini-malls, night market, the Jade Gate |

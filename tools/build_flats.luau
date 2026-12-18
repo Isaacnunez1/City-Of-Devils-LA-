@@ -1584,9 +1584,7 @@ function F.fenceRow()
 				paint(f, V(s[2] - s[1], 0.05, 0.32), at((s[1] + s[2]) / 2, 0.03, FRONTERA + dz), rgb(206, 166, 58), 0.25)
 			end
 		end
-		solid(f, V(9, CURB, 36), at(-372.6, CURB / 2, 350), rgb(134, 130, 123), M.Concrete) -- the corner with Kingsdale Ave
-		solid(f, V(0.9, CURB + 0.02, 36), at(-368.4, CURB / 2, 350), rgb(178, 175, 168), M.Concrete)
-		T.fence(f, V(-376.6, CURB, 338), V(-376.6, CURB, BORDER), 9)
+		-- the west end goes on: Frontera West (fronteraWest)
 		-- the strip: sidewalk, then dirt yards all the way to the fence
 		local wideX = EDGE + 377
 		picture(solid(f, V(wideX, CURB, 9), at((EDGE - 377) / 2, CURB / 2, 372.6), rgb(134, 130, 123), M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
@@ -1670,6 +1668,124 @@ function F.fenceRow()
 		end
 	end)
 	return tostring(a)
+end
+
+-- Frontera West: the LA side of the border west of Fence Row (the owner, Dec 17: "even make it so
+-- the border area on the Los Angeles side is populated"). Frontera St goes on west to the river,
+-- three short streets run from it into the fence, shop rows stand under P4 and on two corners,
+-- and InfillBuilder.fronteraWest() packs the rest with houses. Run it after border() and fenceRow().
+F.WEST_STREETS = { -770, -630, -490 } -- the short streets down to the fence
+F.WEST_BLOCKS = { { -905, -793, "homes" }, { -747, -653, "shops" }, { -607, -513, "homes" }, { -467, -381, "shops" } }
+F.RIVER_SIDE = -915
+local RIVER_SIDE = F.RIVER_SIDE
+function F.fronteraWest()
+	local city = workspace.City
+	-- Fence Row's west end was closed off: open it
+	local row = city:FindFirstChild("S_FenceRow")
+	for _, p in row and row:GetChildren() or {} do
+		local x = p:IsA("BasePart") and p.Position.X or (p:IsA("Model") and p:GetPivot().Position.X)
+		if x and x < -366 and x > -380 and p.Name ~= "BorderFence" then
+			p:Destroy()
+		end
+	end
+	-- the ground under it is flat: TOWNS in WorldBuilder has it (W.ground)
+	return stage("S_FronteraWest", function(f)
+		local walk, ground = rgb(134, 130, 123), rgb(178, 175, 168)
+		local function sidewalk(x0, x1, z0, z1)
+			picture(solid(f, V(x1 - x0, CURB, z1 - z0), at((x0 + x1) / 2, CURB / 2, (z0 + z1) / 2), walk, M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
+		end
+		local function edge(a, b) -- the curb line
+			local d = b - a
+			solid(f, V(math.abs(d.X) + 0.9, CURB + 0.02, math.abs(d.Z) + 0.9), CFrame.new((a + b) / 2 + V(0, CURB / 2, 0)), ground, M.Concrete)
+		end
+		-- Frontera St, from Fence Row to the river
+		local road = city.Roads.Asphalt:Clone()
+		road.Size = V(-370 - RIVER_SIDE, 4, 36)
+		road.CFrame = at((RIVER_SIDE - 370) / 2, -2, FRONTERA)
+		road.Parent = f
+		for _, s in { { RIVER_SIDE + 4, -785 }, { -755, -645 }, { -615, -505 }, { -475, -385 } } do
+			for _, dz in { -0.45, 0.45 } do
+				paint(f, V(s[2] - s[1], 0.05, 0.32), at((s[1] + s[2]) / 2, 0.03, FRONTERA + dz), rgb(206, 166, 58), 0.25)
+			end
+		end
+		-- the north side, under P4: a sidewalk, then the shop rows' lot
+		sidewalk(RIVER_SIDE, -381, 323.4, 332)
+		edge(V(RIVER_SIDE, 0, 331.6), V(-381, 0, 331.6))
+		local cuts = { RIVER_SIDE, -700, -540, -381 } -- in pieces: one long part reads as ground, not parking, to InfillBuilder
+		for i = 1, #cuts - 1 do
+			local lot = solid(f, V(cuts[i + 1] - cuts[i], CURB, 30), at((cuts[i] + cuts[i + 1]) / 2, CURB / 2, 308.4), rgb(70, 70, 72), M.Asphalt)
+			picture(lot, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.1)
+		end
+		for x = RIVER_SIDE + 6, -386, 9 do
+			if rng:NextNumber() < 0.5 then
+				stall(f, at(x, CURB, 302) * NORTH)
+			end
+		end
+		T.fence(f, V(RIVER_SIDE, CURB, 293.6), V(-381, CURB, 293.6), 8) -- chain-link along the freeway's feet
+		-- the south side: a sidewalk along Frontera, the short streets down to the fence, the blocks
+		for _, b in F.WEST_BLOCKS do
+			local x0, x1 = b[1], b[2]
+			sidewalk(x0 - 8, x1 + 8, 368, 377.2)
+			edge(V(x0 - 8, 0, 368.4), V(x1 + 8, 0, 368.4))
+			-- the block itself: bare dirt (houses go on it), or a lot in front for a shop row
+			local z0, z1 = 377.2, BORDER - 3
+			if b[3] == "shops" then
+				local front = solid(f, V(x1 - x0, CURB, 42), at((x0 + x1) / 2, CURB / 2, z0 + 21), rgb(70, 70, 72), M.Asphalt)
+				picture(front, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.1)
+				z0 += 42
+			end
+			local dirt = solid(f, V(x1 - x0, CURB, z1 - z0), at((x0 + x1) / 2, CURB / 2, (z0 + z1) / 2), DIRT, M.Ground)
+			picture(dirt, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.12)
+			-- sidewalks down both sides
+			for _, s in { { x0 - 8, x0 }, { x1, x1 + 8 } } do
+				sidewalk(s[1], s[2], 377.2, BORDER - 3)
+			end
+			litter(f, V(x1 - x0, 0.02, 9), at((x0 + x1) / 2, CURB + 0.05, 372.6))
+			for x = x0 + 14, x1 - 10, 52 do
+				T.streetLamp(f, at(x, CURB, 371) * NORTH)
+			end
+		end
+		edge(V(RIVER_SIDE - 0.5, 0, 368.4), V(RIVER_SIDE - 0.5, 0, BORDER - 3))
+		for _, x in F.WEST_STREETS do
+			local side = city.Roads.Asphalt:Clone()
+			side.Size = V(30, 4, BORDER - 3 - 368)
+			side.CFrame = at(x, -2, (368 + BORDER - 3) / 2)
+			side.Parent = f
+			for _, s in { -1, 1 } do
+				edge(V(x + s * 15.4, 0, 368.4), V(x + s * 15.4, 0, BORDER - 3))
+			end
+			for z = 384, BORDER - 20, 26 do
+				paint(f, V(0.32, 0.05, 12), at(x, 0.03, z), rgb(206, 166, 58), 0.3)
+			end
+			-- the dead end at the fence
+			local sign = solid(f, V(5, 3.4, 0.3), at(x, CURB + 6, BORDER - 8), rgb(226, 214, 64), M.SmoothPlastic)
+			words(sign, "DEAD END", rgb(30, 28, 26), Enum.Font.Oswald)
+			solid(f, V(0.3, 6, 0.3), at(x, CURB + 3, BORDER - 8.2), STEEL, M.Metal)
+			for k = -3, 3 do
+				T.trashCan(f, at(x + k * 4, 0, BORDER - 6))
+			end
+			T.streetLamp(f, at(x + 17.4, CURB, 430) * WEST)
+		end
+		-- the lamps on the north side, the poles and their wires, shoes on them
+		for x = RIVER_SIDE + 30, -400, 62 do
+			T.streetLamp(f, at(x, CURB, 329) * SOUTH)
+		end
+		local list = {}
+		for x = RIVER_SIDE + 10, -380, 76 do
+			table.insert(list, V(x, CURB, 374.2))
+		end
+		poles(f, list, turn(pi / 2))
+		-- the riverside: the channel's railing goes on, a few people's things against it
+		T.fence(f, V(RIVER_SIDE - 6, CURB, 296), V(RIVER_SIDE - 6, CURB, BORDER - 2), 8)
+		for _ = 1, 3 do
+			T.junk(f, at(RIVER_SIDE + rng:NextNumber(2, 8), CURB, rng:NextNumber(390, 480)) * turn(rng:NextNumber(0, 6)))
+		end
+		sidewalk(RIVER_SIDE - 8, RIVER_SIDE + 0, 368, BORDER - 3)
+		-- walls to tag: the dead ends
+		for _, x in F.WEST_STREETS do
+			T.scrawl(f, at(x, CURB, BORDER - 1.2) * NORTH, 26, 2)
+		end
+	end)
 end
 
 -- The rest of Los Diablos, far away (docs/MAP.md: "far away is cheap") ----------------------
@@ -1900,7 +2016,7 @@ end
 
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow", "farCity", "droneRuns" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow", "fronteraWest", "farCity", "droneRuns" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

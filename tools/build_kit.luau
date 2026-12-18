@@ -29,6 +29,7 @@ Kit.Looks = {
 	CornerStore = { { rgb(224, 186, 122), RED }, { CREAM, RED }, { CREAM, GREY } },
 	StripMall = { { rgb(214, 174, 124), RED }, { CREAM, TERRACOTTA }, { GREY, RED } },
 	Cottage = { { SAGE, CREAM }, { TERRACOTTA, CREAM }, { rgb(176, 186, 196), rgb(224, 216, 202) }, { TAN, rgb(122, 96, 78) }, { rgb(214, 196, 150), RED }, { rgb(160, 120, 140), CREAM }, { CREAM, rgb(90, 110, 96) } },
+	ShopRow = { { rgb(206, 184, 150), rgb(150, 140, 128) }, { rgb(180, 196, 186), rgb(120, 126, 118) }, { rgb(222, 196, 120), rgb(160, 80, 60) }, { rgb(196, 120, 96), rgb(140, 132, 120) }, { rgb(200, 200, 196), rgb(70, 90, 120) }, { rgb(214, 170, 160), rgb(130, 120, 110) } },
 	Fourplex = { { OCHRE, CREAM }, { rgb(194, 144, 114), CREAM }, { rgb(200, 196, 184), RED }, { rgb(150, 170, 160), CREAM }, { TAN, TERRACOTTA } },
 }
 
@@ -944,7 +945,134 @@ local function fourplex(f)
 	prop(yard, "TrashCan", at(1.6, 0.2, -D / 2 - 1.6), 0.95, true)
 end
 
-local BUILD = { Bungalow = bungalow, Apartments = apartments, CornerStore = cornerStore, StripMall = stripMall, Cottage = cottage, Fourplex = fourplex }
+-- 7. The shop row: two floors, three small shops below with roll-up shutters, flats above,
+-- a fire escape on the side. 10 x 7 m. Shut: nobody goes in (docs/art/refs/corner-shops.jpg, for the feel).
+local SIGNS = {
+	"BOTANICA LUZ", "LLANTAS USADAS", "PUPUSERIA LETY", "ENVIOS RAPIDOS", "JOYERIA ORO FINO", "TINTORERIA",
+	"99 CENT PLUS", "CELULARES", "ZAPATERIA MARY", "MARISCOS GUERO", "FASHION KIDS", "TALLER ELECTRICO",
+	"MUEBLES BARATOS", "DULCERIA", "SEGUROS AUTO", "CARNICERIA", "PELUQUERIA ANA", "TAX SERVICE",
+	"ROPA USADA", "CUSTOM WHEELS", "LAVANDERIA", "VIDEO + GAMES", "NAILS", "PANADERIA",
+}
+local SIGN_COLORS = { rgb(170, 52, 44), rgb(40, 74, 120), rgb(214, 172, 52), rgb(36, 96, 66), rgb(226, 220, 204), rgb(120, 46, 96), rgb(28, 28, 30) }
+local function shutter(f, c, w, h, color, up) -- a roll-up shutter in a shop's hole: rolled down, or part way
+	local down = h * (1 - (up or 0))
+	if down > 0.3 then
+		box(f, V(w, down, 0.2), c * at(0, h / 2 - down / 2, 0.15), color, M.Metal)
+		for y = h / 2 - 0.7, h / 2 - down + 0.5, -1.1 do -- the slats
+			deco(f, V(w - 0.2, 0.12, 0.08), c * at(0, y, 0.02), color:Lerp(DARK, 0.3), M.Metal)
+		end
+		deco(f, V(w, 0.35, 0.3), c * at(0, h / 2 - down + 0.1, 0.1), color:Lerp(DARK, 0.35), M.Metal) -- the bottom bar
+		if down > h * 0.8 then
+			deco(f, V(1.2, 0.5, 0.25), c * at(0, -h / 2 + 0.35, 0.05), IRON, M.Metal) -- the padlock hasp
+		end
+	end
+	deco(f, V(w + 0.6, 1.1, 1), c * at(0, h / 2 + 0.55, -0.15), rgb(110, 108, 104), M.Metal) -- the roll box
+	for _, x in { -1, 1 } do
+		deco(f, V(0.3, h, 0.4), c * at(x * (w / 2 - 0.15), 0, 0.1), rgb(96, 94, 90), M.Metal) -- the guides
+	end
+end
+local function shopRow(f)
+	local W, D, UP, MID, TOP = 36, 24, 0.6, 13, 23
+	local shell = model(f, "Shops")
+	local main = rgb(206, 184, 150)
+	local bands = { { 0, MID, rgb(150, 140, 128), "Trim" }, { MID, TOP, main, "Main" } }
+	box(shell, V(W - 0.4, UP, D - 0.4), at(0, UP / 2, 0), SLAB, M.Concrete)
+	box(shell, V(W - 1.6, TOP - 1.4, D - 1.6), at(0, (TOP - 1.4) / 2 + UP, 0), rgb(36, 34, 32), M.Plaster).Name = "Dark"
+	local front, back = at(0, 0, -D / 2), turn(pi) * at(0, 0, -D / 2)
+	local left, right = turn(pi / 2) * at(0, 0, -W / 2), turn(-pi / 2) * at(0, 0, -W / 2)
+	local bays = { -12, 0, 12 }
+	local holes = {}
+	for _, x in bays do
+		table.insert(holes, { x, UP + 4.2, 9.4, 8.4 })
+	end
+	for _, x in { -13.5, -4.5, 4.5, 13.5 } do
+		table.insert(holes, { x, MID + 4.8, 4.2, 4 })
+	end
+	wall(shell, front, W, bands, holes)
+	wall(shell, back, W, bands, { { -12, UP + 4.1, 4, 8.2 }, { 10, 6, 4, 3 }, { -8, MID + 5, 4, 3.6 }, { 8, MID + 5, 4, 3.6 } })
+	wall(shell, left, D - WALL * 2, bands, { { 0, MID + 5, 4, 3.6 } })
+	wall(shell, right, D - WALL * 2, bands, { { -4, MID + 4.6, 4, 8.2 } })
+	cracks(shell, front, W, TOP, 3)
+	cracks(shell, left, D, TOP, 2)
+	deco(shell, V(W + 0.5, 0.7, D + 0.5), at(0, MID, 0), rgb(120, 112, 104), M.Concrete) -- the ledge between the floors
+	-- the shops: each its own sign, and its shutter down, half up, or open
+	local names = table.clone(SIGNS)
+	for _, x in bays do
+		local c = front * at(x, UP + 4.2, 0)
+		local roll = rng:NextNumber()
+		local steel = ({ rgb(142, 144, 140), rgb(96, 110, 100), rgb(120, 118, 112), rgb(150, 130, 96) })[rng:NextInteger(1, 4)]
+		if roll < 0.55 then
+			shutter(shell, c, 9.4, 8.4, steel)
+		elseif roll < 0.8 then
+			shopGlass(shell, c, 9.4, 8.4, DARK)
+			shutter(shell, c, 9.4, 8.4, steel, rng:NextNumber(0.45, 0.7))
+		else
+			shopGlass(shell, c, 9.4, 8.4, DARK)
+			shutter(shell, c, 9.4, 8.4, steel, 1)
+			local inside = bulb(shell, front * at(x, MID - 2, 3), rgb(255, 236, 206), 20, 0.7)
+			tag(inside, "NightNeon")
+		end
+		local name = table.remove(names, rng:NextInteger(1, #names))
+		local color = SIGN_COLORS[rng:NextInteger(1, #SIGN_COLORS)]
+		local board = deco(shell, V(10.6, 2.2, 0.3), front * at(x, MID - 1.55, -0.3), color, M.SmoothPlastic)
+		board.Name = "ShopSign"
+		local ink = (color.R + color.G + color.B) > 1.6 and rgb(40, 34, 30) or rgb(236, 226, 200)
+		words(board, name, ink, Enum.Font.Oswald, nil, roll >= 0.55 and rng:NextNumber() < 0.7) -- open shops light their sign at night
+	end
+	-- the flats upstairs: barred windows, a box AC here and there
+	for _, x in { -13.5, -4.5, 4.5, 13.5 } do
+		window(shell, front * at(x, MID + 4.8, 0), 4.2, 4, { paint = "Trim", trim = CREAM, cheap = true, bars = rng:NextNumber() < 0.5, ac = rng:NextNumber() < 0.45 })
+	end
+	for _, x in { -8, 8 } do
+		window(shell, back * at(x, MID + 5, 0), 4, 3.6, { paint = "Trim", trim = CREAM, cheap = true, bare = true })
+	end
+	window(shell, back * at(10, 6, 0), 4, 3, { paint = "Trim", trim = CREAM, cheap = true, bare = true, bars = true })
+	window(shell, left * at(0, MID + 5, 0), 4, 3.6, { paint = "Trim", trim = CREAM, cheap = true, bars = true })
+	door(shell, back * at(-12, UP, 0), 4, 8.2, rgb(70, 74, 78), true)
+	door(shell, right * at(-4, MID + 0.5, 0), 4, 8.2, rgb(84, 62, 48), true)
+	pipes(shell, back * at(2, 0, 0), TOP, 3)
+	-- the tags on the roller doors and the side wall
+	T.scrawl(shell, front, W - 4, 2)
+	T.scrawl(shell, left, D - 2, 2)
+	T.scrawl(shell, back, W - 6, 2)
+	-- a flat roof with a stepped false front, junk on top
+	box(shell, V(W, 0.6, D), at(0, TOP + 0.3, 0), TAR, M.Concrete)
+	box(shell, V(W + 0.4, 4, 0.8), at(0, TOP + 2, -D / 2 + 0.4), main, M.Plaster, "Main")
+	box(shell, V(W * 0.4, 2, 0.8), at(0, TOP + 5, -D / 2 + 0.4), main, M.Plaster, "Main")
+	deco(shell, V(W + 0.8, 0.5, 1.2), at(0, TOP + 4.1, -D / 2 + 0.4), rgb(120, 112, 104), M.Concrete)
+	for _, s in { { V(W, 1.6, 0.6), at(0, TOP + 1.4, D / 2 - 0.3) }, { V(0.6, 1.6, D), at(-W / 2 + 0.3, TOP + 1.4, 0) }, { V(0.6, 1.6, D), at(W / 2 - 0.3, TOP + 1.4, 0) } } do
+		box(shell, s[1], s[2], main, M.Plaster, "Main")
+	end
+	roofUnit(shell, at(-8, TOP + 0.6, 5))
+	roofUnit(shell, at(9, TOP + 0.6, 3))
+	-- the fire escape down the right side: a landing at the flats' door, a ladder that stops short
+	local esc = model(f, "Escape")
+	local ex = W / 2 + 2
+	box(esc, V(4, 0.3, 9), at(ex, MID + 0.35, -4), IRON, M.DiamondPlate)
+	for _, z in { -8.4, 0.4 } do
+		deco(esc, V(4, 0.15, 0.15), at(ex, MID + 3.6, z), IRON, M.Metal)
+	end
+	deco(esc, V(0.15, 0.15, 9), at(ex + 1.9, MID + 3.6, -4), IRON, M.Metal)
+	for i = 0, 6 do
+		deco(esc, V(0.1, 3.3, 0.1), at(ex + 1.9, MID + 1.95, -8.4 + i * 1.47), IRON, M.Metal)
+	end
+	for _, z in { -8.6, 0.6 } do
+		deco(esc, V(0.2, 0.2, 0.2), at(ex - 1.9, MID, z), IRON, M.Metal)
+		deco(esc, V(4, 0.2, 0.2), at(ex, MID + 0.1, z), IRON, M.Metal)
+	end
+	for _, x in { -0.8, 0.8 } do
+		deco(esc, V(0.15, MID - 4, 0.15), at(ex + x, MID / 2 + 2, 0.9), IRON, M.Metal)
+	end
+	for i = 0, 10 do
+		deco(esc, V(1.6, 0.12, 0.12), at(ex, 4.2 + i * (MID - 4.5) / 10, 0.9), IRON, M.Metal)
+	end
+	lantern(esc, right * at(-1.4, MID + 7.8, 0))
+	local yard = model(f, "Yard")
+	prop(yard, "TrashCan", at(-6, 0.2, D / 2 + 1.4), 1, true)
+	prop(yard, "TrashCan", at(-4.4, 0.2, D / 2 + 1.6), 0.95, true)
+end
+
+local BUILD = { Bungalow = bungalow, Apartments = apartments, CornerStore = cornerStore, StripMall = stripMall, Cottage = cottage, Fourplex = fourplex, ShopRow = shopRow }
 
 -- The front faces -Z, so the sheet's left is our +X: flip everything once, at the end.
 local function mirror(m)

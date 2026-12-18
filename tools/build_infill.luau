@@ -30,14 +30,17 @@ local SIZES = {
 	-- whole houses as one model each (CityAssets), for the small gaps: cheapest of all
 	Craftsman = { 20.5, 24.5, 12.2, mesh = "Craftsman" },
 	Duplex = { 18.5, 16.5, 8.2, mesh = "Duplex" },
+	-- on the street side of a big parking lot: shops below, flats above (the lot behind stays parking)
+	ShopRow = { 41, 25.5, 12.5, shop = true },
 }
 local TRY = { -- what to try at each spot, in order
-	Fourplex = { "Fourplex", "FourplexTight", "Cottage", "CottageTight", "Craftsman", "Duplex" },
-	Cottage = { "Cottage", "CottageTight", "Craftsman", "Duplex" },
+	Fourplex = { "ShopRow", "Fourplex", "FourplexTight", "Cottage", "CottageTight", "Craftsman", "Duplex" },
+	Cottage = { "ShopRow", "Cottage", "CottageTight", "Craftsman", "Duplex" },
 	Back = { "Cottage", "CottageTight", "Craftsman", "Duplex" },
 }
 -- bare ground: it's fine to build on these
-local BARE = { [M.Ground] = true, [M.Sand] = true, [M.Mud] = true, [M.Pebble] = true, [M.Salt] = true }
+-- bare ground, and lawns: the old houses sat on big lawns, the owner wants them packed (Dec 17)
+local BARE = { [M.Ground] = true, [M.Sand] = true, [M.Mud] = true, [M.Pebble] = true, [M.Salt] = true, [M.Grass] = true, [M.LeafyGrass] = true }
 -- things that keep their space, and some room round them
 local KEEP = { "DealerSpots", "SpawnPoints", "Shops", "CarLot", "Homes", "SupplierSpot", "JobPickup", "JobDropoff", "ATM", "SpawnLocation", "ChopShop", "BlackMarket", "ShoeSpots" }
 
@@ -96,6 +99,14 @@ local function collect()
 			end
 		end
 	end
+	for _, spot in (workspace:FindFirstChild("Shops") or Instance.new("Folder")):GetChildren() do
+		if spot:IsA("BasePart") and spot:GetAttribute("Width") then -- what's in front of a shop stays open: its parking, its sign seen from the street
+			local w = spot:GetAttribute("Width") / 2 + 4
+			local a = spot.CFrame * CFrame.new(-w, 0, -6)
+			local b = spot.CFrame * CFrame.new(w, 0, 44)
+			add(V(math.min(a.X, b.X), 0, math.min(a.Z, b.Z)), V(math.max(a.X, b.X), 2, math.max(a.Z, b.Z)), true)
+		end
+	end
 	for _, tagName in { "DronePad", "InspectionBay", "SecurityCamera" } do
 		for _, d in CollectionService:GetTagged(tagName) do
 			if d:IsA("BasePart") then
@@ -130,20 +141,27 @@ local function survey(cx, cz, hx, hz, ground)
 		local lo, hi, what, see = b[1], b[2], b[3], b[4]
 		local area = (hi.X - lo.X) * (hi.Z - lo.Z)
 		local blocks
+		local lot = false
 		if what == true then
 			blocks = true
+		elseif what == M.Asphalt and area > 2500 and hi.Y < ground + 0.5 and hi.Y > ground - 0.5 then
+			blocks, lot = "lot", true
 		elseif hi.Y > ground + 1.3 then
-			blocks = lo.Y < ground + 40 -- not freeway decks high up (their piers still count)
+			blocks = lo.Y < ground + 31 -- not freeway decks high up (their piers still count): the tallest kit house is 29
 		else
 			-- flat on the ground: lawns, slabs, parking take their space; bare dirt doesn't, nor the block's own base (the only thing bigger)
-			blocks = not see and hi.Y > ground - 0.5 and not BARE[what] and area > 2 and not (area > 9000 and hi.Y < ground + 0.03)
+			blocks = not see and hi.Y > ground - 0.5 and not BARE[what] and area > 6 and not (area > 9000 and hi.Y < ground + 0.03)
 		end
 		if blocks then
 			local i0, i1 = math.max(1, math.floor((lo.X - x0) / CELL) + 1), math.min(nx, math.ceil((hi.X - x0) / CELL))
 			local k0, k1 = math.max(1, math.floor((lo.Z - z0) / CELL) + 1), math.min(nz, math.ceil((hi.Z - z0) / CELL))
 			for i = i0, i1 do
 				for k = k0, k1 do
-					taken[i][k] = true
+					if lot then
+						taken[i][k] = taken[i][k] or "lot"
+					else
+						taken[i][k] = true
+					end
 				end
 			end
 		end
@@ -151,20 +169,24 @@ local function survey(cx, cz, hx, hz, ground)
 	return taken, { nx, nz }, x0, z0
 end
 
-local function free(taken, n, x0, z0, a, b) -- is the rectangle from a to b (x, z corners) all free?
+local function free(taken, n, x0, z0, a, b) -- is the rectangle from a to b (x, z corners) all free? (and is any of it parking lot)
 	local i0, i1 = math.floor((math.min(a.X, b.X) - x0) / CELL) + 1, math.ceil((math.max(a.X, b.X) - x0) / CELL)
 	local k0, k1 = math.floor((math.min(a.Y, b.Y) - z0) / CELL) + 1, math.ceil((math.max(a.Y, b.Y) - z0) / CELL)
 	if i0 < 1 or k0 < 1 or i1 > n[1] or k1 > n[2] then
 		return false
 	end
+	local lot = false
 	for i = i0, i1 do
 		for k = k0, k1 do
-			if taken[i][k] then
+			local t = taken[i][k]
+			if t == "lot" then
+				lot = true
+			elseif t then
 				return false
 			end
 		end
 	end
-	return true
+	return true, lot
 end
 local function take(taken, n, x0, z0, a, b)
 	local i0, i1 = math.max(1, math.floor((math.min(a.X, b.X) - x0) / CELL) + 1), math.min(n[1], math.ceil((math.max(a.X, b.X) - x0) / CELL))
@@ -177,7 +199,7 @@ local function take(taken, n, x0, z0, a, b)
 end
 
 -- One block: cx, cz its middle, hx and hz = from the middle to the back of the sidewalk.
-function I.block(cx, cz, hx, hz, folder, rng, ground)
+function I.block(cx, cz, hx, hz, folder, rng, ground, only)
 	ground = ground or 0.6
 	if not bins then
 		collect()
@@ -191,6 +213,13 @@ function I.block(cx, cz, hx, hz, folder, rng, ground)
 		{ out = V(-1, 0, 0), along = V(0, 0, -1), edge = hx, run = hz },
 		{ out = V(1, 0, 0), along = V(0, 0, 1), edge = hx, run = hz },
 	}
+	if only then -- only these sides face a street (1 north, 2 south, 3 west, 4 east)
+		local kept = {}
+		for _, i in only do
+			table.insert(kept, sides[i])
+		end
+		sides = kept
+	end
 	local function try(kind, side, edge, s)
 		local size = SIZES[kind]
 		local w, d = size[1], size[2]
@@ -199,8 +228,12 @@ function I.block(cx, cz, hx, hz, folder, rng, ground)
 		local a = front - side.along * (w / 2)
 		local b = back + side.along * (w / 2)
 		local A, Bp = Vector2.new(a.X, a.Z), Vector2.new(b.X, b.Z)
-		if not free(taken, n, x0, z0, A, Bp) then
-			return false
+		local ok, lot = free(taken, n, x0, z0, A, Bp)
+		if not ok or (lot and not size.shop) or (size.shop and not lot) then
+			return false -- houses never on parking, shop rows only on it
+		end
+		if size.shop and side.run * 2 >= w * 2 + 18 and math.abs(s) < w / 2 + 9 then
+			return false -- the middle of each side stays open: the way in to the lot
 		end
 		take(taken, n, x0, z0, A, Bp)
 		local middle = front - side.out * size[3]
@@ -277,6 +310,31 @@ function I.flats()
 		end
 	end)
 	return tostring(r) .. " | " .. total .. " houses"
+end
+
+-- Frontera West (FlatsBuilder.fronteraWest): the blocks between the short streets, and the shop rows under P4
+function I.fronteraWest()
+	bins = nil
+	local F = require(script.Parent.FlatsBuilder)
+	local rng = Random.new(5050)
+	local total = 0
+	local r = stage("Infill_FronteraWest", function(f)
+		for _, b in F.WEST_BLOCKS do -- the fence is behind them: no fronts that way
+			total += I.block((b[1] + b[2]) / 2, (377.2 + 497) / 2, (b[2] - b[1]) / 2, (497 - 377.2) / 2, f, rng, 0.6, { 1, 3, 4 })
+			task.wait()
+		end
+		local cuts = { F.RIVER_SIDE }
+		for _, x in F.WEST_STREETS do
+			table.insert(cuts, x)
+		end
+		table.insert(cuts, -381)
+		for i = 1, #cuts - 1 do -- under the freeway: shop rows facing Frontera St
+			local x0, x1 = cuts[i] + (i > 1 and 15 or 0), cuts[i + 1] - (i < #cuts - 1 and 15 or 0)
+			total += I.block((x0 + x1) / 2, 308.4, (x1 - x0) / 2, 15, f, rng, 0.6, { 2 })
+			task.wait()
+		end
+	end)
+	return tostring(r) .. " | " .. total .. " buildings"
 end
 
 function I.linea()
@@ -422,7 +480,9 @@ function I.curbs()
 		local c1, t1 = grid(f, rng, { -350, -210, -70, 70, 210 }, { -350, -210, -70, 70, 210, 350 }, -360, 372, -362, 362)
 		local L = require(script.Parent.LineaBuilder)
 		local c2, t2 = grid(f, rng, L.X, L.Z, L.X[1], L.X[#L.X], L.Z[1], L.SHOULDER, { palms = true })
-		said = (c1 + c2) .. " cars, " .. (t1 + t2) .. " trees"
+		local F = require(script.Parent.FlatsBuilder) -- Frontera West
+		local c3, t3 = grid(f, rng, F.WEST_STREETS, { 350 }, F.RIVER_SIDE + 4, -372, 350, 496)
+		said = (c1 + c2 + c3) .. " cars, " .. (t1 + t2 + t3) .. " trees"
 	end)
 	return tostring(r) .. " | " .. tostring(said)
 end
