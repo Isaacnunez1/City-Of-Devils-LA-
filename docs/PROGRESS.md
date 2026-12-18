@@ -18,7 +18,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
    - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
    - [ ] The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)
-   - [ ] The dealer gets a name: Lefty in The Flats, saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
+   - [ ] The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
    - [ ] Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)
    - [ ] Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)
    - [ ] Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)
@@ -46,6 +46,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The upper floors over the 5 shops on Calle Ceniza~~ (Round 68)
    - [x] ~~The last solid buildings you can walk up to: the Ash Tower and Diablo Arms~~ (Round 69)
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
+
+**001. Right after the playtest fixes: County Jail, a whole world inside** (owner, Dec 18; full plan in DESIGN.md 12b item 14). Correctional officers instead of police; booking, housing units with a dayroom, chow hall, yard, commissary, kitchen, library, infirmary, visiting room, the hole; a daily schedule; money on your books, soups and stamps; jobs and trustees; basketball, weights, handball, dominoes and chess (no stakes); respect, groups, favors that pay off outside; tattoos, haircuts, shakedowns; visits; bigger escapes. Build it in steps and commit after each.
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
