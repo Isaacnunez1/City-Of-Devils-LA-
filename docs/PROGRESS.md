@@ -18,6 +18,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
    - [ ] The Maps app shows real buildings, with icons and names for every place you can use (secret places only once you know them)
    - [ ] The dealer gets a name: Lefty in The Flats, saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
+   - [ ] Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)
    - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
 
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
