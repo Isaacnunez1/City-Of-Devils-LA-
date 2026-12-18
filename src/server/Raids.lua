@@ -540,9 +540,28 @@ local function run(raid)
 		if unit.person:alive() and still(raid) then
 			Police.draw(unit, true)
 			unit.person.trip += 1
-			unit.person.model:PivotTo(place.origin * CFrame.new(size.DoorX + (i % 2 == 0 and 1.6 or 0), (unit.person.model:GetAttribute("StandHeight") or 3) + 0.1, -size.Depth / 2 + 2.6) * CFrame.Angles(0, math.pi, 0))
-			unit.person.root:SetNetworkOwner(nil)
-			task.spawn(clearRoom, raid, unit)
+			local inside = place.origin * CFrame.new(size.DoorX + (i % 2 == 0 and 1.6 or 0), (unit.person.model:GetAttribute("StandHeight") or 3) + 0.1, -size.Depth / 2 + 2.6) * CFrame.Angles(0, math.pi, 0)
+			if place.real then -- a room in the city: through the broken door, one after another
+				task.spawn(function()
+					local door, person = place.door, unit.person -- lined up on the doorway, through it, then to their spot
+					local sill = door.CFrame * CFrame.new(0, -door.Size.Y / 2, 0)
+					for _, step in { sill * CFrame.new(0, 0, -2.2), sill * CFrame.new(0, 0, 2.6), inside * CFrame.new(0, -(person.model:GetAttribute("StandHeight") or 3), 0) } do
+						if not (person:alive() and still(raid)) then
+							break
+						end
+						person:go(step.Position, 12)
+					end
+					if unit.person:alive() and still(raid) and ((unit.person.root.Position - inside.Position) * FLAT).Magnitude > 6 then
+						unit.person.model:PivotTo(inside) -- stuck on the step: the way the room under the map always did it
+					end
+					unit.person.root:SetNetworkOwner(nil)
+					clearRoom(raid, unit)
+				end)
+			else
+				unit.person.model:PivotTo(inside)
+				unit.person.root:SetNetworkOwner(nil)
+				task.spawn(clearRoom, raid, unit)
+			end
 			task.wait(0.55)
 		end
 	end

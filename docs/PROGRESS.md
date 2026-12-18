@@ -21,7 +21,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Real doors that swing open~~ (Round 57). Roll-up gates work the same way, and the first real ones come with the warehouse. Locks for renters and kicking doors in come with the homes step
    - [x] ~~Rented homes inside their own buildings~~ (Round 58): 121 of the 139 homes. The 18 in the old solid buildings still use the rooms under the map until those buildings are rebuilt
    - [x] ~~Warehouse bays inside the Rust St Warehouse~~ (Round 60): the gate lifts and you really drive the box truck in
-   - [ ] Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing
+   - [x] ~~Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing~~ (Round 61)
    - [ ] Every other building in the playable city opens: the packed cottages and fourplexes, the flats over the shop rows. Some are lived in and locked, some empty
    - [ ] Take the old underground rooms out
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
@@ -73,6 +73,27 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 61 (Dec 17, 2026): raids, break-ins and workers in the real rooms
+
+**What's new**
+- **The raid team walks in.** In a real home or bay, once the ram breaks the door, the team lines up on the doorway and goes through it one after another, then clears the room. Before, they were dropped straight into the room.
+- **Break-ins count again.** In a real room, walking through a door somebody kicked in counts as a break-in. Your workers text you ("somebody just kicked the door in!") and the police heat goes up, same as before. A friend from your crew, or a cop on duty, doesn't count.
+- **Workers are there before you walk in.** Hired help in a real room has a body whenever anyone is within 60 studs of the door. They're already working when you come up the street, and people outside can see them through an open door.
+- **"Who's inside" comes from where you stand**, for raids too: the "Police are at the door" warning, and the "they ran out the door" check.
+
+**What to test**
+- Let your place get raided while you're inside (or use the admin panel), and watch them come through the door.
+- With a friend: let them kick your door in while you have a worker. You should get the text.
+
+**Checks I ran**
+- Rented 868 Dos Rios Rd, stood at the back of the room, and called a raid. The van came, the team lined up and rammed the door, and all five walked in through the doorway, 39 to 46 seconds in, as far as 14 studs into the room. No errors. The room was clean, so they left with nothing.
+- Not tested yet: a real break-in by a second player, and a worker in a real room (both need two players or a full day of setup). The code is the same as before; only where the "inside" signal comes from changed.
+
+**Choices I made (please check)**
+- **If a team member gets stuck on the step for more than a few seconds, he's put in the room**, the way the old rooms always did it. That's a safety net for the police only. In my test nobody needed it inside; one was put in place outside, lining up behind the ram, which is older code for fences and stairs.
 
 ---
 

@@ -185,13 +185,14 @@ local function goOut(player)
 	end
 end
 
--- In or out through the roll-up door, sitting in a car (Server.Cars moves the car with them in it).
-function Property.enterBy(player, place)
+-- In or out without being moved: walking through a real room's door (track, below), or sitting in a car.
+-- kicked = they came in through a door somebody kicked in, and it isn't theirs.
+function Property.enterBy(player, place, kicked)
 	if not place.room or insideOf[player] == place then
 		return
 	end
 	for _, fn in enterHooks do
-		task.spawn(fn, player, place)
+		task.spawn(fn, player, place, kicked)
 	end
 	insideOf[player] = place
 	place.people[player] = true
@@ -938,7 +939,8 @@ local function track()
 				Property.leaveBy(player)
 			end
 			if now then
-				Property.enterBy(player, now)
+				Property.enterBy(player, now, now.openUntil ~= nil and player ~= now.owner and not player:GetAttribute("OnDuty")
+					and not (Property.friends and Property.friends(player, now.owner)))
 			end
 		end
 	end

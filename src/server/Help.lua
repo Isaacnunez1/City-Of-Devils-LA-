@@ -371,7 +371,7 @@ local function appear(hand)
 	hand.making = true
 	local person = People.make(spot, hand.who.Seed, hand.who.Calm)
 	hand.making = nil
-	if not still(hand) or next(place.people) == nil then
+	if not still(hand) or not seen(place) then
 		person:remove()
 		return
 	end
@@ -419,10 +419,27 @@ local function afraid(hand)
 	return os.clock() < (scared[hand.home] or 0) or Property.busy(hand.place)
 end
 
+-- Somebody who could see them: inside, or (a real room in the city) anywhere near the door.
+local NEAR_DOOR = 60
+local function seen(place)
+	if next(place.people) ~= nil then
+		return true
+	end
+	if place.real then
+		for _, player in game:GetService("Players"):GetPlayers() do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and (root.Position - place.door.Position).Magnitude < NEAR_DOOR then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function live(hand)
 	while still(hand) do
 		local place = hand.place
-		local watched = next(place.people) ~= nil
+		local watched = seen(place)
 		if watched and not hand.person then
 			appear(hand)
 		elseif not watched and hand.person then
