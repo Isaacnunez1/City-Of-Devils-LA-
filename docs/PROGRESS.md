@@ -17,6 +17,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
    - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
    - [ ] The Maps app shows real buildings, with icons and names for every place you can use (secret places only once you know them)
+   - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
 
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
 Homes and warehouse bays you rent are still rooms far under the map that you get teleported into. That goes. Every building gets a real inside, inside its own walls, at street level: doors swing open, roll-up gates lift, and you hear the street (gunshots, cars, people) from indoors, and they hear you. Steps, one per round:
