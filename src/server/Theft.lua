@@ -111,6 +111,92 @@ local function wakeUp()
 	end
 end
 
+-- The cars parked along every curb are scenery (hundreds of real cars would be too much for the
+-- server). Walk up to one and it turns into a real car you can break into; once everybody's gone
+-- and nobody touched it, it goes back to being scenery. If somebody took it, the spot stays empty.
+local CURB = { -- body mesh -> what it is
+	Beater1 = { "Beater", 1 }, Beater2 = { "Beater", 2 }, Beater3 = { "Beater", 3 }, Beater4 = { "Beater", 4 }, Beater5 = { "Beater", 5 },
+	Pickup1 = { "Pickup", 1 }, Pickup2 = { "Pickup", 2 },
+	Car1 = { "Sedan" }, Car2 = { "Sedan" }, Car3 = { "Sedan" }, Car4 = { "Sedan" }, Car7 = { "Sedan" }, Car8 = { "Sedan" }, Car5 = { "Suv" }, Car6 = { "Suv" },
+}
+local CELL = 60
+local curbGrid = {} -- ["x,z"] = { prop models }
+local awake = {} -- [car] = { prop, parent, quiet }
+local awakeCount = 0
+local function curbCars()
+	for _, prop in workspace.City:GetDescendants() do
+		if prop:IsA("Model") and prop.Name == "CurbCar" then
+			local body = prop:FindFirstChildWhichIsA("MeshPart", true)
+			if body and CURB[body.Name] then
+				local p = body.Position
+				local key = math.floor(p.X / CELL) .. "," .. math.floor(p.Z / CELL)
+				curbGrid[key] = curbGrid[key] or {}
+				table.insert(curbGrid[key], prop)
+			end
+		end
+	end
+end
+local function wake(prop)
+	local body = prop:FindFirstChildWhichIsA("MeshPart", true)
+	local what = body and CURB[body.Name]
+	if not what then
+		return
+	end
+	local def = Motors.Kinds[what[1]]
+	local spot = body.CFrame * CFrame.new(0, -body.Size.Y / 2, 0) -- the ground under it: Cars.spawn stands it up from there
+	local parent = prop.Parent
+	prop.Parent = nil
+	local ok, car = pcall(make, what[1], spot, what[2] or rng:NextInteger(1, #def.Tints))
+	if not ok or not car then
+		prop.Parent = parent
+		return
+	end
+	awake[car] = { prop = prop, parent = parent, quiet = 0 }
+	awakeCount += 1
+end
+local function curbTick()
+	local Curb = Hot.Curb
+	for car, a in awake do -- back to sleep, or gone for good
+		if car.gone or car.holder or car.model:GetAttribute("Open") or car.model:GetAttribute("Smashed") then
+			awake[car], awakeCount = nil, awakeCount - 1
+			a.prop:Destroy()
+			if not car.gone then
+				strangers[car] = os.clock() -- somebody's been at it: from now on it's any stranger's car
+			end
+		elseif nearest(car.root.Position) > Curb.Sleep and not Cars.busy(car) then
+			a.quiet += 1
+			if a.quiet >= Curb.Quiet then
+				awake[car], awakeCount = nil, awakeCount - 1
+				Cars.remove(car)
+				a.prop.Parent = a.parent
+			end
+		else
+			a.quiet = 0
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and awakeCount < Curb.Most then
+			local p = root.Position
+			for i = math.floor((p.X - Curb.Wake) / CELL), math.floor((p.X + Curb.Wake) / CELL) do
+				for j = math.floor((p.Z - Curb.Wake) / CELL), math.floor((p.Z + Curb.Wake) / CELL) do
+					local list = curbGrid[i .. "," .. j]
+					for k = #(list or {}), 1, -1 do
+						local prop = list[k]
+						if not prop.Parent then -- awake, or taken
+							continue
+						end
+						local body = prop:FindFirstChildWhichIsA("MeshPart", true)
+						if body and (body.Position - p).Magnitude < Curb.Wake and awakeCount < Curb.Most then
+							wake(prop)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
 local function leaveOne(kind, near)
 	kind = kind or kindOfCar()
 	for _ = 1, 8 do
@@ -195,6 +281,8 @@ end
 
 local function hotwired(who, car)
 	car.holder, car.alarm = who, 0
+	car.record.Wired = true -- the plastic off the column and the wires out: anybody looking in can tell
+	car.model:SetAttribute("Wired", true)
 	car.tracker = os.clock() + Hot.Tracker
 	car.ping = os.clock() + Hot.Ping
 	car.model:SetAttribute("Tracked", workspace:GetServerTimeNow() + Hot.Tracker)
@@ -225,10 +313,23 @@ Cars.lock = function(car, jimmy, wire, part)
 		if not jimmied(who) or car.model:GetAttribute("Open") or not canSteal(who, car) then
 			return
 		end
+		-- a lockpick if they have one: quiet, and no glass. Otherwise the elbow goes through the window
+		local picked = Goods.count(Inventory.goods(who), "Lockpick") > 0
 		car.model:SetAttribute("Open", true)
-		Remotes.WorldSound:FireAllClients("CarDoor", part.Position)
+		if picked then
+			Remotes.WorldSound:FireAllClients("CarDoor", part.Position)
+			if rng:NextNumber() < Hot.PickBreaks then
+				Inventory.takeGoods(who, "Lockpick", 1)
+				Remotes.notify(who, "The pick snapped in the lock. Door's open, though.")
+			end
+		else
+			car.record.Smashed = true
+			car.model:SetAttribute("Smashed", true)
+			Remotes.WorldSound:FireAllClients("Glass", part.Position)
+			People.danger(part.Position, 14)
+		end
 		Protection.crime(who, "broke into a car", car.def.Police and "PoliceCar" or "CarTheft")
-		if rng:NextNumber() < Hot.Alarm then
+		if rng:NextNumber() < (picked and Hot.PickAlarm or Hot.Alarm) then
 			alarm(car)
 			Remotes.notify(who, "The alarm! Get it started or get out of here.")
 		end
@@ -572,6 +673,16 @@ function Theft.init()
 	end)
 	task.spawn(function()
 		wakeUp()
+		curbCars()
+		task.spawn(function()
+			while true do
+				task.wait(1)
+				local ok, problem = pcall(curbTick)
+				if not ok then
+					warn("Curb cars: " .. tostring(problem))
+				end
+			end
+		end)
 		local nextOne = 0
 		while true do
 			task.wait(1)

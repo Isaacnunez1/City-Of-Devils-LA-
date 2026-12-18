@@ -90,7 +90,9 @@ return {
 	Boost = { Can = 10, Tank = 30, Least = 0.2, Most = 0.42, Pull = 2.2 }, -- seconds a can gives you, how much the tank holds, how much faster (86 to 120 octane), and the push
 	Hot = { -- stealing them (Server.Theft)
 		Jimmy = 5, Wire = 4, -- seconds to get in, and to start it
-		Alarm = 0.45, Blare = 16, -- odds it goes off, and for how long
+		Alarm = 0.75, PickAlarm = 0.2, Blare = 16, -- odds it goes off when you smash the window, when you pick the lock, and for how long
+		PickBreaks = 0.2, -- odds the lockpick snaps in the lock
+		Curb = { Wake = 45, Sleep = 130, Quiet = 20, Most = 40 }, -- the cars parked along the curbs: studs from you when one turns into a real car, how far everybody has to be (and for how many seconds) before it goes back to being parked scenery, and how many can be real at once
 		Tracker = 150, Ping = 15, -- seconds until the tracker dies, and how often it tells somebody
 		Street = 54, Every = 8, Stay = 1500, -- how many strangers' cars are parked around, seconds between new ones, and until one gets driven home
 		Kinds = { "Beater", "Pickup", "Sedan", "Suv", "Van", "Box" },

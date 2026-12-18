@@ -24,7 +24,7 @@ return {
 	Vending = { Name = "Vending machine", Verb = "Use the machine", Items = { "Water", "Soda", "Chips", "Cookies" } },
 	Records = { Name = "Records", Verb = "Dig through the crate", Items = { "Record1", "Record2", "Record3", "Record4", "Record5" } },
 	Gadgets = { Name = "On the wall", Verb = "See what they got", Items = { "Flashlight", "Speaker" } },
-	Pawned = { Name = "Pawned stuff", Verb = "Look through it", Items = { "Flashlight", "Speaker", "Record2", "Record4" } },
+	Pawned = { Name = "Pawned stuff", Verb = "Look through it", Items = { "Flashlight", "Speaker", "Lockpick", "Record2", "Record4" } },
 	Jewelry = { Name = "Chains", Verb = "Look in the case", Wear = chains },
 	Haircut = { Name = "Haircuts", Verb = "Sit down", Wear = hair },
 	LostFound = { Name = "Lost and found", Verb = "Dig through the rack", Wear = { "DirtyTank", "BlackTank", "GreyTee", "StainJeans", "GreySweats", "BlackJorts", "OldSneakers", "Beanie" } },

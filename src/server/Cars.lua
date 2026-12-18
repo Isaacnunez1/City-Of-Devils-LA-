@@ -439,7 +439,7 @@ local function spawnCar(player, record, cf)
 	end)
 
 	if Cars.lock then
-		Cars.lock(car, prompt(left, "Jimmy", "Jimmy the lock", Motors.Hot.Jimmy, 6), prompt(left, "Wire", "Hotwire it", Motors.Hot.Wire, 6), left)
+		Cars.lock(car, prompt(left, "Jimmy", "Break in", Motors.Hot.Jimmy, 6), prompt(left, "Wire", "Hotwire it", Motors.Hot.Wire, 6), left)
 	end
 	if Cars.searchable then -- for cops (Server.Patrol)
 		Cars.searchable(car, hatch)
@@ -540,6 +540,8 @@ local function spawnCar(player, record, cf)
 	model:SetAttribute("Friends", "")
 	model:SetAttribute("Hurt", record.Hurt and math.floor(record.Hurt) or nil)
 	model:SetAttribute("Dented", (record.Hurt or 0) >= Motors.Damage.Dent or nil)
+	model:SetAttribute("Smashed", record.Smashed) -- the driver's window, broken getting in (Server.Theft)
+	model:SetAttribute("Wired", record.Wired) -- the column cracked open, wires hanging under the dash
 	car.safe, car.safeAt = root.CFrame, os.clock()
 	byModel[model] = car
 	show(car)
@@ -622,7 +624,9 @@ function Cars.hurt(car, amount, how) -- how = "shot" or "crash"
 end
 
 function Cars.fix(car)
-	car.record.Hurt, car.burning = nil, nil
+	car.record.Hurt, car.burning, car.record.Smashed, car.record.Wired = nil, nil, nil, nil
+	car.model:SetAttribute("Smashed", nil)
+	car.model:SetAttribute("Wired", nil)
 	car.model:SetAttribute("Hurt", nil)
 	car.model:SetAttribute("Burning", nil)
 	wear(car)
@@ -630,7 +634,7 @@ end
 
 function Cars.price(record) -- to fix it, all of it
 	local hurt = record.Hurt or 0
-	if hurt < 5 then
+	if hurt < 5 and not record.Smashed and not record.Wired then -- (a new window and ignition cost the least he'll get up for)
 		return nil
 	end
 	return math.max(math.floor(Motors.Kinds[record.Kind].Price * Motors.Damage.Fix * hurt / 100 / 5) * 5, Motors.Damage.Least)

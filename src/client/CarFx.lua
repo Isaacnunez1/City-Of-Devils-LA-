@@ -2,6 +2,9 @@
 	CarFx: what a car gives off. Smoke when it's been through too much, fire when
 	the engine goes, and the lights and siren on a police car. The server says
 	what state it's in (the attributes Hurt, Burning and Siren on the car).
+	A stolen car shows it: Smashed = the driver's window is broken out (glass hanging in
+	the frame, bits on the seat and the road), Wired = the plastic is off the steering
+	column and a bundle of wires hangs under the dash.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -132,6 +135,85 @@ local function bar(car)
 	end
 end
 
+-- Signs somebody's been at it ------------------------------------------------------------
+local GLASS = rgb(170, 196, 200)
+local function bit(car, folder, size, cf, color, material, see)
+	local p = Instance.new("Part")
+	p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material or Enum.Material.Glass
+	p.Transparency = see or 0
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1, weld.Parent = car.root, p, p
+	p.Parent = folder
+	return p
+end
+local function signs(car, fresh)
+	local model, root, def = car.model, car.root, car.def
+	local old = root:FindFirstChild("Signs")
+	if old then
+		old:Destroy()
+	end
+	local smashed, wired = model:GetAttribute("Smashed"), model:GetAttribute("Wired")
+	if not smashed and not wired then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Signs"
+	local cabin = def.Cabin
+	-- measured from the ground under the middle of the car, like Motors' places
+	local ground = root.CFrame * CFrame.new(0, -def.Low[4], -def.Low[5])
+	local side = -cabin[1] / 2 - 0.02 -- the driver's side is -X
+	local doorZ = def.Door.Z + 0.4
+	local winY = cabin[4] + cabin[2] * 0.12
+	if smashed then
+		-- what's left in the frame: jagged teeth along the edges, crazed and milky
+		local rng = Random.new(#model.Name)
+		local h, w = cabin[2] * 0.62, 2.6
+		for i = 1, 9 do
+			local edge = rng:NextInteger(1, 3)
+			local y = edge == 1 and winY - h / 2 + 0.15 or rng:NextNumber(winY - h / 2, winY + h / 2)
+			local z = edge == 1 and doorZ + rng:NextNumber(-w / 2, w / 2) or doorZ + (edge == 2 and -w / 2 or w / 2) + (edge == 2 and 0.2 or -0.2)
+			local tooth = bit(car, folder, V3(0.04, rng:NextNumber(0.25, 0.7), rng:NextNumber(0.2, 0.55)), ground * CFrame.new(side, y, z) * CFrame.Angles(rng:NextNumber(-0.8, 0.8), 0, 0), GLASS, nil, 0.35)
+			tooth.Name = "Glass"
+		end
+		-- the dark hole where the window was
+		bit(car, folder, V3(0.03, h * 0.86, w * 0.9), ground * CFrame.new(side + 0.05, winY, doorZ), rgb(14, 14, 16), Enum.Material.SmoothPlastic, 0.25).Name = "Hole"
+		-- bits on the seat
+		for i = 1, 6 do
+			bit(car, folder, V3(0.15, 0.03, 0.15), ground * CFrame.new(-1.5 + rng:NextNumber(-0.5, 0.5), def.Low[4] + def.Low[2] / 2 - 0.3, def.Door.Z + rng:NextNumber(-0.4, 0.8)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), GLASS, nil, 0.2)
+		end
+		if fresh then -- it just went: a burst, and glass left on the road where it happened
+			Fx.burst("Glass", ground * CFrame.new(side, winY, doorZ) * CFrame.Angles(0, -math.pi / 2, 0), 1.6, 1.4)
+			local spill = Instance.new("Folder")
+			spill.Name = "GlassOnRoad"
+			for i = 1, 14 do
+				local p = Instance.new("Part")
+				p.Size = V3(rng:NextNumber(0.08, 0.22), 0.03, rng:NextNumber(0.08, 0.22))
+				p.CFrame = ground * CFrame.new(side - rng:NextNumber(0.2, 2.2), 0.03, doorZ + rng:NextNumber(-1.4, 1.4)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+				p.Color, p.Material, p.Transparency = GLASS, Enum.Material.Glass, 0.15
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Parent = spill
+			end
+			spill.Parent = workspace
+			task.delay(240, spill.Destroy, spill)
+		end
+	end
+	if wired then
+		-- under the wheel: the column's plastic hanging off, the wires pulled out and twisted
+		local column = ground * CFrame.new(-1.5, def.Low[4] + def.Low[2] / 2 + 1.25, def.Door.Z - 1.5)
+		bit(car, folder, V3(0.7, 0.08, 0.9), column * CFrame.new(0, -0.45, 0.1) * CFrame.Angles(0.9, 0, 0.3), rgb(30, 30, 32), Enum.Material.SmoothPlastic).Name = "Cover"
+		local colors = { rgb(196, 40, 32), rgb(222, 186, 40), rgb(24, 24, 26), rgb(40, 90, 190), rgb(220, 220, 214), rgb(196, 40, 32) }
+		for i, c in colors do
+			local swing = (i - 3.5) * 0.11
+			local len = 0.9 + (i % 3) * 0.3
+			local wire = bit(car, folder, V3(0.06, len, 0.06), column * CFrame.new(swing, -0.3 - len / 2, (i % 2) * 0.12) * CFrame.Angles((i % 2 - 0.5) * 0.5, 0, swing), c, Enum.Material.SmoothPlastic)
+			wire.Name = "Wire"
+		end
+		bit(car, folder, V3(0.2, 0.18, 0.2), column * CFrame.new(0.05, -1.2, 0.05), rgb(22, 22, 24), Enum.Material.Fabric).Name = "Tape" -- the twist, taped
+	end
+	folder.Parent = root
+end
+
 local function add(model)
 	task.spawn(function()
 		local root = model:WaitForChild("Chassis", 10)
@@ -151,6 +233,12 @@ local function add(model)
 		model:GetAttributeChangedSignal("Siren"):Connect(function()
 			bar(car)
 		end)
+		signs(car, false)
+		for _, name in { "Smashed", "Wired" } do
+			model:GetAttributeChangedSignal(name):Connect(function()
+				signs(car, name == "Smashed" and model:GetAttribute("Smashed") == true)
+			end)
+		end
 		model:GetAttributeChangedSignal("Dented"):Connect(function() -- the windshield goes, and the paint flies
 			if model:GetAttribute("Dented") and root.Parent then
 				local nose = root.CFrame * CFrame.new(0, def.Low[2] * 0.4, -def.Low[3] / 2)

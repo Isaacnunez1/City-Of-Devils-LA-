@@ -163,13 +163,16 @@ local function friendly(model)
 	return tostring(model:GetAttribute("OwnerId")) == id or ("," .. (model:GetAttribute("Friends") or "") .. ","):find("," .. id .. ",", 1, true) ~= nil
 end
 
-local function carryingCan()
+local function carrying(kind)
 	for _, entry in Pockets.goods do
-		if entry.K == "Can" then
+		if entry.K == kind then
 			return true
 		end
 	end
 	return false
+end
+local function carryingCan()
+	return carrying("Can")
 end
 
 local function label(car)
@@ -190,6 +193,13 @@ local function label(car)
 	local cops = stranger and Motors.Kinds[model:GetAttribute("Kind")].Police -- nobody pulls them out
 	set("Left", "Pull", driver and slow and not cops and (not ours or thief) and model:GetAttribute("Driver") ~= player.UserId)
 	set("Left", "Jimmy", (model:GetAttribute("Hurt") or 0) < 100 and not ours and not driver and slow and not open)
+	local jimmy = model:FindFirstChild("Left") and model.Left:FindFirstChild("Jimmy")
+	if jimmy and jimmy.Enabled then -- with a lockpick it's quiet; without one the window goes (Server.Theft)
+		local words = carrying("Lockpick") and "Pick the lock" or "Smash the window"
+		if jimmy.ActionText ~= words then
+			jimmy.ActionText = words
+		end
+	end
 	set("Left", "Wire", not ours and not driver and slow and open == true)
 	set("Cap", "Pour", ours and slow and carryingCan())
 	set("Right", "Ride", (ours or driver) and not stranger and slow and not model:GetAttribute("Full"))

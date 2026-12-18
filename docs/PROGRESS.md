@@ -9,6 +9,16 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
+**0a. Your newest asks (Dec 17), done in this order before the map steps:**
+   - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
+   - [x] ~~Every car can be stolen: lockpick or smash the window, then hotwire it, and you can tell it's stolen~~ (Round 52)
+   - [ ] Gunfire up close: the whizz/crack of bullets passing near your head, impact sounds on walls and ground, and now and then a bullet skipping off the floor
+   - [ ] Getting in and out of cars shows you opening the door, sliding in and shutting it (and climbing out)
+   - [ ] Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price. Box trucks fit in warehouse bays
+   - [ ] Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record
+   - [ ] Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline
+   - [ ] Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)
+
 **0. Your Dec 17 calls: a smaller map, and everything packed and bunched up** like your photos in docs/art/refs (a dense aerial of houses, a corner shop row with roll-up shutters and murals, an alley with fire escapes, a palm-lined street). Only the desert stays empty. In this order, before the next map step:
    - [x] ~~Smaller map, La Línea packed~~ (Round 43)
    - [x] ~~Cars along every curb, trees and palms, La Línea's north row packed with small houses~~ (Round 44)
@@ -33,6 +43,29 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 52 (Dec 17, 2026): the hill sign, and stealing any car
+
+**What's new**
+- **The Los Diablos sign** on the hill is rebuilt like the big one in LA: thick, square white letters 44 studs tall in one straight line, on a flat shelf cut into the hill, with a steel frame and legs behind each letter and a dirt track along the front.
+- **Every car on the street can be stolen now,** including the hundreds parked along the curbs. When you walk up to a parked car, it turns into a real one. When everybody has left, it goes back to being scenery, unless somebody broke into it.
+- **Two ways in:**
+  - **No lockpick:** "Smash the window". Loud, people nearby panic, and the alarm goes off 3 times in 4. The window stays broken: glass teeth in the frame, a dark hole, bits on the seat and glass on the road.
+  - **With a lockpick** ($45, on the pawn shop's "Pawned stuff" shelf): "Pick the lock". Quiet, and the glass stays whole. The alarm only goes off 1 time in 5, but the pick snaps 1 time in 5.
+- **Then "Hotwire it".** The plastic comes off the steering column and a bundle of colored wires hangs under the dash. Anybody who looks in can tell the car's stolen.
+- **Ray fixes both** (a new window and ignition) at his cheapest price, even if the car has no other damage.
+
+**What to test**
+- Walk down any street in The Flats, go up to a parked car and hold E. Try it once without a lockpick and once with one.
+- Get in a car you just hotwired and look down by the wheel.
+- Drive a stolen car to Ray, then look at the window and the dash.
+
+**Choices I made (please check)**
+- The odds (alarm 75% when smashing, 20% when picking, pick snaps 20%) and the $45 lockpick price are mine. Tell me if you want them different.
+- At most 40 parked cars are real at once, near players. That keeps the server fast.
+- A car you broke into but didn't take stays real, with its broken window, until it's towed like any other abandoned car.
 
 ---
 
