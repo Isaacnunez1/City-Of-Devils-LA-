@@ -3,11 +3,13 @@
 	Players: kick, ban, freeze, see their money ledger.
 	Log: bans, kicks, flags, deaths, loot.
 	Feedback: what players sent with the Feedback button.
+	Go to: jump to a place (Beto, Lefty, the ER, each district).
+	F2 opens it too, and while jail has your phone there's a small Admin button.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local UIKit = require(script.Parent.UIKit)
 local Messages = require(script.Parent.Messages)
@@ -18,6 +20,7 @@ local AdminGet = Remotes:WaitForChild("AdminGet")
 local AdminAction = Remotes:WaitForChild("AdminAction")
 
 local built = false
+local openPanel -- set by build()
 
 local function timeText(t)
 	return os.date("%m/%d %H:%M", t)
@@ -41,7 +44,7 @@ local function build()
 		end
 	end
 
-	for i, name in { "Players", "Log", "Feedback" } do
+	for i, name in { "Players", "Log", "Feedback", "Go to" } do
 		local button = UIKit.button(name, UIKit.PANEL, body, {
 			Size = UDim2.fromOffset(110, 30),
 			Position = UDim2.fromOffset((i - 1) * 116, 0),
@@ -93,6 +96,31 @@ local function build()
 
 	local logList = UIKit.list(pages.Log)
 	local feedbackList = UIKit.list(pages.Feedback)
+	local placeList = UIKit.list(pages["Go to"])
+	local placesShown = false
+	local function showPlaces()
+		if placesShown then
+			return
+		end
+		local ok, names = pcall(function()
+			return AdminGet:InvokeServer("places")
+		end)
+		if not ok or type(names) ~= "table" then
+			return
+		end
+		placesShown = true
+		for i, name in names do
+			local button = UIKit.button(name, UIKit.PANEL, placeList, {
+				Size = UDim2.new(1, -8, 0, 34),
+				LayoutOrder = i,
+				TextSize = 15,
+			})
+			button.Activated:Connect(function()
+				AdminAction:FireServer("goto", i)
+			end)
+		end
+	end
+	tabs["Go to"].Activated:Connect(showPlaces)
 
 	local function textRow(list, text, order, color)
 		local label = UIKit.label(text, list, {
@@ -125,7 +153,7 @@ local function build()
 
 	local function playerRow(entry, order)
 		local line = UIKit.round(UIKit.make("Frame", {
-			Size = UDim2.new(1, -8, 0, 64),
+			Size = UDim2.new(1, -8, 0, 98),
 			BackgroundColor3 = UIKit.PANEL,
 			LayoutOrder = order,
 		}, playerList))
@@ -146,19 +174,23 @@ local function build()
 			Position = UDim2.fromOffset(8, 2),
 			TextColor3 = entry.Watched and UIKit.RED or UIKit.WHITE,
 		})
-		local actions = UIKit.make("Frame", {
-			Size = UDim2.new(1, -12, 0, 30),
-			Position = UDim2.fromOffset(6, 28),
-			BackgroundTransparency = 1,
-		}, line)
-		UIKit.make("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}, actions)
+		local rows = {}
+		for r = 1, 2 do
+			rows[r] = UIKit.make("Frame", {
+				Size = UDim2.new(1, -12, 0, 30),
+				Position = UDim2.fromOffset(6, 28 + (r - 1) * 34),
+				BackgroundTransparency = 1,
+			}, line)
+			UIKit.make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				Padding = UDim.new(0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, rows[r])
+		end
+		local actions = rows[1]
 
 		local function action(text, color, onClick)
-			local button = UIKit.button(text, color, actions, { Size = UDim2.fromOffset(84, 28), TextSize = 13 })
+			local button = UIKit.button(text, color, actions, { Size = UDim2.fromOffset(text:len() > 9 and 110 or 84, 28), TextSize = 13 })
 			button.Activated:Connect(function()
 				onClick(button)
 			end)
@@ -189,12 +221,21 @@ local function build()
 		action("Ledger", UIKit.BLUE, function()
 			showLedger(entry)
 		end)
-		if RunService:IsStudio() then
-			action("+$500", UIKit.GREEN, function()
-				AdminAction:FireServer("givecash", entry.UserId)
-				task.delay(0.5, refresh)
-			end)
-		end
+		-- test tools
+		actions = rows[2]
+		action("Out of jail", UIKit.BLUE, function()
+			AdminAction:FireServer("release", entry.UserId)
+		end)
+		action("Clear wanted", UIKit.BLUE, function()
+			AdminAction:FireServer("unwanted", entry.UserId)
+		end)
+		action("Heal / up", UIKit.GREEN, function()
+			AdminAction:FireServer("heal", entry.UserId)
+		end)
+		action("+$1,000", UIKit.GREEN, function()
+			AdminAction:FireServer("givecash", entry.UserId)
+			task.delay(0.5, refresh)
+		end)
 	end
 
 	local colors = {
@@ -237,11 +278,37 @@ local function build()
 
 	refreshButton.Activated:Connect(refresh)
 	local Phone = require(script.Parent.Phone)
-	Phone.app("Admin", { "shield", Color3.fromRGB(54, 56, 62), 12 }, function()
-		Phone.home()
+	openPanel = function()
 		frame.Visible = true
 		refresh()
+	end
+	Phone.app("Admin", { "shield", Color3.fromRGB(54, 56, 62), 12 }, function()
+		Phone.home()
+		openPanel()
 	end)
+	UserInputService.InputBegan:Connect(function(input, typing)
+		if not typing and input.KeyCode == Enum.KeyCode.F2 then
+			if frame.Visible then
+				frame.Visible = false
+			else
+				openPanel()
+			end
+		end
+	end)
+	-- jail takes the phone: admins still need a way in (small, plain, only then)
+	local jailButton = UIKit.button("Admin", UIKit.DARK, frame.Parent, {
+		Size = UDim2.fromOffset(70, 26),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 10),
+		TextSize = 13,
+		Visible = false,
+	})
+	jailButton.Activated:Connect(openPanel)
+	local function jailed()
+		jailButton.Visible = player:GetAttribute("NoPhone") == true
+	end
+	player:GetAttributeChangedSignal("NoPhone"):Connect(jailed)
+	jailed()
 	showTab(current)
 end
 

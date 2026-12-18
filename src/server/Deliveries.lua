@@ -39,6 +39,7 @@ local pingAt = {} -- [player] = when Beto texts a regular he has work
 local beto, busy -- him, and who he's on his way to
 local LOOKS = 1187 -- always the same face
 local SPOT = Vector3.new(24, 0.6, 47)
+Deliveries.SPOT = SPOT -- the admin panel's "Go to"
 
 local ASKS = { "Need one of those boxes at %s. $%d.", "You still got packages? Bring one to %s. $%d.", "%s. One box. $%d when it's in my hands.", "Told my cousin you'd come through. %s, $%d." }
 local THANKS = { "That was quick.", "You never came here.", "Good looking out.", "Still sealed? Good.", "Finally. Here." }

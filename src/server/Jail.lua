@@ -126,6 +126,16 @@ local function out(player, title, text)
 	Remotes.big(player, title, text)
 end
 
+-- Admin panel: let them out now. False if they're not inside.
+function Jail.release(player)
+	local data = Data.get(player)
+	if not data or not data.Jail then
+		return false
+	end
+	task.spawn(out, player, "Released", "You're back on the street.")
+	return true
+end
+
 -- Time off, in seconds. Negative adds.
 local function knock(player, seconds)
 	local jail = of(player)
