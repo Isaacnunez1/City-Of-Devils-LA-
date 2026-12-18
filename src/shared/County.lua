@@ -308,6 +308,40 @@ return {
 		},
 	},
 
+	-- The hole (Server.Hole): the disciplinary block behind the cell block (JailBuilder J.hole, spots
+	-- Hole, one per cell). Two COs cuff you and walk you there for a blade found at a shakedown, a
+	-- knockout a CO saw, or being in a riot. Your sentence keeps running; the hole time doesn't add
+	-- to it. No phone (they strip you on the way in), no yard, no jobs, no table: a tray through the
+	-- slot at chow and voices through the vent. Doing it quiet earns a little respect.
+	Hole = {
+		Time = { Blade = 240, Fight = 150, Riot = 200 }, -- seconds in the box, by why
+		Respect = 4, -- for doing your time in it
+		Walk = 2.5, -- seconds of "cuff up" before they move you
+		Leash = 5, -- studs from the middle of your box before you're put back (you can't really leave)
+		Voice = { 50, 110 }, -- seconds between voices through the vent
+		Lines = {
+			Cuff = { "Cuff up. You're going to the box.", "Turn around. Hands behind your back.", "That's it. You're done out here. The hole." },
+			Sent = {
+				Blade = "They found the blade. Strip search, paper gown, and the hole for %s.",
+				Fight = "A CO saw you put him down. The hole for %s.",
+				Riot = "You were in it when it went off. The hole for %s.",
+			},
+			Phone = "They found the phone on the strip search.",
+			Tray = { "The slot drops open. A tray slides in: cold, but it's food.", "Tray through the slot. The CO doesn't look at you.", "The slot bangs. Chow, if you can call it that." },
+			Vent = {
+				'Through the vent: "Ey, new guy. What they got you for?"',
+				'Through the vent: "Keep your head right in here. It messes with you."',
+				'Through the vent: "Anybody got the time? ... Nobody? Cool."',
+				"Somebody down the row is kicking his door. A CO yells. It stops.",
+				"Through the vent: \"Do push-ups. Count 'em. It's the only thing that keeps you sane.\"",
+				"Through the vent, somebody's rapping to himself, slow. You can't make out the words.",
+				'Through the vent: "They say you got a long time in here, homie? Me too."',
+				"The light buzzes. The ventilation hums. That's it. That's the whole day.",
+			},
+			Out = "The door racks open. \"Let's go. Back to your house.\" You did your time in the box.",
+		},
+	},
+
 	-- Faces from outside (Server.Faces): somebody from the street who remembers you (data.Known,
 	-- L = how much they like you) got picked up too. A grudge comes at you when no CO is looking;
 	-- a friend looks out for you. One per stay at most, never a woman (this is the men's block).

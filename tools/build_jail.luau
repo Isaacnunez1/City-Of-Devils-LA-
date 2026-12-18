@@ -943,6 +943,62 @@ function J.stash(f)
 	return m
 end
 
+-- The hole: the discipline row behind the cell block, where nobody walks by. Four boxes with solid
+-- steel doors (a food slot and a slit of glass in each), a concrete slab to sleep on, a steel
+-- toilet, one dim tube; a corridor along the front for the COs. Server.Hole puts people in the
+-- spots Hole (one per box, looking at the door) and slides trays through the slot.
+J.HOLE = { x0 = -18, x1 = 18, z0 = -98, z1 = -84, front = -88, high = 10 }
+function J.hole(f)
+	local h = J.HOLE
+	local m, _, mark = fresh(f, "Hole", "Hole")
+	room(m, h.x0, h.x1, h.z0, h.z1, h.high)
+	local width = (h.x1 - h.x0) / 4
+	for i = 0, 3 do
+		local x0 = h.x0 + i * width
+		local cx = x0 + width / 2
+		if i > 0 then
+			grime(wall(m, x0, h.z0, x0, h.front, 0, h.high, BLOCK, nil, 0.8), 0.25)
+		end
+		-- the front: block wall either side of a steel door
+		grime(wall(m, x0, h.front, cx - 1.6, h.front, 0, h.high, BLOCK, nil, 0.8), 0.2)
+		grime(wall(m, cx + 1.6, h.front, x0 + width, h.front, 0, h.high, BLOCK, nil, 0.8), 0.2)
+		wall(m, cx - 1.6, h.front, cx + 1.6, h.front, 7.6, h.high, BLOCK, nil, 0.8)
+		local door = solid(m, V(3.2, 7.6, 0.35), C * at(cx, 3.8, h.front), rgb(86, 92, 90), M.DiamondPlate)
+		door.Name = "HoleDoor"
+		door:SetAttribute("Cell", i + 1)
+		grime(door, 0.3)
+		for _, side in { -1, 1 } do -- frame
+			deco(m, V(0.22, 7.6, 0.5), C * at(cx + side * 1.7, 3.8, h.front), rgb(62, 66, 66), M.Metal)
+		end
+		local slot = deco(m, V(1.5, 0.42, 0.08), C * at(cx, 3.5, h.front + 0.22), rgb(48, 50, 50), M.Metal)
+		slot.Name = "FoodSlot"
+		deco(m, V(1.5, 0.42, 0.08), C * at(cx, 3.5, h.front - 0.22), rgb(48, 50, 50), M.Metal)
+		for _, z in { 0.2, -0.2 } do
+			local glass = deco(m, V(0.45, 1.6, 0.05), C * at(cx + 0.6, 5.9, h.front + z), rgb(24, 28, 30), M.Glass)
+			glass.Transparency = 0.35
+		end
+		words(deco(m, V(1.5, 0.8, 0.08), C * at(cx - 0.6, 6.4, h.front + 0.24) * turn(pi), rgb(150, 146, 120), M.Metal), "D" .. (i + 1), rgb(36, 36, 34), Enum.Font.SpecialElite)
+		-- inside: a slab bunk, a steel toilet, one tube that never goes all the way off
+		solid(m, V(2.8, 1.7, 6.8), C * at(x0 + 1.9, 0.85, h.z0 + 4.2), rgb(120, 118, 110), M.Concrete)
+		deco(m, V(2.4, 0.3, 6.2), C * at(x0 + 1.9, 1.85, h.z0 + 4.2), rgb(150, 150, 142), M.Fabric) -- the thin mat
+		solid(m, V(1.5, 1.5, 1.8), C * at(x0 + width - 1.3, 0.75, h.z0 + 1.6), STEEL, M.Metal)
+		solid(m, V(1.7, 2, 0.6), C * at(x0 + width - 1.3, 2.5, h.z0 + 0.9), STEEL, M.Metal)
+		deco(m, V(1.1, 0.06, 1.2), C * at(x0 + width - 1.3, 1.53, h.z0 + 1.7), rgb(34, 36, 38), M.Metal)
+		deco(m, V(1.6, 0.3, 0.06), C * at(cx, h.high - 0.8, h.z0 + 0.55), rgb(40, 42, 42), M.Metal) -- the vent
+		tube(m, cx, h.high - 0.2, (h.z0 + h.front) / 2, 3, 12, 0.32)
+		mark("Hole", C * at(cx + 0.6, 0, (h.z0 + h.front) / 2 + 1) * turn(pi))
+	end
+	-- the corridor
+	for x = -12, 12, 12 do
+		tube(m, x, h.high - 0.2, (h.front + h.z1) / 2, 4, 16, 0.55)
+	end
+	words(deco(m, V(10, 1.4, 0.08), C * at(0, 8.2, h.z1 - 0.56), rgb(120, 118, 106), M.Concrete), "DISCIPLINE", rgb(52, 50, 44), Enum.Font.SpecialElite)
+	local back = solid(m, V(0.3, 7.6, 3.4), C * at(h.x1 - 0.5, 3.8, (h.front + h.z1) / 2), rgb(76, 82, 80), M.DiamondPlate)
+	back.Name = "HoleEntry"
+	mark("HoleCO", C * at(h.x1 - 3, 0, (h.front + h.z1) / 2) * turn(-pi / 2))
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -958,6 +1014,7 @@ function J.build()
 		J.games(f)
 		J.tables(f)
 		J.stash(f)
+		J.hole(f)
 	end)
 end
 

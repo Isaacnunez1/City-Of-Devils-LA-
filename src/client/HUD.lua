@@ -68,7 +68,10 @@ local spent = make("Frame", { Size = UDim2.fromScale(0, 1), AnchorPoint = Vector
 
 local function words(share)
 	local jailed = player:GetAttribute("Jailed")
-	if jailed then
+	local hole = player:GetAttribute("InHole")
+	if jailed and hole then
+		return ("the hole %d:%02d, %d:%02d left inside"):format(hole // 60, hole % 60, jailed // 60, jailed % 60)
+	elseif jailed then
 		return ("%d:%02d left inside"):format(jailed // 60, jailed % 60)
 	elseif share <= 0 then
 		return "DOWN"

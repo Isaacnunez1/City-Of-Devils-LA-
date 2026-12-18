@@ -411,6 +411,9 @@ local function shakedown(player)
 		Jail.knock(player, -H.Blade.FoundAdds)
 		Moderation.log("Jail", "Shank found in a shakedown", player)
 		task.delay(2.5, Remotes.notify, player, S.Adds:format(math.floor(H.Blade.FoundAdds / 60)))
+		if Jail.toHole then -- (Server.Hole) and the box for it
+			task.delay(6, Jail.toHole, player, "Blade")
+		end
 	end
 end
 

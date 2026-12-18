@@ -133,6 +133,7 @@ require(script.Parent.Inside).init() -- after the jail: its chow stools
 require(script.Parent.Hustle).init() -- after Inside: it wraps Jail.onRelease
 require(script.Parent.Faces).init() -- after Inside: it wraps Jail.onEnter, onRelease and Brawl.onKnock
 require(script.Parent.Trouble).init() -- after Faces: it wraps Brawl.onKnock
+require(script.Parent.Hole).init() -- after Trouble: it wraps Brawl.onKnock, Jail.onPhase and Jail.onRelease
 Suspicion.init()
 Raids.init()
 require(script.Parent.Help).init()

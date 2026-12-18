@@ -143,6 +143,10 @@ local function cellOf(player)
 end
 
 local function cell(player)
+	local hole = Jail.holeAt and Jail.holeAt(player) -- (Server.Hole: in the box, that's your cell)
+	if hole then
+		return hole * CFrame.new(0, 3.2, 0)
+	end
 	local index = cellOf(player)
 	return (index and spots.Cell[index] or pick(spots.Cell)) * CFrame.new(0, 3.2, 0)
 end
@@ -829,6 +833,9 @@ local function atCell(player)
 	if not root then
 		return true -- not standing anywhere: don't punish a respawn
 	end
+	if Jail.holeAt and Jail.holeAt(player) then -- counted through the slot
+		return true
+	end
 	for _, cf in spots.Cell or {} do
 		local flat = Vector3.new(root.Position.X - cf.X, 0, root.Position.Z - cf.Z)
 		if flat.Magnitude < County.CountNear and math.abs(root.Position.Y - cf.Y) < 16 then
@@ -1466,6 +1473,10 @@ function Jail.inCell(player, range) -- standing by their own bunk
 end
 function Jail.toCell(player)
 	move(player, cell(player))
+end
+Jail.move = move -- (player, cf), lets the anti-cheat know first
+function Jail.spotsOf(name) -- the CFrames of every spot with that name
+	return spots[name] or {}
 end
 -- Somebody who isn't one of the regulars (Server.Faces). who = { Key, Name, Seed, Lines }.
 function Jail.bring(who)

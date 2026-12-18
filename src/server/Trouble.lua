@@ -147,7 +147,7 @@ local function lockdown()
 	Remotes.WorldSound:FireAllClients("JailAlarm", Vector3.new(0, 12, 3000))
 	local inside = {}
 	for _, player in Players:GetPlayers() do
-		if Jail.inside(player) then
+		if Jail.inside(player) and not player:GetAttribute("InHole") then -- (the box is locked down already)
 			table.insert(inside, player)
 			Remotes.notify(player, L.Locked)
 		end
@@ -258,6 +258,7 @@ riot = function(a, b)
 		end
 	end
 	-- a player in one of the groups is in it too
+	local inIt = {}
 	for _, player in Players:GetPlayers() do
 		local mine = Jail.inside(player) and player:GetAttribute("InsideGroup")
 		local other = mine == a and b or mine == b and a
@@ -265,6 +266,7 @@ riot = function(a, b)
 			for _, one in Jail.crowd do
 				if free(one) and groupOf(one.who.Key) == other then
 					hold(one)
+					inIt[player] = true
 					one.person:say(pick(L.Riot):format(G[mine].Name))
 					Brawl.fight(one.person, player)
 					task.delay(T.Riot.Seconds, release, one)
@@ -281,6 +283,11 @@ riot = function(a, b)
 	task.wait(T.Riot.Seconds * 0.4)
 	busy = false
 	lockdown()
+	for player in inIt do -- (Server.Hole) the ones the COs saw in it go to the box
+		if Jail.toHole then
+			task.delay(T.Lock.Walk + 3, Jail.toHole, player, "Riot")
+		end
+	end
 end
 
 -- The hit -------------------------------------------------------------------------------------------
@@ -405,7 +412,7 @@ local function waitFor(player, group, jail)
 	while player.Parent and Jail.inside(player) == jail and jail.Hit == group do
 		local r = rootOf(player)
 		if r and not busy and not Jail.locked() and T.Hit.When[Jail.now() or ""] and not Jail.watching(player)
-			and not player:GetAttribute("Protected") and not player:GetAttribute("Downed") and not player:GetAttribute("KnockedOut") then
+			and not player:GetAttribute("Protected") and not player:GetAttribute("Downed") and not player:GetAttribute("KnockedOut") and not player:GetAttribute("InHole") then
 			carryOut(player, group)
 			return
 		end

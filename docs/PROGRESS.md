@@ -72,7 +72,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Politics inside (owner, Dec 18): your name on the street walks in before you do. Street reputation and your crew set how each group treats you at booking ("Where you from?"): somebody gets looked after, a nobody gets tested. Groups stay made up and by neighborhood (no real gangs, no race), following how LA County jail really runs: shot-callers, your own people looking after you, keep-aways, paying rent, kites~~ (Round 142)
    - [x] ~~People you knew outside: residents you robbed, shot at or snitched on hold a grudge, people you helped or paid owe you. Some of them get arrested and are inside when you are (from `Known`): grudges come at you, favors look out for you~~ (Round 143)
    - [x] ~~The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)~~ (Round 144)
-   - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
+   - [x] ~~The hole~~ (Round 145)
+   - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary)
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
@@ -131,6 +132,40 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 145 (Dec 18, 2026): County Jail, step 13: the hole
+**What I did**
+- Built the hole: a discipline row behind the cell block (four boxes, D1 to D4) with solid steel doors, a food slot, a slit of glass, a concrete slab with a thin mat, a steel toilet and one dim light. A corridor runs along the front with DISCIPLINE stenciled on the wall.
+- Three things get you sent there: a blade found in a shakedown (4 minutes), a knockout a CO saw (2.5 minutes), or being in a riot (a bit over 3 minutes).
+- What happens: a CO says "cuff up", you stand cuffed for a moment, and they strip search you. A smuggled phone is gone. Then you're in the box.
+- Your sentence keeps running while you're in there; the hole doesn't add time.
+- In the box:
+  - no phone, no jobs, no yard, no table games;
+  - the rent man, grudges from the street and hits can't reach you;
+  - a tray comes through the slot at every chow;
+  - now and then a voice comes through the vent.
+- You can't walk out; you're put back.
+- When it's over: back to your cell, and +4 respect for doing it quiet.
+- The screen line under the health bar reads "the hole 3:52, 28:08 left inside" while you're in it.
+- Leaving the game doesn't get you out: the time left is saved.
+
+**Tested in Studio**
+- Booked the test player, then sent them for a blade: the box (D2), the notice, 235 seconds left, no phone.
+- Moved them out of the box: put back within a second.
+- Chow tray worked. Then I set 3 seconds left: out to their cell, respect 0 to 4.
+- Stood them by a CO and knocked out an inmate: "A CO saw you put him down", box D4, 146 seconds. A vent voice came about a minute later.
+- The console was clean.
+- I only checked the riot path in code (it uses the same send as the tests above).
+
+**What to test**
+- Grind a toothbrush into a shank and wait for a shakedown at count. Does the hole feel harsh enough (or too long)?
+- Throw a punch in front of a CO.
+- Rejoin while in the hole: you should land back in your box.
+
+**Decisions**
+- Hole time doesn't add to your sentence. In real LA County jails it's a separate discipline sentence, and adding time on top of the shakedown penalty felt like too much.
+- The CO doesn't care who started a fight: if he sees the knockout, the winner goes to the box. That's how it works inside.
+- No NPCs live in the other boxes yet; the vent lines stand in for them.
 
 ## Round 144 (Dec 18, 2026): County Jail, step 12: hits, riots and lockdowns
 
