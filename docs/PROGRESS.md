@@ -13,7 +13,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **000a. Your map notes (Dec 18, with the picture from above): these come first.** The reload fix below waits until they're done.
    - [x] ~~The Hills become a rich neighborhood with lots more houses, its own territory, a new name: **Cresta Heights**~~ (Round 121)
    - [x] ~~Cresta Heights rules: dealing has to be quieter (neighbours notice twice as fast), crimes there add heat faster, private security and more cops on the streets~~ (Round 121)
-   - [ ] The bare ground east of the hills, between Jade Row and Barrio Ceniza (orange, right): give it a purpose (plan: an oil field with pump jacks, tanks and pipes, a power substation with the big towers)
+   - [x] ~~The bare ground east of the hills, between Jade Row and Barrio Ceniza (orange, right): give it a purpose~~ (Round 122: Las Lomas Oil Field, Lomas substation, Lomas Rd)
    - [ ] The bare lot in the north-west between the port freeway and Downtown (orange, top left) (plan: a city bus yard, the police tow yard, a ball field)
    - [ ] The strip along the desert edge east of Jade Row and Barrio Ceniza (orange, right edge) (plan: billboards, storage yards, a salvage yard, power lines)
    - [ ] Take the Maps satellite picture again so the app shows all of it
@@ -118,6 +118,18 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 122 (Dec 18, 2026): Las Lomas Oil Field, east of the hills
+Your map notes said the bare ground between Jade Row and Barrio Ceniza looked like a map bug. It's now a working oil field, the way the real LA basin has them right next to houses.
+- **Lomas Rd.** A two-lane road along x 1050 joins Jade Row's Ginger St to Barrio Ceniza's Sotol St, so the two districts now connect on that side. Wooden power poles with wires on the east side, streetlights on the west, oil stains and patches.
+- **Las Lomas Oil Field.** A fenced dirt yard with 13 pump jacks on gravel pads, and 5 more on pads cut into the east end of the hill. They really nod: the beam rocks, the crank and its weights turn, the arms and the rod follow (on your device only, and only within about 400 studs, so it costs nothing far away). Four big storage tanks in a concrete berm, pipe racks running out to the rows of jacks, the field office trailer with its pickups, drums, a pipe stack, a dumpster, oil spills. Signs: LAS LOMAS OIL FIELD, DANGER H2S GAS, NO TRESPASSING.
+- **Lomas substation.** Across the road: transformers with fins and bushings, steel frames, busbars, a brick control house, a fence with barbed wire and HIGH VOLTAGE signs. A line of tall steel lattice towers carries the power east across the desert.
+- **The hill's cliff is gone.** The east foot of the hill ended in a sheer flat wall where the land beside it had been cut level. It now slopes down naturally to the field.
+- **Maps:** the field's name and Lomas Rd are on the Maps data (the picture itself gets retaken at the end of your map notes).
+
+**What to test:** drive Lomas Rd between Jade Row and Barrio Ceniza; stand by the pump jacks and watch them; look at the hill from the field (no cliff); check the towers and wires from a distance.
+
+**Decisions I made:** the field is scenery for now (no job or heist there yet); a pipeline job or a copper-theft run could use it later. The cars by the office are curb cars, so they can be stolen like any other.
 
 ## Round 121 (Dec 18, 2026): Cresta Heights, the rich end of The Hills
 Your map notes asked for many more houses in The Hills, its own territory, harder dealing, faster heat, more security and cops. The reload fix waits until your map notes are done.
