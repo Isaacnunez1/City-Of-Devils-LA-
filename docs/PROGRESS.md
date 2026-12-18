@@ -17,6 +17,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
    - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
    - [ ] The Maps app shows real buildings, with icons and names for every place you can use (secret places only once you know them)
+   - [ ] The dealer gets a name: Lefty in The Flats, saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
    - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
 
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
