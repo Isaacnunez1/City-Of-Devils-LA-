@@ -10,6 +10,14 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
+**000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
+   - [ ] ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district
+   - [ ] NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up
+   - [ ] A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)
+   - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
+   - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
+   - [ ] The Maps app shows real buildings, with icons and names for every place you can use (secret places only once you know them)
+
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
 Homes and warehouse bays you rent are still rooms far under the map that you get teleported into. That goes. Every building gets a real inside, inside its own walls, at street level: doors swing open, roll-up gates lift, and you hear the street (gunshots, cars, people) from indoors, and they hear you. Steps, one per round:
    - [x] ~~Survey~~ (Round 57). What I found:

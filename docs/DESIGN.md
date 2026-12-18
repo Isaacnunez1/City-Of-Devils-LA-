@@ -326,6 +326,17 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
 - The boxes are hot goods ("fell off a truck"), so cops who search the van can find them, the same as any trunk search.
 - Later, a top level can lead into bigger rank jobs (box trucks, warehouse and port runs).
 
+**Owner's first real playtest (2026-12-18): fixes and changes.**
+1. **ATMs blocking shop doors (Flats):** some ATMs outside shops stand in the doorway so you can't walk in. Move every ATM beside the door, against the wall, never in front of an entrance. Check every shop in every district.
+2. **Cars and people:** NPC drivers should see people in the road: slow down, brake, honk, and drive around them, the way real drivers do. Getting hit should be rare and feel real: you get knocked down hard (thrown, then lying on the ground for a few seconds), you're hurt (a limp for a while), and then you get up and keep going unless it killed you.
+3. **A guide (this updates the "no tutorial" rule):** without any introduction it's too hard to understand the game. Still no stock pop-ups, glowing arrows or tracker card. Instead:
+   - On your first day, a contact (a cousin or old friend from the block) texts you a few short messages: where you are, how to make your first money (Beto), how the phone works, food and water, the cops.
+   - A **Guide app** on the phone you can open any time: short, plain pages on making money, renting a place, Redline from plant to can, selling, crews and blocks, cops and jail, dirty and clean cash. New pages unlock (with a text) as you reach new things.
+   - Small hints when you're close to something you haven't used yet (the ATM, the landlord's sign, the first shop).
+4. **Car fires are a crime you see happen:** no more cars that start burning by themselves with people lining up. An NPC (or a player) walks up, pours fuel, lights it and runs. People nearby see it, react and call it in; the cops come looking for whoever did it. Players can do it too, and it's a crime with heat (arson). Then the crowd gathers to watch.
+5. **Finding your way, in the world:** the city is big and confusing. Landmarks you can see from far away: tall lit pole signs over important places (the bank, the chop shop, Ray's, the ER, the car lot, the warehouses, the port, Beto's corner), green street signs at corners pointing to districts, and freeway signs at the ramps. When you pin a place in the Maps app, a faint marker shows in the sky over it, only for you, until you get there or remove the pin.
+6. **A real Maps app:** not just blocks with names and grey buildings. It shows the actual buildings, and every place you can use is marked with a small icon and its name: shops, restaurants, the bank and ATMs, Ray's, the chop shop, the landlord, the car lot, job spots, the ER, the police station, the port, warehouses, your homes. Tap an icon to see what it is and pin it. Secret places (the dealer, stash houses, Fausto's alley) only show once you know about them.
+
 ## 13. Also planned (approved)
 
 - **Suggestions/Bugs tool** in the game, with player priority, constant fixes and updates.
