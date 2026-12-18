@@ -252,7 +252,7 @@ end
 -- One of them, inside.
 local function clearRoom(raid, unit)
 	local person, place = unit.person, raid.place
-	local size = Rooms.Sizes[place.size]
+	local size = Property.shape(place)
 	local warned = {}
 	while now == raid and raid.phase == "inside" and person:alive() do
 		local target, root, humanoid, away
@@ -535,7 +535,7 @@ local function run(raid)
 		Wanted.add(player, "Making", 1, Looks.masked(player))
 	end
 	shout(raid, Raid.Enter)
-	local size = Rooms.Sizes[place.size]
+	local size = Property.shape(place)
 	for i, unit in raid.team do
 		if unit.person:alive() and still(raid) then
 			Police.draw(unit, true)

@@ -19,10 +19,15 @@ local function describe(door, prompt)
 		action, object, hold = "Rent this place", address .. "  $" .. (door:GetAttribute("Rent") or 0) .. " a day", 1
 	elseif door:GetAttribute("Sealed") then
 		action, object, hold = "Cut the tape", "Sealed by the police", Config.BreakInSeconds
+	elseif owner == player.UserId and door:GetAttribute("Real") then
+		action, object, hold = door:GetAttribute("Open") and "Shut the door" or "Unlock the door", address, 0.15
+		if door:GetAttribute("Broken") then
+			action = "Fix the door"
+		end
 	elseif owner == player.UserId then
 		action, object, hold = "Go in", address, 0.15
 	elseif door:GetAttribute("Broken") then
-		action, object, hold = "Go in", "The door's off its hinges", 0.15
+		action, object, hold = door:GetAttribute("Real") and "Walk in" or "Go in", "The door's off its hinges", 0.15
 	else
 		action, object, hold = "Kick the door in", address, Config.BreakInSeconds
 	end
@@ -43,7 +48,7 @@ local function watch(door)
 		return
 	end
 	watched[door] = true
-	for _, name in { "OwnerId", "Broken", "Rent", "Sealed" } do
+	for _, name in { "OwnerId", "Broken", "Rent", "Sealed", "Open", "Real" } do
 		door:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
@@ -87,7 +92,15 @@ for _, name in { "Interiors", "StreetMachines" } do
 	end)
 end
 
+local was = nil
 player:GetAttributeChangedSignal("Inside"):Connect(function()
+	local address = player:GetAttribute("Inside") or was
+	was = player:GetAttribute("Inside")
+	local homes = workspace:FindFirstChild("Homes")
+	local door = homes and address and homes:FindFirstChild(address)
+	if door and door:GetAttribute("Real") then
+		return -- you walked in through the door: nothing to hide
+	end
 	Intro.blink()
 end)
 

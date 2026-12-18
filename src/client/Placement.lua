@@ -4,6 +4,7 @@
 	turn it, X to put it back in your pocket. The server checks it all again.
 ]]
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -104,6 +105,12 @@ local function update()
 	if room then
 		local origin = room:GetAttribute("Origin")
 		local size = Rooms.Sizes[room:GetAttribute("Size")]
+		if room:GetAttribute("Width") then -- a real room in the city, measured (Server.Property)
+			size = {
+				Width = room:GetAttribute("Width"), Depth = room:GetAttribute("Depth"), Power = room:GetAttribute("Power"),
+				Blocks = HttpService:JSONDecode(room:GetAttribute("Blocks") or "[]"),
+			}
+		end
 		local height = ray.Origin.Y - origin.Y
 		local flat = ray.Direction.Y < -0.02 and ray.Origin + ray.Direction * (height / -ray.Direction.Y)
 			or root.Position + ray.Direction * 10

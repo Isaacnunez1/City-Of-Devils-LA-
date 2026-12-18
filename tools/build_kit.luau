@@ -272,6 +272,17 @@ local function bulb(f, c, color, range, power)
 	return p
 end
 
+-- A long mirror leaning on the wall (Server.Mirror: change how you look). c = the floor where it stands, facing the room.
+local function standMirror(f, c)
+	local lean = c * CFrame.Angles(-0.1, 0, 0)
+	deco(f, V(2.5, 5.2, 0.2), lean * at(0, 2.6, 0.1), rgb(66, 50, 38), M.Wood)
+	local glass = deco(f, V(2.1, 4.8, 0.1), lean * at(0, 2.6, -0.02), rgb(96, 104, 106), M.Glass)
+	glass.Reflectance, glass.CanQuery = 0.35, true
+	glass.Name = "Mirror"
+	glass:AddTag("Mirror")
+	return glass
+end
+
 -- 1. The bungalow: 12 x 5.5 x 4.2 m ---------------------------------------------------
 local function bungalow(f)
 	local W, D, UP, EAVE = 42, 19.25, 1.3, 11
@@ -349,6 +360,7 @@ local function bungalow(f)
 	bulb(home, at(-5, EAVE - 0.4, 0))
 	bulb(home, at(15, EAVE - 0.4, 0), nil, 16, 0.6)
 	room(home, at(-3, UP + 0.1, -1.4), 23, 14, "Bungalow")
+	standMirror(home, at(-18.4, UP + 0.1, -7.2) * turn(-pi / 4))
 
 	-- the yard: dead grass, cracked concrete, chain link
 	local yard = model(f, "Yard")
@@ -853,6 +865,15 @@ local function cottage(f)
 	door(shell, front * at(-4.6, UP, 0), 4, 8.2, rgb(84, 62, 48), true)
 	pipes(shell, right * at(-5, 0, 0), EAVE, 1)
 	gable(shell, at(0, EAVE, 0), W, D, 3.6, 1.2, SHINGLE, M.RoofShingles, { -D / 2 + 0.4, D / 2 - 0.4 }, "Trim")
+	-- inside (only where somebody can rent it: Kit.insides() takes the Dark out and puts this in)
+	local home = model(f, "Inside")
+	deco(home, V(W - 1.6, 0.08, D - 1.6), at(0, UP + 0.04, 0), rgb(122, 96, 70), M.WoodPlanks)
+	deco(home, V(W - 1.6, 0.1, D - 1.6), at(0, EAVE - 0.05, 0), rgb(186, 176, 156), M.Plaster)
+	prop(home, "Kitchenette", at(4.4, UP + 0.1, 9.7), nil, true)
+	prop(home, "Mattress", at(-6.6, UP + 0.1, 7.5), nil, true)
+	bulb(home, at(0, EAVE - 0.4, -1))
+	standMirror(home, at(8.6, UP + 0.1, -10.4) * turn(pi * 0.8))
+	room(home, at(-0.4, UP + 0.1, -3.7), 16.4, 14.4, "Cottage")
 	local yard = model(f, "Yard")
 	local pz = -D / 2 - 1.6
 	box(yard, V(6, UP, 3.2), at(-4.6, UP / 2, pz), SLAB, M.Concrete)
@@ -908,6 +929,25 @@ local function fourplex(f)
 	end
 	door(shell, right * at(-6, MID + 0.5, 0), 4, 8.2, rgb(70, 74, 78), true)
 	pipes(shell, back * at(0, 0, 0), TOP, 2)
+	-- inside: two flats downstairs with a wall between them, one upstairs (Kit.insides() swaps the Dark for this)
+	local home = model(f, "Inside")
+	local inner = rgb(190, 178, 152)
+	box(home, V(W - 1.6, 0.5, D - 1.6), at(0, MID + 0.25, 0), rgb(150, 142, 130), M.Concrete) -- the floor upstairs
+	box(home, V(0.5, MID - UP, D - 1.6), at(0, (MID + UP) / 2, 0), inner, M.Plaster)
+	deco(home, V(W - 1.6, 0.1, D - 1.6), at(0, TOP - 0.05, 0), rgb(186, 176, 156), M.Plaster)
+	for _, s in { -1, 1 } do
+		deco(home, V(W / 2 - 1.1, 0.08, D - 1.6), at(s * (W / 4 + 0.15), UP + 0.04, 0), rgb(138, 132, 120), M.Concrete)
+		prop(home, "Kitchenette", at(s * 7.2, UP + 0.1, 10.7), nil, true)
+		prop(home, "Mattress", at(s * 12, UP + 0.1, 3.5), nil, true)
+		bulb(home, at(s * 7.2, MID - 0.4, -2))
+		standMirror(home, at(s * 0.9, UP + 0.1, -11.3) * turn(s > 0 and -pi * 0.8 or pi * 0.8))
+		room(home, at(s * 7.8, UP + 0.1, -6), 12.4, 11.4, "Fourplex")
+	end
+	deco(home, V(W - 1.6, 0.08, D - 1.6), at(0, MID + 0.54, 0), rgb(122, 96, 70), M.WoodPlanks)
+	prop(home, "Kitchenette", at(-8, MID + 0.6, 10.7), nil, true)
+	prop(home, "Mattress", at(10, MID + 0.6, 8.5), nil, true)
+	bulb(home, at(0, TOP - 0.4, 0))
+	room(home, at(-1, MID + 0.6, -4), 24, 14, "Upstairs")
 	-- flat roof with a low wall round it, and junk on top
 	box(shell, V(W, 0.6, D), at(0, TOP + 0.3, 0), TAR, M.Concrete)
 	for _, s in { { V(W, 1.6, 0.6), at(0, TOP + 1.4, -D / 2 + 0.3) }, { V(W, 1.6, 0.6), at(0, TOP + 1.4, D / 2 - 0.3) }, { V(0.6, 1.6, D), at(-W / 2 + 0.3, TOP + 1.4, 0) }, { V(0.6, 1.6, D), at(W / 2 - 0.3, TOP + 1.4, 0) } } do
@@ -1272,6 +1312,95 @@ function Kit.lantern()
 		old:Destroy()
 	end
 	model.Parent = ServerStorage.CityAssets
+end
+
+-- Homes you rent are walked into (owner, Dec 17): puts the kit's insides back into every building
+-- with a door in workspace.Homes, takes the Dark block out, and writes the address on each Room
+-- (tag HomeRoom) so Server.Property finds the real room. Run after CityBuilder.homes() and I.rentable().
+local function kindOf(m)
+	if m:FindFirstChild("Porch") then
+		return "Bungalow"
+	elseif m:FindFirstChild("Building") then
+		return "Apartments"
+	elseif m:FindFirstChild("Stairs") and m:FindFirstChild("House") then
+		return "Fourplex"
+	elseif m.Name == "Cottage" and m:FindFirstChild("House") then
+		return "Cottage"
+	end
+	return nil
+end
+
+function Kit.insides()
+	local doors = {}
+	for _, d in workspace.Homes:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("Address") then
+			table.insert(doors, d)
+		end
+	end
+	local used, made, rooms = {}, 0, 0
+	for _, m in workspace:GetDescendants() do
+		local kind = m:IsA("Model") and kindOf(m)
+		local kit = kind and ServerStorage.CityKit[kind]:FindFirstChild("Inside")
+		if kit then
+			local cf, size = m:GetBoundingBox()
+			local mine = {}
+			for _, d in doors do
+				local p = cf:PointToObjectSpace(d.Position)
+				if math.abs(p.X) < size.X / 2 + 3 and math.abs(p.Z) < size.Z / 2 + 3 and math.abs(p.Y) < size.Y / 2 + 3 then
+					table.insert(mine, d)
+				end
+			end
+			if #mine > 0 then
+				local old = m:FindFirstChild("Inside")
+				if old then
+					old:Destroy()
+				end
+				local dark = m:FindFirstChild("Dark", true)
+				if dark then
+					dark:Destroy()
+				end
+				local inside = kit:Clone()
+				local move = m:GetPivot() * ServerStorage.CityKit[kind]:GetPivot():Inverse()
+				for _, p in inside:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.CFrame = move * p.CFrame
+					end
+				end
+				inside.Parent = m
+				made += 1
+				local pairs, taken = {}, {} -- every room with every door on its floor, closest first
+				for _, r in inside:GetDescendants() do
+					if r.Name == "Room" then
+						r:SetAttribute("Address", nil)
+						for _, d in mine do
+							local floor = d.Position.Y - d.Size.Y / 2
+							if math.abs(floor - r.Position.Y) < 3.2 then
+								table.insert(pairs, { r = r, d = d, far = ((d.Position - r.Position) * V(1, 0, 1)).Magnitude })
+							end
+						end
+					end
+				end
+				table.sort(pairs, function(x, y)
+					return x.far < y.far
+				end)
+				for _, p in pairs do
+					if not used[p.d] and not taken[p.r] then
+						used[p.d], taken[p.r] = true, true
+						p.r:SetAttribute("Address", p.d:GetAttribute("Address"))
+						CollectionService:AddTag(p.r, "HomeRoom")
+						rooms += 1
+					end
+				end
+			end
+		end
+	end
+	local left = {}
+	for _, d in doors do
+		if not used[d] then
+			table.insert(left, d.Name)
+		end
+	end
+	return ("%d buildings, %d rooms; no room yet: %s"):format(made, rooms, table.concat(left, ", "))
 end
 
 return Kit

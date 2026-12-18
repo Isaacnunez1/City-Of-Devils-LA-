@@ -19,7 +19,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
      - **The far buildings stay solid**: about 70 backdrop blocks past the edge streets, plus the skyline. You can't reach them.
      - **Rooms change size.** A real kit house is about 40 by 17 inside, where today's house room is 36 by 28. Machines are placed by where they stand in the room, so a saved machine that doesn't fit the real room goes into your moving boxes.
    - [x] ~~Real doors that swing open~~ (Round 57). Roll-up gates work the same way, and the first real ones come with the warehouse. Locks for renters and kicking doors in come with the homes step
-   - [ ] Rented homes (studios, houses) inside their own buildings: the machines, boxes, storage and workers move with them. A saved machine that doesn't fit the new room goes into your moving boxes, never lost
+   - [x] ~~Rented homes inside their own buildings~~ (Round 58): 121 of the 139 homes. The 18 in the old solid buildings still use the rooms under the map until those buildings are rebuilt
    - [ ] Warehouse bays inside the Rust St Warehouse: the roll-up door lifts and you really drive the box truck in (this replaces Round 56's drive-in, which still moved you)
    - [ ] Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing
    - [ ] Every other building in the playable city opens: the packed cottages and fourplexes, the flats over the shop rows. Some are lived in and locked, some empty
@@ -61,6 +61,32 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 58 (Dec 17, 2026): your home is inside its own building
+
+**What's new**
+- **121 homes you can rent are now real rooms in the city.** Rent a cottage, a fourplex unit or a house and the front door swings open. You walk in yourself: no screen blink, no teleport. From inside you hear the street, and the street hears you.
+- **Every rented cottage and fourplex has a furnished inside**: wood floor, kitchenette, mattress, a bulb on the ceiling and a mirror. Fourplexes have two units downstairs and one upstairs.
+- **Your door is yours.** Press E on your own door: "Shut the door" or "Unlock the door". Strangers can still kick it in. Then it hangs open and anybody can walk in until you press "Fix the door".
+- **The game knows you're inside from where you're standing**, not from a button. Step out the door and you're outside. Step back in and you're home.
+- **Machines are placed in the real room**, measured from its walls. You can't block the door's swing.
+- **Your saved gear moves in with you.** Each machine goes where it stood if it fits the new room, or somewhere else that fits. If there's no room at all, it goes into your moving boxes by the door and Lenny texts you, so nothing is ever lost. Cash in a machine that doesn't fit goes into your pocket.
+
+**What to test**
+- Rent a cottage, walk in, shut the door behind you, place a clay pot. Walk out and back in.
+- If you had a home before, rejoin and see that your gear is still there (or in the boxes).
+- With a friend: let them kick your door in.
+
+**Checks I ran**
+- Rented 868 Dos Rios Rd. The door swung open and I stayed outside. Walking in set "inside", walking out cleared it, walking back in set it again. Placed a clay pot. A second pot in the door's swing was refused. "Shut the door" closed it, and the door was solid again. No errors.
+- Not tested yet: a second player kicking the door in (it uses the same code as before). Raids and workers inside a real room come in the next steps.
+
+**Choices I made (please check)**
+- **Real rooms are smaller** than the old ones under the map. A cottage is 16 by 14, a fourplex unit 12 by 11, upstairs 24 by 14. The rent and the power limit stay the same for now.
+- **The 18 homes in the old solid buildings and the warehouse bays still work the old way** until those buildings are rebuilt.
+- **The new walls are still clean**: grime and stains come with the "every other building" step.
 
 ---
 

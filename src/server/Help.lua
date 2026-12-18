@@ -264,7 +264,7 @@ end
 -- Somewhere to stand next to a machine, on the side they're on.
 local function beside(hand, live)
 	local place, record = hand.place, live.record
-	local size = Rooms.Sizes[place.size]
+	local size = Property.shape(place)
 	local w, d = Rooms.footprint(live.def, record.R)
 	local taken = footprints(place)
 	local best, bestAway
@@ -285,7 +285,7 @@ end
 -- Nothing to do: out of the way, with some room around them.
 local function rest(hand)
 	local place = hand.place
-	local size, taken = Rooms.Sizes[place.size], footprints(place)
+	local size, taken = Property.shape(place), footprints(place)
 	for _ = 1, 12 do
 		local x, z = rng:NextNumber(-0.42, 0.42) * size.Width, rng:NextNumber(-0.42, 0.42) * size.Depth
 		if Rooms.fits(size, x, z, 3, 3, taken) and not crowded(hand, x, z) then
@@ -366,7 +366,7 @@ end
 
 local function appear(hand)
 	local place = hand.place
-	local size = Rooms.Sizes[place.size]
+	local size = Property.shape(place)
 	local spot = hand.spot or place.origin * Vector3.new(size.DoorX + 3.2, 0, -size.Depth / 2 + 3.4)
 	hand.making = true
 	local person = People.make(spot, hand.who.Seed, hand.who.Calm)

@@ -9,8 +9,15 @@
 	    everything inside goes to the landlord's storage until you pay the fee.
 	  * Other players can kick a door in and take what they find. A floor stash
 	    is the only thing they can't see.
+
+	Real rooms (owner, Dec 17: nothing teleports you): a place whose building has a Room part
+	with its address (tag HomeRoom, from KitBuilder Kit.insides()) is that room, in the city. You
+	open the door and walk in; who's inside is worked out from where they stand. Places without
+	one (the old solid buildings, the warehouse bays) still use a room under the map until rebuilt.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +33,7 @@ local Protection = require(script.Parent.Protection)
 local Moderation = require(script.Parent.Moderation)
 local Machines = require(script.Parent.Machines)
 local Interiors = require(script.Parent.Interiors)
+local Doors = require(script.Parent.Doors)
 local Phone = require(script.Parent.Phone)
 local Use = require(script.Parent.Use)
 
@@ -79,7 +87,31 @@ local function tape(door, on)
 	model.Parent = door
 end
 
+local function realDoors(place) -- the kit door(s) in the wall behind the address
+	if not place.doors or #place.doors == 0 then -- (empty until Server.Doors has looked round the city)
+		place.doors = {}
+		for _, model in Doors.near(place.door.Position, 4) do
+			if model:GetAttribute("Home") == place.address then
+				table.insert(place.doors, model)
+			end
+		end
+	end
+	return place.doors
+end
+
+local function swing(place)
+	if not place.real then
+		return
+	end
+	local open = (place.openUntil ~= nil or place.doorOpen == true) and not (place.home and place.home.Sealed)
+	for _, model in realDoors(place) do
+		Doors.set(model, open)
+	end
+	place.door:SetAttribute("Open", open or nil)
+end
+
 local function showDoor(place)
+	swing(place)
 	local sealed = place.home ~= nil and place.home.Sealed ~= nil
 	place.door:SetAttribute("OwnerId", place.owner and place.owner.UserId or 0)
 	place.door:SetAttribute("Broken", place.openUntil ~= nil)
@@ -121,6 +153,11 @@ local function goIn(player, place, kicked)
 	if not place.room then
 		return
 	end
+	if place.real then -- the door opens; they walk in themselves
+		place.doorOpen = true
+		swing(place)
+		return
+	end
 	for _, fn in enterHooks do
 		task.spawn(fn, player, place, kicked)
 	end
@@ -139,7 +176,9 @@ local function goOut(player)
 	insideOf[player] = nil
 	place.people[player] = nil
 	player:SetAttribute("Inside", nil)
-	move(player, place.door.CFrame * CFrame.new(0, 3.2 - place.door.Size.Y / 2, -2.6))
+	if not place.real or Use.alive(player) and place.home and place.home.Sealed then -- (the police walk you out of a sealed place)
+		move(player, place.door.CFrame * CFrame.new(0, 3.2 - place.door.Size.Y / 2, -2.6))
+	end
 	for _, fn in leaveHooks do
 		task.spawn(fn, player, place)
 	end
@@ -181,9 +220,10 @@ function Property.release(player)
 end
 
 -- Moving in -------------------------------------------------------------------------
-local function boxesRecord(home)
-	local size = Rooms.Sizes[home.Size]
-	return { K = "Boxes", X = size.DoorX + 4.5, Z = -size.Depth / 2 + 1.6, R = 0, S = { Items = home.Boxes } }
+local function boxesRecord(home, shape)
+	local size = shape or Rooms.Sizes[home.Size]
+	local x = size.DoorX + 4.5 > size.Width / 2 - 1.5 and size.DoorX - 4.5 or size.DoorX + 4.5
+	return { K = "Boxes", X = x, Z = -size.Depth / 2 + 1.6, R = 0, S = { Items = home.Boxes } }
 end
 
 local function showBoxes(place)
@@ -193,19 +233,85 @@ local function showBoxes(place)
 				return
 			end
 		end
-		Machines.build(place.site, boxesRecord(place.home))
+		Machines.build(place.site, boxesRecord(place.home, place.shape))
+	end
+end
+
+-- Saved machines into a real room: where they stood if they fit, anywhere they fit if not,
+-- and the moving boxes if there's no room at all. Nothing is lost.
+local function fit(player, place, home)
+	local shape = place.shape
+	local kept, boxed, others, power, moved = {}, {}, {}, 0, 0
+	for _, record in home.Machines do
+		local def = Items[record.K]
+		local placed = false
+		if def then
+			local w, d = Rooms.footprint(def, record.R or 0)
+			local function try(x, z)
+				if power + (def.Power or 0) <= shape.Power and Rooms.fits(shape, x, z, w, d, others) then
+					record.X, record.Z = x, z
+					table.insert(others, { X = x, Z = z, W = w, D = d })
+					power += def.Power or 0
+					return true
+				end
+				return false
+			end
+			placed = try(record.X or 0, record.Z or 0)
+			if not placed then
+				for z = -shape.Depth / 2 + d / 2, shape.Depth / 2 - d / 2, 1 do
+					for x = -shape.Width / 2 + w / 2, shape.Width / 2 - w / 2, 1 do
+						if try(Rooms.snap(x, w), Rooms.snap(z, d)) then
+							placed, moved = true, moved + 1
+							break
+						end
+					end
+					if placed then
+						break
+					end
+				end
+			end
+		end
+		table.insert(placed and kept or boxed, record)
+	end
+	if #boxed > 0 then
+		local into = { Items = home.Boxes, Cash = 0 }
+		Machines.pack(boxed, into)
+		table.clear(home.Machines)
+		for _, record in kept do
+			table.insert(home.Machines, record)
+		end
+		if into.Cash > 0 then
+			Inventory.addCash(player, into.Cash, "Cash out of a machine that didn't fit at " .. place.address)
+		end
+		say(player, "New place is smaller. Some of your gear didn't fit, it's in the boxes by the door.")
+	elseif moved > 0 then
+		say(player, "Had to move some of your gear around to make it fit.")
 	end
 end
 
 local function occupy(player, place, home)
 	place.owner, place.home = player, home
-	place.people, place.openUntil = {}, nil
+	place.people, place.openUntil, place.doorOpen = {}, nil, nil
 	home.Address = place.address
-	place.room, place.exit = Interiors.build(place.address, place.size, place.origin)
+	if place.real then
+		local shape = place.shape
+		place.room = Instance.new("Model")
+		place.room.Name = "Inside " .. place.address
+		place.room:SetAttribute("Size", place.size)
+		place.room:SetAttribute("Origin", place.origin)
+		place.room:SetAttribute("Width", shape.Width)
+		place.room:SetAttribute("Depth", shape.Depth)
+		place.room:SetAttribute("Power", shape.Power)
+		place.room:SetAttribute("Blocks", HttpService:JSONEncode(shape.Blocks))
+		place.exit = nil
+		fit(player, place, home)
+	else
+		place.room, place.exit = Interiors.build(place.address, place.size, place.origin)
+		Use.on(Use.prompt(place.exit, "Go out", place.address), place.exit, goOut)
+	end
 	place.room.Parent = roomsFolder
-	Use.on(Use.prompt(place.exit, "Go out", place.address), place.exit, goOut)
 	place.site = {
-		owner = player, cf = place.origin, size = Rooms.Sizes[place.size],
+		owner = player, cf = place.origin, size = place.shape,
 		records = home.Machines, folder = place.room,
 	}
 	Machines.open(place.site)
@@ -225,7 +331,7 @@ local function vacate(place)
 	if place.owner.Parent then
 		place.owner:SetAttribute("Home", nil)
 	end
-	place.owner, place.home, place.site, place.room, place.exit, place.openUntil = nil, nil, nil, nil, nil, nil
+	place.owner, place.home, place.site, place.room, place.exit, place.openUntil, place.doorOpen = nil, nil, nil, nil, nil, nil, nil
 	showDoor(place)
 end
 
@@ -317,7 +423,7 @@ local function rent(player, place)
 	end
 end
 
-local kicking
+local kicking, measure
 local function onDoor(player, place, heldFor)
 	if place.owner == nil then
 		rent(player, place)
@@ -327,6 +433,15 @@ local function onDoor(player, place, heldFor)
 			Moderation.log("Property", player.Name .. " cut the tape at " .. place.address, player)
 			goIn(player, place)
 		end
+	elseif place.real and place.owner == player then
+		if place.openUntil then
+			place.openUntil, place.doorOpen = nil, false -- you put the door back on its hinges
+		else
+			place.doorOpen = not place.doorOpen
+		end
+		showDoor(place)
+	elseif place.real and place.openUntil then
+		return -- it's hanging open: walk in
 	elseif place.owner == player or place.openUntil then
 		if place.owner == player and place.openUntil then
 			place.openUntil = nil -- you put the door back on its hinges
@@ -582,6 +697,11 @@ function Property.all()
 	return ordered
 end
 
+-- The room's size: Rooms.Sizes for the old rooms under the map, measured for a real one.
+function Property.shape(place)
+	return place.shape or Rooms.Sizes[place.size]
+end
+
 -- The raid team takes the door off.
 function Property.breach(place, seconds)
 	place.openUntil = os.clock() + seconds
@@ -658,6 +778,9 @@ function kicking(player, place, began)
 		if place.exit then
 			Remotes.WorldSound:FireAllClients("Pound", place.exit.Position)
 		end
+		for _, model in place.real and realDoors(place) or {} do -- the door jumps in its frame
+			model:SetAttribute("Kick", os.clock())
+		end
 		if not warned and os.clock() - started > 1.5 then
 			warned = true
 			if place.people[place.owner] then
@@ -693,6 +816,86 @@ Property.friends = function() -- (a, b) same organization (Server.Orgs)
 	return false
 end
 
+-- A real room: its floor faces the door (-Z, like the rooms under the map), and the box you count
+-- as standing inside reaches the walls round it (rays that only see walls, not the furniture).
+function measure(place, part)
+	local toDoor = (place.door.Position - part.Position) * Vector3.new(1, 0, 1)
+	local best, turn
+	for k = 0, 3 do
+		local cf = part.CFrame * CFrame.Angles(0, k * math.pi / 2, 0)
+		local dot = -cf.LookVector:Dot(toDoor.Unit)
+		if not best or dot > best then
+			best, turn = dot, k
+		end
+	end
+	local flat = part.CFrame * CFrame.Angles(0, turn * math.pi / 2, 0)
+	local origin = CFrame.fromMatrix(part.Position - Vector3.new(0, 0.05, 0), flat.RightVector, Vector3.yAxis, -flat.LookVector)
+	local w, d = part.Size.X, part.Size.Z
+	if turn % 2 == 1 then
+		w, d = d, w
+	end
+	local base = Rooms.Sizes[place.size]
+	local doorX = math.clamp(origin:PointToObjectSpace(place.door.Position).X, -w / 2 + 2.5, w / 2 - 2.5)
+	place.shape = {
+		Name = base.Name, Width = math.floor(w), Depth = math.floor(d), Height = 10, Power = base.Power, Rent = base.Rent,
+		DoorX = doorX, Blocks = { { doorX, -math.floor(d) / 2 + 2.2, 5, 4.4 } }, -- where the door swings
+	}
+	place.origin, place.real = origin, part
+	-- how far the walls are, from a few spots on the floor
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	local skip = { workspace:FindFirstChild("Homes"), roomsFolder }
+	for _, p in part.Parent:GetDescendants() do
+		if p:IsA("MeshPart") then
+			table.insert(skip, p) -- the kitchenette and the mattress aren't walls
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	local reach = { -w / 2 - 0.5, w / 2 + 0.5, -d / 2 - 0.5, d / 2 + 0.5 }
+	for _, sx in { -0.35, 0, 0.35 } do
+		for _, sz in { -0.35, 0, 0.35 } do
+			local from = origin * Vector3.new(sx * w, 4, sz * d)
+			for k, dir in { -Vector3.xAxis, Vector3.xAxis, -Vector3.zAxis, Vector3.zAxis } do
+				local hit = workspace:Raycast(from, origin:VectorToWorldSpace(dir) * 60, params)
+				local at = origin:PointToObjectSpace(hit and hit.Position or from + origin:VectorToWorldSpace(dir) * 60)
+				local edge = k <= 2 and at.X or at.Z
+				reach[k] = k % 2 == 1 and math.min(reach[k], edge) or math.max(reach[k], edge)
+			end
+		end
+	end
+	place.bounds = reach
+end
+
+-- Who's standing in which real room, from where they are.
+local function standingIn(position)
+	for _, place in ordered do
+		local b = place.real and place.owner and place.bounds
+		if b then
+			local p = place.origin:PointToObjectSpace(position)
+			if p.X > b[1] and p.X < b[2] and p.Z > b[3] and p.Z < b[4] and p.Y > -1 and p.Y < 11 then
+				return place
+			end
+		end
+	end
+	return nil
+end
+
+local function track()
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local now = root and standingIn(root.Position)
+		local was = insideOf[player]
+		if now ~= was and (not was or was.real) then
+			if was then
+				Property.leaveBy(player)
+			end
+			if now then
+				Property.enterBy(player, now)
+			end
+		end
+	end
+end
+
 function Property.init()
 	local outside = Instance.new("Folder")
 	outside.Name = "StreetMachines"
@@ -708,9 +911,21 @@ function Property.init()
 	table.sort(ordered, function(a, b)
 		return a.address < b.address
 	end)
+	local real = {}
+	for _, r in CollectionService:GetTagged("HomeRoom") do
+		local address = r:GetAttribute("Address")
+		if address then
+			real[address] = r
+		end
+	end
 	for i, place in ordered do
 		places[place.address] = place
 		place.origin = CFrame.new(((i - 1) % 6 - 2.5) * 70, -140, (math.floor((i - 1) / 6) - 1) * 70)
+		place.shape = Rooms.Sizes[place.size]
+		if real[place.address] then
+			measure(place, real[place.address])
+		end
+		place.door:SetAttribute("Real", place.real ~= nil or nil)
 		place.door:SetAttribute("Rent", Rooms.Sizes[place.size].Rent)
 		showDoor(place)
 		-- The words on the prompt are different for everyone, so each device writes
@@ -750,6 +965,15 @@ function Property.init()
 		onPlace(player, kind, position, r)
 	end)
 	Phone.onAsk("Landlord", landlordAnswers)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local ok, err = pcall(track)
+			if not ok then
+				warn("Property track: " .. tostring(err))
+			end
+		end
+	end)
 
 	task.spawn(function()
 		while true do
