@@ -13,6 +13,9 @@
 	Chow is in the chow hall (JailBuilder J.chow): people sit on the stools (spots Chow, seats from
 	Objects.seat), a tray at ChowLine once a meal feeds you. The dayroom (J.dayroom) has the TV
 	(TVScreen, the radio's city news), chairs (spots TVSeat) and the showers (ShowerHead).
+	Your books (data.Jail.Books, BooksDirty, player attribute Books) are a jail account: laundry pays
+	into it, the Bank app sends to it (Remotes.Books), the commissary window (part Commissary) spends
+	it, and what's left is paid back as cash on the way out.
 	Saved as data.Jail = { Left, Of, L = level, Why, Phone, Cutters, Asked, Loads, Worked = seconds laundry took off }.
 ]]
 
@@ -23,6 +26,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local County = require(ReplicatedStorage.Shared.County)
+local Items = require(ReplicatedStorage.Shared.Items)
 local Data = require(script.Parent.Data)
 local Death = require(script.Parent.Death)
 local Dialog = require(script.Parent.Dialog)
@@ -68,6 +72,23 @@ local function of(player)
 	return data and data.Jail
 end
 
+-- Money on your books. dirty = how much of it was dirty cash, so getting it back doesn't clean it.
+local function books(player, amount, why, dirty)
+	local jail = of(player)
+	amount = math.floor(amount or 0)
+	if not jail or amount <= 0 then
+		return false
+	end
+	jail.Books = (jail.Books or 0) + amount
+	if dirty and dirty > 0 then
+		jail.BooksDirty = (jail.BooksDirty or 0) + math.min(dirty, amount)
+	end
+	player:SetAttribute("Books", jail.Books)
+	Data.ledger(player, 0, "+$" .. amount .. " on your books: " .. why)
+	return true
+end
+Jail.books = books -- (player, amount, why, dirty), also a test hook
+
 local function clock(seconds)
 	if seconds >= 3600 then
 		return ("%d:%02d:%02d"):format(seconds // 3600, seconds % 3600 // 60, seconds % 60)
@@ -84,6 +105,7 @@ local function show(player)
 	local jail = of(player)
 	player:SetAttribute("Inside", jail and County.Name or nil)
 	player:SetAttribute("Jailed", jail and math.ceil(jail.Left) or nil)
+	player:SetAttribute("Books", jail and jail.Books or nil)
 	player:SetAttribute("JailedFor", jail and jail.Why or nil)
 	player:SetAttribute("NoPhone", jail and not jail.Phone or nil)
 end
@@ -146,8 +168,16 @@ local function out(player, title, text, walk)
 	if not data or not data.Jail then
 		return
 	end
+	local left, dirty = data.Jail.Books or 0, math.min(data.Jail.BooksDirty or 0, data.Jail.Books or 0)
 	data.Jail = nil
 	booking[player] = nil
+	player:SetAttribute("Books", nil)
+	if left - dirty > 0 then -- what's left on your books, in cash
+		Inventory.addCash(player, left - dirty, "back from your books")
+	end
+	if dirty > 0 then
+		Inventory.addCash(player, dirty, nil, nil, true)
+	end
 	Dialog.close(player)
 	if walk and walkOut and spots.BookIn and player.Character then
 		walkOut(player, title, text)
@@ -217,8 +247,8 @@ local function laundry(part)
 		local off = math.clamp(most - (jail.Worked or 0), 0, fold.Off)
 		jail.Worked = (jail.Worked or 0) + off
 		knock(player, off)
-		Inventory.addCash(player, fold.Pay, "Jail laundry", "job")
-		Remotes.notify(player, off > 0 and "One load. " .. math.ceil(off) .. " seconds off." or "One load. $" .. fold.Pay .. ". That's all the time they'll take off for laundry.")
+		books(player, fold.Pay, "laundry")
+		Remotes.notify(player, (off > 0 and "One load. " .. math.ceil(off) .. " seconds off, " or "One load. That's all the time they'll take off for laundry. ") .. "$" .. fold.Pay .. " on your books.")
 	end)
 end
 
@@ -1199,6 +1229,96 @@ local function shower(head)
 	end)
 end
 
+-- The commissary window: soups, snacks, coffee and stamps, off your books.
+local function commissary(part)
+	local prompt = Use.prompt(part, "Commissary", "Window")
+	prompt.MaxActivationDistance = 7
+	local C = County.Commissary
+	local function shop(player, more)
+		local jail = of(player)
+		if not jail or not Use.near(player, part, 10) then
+			return
+		end
+		local say = speaker("Reyes", player)
+		local now = phase and phase.Is
+		if now == "Lockdown" or now == "Count" then
+			say(pick(C.Shut))
+			return
+		end
+		-- the dialog holds 5 choices: soups and stamps up front, the rest on a second page
+		local choices = {}
+		for i, entry in C.Items do
+			if (entry.Front == true) ~= (more == true) then
+				table.insert(choices, { "buy|" .. i, Items[entry.Id].Name .. "  $" .. entry.Price })
+			end
+		end
+		local cash = Inventory.cash(player)
+		if more then
+			table.insert(choices, { "back", "Soups and stamps" })
+		else
+			table.insert(choices, { "more", "Snacks and coffee" })
+			if cash > 0 then
+				table.insert(choices, { "put", "Put your $" .. cash .. " cash on your books" })
+			end
+		end
+		table.insert(choices, { "leave", "That's all" })
+		Dialog.open(player, part, "Ms. Reyes", C.Hello:format(jail.Books or 0), choices, function(key)
+			if of(player) ~= jail or not Use.near(player, part, 10) then
+				return
+			end
+			if key == "more" or key == "back" then
+				shop(player, key == "more")
+				return
+			elseif key == "put" then
+				local amount = Inventory.cash(player)
+				local ok, dirty = Inventory.takeCash(player, amount, "Put on your books")
+				if ok then
+					books(player, amount, "your cash", dirty)
+					say(C.Put:format(amount))
+				end
+			elseif type(key) == "string" and key:sub(1, 4) == "buy|" then
+				local entry = C.Items[tonumber(key:sub(5)) or 0]
+				if not entry then
+					return
+				end
+				if (jail.Books or 0) < entry.Price then
+					say(pick(C.Broke))
+					return
+				end
+				jail.Books -= entry.Price
+				player:SetAttribute("Books", jail.Books)
+				Data.ledger(player, 0, "-$" .. entry.Price .. " off your books: " .. Items[entry.Id].Name)
+				Inventory.addGoods(player, entry.Id, 1)
+				Remotes.WorldSound:FireAllClients("Rummage", part.Position)
+				say(pick(C.Sold))
+			else
+				return
+			end
+			task.delay(0.3, shop, player, more) -- anything else?
+		end)
+	end
+	Use.on(prompt, part, shop)
+end
+
+-- Somebody outside puts money on an inmate's books from the Bank app.
+local function sendBooks(player, userId, amount)
+	local other = Players:GetPlayerByUserId(userId)
+	amount = math.floor(amount)
+	if not other or other == player or not of(other) or of(player) then
+		return
+	end
+	if amount < County.Books.Least or amount > County.Books.Most then
+		return
+	end
+	if not Inventory.payClean(player, amount, "Books for " .. other.DisplayName) then
+		Remotes.notify(player, "Not enough clean money for that.")
+		return
+	end
+	books(other, amount, "from " .. player.DisplayName)
+	Remotes.notify(other, player.DisplayName .. " put $" .. amount .. " on your books.")
+	Remotes.notify(player, "$" .. amount .. " on " .. other.DisplayName .. "'s books.")
+end
+
 local function greet(player) -- somebody says something to the new guy
 	task.delay(spots.BookIn and 45 or 9, function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1240,6 +1360,11 @@ function Jail.init()
 			Objects.seat(s, place)
 		end
 	end
+	local hatch = place:FindFirstChild("Chow") and place.Chow:FindFirstChild("Commissary") -- not the spot of the same name
+	if hatch then
+		commissary(hatch)
+	end
+	Security.on(Remotes.Books, { rate = 1, burst = 3, types = { "number", "number" } }, sendBooks)
 	local line = place:FindFirstChild("ChowLine", true)
 	if line then
 		chowLine(line)

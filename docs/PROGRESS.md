@@ -63,7 +63,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Correctional officers (khaki and green, Officer Hale, Ruiz, Stark and Sgt. Okafor) and the daily schedule: count, chow, yard, dayroom, lockdown, called out, on a board, missing count adds time~~ (Round 133)
    - [x] ~~The building, part 1: booking (photo, prints, property bag, the uniform) and the walk out through the gate to the bus stop when your time is done~~ (Round 134)
    - [x] ~~The building, part 2: the chow hall and the dayroom (TV with city news, phones, showers)~~ (Round 135)
-   - [ ] Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window
+   - [x] ~~Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window~~ (Round 136)
    - [ ] Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)
    - [ ] The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball
    - [ ] Dominoes and chess for bragging rights, the library (pages that teach you something), letters
@@ -128,6 +128,41 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 136 (Dec 18, 2026): County Jail, step 4: money on your books and the commissary window
+
+**What I did**
+- **Your books:** inside, you have a jail account. It shows as "$X on your books" when you talk to the window, and every move goes in your ledger.
+  - Laundry pay now goes on your books instead of into your pocket.
+  - Cash you carry in can go on your books at the window ("Put your $50 cash on your books").
+  - People outside can put money on your books from the **Bank app**: while someone in the server is in County, a "County Jail: put money on their books" section lists them, with $20 and $100 buttons. It's paid from their clean money only.
+  - When you walk out, whatever's left comes back as cash. Dirty money you put in comes back dirty, so the jail can't wash money.
+- **The commissary window** is cut into the kitchen wall of the chow hall, with bars, a COMMISSARY sign and a rack of soups and stamps behind it. **Ms. Reyes** works it.
+  - On the first page: Soup $1, Stamps $1, "Snacks and coffee", put your cash on, "That's all".
+  - On the second page: Chips $2, Cookies $3, Coffee $2.
+  - It's shut during count and lockdown.
+- **New items:** Soup (instant noodles: food and a little health) and Stamps (for letters and paying people inside in later steps).
+
+**Tested in Studio**
+- Booked in with $50 ($10 of it dirty), walked to the window and pressed E: Ms. Reyes showed $0 on the books.
+- Put the $50 on, then bought 2 soups and stamps. The books went to $47, and the soups and stamps were in my pockets. The second page showed chips, cookies and coffee.
+- Laundry pay of $5 went on the books. On release, $52 came back as cash, and $10 of it was still dirty.
+- Console clean.
+
+**Fixed while testing**
+- The window part and Ms. Reyes's standing spot were both named "Commissary". The server found the spot first, so I now look inside the chow hall model.
+- My new code reused a name the jail already used (the release window). That stopped the whole jail from starting up. I renamed it.
+- The talk box only has room for 5 choices, so I split the menu into two pages.
+
+**What to test**
+- With a friend: one of you gets arrested, and the other opens Bank and taps $20 next to their name.
+- Fold laundry and check the pay lands on your books, then buy soups and walk out with the change.
+
+**Decisions**
+- **Prices:** soups and stamps cost $1, chips $2, cookies $3 and coffee $2.
+- **Sending money:** from $5 to $500 at a time, from clean money only.
+- **Your own cash** can go on your books at the window, so you don't lose it, and it isn't taken at booking.
+- **Leftover books** come back as cash on release, not to the bank.
 
 ## Round 135 (Dec 18, 2026): County Jail, step 3: the chow hall, the TV and the showers
 

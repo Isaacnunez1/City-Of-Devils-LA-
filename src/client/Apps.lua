@@ -22,6 +22,7 @@ end
 
 -- Bank -------------------------------------------------------------------------------------
 local bank
+local booksRemote = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Books")
 local moves = {} -- newest first: what went in and out since you joined
 bank = Phone.app("Bank", { "bank", Color3.fromRGB(74, 84, 100), 4 }, function()
 	local list = bank.list
@@ -52,14 +53,34 @@ bank = Phone.app("Bank", { "bank", Color3.fromRGB(74, 84, 100), 4 }, function()
 			Phone.map()
 		end
 	end)
-	label("Activity", list, { Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 4, TextSize = 16, FontFace = UIKit.BOLD })
+	-- County Jail: put money on somebody's books (Server.Jail, Remotes.Books)
+	local inside = {}
+	for _, other in Players:GetPlayers() do
+		if other ~= player and other:GetAttribute("Jailed") then
+			table.insert(inside, other)
+		end
+	end
+	if #inside > 0 and not player:GetAttribute("Jailed") then
+		label("County Jail: put money on their books", list, { Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 10, TextSize = 16, FontFace = UIKit.BOLD })
+		for i, other in inside do
+			local row = card(list, 10 + i, 52)
+			label(other.DisplayName, row, { Size = UDim2.new(1, -150, 1, 0), Position = UDim2.fromOffset(12, 0), TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd })
+			for k, amount in { 20, 100 } do
+				local send = UIKit.button("$" .. amount, Color3.fromRGB(52, 88, 108), row, { Size = UDim2.fromOffset(60, 34), Position = UDim2.new(1, -136 + (k - 1) * 66, 0, 9), TextSize = 15 })
+				send.Activated:Connect(function()
+					booksRemote:FireServer(other.UserId, amount)
+				end)
+			end
+		end
+	end
+	label("Activity", list, { Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 100, TextSize = 16, FontFace = UIKit.BOLD })
 	for i, move in moves do
-		local row = card(list, 4 + i, 44)
+		local row = card(list, 100 + i, 44)
 		label(move[1] > 0 and "Deposit" or "Withdrawal", row, { Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), TextSize = 16 })
 		label((move[1] > 0 and "+" or "-") .. UIKit.money(math.abs(move[1])), row, { Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), TextXAlignment = Enum.TextXAlignment.Right, FontFace = UIKit.BOLD, TextSize = 17, TextColor3 = move[1] > 0 and UIKit.MONEY or UIKit.WHITE })
 	end
 	if #moves == 0 then
-		label("No transactions today.", list, { Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 5, TextSize = 15, TextColor3 = UIKit.GREY })
+		label("No transactions today.", list, { Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 101, TextSize = 15, TextColor3 = UIKit.GREY })
 	end
 end)
 task.spawn(function()

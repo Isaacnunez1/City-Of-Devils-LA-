@@ -580,9 +580,31 @@ function J.chow(f)
 	wall(m, K, -70, K, -48, 7.4, w.high, BLOCK, nil, 0.8)
 	wall(m, K, -48, K, -46, 0, w.high, BLOCK, nil, 0.8)
 	wall(m, K, -46, K, -42, 8, w.high, BLOCK, nil, 0.8)
-	wall(m, K, -42, K, w.z1, 0, w.high, BLOCK, nil, 0.8)
+	wall(m, K, -42, K, -38.5, 0, w.high, BLOCK, nil, 0.8)
+	wall(m, K, -38.5, K, -34.5, 0, 3.4, BLOCK, nil, 0.8)
+	wall(m, K, -38.5, K, -34.5, 6.8, w.high, BLOCK, nil, 0.8)
+	wall(m, K, -34.5, K, w.z1, 0, w.high, BLOCK, nil, 0.8)
+	-- the commissary window (part Commissary, Ms. Reyes behind it), and the soups stacked on the rack behind her
+	local window = solid(m, V(1.8, 0.25, 4.4), C * at(K + 0.3, 3.5, -36.5), STEEL, M.Metal)
+	window.Name = "Commissary"
+	for z = -38.2, -34.8, 0.68 do
+		if math.abs(z + 36.5) > 0.5 then
+			deco(m, V(0.14, 3.4, 0.14), C * at(K, 5.1, z), BAR, M.Metal)
+		end
+	end
+	words(deco(m, V(5, 0.9, 0.1), C * at(K + 0.48, 8, -36.5) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "COMMISSARY", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	mark("Commissary", C * at(-83, 0, -36.5) * turn(-pi / 2))
+	for row = 0, 2 do
+		solid(m, V(1.4, 0.2, 5), C * at(-85.3, 1.6 + row * 1.8, -36.5), rgb(84, 70, 52), M.Wood)
+		for n = 0, 6 do
+			if rng:NextNumber() < 0.8 then
+				deco(m, V(0.9, 0.6, 0.6), C * at(-85.3, 2 + row * 1.8, -38.6 + n * 0.7), n % 3 == 0 and rgb(196, 186, 150) or rgb(176, 54, 42), M.Plastic)
+			end
+		end
+	end
 	deco(m, V(0.06, 4.6, 6), C * at(K + 0.45, 2.3, -73), TRIM, M.Plaster).CastShadow = false
-	deco(m, V(0.06, 4.6, 10), C * at(K + 0.45, 2.3, -37), TRIM, M.Plaster).CastShadow = false
+	deco(m, V(0.06, 4.6, 3.5), C * at(K + 0.45, 2.3, -40.25), TRIM, M.Plaster).CastShadow = false
+	deco(m, V(0.06, 4.6, 2.5), C * at(K + 0.45, 2.3, -33.25), TRIM, M.Plaster).CastShadow = false
 	words(deco(m, V(6, 1, 0.1), C * at(K + 0.48, 9.2, -59) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "NO TALKING IN LINE", rgb(200, 198, 184), Enum.Font.SpecialElite)
 	tube(m, -83.5, w.high - 0.8, -59, 6, 22, 0.7)
 	for k = 0, 2 do -- the kettles and the stove

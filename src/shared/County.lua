@@ -90,6 +90,27 @@ return {
 		{ Key = "Pruitt", Name = "Officer Pruitt", Seed = 171, Post = "BookOfficer", Lines = { "Line's on the floor. Stand on it.", "Smile. Or don't. Nobody looks at these.", "I've booked your cousin. I'll book your kids." } },
 		{ Key = "Dunbar", Name = "Ms. Dunbar", Seed = 188, Post = "BookClerk", Her = true, Lines = { "Your things stay in the bag till you leave. Don't ask me for them before then.", "I don't make the rules, baby. I just sign the forms.", "Next." } },
 		{ Key = "Lou", Name = "Big Lou", Seed = 203, Post = "Cook", Kind = "Inmate", Lines = { "Line moves when it moves.", "Six years on this spoon. I know what you want before you do.", "Extra scoop costs a soup. Don't look at me like that." } },
+		{ Key = "Reyes", Name = "Ms. Reyes", Seed = 214, Post = "Commissary", Her = true, Lines = { "Window's open. Books only, no IOUs.", "You want soups, you need money on your books.", "I count every soup. Don't test me." } },
+	},
+	-- Your books: a jail account (data.Jail.Books). Laundry pays into it, people outside put money on it
+	-- from the Bank app (Remotes.Books), you can put your own cash on it at the window. What's left comes
+	-- back as cash when you walk out. Least/Most = what one send from the phone can be.
+	Books = { Least = 5, Most = 500 },
+	-- The commissary window in the kitchen wall (part Commissary, Ms. Reyes). Paid from your books.
+	-- Soups and stamps are what people trade inside (paying for favors comes in a later step).
+	Commissary = {
+		Items = { -- Front = on the first page of the window's menu
+			{ Id = "Soup", Price = 1, Front = true },
+			{ Id = "Chips", Price = 2 },
+			{ Id = "Cookies", Price = 3 },
+			{ Id = "Coffee", Price = 2 },
+			{ Id = "Stamps", Price = 1, Front = true },
+		},
+		Hello = "You've got $%d on your books. What do you need?",
+		Shut = { "Window's closed during count.", "Lights out. Window's shut till morning." },
+		Broke = { "Not enough on your books, baby.", "Your books say no." },
+		Put = "Okay. $%d on your books. Don't lose your slip.",
+		Sold = { "Here.", "There you go.", "Next." },
 	},
 	-- The chow hall (JailBuilder J.chow): a tray at the serving line, once a meal, fills you up (Server.Needs)
 	Chow = {
