@@ -1403,4 +1403,36 @@ function Kit.insides()
 	return ("%d buildings, %d rooms; no room yet: %s"):format(made, rooms, table.concat(left, ", "))
 end
 
+-- The number by each front door: the real address on homes you can rent, its own made-up
+-- number on every other house (the kit's copies all said the same one). Run after I.rentable().
+function Kit.numbers()
+	local doors = {}
+	for _, d in workspace.Homes:GetChildren() do
+		local n = d:IsA("BasePart") and d.Name:match("^(%d+)")
+		if n then
+			table.insert(doors, { d = d, n = n })
+		end
+	end
+	local real, made = 0, 0
+	for _, plate in workspace:GetDescendants() do
+		local label = plate.Name == "HouseNumber" and plate:IsA("BasePart") and plate:FindFirstChildWhichIsA("TextLabel", true)
+		if label then
+			local best, far = nil, 9
+			for _, e in doors do
+				local gap = (e.d.Position - plate.Position).Magnitude
+				if gap < far then
+					best, far = e, gap
+				end
+			end
+			if best then
+				label.Text, real = best.n, real + 1
+			else
+				local p = plate.Position
+				label.Text, made = tostring(1100 + (math.floor(p.X * 7 + p.Z * 13) % 890)), made + 1
+			end
+		end
+	end
+	return ("%d plates with the real address, %d with their own number"):format(real, made)
+end
+
 return Kit

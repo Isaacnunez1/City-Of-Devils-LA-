@@ -64,6 +64,25 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 ---
 
+## Round 59 (Dec 17, 2026): walking through the door, for real
+
+Your note: "make sure you can walk through the doors... then you can close the door once you're inside."
+
+**What I checked, with the real keys (no moving the player)**
+- Rented 868 Dos Rios Rd and the door swung open. Held W from the sidewalk and walked through the doorway, 16 steps, into the room. The game counted me as inside.
+- Turned round inside, pressed E on the door: "Shut the door". It closed, and I stayed where I was, inside.
+- Opened it again from inside and walked back out onto the sidewalk. The game counted me as outside.
+- Shut it from outside and walked into it: it stopped me at the doorway. A shut door is solid.
+
+**What's new**
+- **Any door opens from the inside, whoever you are.** If you're in a place that isn't yours (a friend's, or one that got taped off or lost its renter), the door says "Open the door". It stays open while anyone is standing in the doorway, and shuts by itself once it's clear. A friend inside your place can open and shut your door too.
+- **The last teleport out of a home is gone.** When the police taped off a home, anyone still inside used to be moved out to the street. Now they walk out through the door like everyone else.
+- **House numbers match the address.** Every cottage said "1318" (the kit's number). Now 81 rentable houses show their real number (868 Dos Rios Rd says 868), and the rest have numbers of their own.
+
+**Still teleporting, until their step comes up:** the 18 homes in the old solid buildings and the Rust St warehouse bays. Both get rebuilt with real insides next (the warehouse is the very next round). Then nothing in the game moves you through a wall.
+
+---
+
 ## Round 58 (Dec 17, 2026): your home is inside its own building
 
 **What's new**

@@ -104,6 +104,7 @@ local function swing(place)
 		return
 	end
 	local open = (place.openUntil ~= nil or place.doorOpen == true) and not (place.home and place.home.Sealed)
+		or place.letOut == true -- somebody inside opened it to leave
 	for _, model in realDoors(place) do
 		Doors.set(model, open)
 	end
@@ -176,7 +177,7 @@ local function goOut(player)
 	insideOf[player] = nil
 	place.people[player] = nil
 	player:SetAttribute("Inside", nil)
-	if not place.real or Use.alive(player) and place.home and place.home.Sealed then -- (the police walk you out of a sealed place)
+	if not place.real then -- (a real room: you're already standing where you are)
 		move(player, place.door.CFrame * CFrame.new(0, 3.2 - place.door.Size.Y / 2, -2.6))
 	end
 	for _, fn in leaveHooks do
@@ -423,8 +424,47 @@ local function rent(player, place)
 	end
 end
 
+-- Anybody standing in or right by the doorway (a door never shuts on someone).
+local function inDoorway(place)
+	for _, other in Players:GetPlayers() do
+		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - place.door.Position).Magnitude < 5 then
+			return true
+		end
+	end
+	return false
+end
+
+-- On the room side of a real door. A door always opens from the inside, whoever you are.
+local function onInnerSide(player, place)
+	local root = place.real and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return root ~= nil and place.door.CFrame:PointToObjectSpace(root.Position).Z > 0.3
+end
+
 local kicking, measure
 local function onDoor(player, place, heldFor)
+	if onInnerSide(player, place) and (place.owner ~= player or place.home.Sealed) then
+		if place.owner and not place.home.Sealed then
+			place.doorOpen = not (place.doorOpen or place.openUntil) -- a guest opens or shuts it
+			if not place.doorOpen then
+				place.openUntil = nil
+			end
+		elseif place.letOut then
+			place.letOut = nil
+		else
+			place.letOut = true -- swings shut again behind you, once the doorway's clear
+			task.spawn(function()
+				task.wait(Config.LetOutSeconds)
+				while place.letOut and inDoorway(place) do
+					task.wait(1)
+				end
+				place.letOut = nil
+				showDoor(place)
+			end)
+		end
+		showDoor(place)
+		return
+	end
 	if place.owner == nil then
 		rent(player, place)
 	elseif place.home.Sealed then -- cutting the tape is a crime, even on your own door
@@ -711,7 +751,7 @@ end
 -- Everybody out, and tape on the door if it's sealed.
 function Property.seal(place)
 	for person in table.clone(place.people) do
-		if not person:GetAttribute("Cuffed") then
+		if not person:GetAttribute("Cuffed") and not place.real then -- (in a real room they walk out the door themselves)
 			goOut(person)
 		end
 	end

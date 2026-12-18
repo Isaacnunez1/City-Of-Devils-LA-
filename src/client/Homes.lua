@@ -11,11 +11,18 @@ local Intro = require(script.Parent.Intro)
 
 local player = Players.LocalPlayer
 
+local function inner(door) -- standing on the room side of a real door
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return door:GetAttribute("Real") and root ~= nil and door.CFrame:PointToObjectSpace(root.Position).Z > 0.3
+end
+
 local function describe(door, prompt)
 	local owner = door:GetAttribute("OwnerId") or 0
 	local address = door:GetAttribute("Address")
 	local action, object, hold
-	if owner == 0 then
+	if inner(door) and (owner ~= player.UserId or door:GetAttribute("Sealed")) then
+		action, object, hold = door:GetAttribute("Open") and "Shut the door" or "Open the door", "", 0.15
+	elseif owner == 0 then
 		action, object, hold = "Rent this place", address .. "  $" .. (door:GetAttribute("Rent") or 0) .. " a day", 1
 	elseif door:GetAttribute("Sealed") then
 		action, object, hold = "Cut the tape", "Sealed by the police", Config.BreakInSeconds
@@ -53,6 +60,31 @@ local function watch(door)
 	end
 	refresh()
 end
+
+-- Which side of the door you're on changes the words, so a door on screen is looked at again.
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local shown = {}
+ProximityPromptService.PromptShown:Connect(function(prompt)
+	if prompt.Name == "DoorPrompt" and prompt.Parent and prompt.Parent:GetAttribute("Real") then
+		shown[prompt] = true
+		describe(prompt.Parent, prompt)
+	end
+end)
+ProximityPromptService.PromptHidden:Connect(function(prompt)
+	shown[prompt] = nil
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.3)
+		for prompt in shown do
+			if prompt.Parent then
+				describe(prompt.Parent, prompt)
+			else
+				shown[prompt] = nil
+			end
+		end
+	end
+end)
 
 task.spawn(function()
 	local homes = workspace:WaitForChild("Homes", 30)

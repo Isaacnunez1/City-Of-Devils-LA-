@@ -82,6 +82,7 @@ return {
 	WatchedSeconds = 35, -- somebody hanging around outside your door this long and you hear about it
 	WatchedRange = 42,
 	BrokenDoorSeconds = 120, -- how long a kicked-in door stays open
+	LetOutSeconds = 8, -- a door opened from inside by someone leaving shuts after this, once nobody is in the doorway
 	StreetMachines = 4, -- machines you can leave outside (gone to storage when you leave)
 
 	-- Making Redline
