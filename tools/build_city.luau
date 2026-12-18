@@ -2758,6 +2758,156 @@ function B.landmarks()
 	end)
 end
 
+-- Green signs at the corners pointing the way to the other districts, and big ones at the freeway
+-- ramps (DESIGN.md 12b item 5). Safe to run again.
+B.TOWNS = {
+	{ "THE FLATS", 0, 0 },
+	{ "DOWNTOWN", -70, -1120 },
+	{ "BARRIO CENIZA", 770, -175 },
+	{ "KINGSDALE", -640, -95 },
+	{ "JADE ROW", 760, -1100 },
+	{ "INDUSTRIAL BELT", -1210, -880 },
+	{ "PORT DIABLO", -1230, 250 },
+	{ "LA LÍNEA", 910, 210 },
+}
+local GREEN = rgb(30, 88, 56)
+local function blade(m, cf, size, text, sub)
+	local b = deco(m, size, cf, GREEN, M.Metal)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 30
+		gui.LightInfluence = 1
+		gui.MaxDistance = 260
+		local edge = Instance.new("Frame") -- the white border
+		edge.Size, edge.Position = UDim2.new(1, -10, 1, -10), UDim2.fromOffset(5, 5)
+		edge.BackgroundTransparency = 1
+		local line = Instance.new("UIStroke")
+		line.Color, line.Thickness, line.Transparency = rgb(226, 230, 222), 2.5, 0.15
+		line.Parent = edge
+		edge.Parent = gui
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size, label.Position = UDim2.new(1, -24, sub and 0.62 or 0.8, 0), UDim2.new(0, 12, sub and 0.06 or 0.1, 0)
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBold
+		label.TextColor3 = rgb(236, 238, 230)
+		label.Text = type(text) == "function" and text(face) or text
+		label.Parent = gui
+		if sub then
+			local small = label:Clone()
+			small.Size, small.Position = UDim2.new(1, -24, 0.24, 0), UDim2.new(0, 12, 0.7, 0)
+			small.Font = Enum.Font.GothamMedium
+			small.Text = sub
+			small.Parent = gui
+		end
+		gui.Parent = b
+	end
+	picture(b, "WallGrime", Enum.NormalId.Front, 6, 2, 0.55) -- road dirt
+	picture(b, "WallGrime", Enum.NormalId.Back, 6, 2, 0.55)
+	return b
+end
+
+function B.guideSigns()
+	local Hoods = require(game:GetService("ReplicatedStorage").Shared.Hoods)
+	return stage("GuideSigns", function(f)
+		local box = OverlapParams.new()
+		box.FilterType = Enum.RaycastFilterType.Exclude
+		box.FilterDescendantsInstances = { workspace:FindFirstChild("Cars"), workspace:FindFirstChild("People") }
+		local function clear(cf, size)
+			for _, p in workspace:GetPartBoundsInBox(cf, size, box) do
+				if p.CanCollide and p.Transparency < 0.95 then
+					return false
+				end
+			end
+			return true
+		end
+		local seen, count = {}, 0
+		for _, block in Hoods.all() do
+			for _, d in { V(-70, 0, -70), V(70, 0, -70), V(-70, 0, 70), V(70, 0, 70) } do
+				local c = V(block.middle.X, 0, block.middle.Y) + d
+				local ix, iz = math.round((c.X - 70) / 140), math.round((c.Z - 70) / 140)
+				local key = ix .. "," .. iz
+				local road = workspace:Raycast(c + V(0, 120, 0), V(0, -240, 0))
+				if not seen[key] and (ix + iz) % 2 == 0 and road and road.Material == M.Asphalt then
+					seen[key] = true
+					local here = Hoods.district(c)
+					here = here == "The Flats" and "THE FLATS" or here:upper()
+					local towns = {}
+					for _, t in B.TOWNS do
+						if t[1] ~= here then
+							table.insert(towns, { name = t[1], to = V(t[2], 0, t[3]) - c })
+						end
+					end
+					table.sort(towns, function(a, b)
+						return a.to.Magnitude < b.to.Magnitude
+					end)
+					for _, s in { V(1, 0, 1), V(-1, 0, 1), V(1, 0, -1), V(-1, 0, -1) } do
+						local spot = c + s * 21.5
+						local down = workspace:Raycast(spot + V(0, 60, 0), V(0, -120, 0))
+						if down and down.Material ~= M.Asphalt and math.abs(down.Position.Y - road.Position.Y) < 2 and clear(CFrame.new(down.Position + V(0, 7, 0)), V(1.6, 12, 1.6)) then
+							local m = model(f, "GuideSign")
+							local base = down.Position
+							cyl(m, 13.5, 0.35, CFrame.new(base + V(0, 6.75, 0)), rgb(120, 122, 118), M.Metal)
+							for i = 1, 3 do
+								local t = towns[i]
+								local along = math.abs(t.to.X) > math.abs(t.to.Z) and V(1, 0, 0) or V(0, 0, 1)
+								local out = along * (t.to:Dot(along) >= 0 and 4.6 or -4.6) -- it hangs off the pole on the side it points to
+								local cf = CFrame.lookAt(base + out, base + out + along:Cross(V(0, 1, 0))) * at(0, 13.2 - i * 1.25, 0) -- long side along the way to go
+								local to = t.to.Unit
+								blade(m, cf, V(8.5, 1.1, 0.1), function(face)
+									local right = face == Enum.NormalId.Front and -cf.RightVector or cf.RightVector -- how the reader sees it
+									return to:Dot(right) >= 0 and t.name .. "  →" or "←  " .. t.name
+								end)
+							end
+							count += 1
+							break
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+-- Freeway signs where a street becomes an on-ramp: which freeway, and where it takes you.
+B.RAMPS = {
+	{ "B6 Ramp", "P4  PORT FWY  WEST", "PORT DIABLO  ·  INDUSTRIAL BELT" },
+	{ "Sereno West", "D1  DIABLO FWY", "DOWNTOWN  ·  INDUSTRIAL BELT" },
+	{ "Sereno East", "D1  DIABLO FWY", "DOWNTOWN  ·  JADE ROW" },
+}
+function B.freewaySigns()
+	local roads = {}
+	local ok, W = pcall(require, game:GetService("ServerStorage"):FindFirstChild("WorldBuilder"))
+	for _, r in ok and W.ROADS or {} do
+		roads[r.name] = r
+	end
+	return stage("FreewaySigns", function(f)
+		for _, e in B.RAMPS do
+			local r = roads[e[1]]
+			if r then
+				local a, b = V(r.points[1][1], 0, r.points[1][2]), V(r.points[2][1], 0, r.points[2][2])
+				local way = (b - a).Unit -- the way traffic goes onto the ramp
+				local side = way:Cross(V(0, 1, 0)) -- to the right of it
+				local spot = a - way * 12 + side * ((r.wide or 18) / 2 + 3)
+				local down = workspace:Raycast(spot + V(0, 80, 0), V(0, -160, 0))
+				if down then
+					local m = model(f, "FreewaySign")
+					local base = down.Position
+					local face = CFrame.lookAt(base, base - way) -- facing the drivers coming
+					for _, sx in { -4.5, 4.5 } do
+						solid(m, V(0.7, 17, 0.7), face * at(sx, 8.5, 0.6), rgb(120, 122, 118), M.Metal)
+					end
+					local sign = blade(m, face * at(0, 14.2, 0), V(13, 5.4, 0.25), e[2], e[3])
+					sign.CanCollide = false
+					deco(m, V(12, 0.25, 1.2), face * at(0, 11.4, 0.3), rgb(70, 70, 68), M.DiamondPlate)
+				end
+			end
+		end
+	end)
+end
+
 function B.atms()
 	local source = workspace:FindFirstChild("ATM")
 	tag(source, "ATM")

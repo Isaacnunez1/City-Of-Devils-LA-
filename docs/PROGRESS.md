@@ -17,7 +17,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)~~ (Round 114)
    - [x] ~~Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers~~ (Round 115)
    - [x] ~~Finding your way, part 1: tall lit signs over important places, and a marker in the sky over the place you pinned~~ (Round 117)
-   - [ ] Finding your way, part 2: green street signs pointing to districts, and freeway signs at the ramps
+   - [x] ~~Finding your way, part 2: green street signs pointing to districts, and freeway signs at the ramps~~ (Round 118)
    - [ ] The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)
    - [ ] The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
    - [ ] Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)
@@ -108,6 +108,24 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+
+---
+
+## Round 118 (Dec 18, 2026): finding your way, part 2
+
+**Green street signs pointing to districts.** On every other street corner across the city (70 corners) there's a pole with green blades, like real LA street signs, each pointing to one of the three nearest districts: "KINGSDALE →", "← BARRIO CENIZA", "LA LÍNEA →" and so on. They point the way you'd go along that street, and read from both sides. A sign never points to the district you're already in.
+
+**Freeway signs at the ramps.** Big green signs on two legs stand just before the three freeway on-ramps, facing the drivers:
+- "P4 PORT FWY WEST: PORT DIABLO · INDUSTRIAL BELT" on the ramp up from under the B6
+- "D1 DIABLO FWY: DOWNTOWN · INDUSTRIAL BELT" on Sereno St (west ramp)
+- "D1 DIABLO FWY: DOWNTOWN · JADE ROW" on Sereno St (east ramp)
+
+**Tested in Studio:** looked at the corner signs from a Flats street corner (arrows point the right way, text readable from both sides) and at the ramp signs from the road. No errors.
+
+**Decisions for you to check:**
+- Signs go on every other corner (a checkerboard), only where a real street crosses, so the streets don't fill up with poles.
+- The Port and La Línea count as places to point to, like the districts.
+- The blades hang off to one side of the pole so the pole never hides the words.
 
 ---
 
