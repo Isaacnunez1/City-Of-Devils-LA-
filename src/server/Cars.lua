@@ -41,6 +41,7 @@ local People = require(script.Parent.People)
 local Phone = require(script.Parent.Phone)
 local Police = require(script.Parent.Police)
 local Property = require(script.Parent.Property)
+local Rooms = require(game:GetService("ReplicatedStorage").Shared.Rooms)
 local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
@@ -1294,7 +1295,7 @@ local function check(car, dt)
 			local moved = ((root.Position - car.safe.Position) * FLAT).Magnitude
 			local kick = now - (car.kicked or -99) < 5 and car.model:GetAttribute("Kick") or 1
 			local allowed = car.def.Top * 1.45 * kick * (now - car.safeAt) + 14
-			if moved > allowed or root.Position.Y > 60 or root.Position.Y < -20 then
+			if moved > allowed or root.Position.Y > 60 or root.Position.Y < -20 and not car.bay then -- (warehouse bays are underground)
 				root.CFrame, root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = car.safe, Vector3.zero, Vector3.zero
 				car.before, car.crashed = nil, now + 1
 				Security.addSuspicion(driver, moved > allowed + 60 and 3 or 1, ("Car moved %d studs too far"):format(moved - allowed))
@@ -1313,6 +1314,133 @@ local function check(car, dt)
 			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 			root.Anchored = true
 			car.chassis = nil
+		end
+	end
+end
+
+-- Warehouse bays ---------------------------------------------------------------------------------------------------------
+-- The renter drives slowly into the roll-up door of their bay (Rooms Warehouse), nose first or backing in, and the car
+-- and everybody in it are inside, parked square to the door. Driving back up to the door from inside takes it out again.
+-- One car at a time (place.car), and only if the floor by the door is clear of machines.
+local BAY = { Out = 16, Wide = 6, Slow = 16, Room = 6, Leave = 1.8 }
+-- (how far out the door starts noticing you, how far either side, how fast; room left behind it to load the back,
+-- and how close its end has to get to the door from inside to go out)
+local function relocate(car, ground) -- the car (and whoever's in it) somewhere else at once, on the ground at ground
+	local root, low = car.root, car.def.Low
+	for _, seat in car.seats do
+		if seat.who then
+			Security.allowTeleport(seat.who, 3)
+		end
+	end
+	root.Anchored = true
+	root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+	car.model:PivotTo(ground * at(0, low[4], low[5]))
+	car.safe, car.safeAt, car.before, car.crashed = root.CFrame, os.clock(), nil, os.clock() + 1.5
+	local driver = car.seats[1].who
+	task.delay(0.15, function()
+		if driver and car.seats[1].who == driver and not car.gone then
+			root.Anchored = false
+			root:SetNetworkOwner(driver)
+		end
+	end)
+end
+
+local function parking(place, car) -- inside: centred on the door, room to walk round its back end
+	local size = Rooms.Sizes[place.size]
+	return place.origin * at(size.DoorX, 0, -size.Depth / 2 + BAY.Room + car.def.Low[3] / 2)
+end
+
+local function clearInside(place, car, spot)
+	local half = V(car.def.Low[1] / 2 + 0.5, 0, car.def.Low[3] / 2 + 0.5)
+	local centre = place.origin:PointToObjectSpace(spot.Position)
+	for _, live in place.site and place.site.live or {} do
+		local model, def = live.model, live.def
+		if model and not def.Hidden and live.record.K ~= "Boxes" then
+			local x, z = model:GetAttribute("X") or 0, model:GetAttribute("Z") or 0
+			local w, d = (model:GetAttribute("W") or 0) / 2, (model:GetAttribute("D") or 0) / 2
+			if math.abs(x - centre.X) < w + half.X and math.abs(z - centre.Z) < d + half.Z then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function pullIn(car, place, noseIn)
+	local spot = parking(place, car)
+	local driver = car.seats[1].who
+	if not clearInside(place, car, spot) then
+		if not car.bayWarned or os.clock() - car.bayWarned > 8 then
+			car.bayWarned = os.clock()
+			Remotes.notify(driver, "There's stuff in the way inside. Clear the floor by the door.")
+		end
+		return
+	end
+	Remotes.WorldSound:FireAllClients("TrunkOpen", place.door.Position)
+	relocate(car, spot * (noseIn and CFrame.Angles(0, math.pi, 0) or CFrame.identity))
+	car.bay, place.car = place, car
+	for _, seat in car.seats do
+		if seat.who then
+			Property.enterBy(seat.who, place)
+		end
+	end
+end
+
+local function pullOut(car, place)
+	local door = place.door
+	local ground = door.CFrame * at(0, -door.Size.Y / 2, 0) -- the door's -Z looks out at the street
+	local toDoor = place.origin:VectorToObjectSpace(car.root.CFrame.LookVector).Z < 0 -- front end at the door: it goes out nose first
+	local out = ground * at(0, 0, -(car.def.Low[3] / 2 + 3)) * (toDoor and CFrame.identity or CFrame.Angles(0, math.pi, 0))
+	relocate(car, CFrame.new(out.Position) * out.Rotation)
+	if place.car == car then
+		place.car = nil
+	end
+	car.bay = nil
+	for _, seat in car.seats do
+		if seat.who then
+			Property.leaveBy(seat.who)
+		end
+	end
+	Remotes.WorldSound:FireAllClients("TrunkOpen", door.Position)
+end
+
+local function bays()
+	for _, place in Property.all() do
+		if place.size == "Warehouse" and place.owner and place.room and place.door then
+			local inside = place.car
+			if inside and (inside.gone or inside.bay ~= place) then
+				place.car, inside = nil, nil
+			end
+			if inside then
+				local driver = inside.seats[1].who
+				local spot = place.origin:PointToObjectSpace(groundOf(inside).Position)
+				local size = Rooms.Sizes[place.size]
+				if driver and math.abs(spot.X - size.DoorX) < BAY.Wide and spot.Z < -size.Depth / 2 + inside.def.Low[3] / 2 + BAY.Leave then
+					pullOut(inside, place) -- backed or driven up to the door from inside
+				end
+			else
+				for _, car in byModel do
+					local driver = car.seats[1].who
+					if driver and (driver == place.owner) and not car.bay and not car.gone and speedOf(car) < BAY.Slow then
+						local spot = place.door.CFrame:PointToObjectSpace(groundOf(car).Position)
+						if math.abs(spot.X) < BAY.Wide and spot.Z < 0 and spot.Z > -(BAY.Out + car.def.Low[3] / 2) then
+							local facing = place.door.CFrame:VectorToObjectSpace(car.root.CFrame.LookVector).Z
+							local moving = place.door.CFrame:VectorToObjectSpace(car.root.AssemblyLinearVelocity).Z
+							if math.abs(facing) > 0.8 and moving > 1 then -- square to the door and rolling into it
+								pullIn(car, place, facing > 0)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, car in byModel do -- the lease ended with it inside: it's out on the street
+		local place = car.bay
+		if place and (not place.room or not place.room.Parent or place.car ~= car) and not car.gone then
+			car.bay = nil
+			local door = place.door
+			relocate(car, door.CFrame * at(0, -door.Size.Y / 2, -(car.def.Low[3] / 2 + 3)))
 		end
 	end
 end
@@ -1402,6 +1530,15 @@ function Cars.init()
 	end
 	openLot()
 	Phone.onAsk("Ray", answers)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local ok, err = pcall(bays)
+			if not ok then
+				warn("Cars bays: " .. tostring(err))
+			end
+		end
+	end)
 
 	Security.on(Remotes.CarOut, { rate = 2, burst = 4, types = {} }, getOut)
 	Security.on(Remotes.Horn, { rate = 3, burst = 5, types = {} }, function(player)

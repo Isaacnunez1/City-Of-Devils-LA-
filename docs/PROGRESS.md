@@ -15,7 +15,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Gunfire up close: the death whistle, impact sounds, bullets skipping off the ground~~ (Round 53)
    - [x] ~~Getting in and out of cars shows you opening the door, sliding in and shutting it (and climbing out)~~ (Round 54)
    - [x] ~~Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price~~ (Round 55)
-   - [ ] Box trucks drive into your warehouse bay through the roll-up door (so you can load drums inside, out of sight)
+   - [x] ~~Box trucks drive into your warehouse bay through the roll-up door (so you can load drums inside, out of sight)~~ (Round 56)
    - [ ] Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record
    - [ ] Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline
    - [ ] Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)
@@ -47,6 +47,29 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
+## Round 56 (Dec 17, 2026): driving into your warehouse bay
+
+**What's new**
+- **If you rent a bay at the Rust St Warehouse, you can drive in.** Roll slowly up to your roll-up door, either nose first or backing in, and you and your car (and anybody riding with you) are inside the bay. The car stops 6 feet in from the door, so there's room to walk round the back and open the doors.
+- **Load drums inside, where nobody can see.** Fill a drum, wheel it to the truck, roll it in, all behind your own door.
+- **To leave, drive back up to the door** from inside, forwards or in reverse, and you come out on the street the same way you were facing.
+- Any car works, not only box trucks. Only one car fits in the bay at a time, and only the renter can drive in.
+- If there's a machine standing in the way by the door, you get a text: "There's stuff in the way inside. Clear the floor by the door."
+- If your lease ends with the car inside, it ends up parked out front.
+
+**What to test**
+- Rent a bay, take a box truck, back it up to your door slowly. Inside, open the back and load a drum, then drive out.
+
+**Checks I ran**
+- In a test I rented Rust St Warehouse #1, drove a box truck in nose first, then again backing in. It parked inside, square to the door, and the game counted me as inside. Driving forward to the door put me back on the street, 18 feet out, facing the street. No errors.
+
+**Choices I made (please check)**
+- **You go in by driving into the door slowly** (about walking-to-jogging pace) and square to it, with no button. Fast or at an angle, you just hit the wall.
+- **Only the renter, driving**, can take a car in, so nobody can use your bay as a hiding spot.
+- **One car at a time.** The bay is 60 by 44 feet, room for a box truck plus your machines.
+
+---
+
 ## Round 55 (Dec 17, 2026): selling Redline by the drum at the port
 
 **What's new**
@@ -71,7 +94,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **A drum is 55 cans' worth**, one can being a gallon. That makes a full truck 660 cans, so it's for big warehouse setups, not your first week.
 - **Your hired workers don't touch the drum filler.** Drums need a hand truck, so that's on you.
 - **Ozzie doesn't ask for orders or deadlines** like Fausto. He just buys whenever you show up.
-- **Still to come:** box trucks don't drive into your warehouse bay yet. The bay is a room you walk into, so that's its own job, next on the list.
+- **Box trucks drive into the bay** since Round 56.
 
 ---
 

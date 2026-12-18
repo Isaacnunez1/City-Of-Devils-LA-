@@ -145,6 +145,32 @@ local function goOut(player)
 	end
 end
 
+-- In or out through the roll-up door, sitting in a car (Server.Cars moves the car with them in it).
+function Property.enterBy(player, place)
+	if not place.room or insideOf[player] == place then
+		return
+	end
+	for _, fn in enterHooks do
+		task.spawn(fn, player, place)
+	end
+	insideOf[player] = place
+	place.people[player] = true
+	player:SetAttribute("Inside", place.address)
+end
+
+function Property.leaveBy(player)
+	local place = insideOf[player]
+	if not place then
+		return
+	end
+	insideOf[player] = nil
+	place.people[player] = nil
+	player:SetAttribute("Inside", nil)
+	for _, fn in leaveHooks do
+		task.spawn(fn, player, place)
+	end
+end
+
 -- They're being taken somewhere else (Server.Jail moves them).
 function Property.release(player)
 	local place = insideOf[player]
