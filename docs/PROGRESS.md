@@ -67,7 +67,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)~~ (Round 137)
    - [x] ~~The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball~~ (Round 138)
    - [x] ~~Dominoes and chess for bragging rights, the library (pages that teach you something), letters~~ (Round 139)
-   - [ ] People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out
+   - [x] ~~People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out~~ (Round 140)
    - [ ] Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns
    - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
 
@@ -128,6 +128,30 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 140 (Dec 18, 2026): County Jail, step 8: people inside
+
+**What I did**
+- Three groups inside, by part of the city (all made up): **the Flats** (shot-caller Cruz), **Ceniza** (Big Tito) and **the Harbor** (Moses). Two new inmates, Smiley and Junebug. Each group has its own table in the chow hall, with its name scratched into the top; at chow the group sits there and the others take the free tables.
+- **Respect inside** (never on screen, you feel it in how people talk to you): winning ball games and table games, jail jobs, and knocking someone out in a fight all add to it; losing a fight or sitting at another group's table costs you. Levels: new, known, respected, somebody.
+- Talking to a shot-caller: "Where you from?" You can ask to run with them once you're known, ask what they need, or talk about something else. Their people talk to you differently once you're in.
+- **Favors that pay off outside:** Cruz wants 3 soups (Ray at the car lot then takes 10% off your cars), Tito wants 2 coffees (Nando pays you 15% more for stripped cars), Moses wants 3 stamps (Beto trusts you more right away).
+- When you get out, half your respect from that stay (25 at most) turns into street reputation: "Word from County got out before you did."
+
+**Tested in Studio**
+- At chow, the groups sat at their own tables. Sitting at Ceniza's table: "That's Ceniza's table."
+- Cruz refused me at 0 respect, then let me in once I was known; his people's lines changed.
+- Gave Cruz 3 soups: "Ray at the car lot takes 10% off for you.", the number was saved, and respect went up 4.
+- Release: "Word from County got out before you did." came through. Console clean.
+
+**What to test**
+- Get booked, win a ball game or two, then talk to Cruz, Tito or Moses at free time. Buy soups at the commissary and do Cruz's favor, then buy a car from Ray when you're out.
+- Sit at another group's table at chow.
+
+**Decisions**
+- Groups are by neighborhood, never by race or real gangs. No group colors, signs or hand signals.
+- Respect is never shown as a number (screen rule).
+- I left out recruiting inmates into your crew outside: it would need NPC crew members, which the game doesn't have yet.
 
 ## Round 139 (Dec 18, 2026): County Jail, step 7: dominoes, chess, the library and letters
 

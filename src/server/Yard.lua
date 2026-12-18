@@ -209,6 +209,7 @@ local function endGame(text, won)
 	local jail = Jail.inside(g.player)
 	if jail and won then
 		jail.Hoops = (jail.Hoops or 0) + 1
+		Jail.respect(g.player, County.Inside.Gain.Hoops)
 	end
 	if wall then
 		chalk(wall, g.player.DisplayName:upper():sub(1, 12) .. "  " .. g.me .. "\n" .. g.one.who.Name:upper() .. "  " .. g.them)

@@ -129,6 +129,7 @@ Police.init()
 Jail.init()
 require(script.Parent.Yard).init() -- after the jail: it borrows its inmates
 require(script.Parent.Tables).init() -- after the jail too
+require(script.Parent.Inside).init() -- after the jail: its chow stools
 Suspicion.init()
 Raids.init()
 require(script.Parent.Help).init()
@@ -198,6 +199,7 @@ local function onPlayerAdded(player)
 	Badge.setup(player)
 	require(script.Parent.Yard).setup(player)
 	require(script.Parent.Tables).setup(player)
+	require(script.Parent.Inside).setup(player)
 	Holdup.setup(player)
 	Inventory.refresh(player)
 	Admin.setup(player)

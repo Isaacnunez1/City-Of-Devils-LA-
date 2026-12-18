@@ -172,6 +172,9 @@ local function out(player, title, text, walk)
 		return
 	end
 	local left, dirty = data.Jail.Books or 0, math.min(data.Jail.BooksDirty or 0, data.Jail.Books or 0)
+	if Jail.onRelease then -- (Server.Inside: what the street hears)
+		Jail.onRelease(player, data.Jail)
+	end
 	data.Jail = nil
 	booking[player] = nil
 	Jail.quit(player)
@@ -235,6 +238,7 @@ local function earn(player, pay, off, why)
 	pay = jail.Trustee and math.ceil(pay * T.Pay) or pay
 	jail.Worked = (jail.Worked or 0) + off
 	jail.Jobs = (jail.Jobs or 0) + 1
+	Jail.respect(player, County.Inside.Gain.Job)
 	knock(player, off)
 	books(player, pay, why)
 	if not jail.Trustee and jail.Jobs + (jail.Loads or 0) >= T.After then
@@ -517,6 +521,17 @@ local function talk(player, one)
 	one.person:hold(true)
 	one.until_ = os.clock() + 9
 	one.person:face(player.Character.HumanoidRootPart.Position)
+	local function plain() -- what they'd say without Server.Inside
+		if TALK[one.who.Key] then
+			TALK[one.who.Key](player, one, say)
+		else
+			one.line = (one.line or 0) % #one.who.Lines + 1
+			say(one.who.Lines[one.line])
+		end
+	end
+	if Jail.onTalk and not one.post and not one.guard and Jail.onTalk(player, one, say, plain) then
+		return
+	end
 	if one.post then
 		one.line = (one.line or 0) % #one.who.Lines + 1
 		say(one.who.Lines[one.line])
@@ -575,7 +590,11 @@ local function where(one) -- where the schedule has them now
 	local sitAt = now and (now.Where == "Chow" and "Chow" or now.Is == "Free" and rng:NextNumber() < 0.4 and "TVSeat")
 	if sitAt and parts[sitAt] then -- a free stool or chair
 		local free = {}
+		local mine = sitAt == "Chow" and Jail.tableOf(one.who.Key) or 0 -- groups eat at their own table, the rest at the open ones
 		for _, part in parts[sitAt] do
+			if sitAt == "Chow" and (part:GetAttribute("Table") or 0) ~= mine and (mine ~= 0 or Jail.claimed(part:GetAttribute("Table"))) then
+				continue
+			end
 			if seats[part] and not seats[part].user then
 				table.insert(free, part)
 			end
@@ -1396,6 +1415,28 @@ end
 
 -- For Server.Yard: who's inside, what the day is doing, and an inmate to play against.
 Jail.inside = of
+Jail.crowd = crowd -- { person, who, guard }, for Server.Inside
+function Jail.respect(player, amount, why) -- (Server.Inside sets onRespect)
+	if Jail.onRespect then
+		Jail.onRespect(player, amount, why)
+	end
+end
+function Jail.tableOf(key) -- the chow table an inmate's group owns (0 = none)
+	for _, g in County.Inside.Groups do
+		if g.Boss == key or table.find(g.Members, key) then
+			return g.Table
+		end
+	end
+	return 0
+end
+function Jail.claimed(index)
+	for _, g in County.Inside.Groups do
+		if g.Table == index then
+			return true
+		end
+	end
+	return false
+end
 function Jail.now()
 	return phase and phase.Is
 end

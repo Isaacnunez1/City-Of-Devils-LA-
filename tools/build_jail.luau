@@ -631,13 +631,22 @@ function J.chow(f)
 	mark("Cook", C * at(-79, 0, -60) * turn(-pi / 2))
 
 	-- the tables, each with four stools bolted to it (far enough from the line that a stool's Sit doesn't take the E key from the tray)
+	-- (Table = which one, 1 to 6; County.Inside.Groups own the first three, their names scratched in the top)
+	local index = 0
 	for _, x in { -64, -55 } do
 		for _, z in { -70, -58, -46 } do
+			index += 1
 			steelTable(m, C * at(x, 0, z))
 			for _, sx in { -2.4, 2.4 } do
 				for _, sz in { -3, 3 } do
-					mark("Chow", C * at(x + sx, 0, z + sz) * turn(sz > 0 and 0 or pi))
+					mark("Chow", C * at(x + sx, 0, z + sz) * turn(sz > 0 and 0 or pi)):SetAttribute("Table", index)
 				end
+			end
+			local scratched = ({ "FLATS", "CENIZA", "HARBOR" })[index]
+			if scratched then
+				local p = deco(m, V(2.6, 0.02, 0.9), C * at(x + rng:NextNumber(-1.4, 1.4), 3.14, z + rng:NextNumber(-0.5, 0.5)) * turn(rng:NextNumber(-0.25, 0.25)), rgb(120, 124, 126), M.Metal)
+				p.Transparency = 1
+				words(p, scratched, rgb(196, 198, 196), Enum.Font.PermanentMarker, Enum.NormalId.Top)
 			end
 		end
 	end

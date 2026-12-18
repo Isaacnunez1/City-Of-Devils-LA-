@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local County = require(ReplicatedStorage.Shared.County)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Motors = require(ReplicatedStorage.Shared.Motors)
@@ -533,6 +534,9 @@ local function strip(player, car, pay)
 		stripping = false
 	end
 	if player.Parent then
+		if player:GetAttribute("NumberTito") then -- a number from County (Server.Inside)
+			pay = math.floor(pay * (1 + County.Inside.Favors.Tito.More))
+		end
 		Inventory.addCash(player, pay, "Stripped a " .. plain(car), "crime")
 		Moderation.log("Cars", ("%s sold a stolen %s for $%d"):format(player.Name, plain(car), pay), player)
 		nandoSays(pick(Hot.Nando.Done))

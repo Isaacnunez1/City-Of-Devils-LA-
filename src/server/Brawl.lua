@@ -246,6 +246,9 @@ local function land(fromPlayer, fromModel, model, move)
 	end
 	if after <= floor or d >= Brawl.KnockAt then
 		knockOut(model)
+		if Brawl.onKnock then -- (Server.Inside: respect in the jail)
+			task.spawn(Brawl.onKnock, fromModel, model)
+		end
 	end
 end
 

@@ -21,6 +21,7 @@ local Lighting = game:GetService("Lighting")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local County = require(ReplicatedStorage.Shared.County)
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -1126,15 +1127,17 @@ local function buy(player, kind, tint)
 	if not data then
 		return
 	end
+	local cruz = County.Inside.Favors.Cruz -- a number from County (Server.Inside)
+	local price = math.floor(def.Price * (player:GetAttribute("NumberCruz") and 1 - cruz.Off or 1))
 	local old = out[player]
 	local line
 	if #data.Cars >= Motors.Most then
 		line = Motors.Ray.Full
 	elseif old and busy(old) then
 		line = "Get everybody out of the other one first."
-	elseif Inventory.clean(player) < def.Price and Inventory.bank(player) + Inventory.cash(player) >= def.Price then
+	elseif Inventory.clean(player) < price and Inventory.bank(player) + Inventory.cash(player) >= price then
 		line = Motors.Ray.Dirty -- the title goes on paper
-	elseif not Inventory.payClean(player, def.Price, "Bought a " .. def.Plain) then
+	elseif not Inventory.payClean(player, price, "Bought a " .. def.Plain) then
 		line = Motors.Ray.Short
 	end
 	if line then
@@ -1150,7 +1153,7 @@ local function buy(player, kind, tint)
 	Remotes.Say:FireAllClients(ray, pick(Motors.Ray.Sold))
 	Remotes.WorldSound:FireAllClients("Coins", ray:GetPivot().Position)
 	Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. def.Plain, 120)
-	Moderation.log("Cars", "Bought a " .. def.Name .. " for $" .. def.Price, player)
+	Moderation.log("Cars", "Bought a " .. def.Name .. " for $" .. price, player)
 	if Phone.add(player, "Ray") then
 		task.delay(6, say, player, Motors.Ray.First .. (old and " Your other one's in my back lot." or ""))
 	elseif old then

@@ -99,6 +99,7 @@ local function won(player, kind)
 	data.Tables[kind] = (data.Tables[kind] or 0) + 1
 	local n = (data.Tables.Dom or 0) + (data.Tables.Chess or 0)
 	Remotes.notify(player, L.Wins:format(n, n == 1 and "" or "s"))
+	Jail.respect(player, County.Inside.Gain.Tables)
 	kings()
 end
 

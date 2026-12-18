@@ -195,6 +195,51 @@ return {
 			"Keep your cash in your sock and your mouth shut.",
 			"You got a crew? Use the phone. They can pay your way out.",
 		} },
+		{ Key = "Smiley", Name = "Smiley", Seed = 104, Lines = { "Don't let the name fool you.", "Tito's table. You eat there when he says." } },
+		{ Key = "Junebug", Name = "Junebug", Seed = 119, Lines = { "I grew up two streets off Kingsdale. Cruz knew my grandpa.", "Flats table's the one by the wall. Ask Cruz, not me." } },
+	},
+
+	-- People inside (Server.Inside): three groups by where in the city you're from, made up, no real
+	-- gangs, colors or signs. Each has a shot-caller and a table in the chow hall (Chow spot attribute
+	-- Table). Respect inside is saved as data.Inside.Respect; part of what you earned on a stay goes to
+	-- your street reputation when you walk out. A favor for a shot-caller gets you a number outside.
+	Inside = {
+		Groups = {
+			Flats = { Name = "the Flats", Boss = "Cruz", Members = { "Rooster", "Junebug" }, Table = 1 },
+			Ceniza = { Name = "Ceniza", Boss = "Tito", Members = { "Smiley" }, Table = 2 },
+			Harbor = { Name = "the Harbor", Boss = "Moses", Members = { "Wires" }, Table = 3 },
+		},
+		Levels = { { 0, "new" }, { 10, "known" }, { 25, "respected" }, { 50, "somebody" } },
+		Join = 10, -- respect before a shot-caller lets you sit with them
+		Gain = { Hoops = 2, Tables = 1, Fight = 3, Favor = 4, Job = 0.25 }, -- what each is worth
+		Lose = { Table = 2, Lost = 1 }, -- sitting at a table that isn't yours, getting knocked out
+		Carry = 0.5, -- of what you earned in a stay, how much the street hears about when you walk out
+		CarryMost = 25, -- street reputation from one stay, at most
+		Warn = 60, -- seconds between being told off for sitting at somebody's table
+		Favors = { -- [boss] = what they want, once a stay, and the number you get
+			Cruz = { Item = "Soup", Count = 3, Ask = "My knees don't do the commissary line no more. Three soups and I'll owe you.", Done = "Good. You know Ray, at the car lot? He's my sister's boy. Tell him Cruz sent you. He takes ten off.", Number = "Ray at the car lot takes 10% off for you.", Off = 0.1 },
+			Tito = { Item = "Coffee", Count = 2, Ask = "Two coffees. Don't ask me what for.", Done = "Nando at the yard owes me. I'll let him know you're good. He'll pay you right for what you bring him.", Number = "Nando pays you 15% more for cars you bring him.", More = 0.15 },
+			Moses = { Item = "Stamps", Count = 3, Ask = "Three books of stamps. I write my daughter every week.", Done = "Beto's my cousin's kid. I'll tell him you're solid. He'll give you better work.", Number = "Beto trusts you more now.", Trust = 10 },
+		},
+		Lines = {
+			Hello = { "Where you from?", "You new? Everybody's new once.", "Watch where you sit at chow." },
+			Known = "I heard about you.",
+			Respected = "People talk about you in here. Good things, mostly.",
+			Boss = "Where you from? This table's %s.",
+			Brother = { "We good.", "Sit with us at chow.", "Anybody gives you trouble, you tell me." },
+			Ask = "Can I eat at your table?",
+			Need = "Anything you need?",
+			Business = "Something else",
+			Welcome = "Sit with us. Anybody bothers you, they bother me.",
+			NotYet = "Nobody knows you yet. Do something first.",
+			Other = "You already eat with %s. Stay there.",
+			Have = "Here. %d %s.",
+			Missing = "Come back when you got it.",
+			Owed = "We're good. I don't forget.",
+			Wrong = { "That seat's taken. Don't sit there again.", "You lost? That's not your table.", "Get up. Now." },
+			Level = "People inside see you as %s now.",
+			Carried = "Word from County got out before you did.",
+		},
 	},
 	Hello = { "First night's the worst one. Fold some laundry, it goes faster.", "New guy. Phones are on the wall. Bail's at the window.", "Don't take the top bunk in A4. Don't ask." },
 
