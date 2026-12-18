@@ -46,6 +46,8 @@ local Motors = {
 		Body = { "MotorBox", 5.75 }, Wheel = { "MotorBoxWheel", 1.5, 3.54, -4.97, 3.76 },
 		Low = { 8.4, 3.6, 15.4, 3.1, 0 }, Cabin = { 8.4, 6.4, 11, 8.1, 2.2 },
 		Hatch = V(0, 4, 8.2), Door = V(-4.5, 4, -5), Lamp = V(3.2, 3, -7.9), Tail = V(3.6, 2.6, 8), Eye = 12.4, Far = 29,
+		-- the cargo box (Server.Cars): inside it, and where each drum stands, back row first. Body "<Body>Open" has no back panel
+		Cargo = { Floor = 3.95, Roof = 11.35, Wide = 3.85, Front = -3.3, Back = 7.85, Across = { -2, 0, 2 }, Rows = { 6.85, 4.95, 3.05, 1.15 } },
 		Tints = { rgb(182, 178, 168), rgb(140, 136, 124), rgb(112, 122, 134), rgb(152, 120, 92) },
 	},
 	-- What everybody around here really drives. Not for sale: you take these (Server.Theft).

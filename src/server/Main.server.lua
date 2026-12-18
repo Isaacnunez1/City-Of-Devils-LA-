@@ -58,6 +58,8 @@ local Crossing = require(script.Parent.Crossing)
 local BorderWatch = require(script.Parent.BorderWatch)
 local Checkpoint = require(script.Parent.Checkpoint)
 local Fausto = require(script.Parent.Fausto)
+local Haul = require(script.Parent.Haul)
+local Dock = require(script.Parent.Dock)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -69,6 +71,7 @@ Death.onDeath(function(player, position)
 end)
 Death.onDeath(Reputation.onDeath)
 Death.onDeath(War.onDeath)
+Death.onDeath(Haul.onDeath) -- the drum stands where you fell
 Combat.init()
 Death.init()
 Feedback.init()
@@ -115,6 +118,8 @@ Crossing.init()
 BorderWatch.init() -- after Patrol: it adds its trucks to what police cars see
 Checkpoint.init()
 Fausto.init()
+Haul.init()
+Dock.init()
 Drones.onDrop = Fausto.dropped
 Death.onDeath(Wanted.drop)
 

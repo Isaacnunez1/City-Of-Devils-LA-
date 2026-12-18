@@ -392,6 +392,13 @@ local function empty(car)
 		table.insert(found, guns == 1 and "a weapon" or guns .. " weapons")
 		worth += guns * K.Pay.Gun
 	end
+	local drums = car.record.Drums
+	if drums and #drums > 0 then
+		table.insert(found, #drums == 1 and "a drum of Redline" or #drums .. " drums of Redline")
+		worth += #drums * K.Pay.Goods * 10
+		table.clear(drums)
+		Cars.showDrums(car)
+	end
 	for i = #trunk.Items, 1, -1 do
 		local entry = trunk.Items[i]
 		if Police.ILLEGAL[entry.K] then

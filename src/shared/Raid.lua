@@ -6,8 +6,8 @@
 
 return {
 	-- What people notice, per minute, for each one that's working
-	Smell = { Pot = 0.1, Planter = 0.3, HydroRack = 0.4, BoilerStill = 1, ColumnRefinery = 1.4, Cracker = 3.5, MixingDrum = 0.5, CanningBench = 0.8 },
-	Noise = { Press = 1, ColumnRefinery = 0.6, Cracker = 3, MixingDrum = 0.9 },
+	Smell = { Pot = 0.1, Planter = 0.3, HydroRack = 0.4, BoilerStill = 1, ColumnRefinery = 1.4, Cracker = 3.5, MixingDrum = 0.5, CanningBench = 0.8, DrumFiller = 0.7 },
+	Noise = { Press = 1, ColumnRefinery = 0.6, Cracker = 3, MixingDrum = 0.9, DrumFiller = 0.5 },
 	Filter = 0.4, -- smell that's left with a carbon filter running (two of them: this again)
 	Foam = 0.3, -- noise that's left behind a blanket
 	MostGear = 2, -- more of either does nothing

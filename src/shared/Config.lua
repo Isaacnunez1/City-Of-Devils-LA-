@@ -100,8 +100,22 @@ return {
 	CareOctane = 10, -- extra octane for a plant that never went dry
 
 	-- The supplier
-	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone" },
+	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone", "EmptyDrum", "DrumFiller" },
 	WholesalePrice = 30, -- per can at 90 octane
+	-- Bulk: 55-gallon drums on a hand truck (Server.Haul), in the back of a box truck (Server.Cars),
+	-- sold to Ozzie at the Terminal 4 workshop (Server.Dock)
+	Port = {
+		Gallons = 55, -- one drum holds this many cans' worth
+		Load = 12, -- drums in a box truck. A 14 ft box truck carries about 4,500 lb and a full drum weighs
+		-- about 375 lb, so 12 is all it can take (the floor would fit 15: 3 across, 5 deep)
+		Share = 0.75, -- Ozzie pays this much of the street price
+		Street = 60, -- what one 90 octane can goes for on the street. Better octane pays more (OctaneBonus)
+		Buyer = Vector3.new(-1255, 0.5, 349.5), -- where Ozzie stands: the workshop door, south end of Terminal 4
+		Near = 34, -- the truck's back has to be this close to him
+		Unload = 1.3, -- seconds a drum for his guys to roll it off
+		LoadTime = 1.4, -- holding the key to roll a drum up into the truck
+		Loose = 1200, -- seconds a drum somebody let go of stays standing there
+	},
 	-- Drone runs over the border fence (Server.Drones, Shared.Border)
 	Drone = {
 		Load = 4, -- cans it can carry
@@ -133,6 +147,7 @@ return {
 		Rey = { Name = "Rey", Asks = { "You need anything?" } },
 		Dee = { Name = "Dee", Asks = { "You need anything?" } },
 		Fausto = { Name = "Fausto (other side)", Asks = { "What you need?", "Where you at?" } }, -- Server.Fausto
+		Ozzie = { Name = "Ozzie (Terminal 4)", Asks = { "What are you paying?", "Where do I bring it?" } }, -- Server.Dock
 	},
 
 	-- The corner

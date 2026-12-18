@@ -22,6 +22,7 @@ local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
 local Use = require(script.Parent.Use)
+local Haul = require(script.Parent.Haul)
 
 local Machines = {}
 
@@ -306,7 +307,7 @@ local function worker(info)
 				write(live.use, done > 0 and "Take " .. done .. " " .. info.outWord(done) or info.busy,
 					title .. ", " .. math.floor(waiting / info.per) .. " to go", done > 0 and 0.4 or 0)
 			else
-				write(live.use, info.load, title)
+				write(live.use, info.load, info.alsoPer and waiting > 0 and ("%s, %d of %d gal"):format(title, waiting, info.per) or title)
 			end
 			if live.busy ~= busy then
 				live.busy = busy
@@ -322,6 +323,28 @@ local function worker(info)
 		end,
 		use = function(player, live)
 			local s = live.record.S
+			if info.drums then -- what comes out goes on the hand truck (Server.Haul), and can go back
+				local q = Haul.has(player)
+				if q and (s.Out or 0) < math.floor(holds / info.per) then
+					Haul.give(player)
+					local made = s.Out or 0
+					s.OutQ, s.Out = ((s.OutQ or 0) * made + q) / (made + 1), made + 1
+					Remotes.WorldSound:FireAllClients("TrunkOpen", live.parts.Body.Position)
+					return
+				elseif q then
+					Remotes.notify(player, "One drum at a time.")
+					return
+				elseif (s.Out or 0) > 0 then
+					if Haul.take(player, outputOctane(s)) then
+						s.Out -= 1
+						if s.Out <= 0 then
+							s.Out, s.OutQ = 0, nil
+						end
+						took(player, live)
+					end
+					return
+				end
+			end
 			if (s.Out or 0) > 0 then
 				local got = give(player, info.out, s.Out, s.OutQ)
 				if got > 0 then
@@ -340,11 +363,20 @@ local function worker(info)
 					Remotes.notify(player, info.need)
 				end
 				return
-			elseif space < info.per then
+			elseif space < (info.alsoPer and 1 or info.per) then
 				return
 			end
 			local count = math.min(space, Goods.count(Inventory.goods(player), kind))
-			if info.also then -- something that has to come along, one for one
+			if info.alsoPer then -- one empty for every info.alsoPer that goes in (s.E = empties standing in it)
+				local short = math.ceil(((s.In or 0) + count) / info.alsoPer) - (s.E or 0)
+				local got = short > 0 and Inventory.takeGoods(player, info.also[1], short) or 0
+				s.E = (s.E or 0) + got
+				count = math.min(count, s.E * info.alsoPer - (s.In or 0))
+				if count <= 0 then
+					Remotes.notify(player, info.also[2])
+					return
+				end
+			elseif info.also then -- something that has to come along, one for one
 				count = math.min(count, Goods.count(Inventory.goods(player), info.also[1]))
 				if count == 0 then
 					Remotes.notify(player, info.also[2])
@@ -370,6 +402,9 @@ local function worker(info)
 			while s.T >= seconds and s.In >= info.per do
 				s.T -= seconds
 				s.In -= info.per
+				if info.alsoPer then
+					s.E = math.max(0, (s.E or 0) - 1)
+				end
 				local made = s.Out or 0
 				s.OutQ = ((s.OutQ or 0) * made + s.InQ) / (made + 1)
 				s.Out = made + 1
@@ -377,9 +412,9 @@ local function worker(info)
 		end,
 		empty = function(live)
 			local s = live.record.S
-			return (s.In or 0) == 0 and (s.Out or 0) == 0
+			return (s.In or 0) == 0 and (s.Out or 0) == 0 and (s.E or 0) == 0
 		end,
-		dress = info.dress,
+		dress = info.dress, manual = info.drums,
 	}
 end
 
@@ -487,6 +522,63 @@ KINDS.CanningBench = worker({
 		end
 	end,
 })
+
+-- The drum filler: a blend, raw or cans pumped into 55-gallon drums (Config.Port). Every drum needs an
+-- empty one set in first. A full drum goes on your hand truck (Server.Haul), never in your pockets, and
+-- you can wheel one back in. The people you hire leave it alone.
+local DRUM_RED = Color3.fromRGB(140, 34, 26)
+KINDS.DrumFiller = worker({
+	kind = "DrumFiller", from = { "Blend", "Raw", "Can" }, out = "Drum", per = Config.Port.Gallons,
+	load = "Pump it in", busy = "Filling a drum", need = "You need a blend, raw Redline or cans.",
+	also = { "EmptyDrum", "You need an empty drum." }, alsoPer = Config.Port.Gallons, drums = true,
+	outWord = function(n)
+		return n == 1 and "drum" or "drums"
+	end,
+	dress = function(live)
+		local size = live.parts.Body.Size
+		local top = size.Y / 2
+		-- the pump on its stand at the back, a hose over to the drum's bung, a dial
+		slab(live, "Pump", Vector3.new(1.3, 1.1, 0.9), CFrame.new(-1.15, top + 0.55, 1.35), Color3.fromRGB(46, 70, 104), Enum.Material.Metal)
+		slab(live, "Motor", Vector3.new(0.8, 0.8, 0.8), CFrame.new(-0.3, top + 0.45, 1.35) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(40, 44, 48), Enum.Material.Metal, Enum.PartType.Cylinder)
+		slab(live, "Mast", Vector3.new(0.18, 4.2, 0.18), CFrame.new(-1.6, top + 2.1, 1.6), Color3.fromRGB(90, 92, 94), Enum.Material.Metal)
+		slab(live, "Arm", Vector3.new(1.9, 0.16, 0.16), CFrame.new(-0.7, top + 4.1, 1.6), Color3.fromRGB(90, 92, 94), Enum.Material.Metal)
+		slab(live, "Hose", Vector3.new(0.16, 0.16, 1.7), CFrame.new(0.2, top + 4.1, 0.8), Color3.fromRGB(24, 24, 24), Enum.Material.Rubber)
+		slab(live, "Nozzle", Vector3.new(0.2, 0.75, 0.2), CFrame.new(0.2, top + 3.75, 0), Color3.fromRGB(150, 150, 150), Enum.Material.Metal)
+		slab(live, "Dial", Vector3.new(0.1, 0.5, 0.5), CFrame.new(-1.81, top + 0.75, 1.35) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(214, 210, 196), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		live.drums = {}
+	end,
+	show = function(live, done) -- the drum being filled under the nozzle, and the full ones beside it
+		for _, part in live.drums do
+			part:Destroy()
+		end
+		live.drums = {}
+		local s = live.record.S
+		local top = live.parts.Body.Size.Y / 2
+		local spots = { CFrame.new(0.2, 0, 0), CFrame.new(1.15, 0, -1.2), CFrame.new(-1, 0, -1.2) }
+		local standing = math.min(((s.E or 0) > 0 and 1 or 0) + done, #spots)
+		for i = 1, standing do
+			local drum = assetCopy("Drum")
+			if not drum then
+				drum = Instance.new("Part")
+				drum.Shape, drum.Size, drum.Color = Enum.PartType.Cylinder, Vector3.new(3.2, 1.82, 1.82), DRUM_RED
+				drum.CFrame = CFrame.Angles(0, 0, math.pi / 2)
+			end
+			local turn = drum:IsA("Part") and drum.Shape == Enum.PartType.Cylinder and CFrame.Angles(0, 0, math.pi / 2) or CFrame.identity
+			local height = drum:IsA("Part") and drum.Shape == Enum.PartType.Cylinder and drum.Size.X or drum.Size.Y
+			table.insert(live.drums, extra(live, drum, spots[i] * CFrame.new(0, top + height / 2, 0) * CFrame.Angles(0, i * 1.3, 0) * turn))
+		end
+	end,
+})
+local fillerLook = KINDS.DrumFiller.look
+KINDS.DrumFiller.look = function(live) -- the empties standing in it show too
+	local s = live.record.S
+	local key = (s.Out or 0) * 10 + math.min(s.E or 0, 1)
+	if live.drumKey ~= key then
+		live.drumKey = key
+		live.shown = nil
+	end
+	fillerLook(live)
+end
 
 -- Carbon filter and blanket: they just stand there and help (Server.Suspicion) --------
 Machines.check = function() end -- (player, live) tells them how well it's working
@@ -632,6 +724,14 @@ local function moveStore(player, id, direction, key)
 	elseif direction == "take" then
 		local entry = Goods.find(s.Items, key)
 		if not entry then
+			return
+		end
+		if entry.K == "Drum" then -- one at a time, onto the hand truck (Server.Haul)
+			if Haul.take(player, entry.Q) then
+				Goods.take(s.Items, key, 1)
+				took(player, live)
+				refreshStore(live)
+			end
 			return
 		end
 		local got = give(player, entry.K, entry.N, entry.Q)
@@ -825,6 +925,9 @@ function Machines.pack(records, into)
 					Goods.add(into.Items, "EmptyCan", s.In)
 				end
 			end
+			if (s.E or 0) > 0 then
+				Goods.add(into.Items, "EmptyDrum", s.E)
+			end
 			Goods.add(into.Items, kind.out, s.Out or 0, s.OutQ)
 		end
 		for _, entry in s.Items or {} do
@@ -836,7 +939,7 @@ end
 
 -- For the police ---------------------------------------------------------------------
 local ILLEGAL = { Pods = true, Resin = true, Raw = true, Blend = true, Can = true, JerryCan = true, Drum = true, Seeds = true }
-local GEAR = { Pot = true, Planter = true, HydroRack = true, Press = true, BoilerStill = true, ColumnRefinery = true, Cracker = true, MixingDrum = true, CanningBench = true, Filter = true }
+local GEAR = { Pot = true, Planter = true, HydroRack = true, Press = true, BoilerStill = true, ColumnRefinery = true, Cracker = true, MixingDrum = true, CanningBench = true, DrumFiller = true, Filter = true }
 
 function Machines.working(live)
 	local s, kind = live.record.S, live.record.K

@@ -199,4 +199,72 @@ function Dents.build(names)
 	return done
 end
 
+-- The same body with a panel cut out, for a box truck with its back doors open: every
+-- triangle facing out of the box (hole = { lowest corner, highest corner, which way it faces })
+-- goes. Server.Cars swaps to "<name>Open" and lines the box so you see in, not through.
+function Dents.open(name, hole)
+	local source = ServerStorage.CityAssets[name]
+	local old = AssetService:CreateEditableMeshAsync(Content.fromUri(source.MeshId))
+	local low, high = Vector3.one * 1e9, Vector3.one * -1e9
+	for _, id in old:GetVertices() do
+		local p = old:GetPosition(id)
+		low, high = low:Min(p), high:Max(p)
+	end
+	local middle, scale = (low + high) / 2, source.Size / (high - low)
+	local mesh, ids, cut = AssetService:CreateEditableMesh(), {}, 0
+	low, high = Vector3.one * 1e9, Vector3.one * -1e9
+	local tris = {}
+	for _, f in old:GetFaces() do
+		local v, u, t = old:GetFaceVertices(f), old:GetFaceUVs(f), {}
+		for i = 1, 3 do
+			t[i] = { (old:GetPosition(v[i]) - middle) * scale, old:GetUV(u[i]), v[i] }
+		end
+		local centre = (t[1][1] + t[2][1] + t[3][1]) / 3
+		local face = (t[2][1] - t[1][1]):Cross(t[3][1] - t[1][1])
+		local inside = centre.X > hole[1].X and centre.X < hole[2].X and centre.Y > hole[1].Y and centre.Y < hole[2].Y and centre.Z > hole[1].Z and centre.Z < hole[2].Z
+		if inside and face.Magnitude > 0 and face.Unit:Dot(hole[3]) > 0.45 then
+			cut += 1
+		else
+			t.face = face
+			table.insert(tris, t)
+			for i = 1, 3 do
+				low, high = low:Min(t[i][1]), high:Max(t[i][1])
+			end
+		end
+	end
+	local off = (low + high) / 2
+	local normals = {}
+	for _, t in tris do
+		local v, n, u = {}, {}, {}
+		for i = 1, 3 do
+			local c = t[i]
+			ids[c[3]] = ids[c[3]] or mesh:AddVertex(c[1] - off)
+			v[i] = ids[c[3]]
+			normals[c[3]] = normals[c[3]] or mesh:AddNormal(old:GetVertexNormals(c[3])[1] and old:GetNormal(old:GetVertexNormals(c[3])[1]) or t.face.Unit)
+			n[i] = normals[c[3]]
+			u[i] = mesh:AddUV(c[2])
+		end
+		if v[1] ~= v[2] and v[2] ~= v[3] and v[1] ~= v[3] then
+			local f = mesh:AddTriangle(v[1], v[2], v[3])
+			mesh:SetFaceNormals(f, n)
+			mesh:SetFaceUVs(f, u)
+		end
+	end
+	old:Destroy()
+	return mesh, off, high - low, source, cut
+end
+
+function Dents.buildOpen(name, hole)
+	local mesh, off, size, source, cut = Dents.open(name, hole)
+	local id = require(ServerStorage.GunArt).upload(mesh, name .. "Open")
+	local old = ServerStorage.CityAssets:FindFirstChild(name .. "Open")
+	if old then
+		old:Destroy()
+	end
+	local part = Dents.part(name, Content.fromUri(id), off, size, source)
+	part.Name = name .. "Open"
+	part.Parent = ServerStorage.CityAssets
+	return id, cut, off, size
+end
+
 return Dents

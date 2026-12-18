@@ -45,6 +45,8 @@ local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Use = require(script.Parent.Use)
+local Haul = require(script.Parent.Haul)
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local Cars = {}
 
@@ -77,9 +79,10 @@ local function ghost(part)
 end
 
 -- Returns the model, standing on the ground at cf. Used for the lot too.
-local function bodyFor(def, tint, dented)
+local function bodyFor(def, tint, dented, open)
 	local name = def.Body[1]
-	local source = ServerStorage.CityAssets[name .. (dented and "Dent" or "")]
+	local assets = ServerStorage.CityAssets
+	local source = open and assets:FindFirstChild(name .. "Open") or assets[name .. (dented and "Dent" or "")]
 	local body = source:Clone()
 	body.Name = "Body"
 	body.Anchored, body.CanCollide, body.CanTouch, body.Massless = false, false, false, true
@@ -376,6 +379,9 @@ local function getIn(player, car, index)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if riding[player] or seat.who or not humanoid or humanoid.Health <= 0 or humanoid.Sit or player:GetAttribute("Jailed") or player:GetAttribute("CarryingBox") then
 		return
+	elseif player:GetAttribute("Hauling") then
+		Remotes.notify(player, "Not with a drum on the hand truck. Load it or put it back.")
+		return
 	end
 	humanoid:UnequipTools()
 	local ride = { car = car, seat = seat, at = os.clock() }
@@ -614,6 +620,26 @@ local function spawnCar(player, record, cf)
 		Machines.openTrunk(who, car.trunk)
 	end)
 
+	-- the back of a box truck: doors and drums (Cars.openBack, Cars.loadDrum further down)
+	if def.Cargo then
+		record.Drums = record.Drums or {}
+		local back = handle("Back", V(0, def.Cargo.Floor + 2.4, def.Cargo.Back + 0.5))
+		local doors = prompt(back, "Doors", "Open the back", 0.5, 8)
+		doors.KeyboardKeyCode, doors.GamepadKeyCode, doors.UIOffset = Enum.KeyCode.R, Enum.KeyCode.ButtonY, Vector2.new(0, -46)
+		Use.on(doors, back, function(who)
+			if mine(who, car) and speedOf(car) < 4 then
+				Cars.openBack(car, not car.backOpen)
+			end
+		end)
+		Use.on(prompt(back, "Load", "Roll the drum in", Config.Port.LoadTime, 8), back, function(who)
+			Cars.loadDrum(who, car)
+		end)
+		Use.on(prompt(back, "Unload", "Take a drum out", Config.Port.LoadTime, 8), back, function(who)
+			Cars.unloadDrum(who, car)
+		end)
+		task.defer(Cars.showDrums, car)
+	end
+
 	-- the hidden compartment (Shared.Smuggle): only there if Nando built one. Its prompt is only on for
 	-- the owner and their crew (Client.Drive), on the passenger side, not the trunk.
 	local secret = Use.prompt(right, "Compartment", "", 1.2, Enum.KeyCode.R)
@@ -689,13 +715,14 @@ end
 
 -- What it's been through -------------------------------------------------------------------------------
 -- record.Hurt = 0 to 100. Past Motors.Damage.Dent the body's the crashed one, at 100 it doesn't run.
-local function wear(car) -- the bent body goes where the good one was, or the other way around
+local function wear(car) -- the bent body goes where the good one was, or the other way around (or the open-backed one)
 	local dented = (car.record.Hurt or 0) >= Motors.Damage.Dent
-	if car.gone or (car.model:GetAttribute("Dented") or false) == dented then
+	local open = car.backOpen == true
+	if car.gone or (car.model:GetAttribute("Dented") or false) == dented and (car.model:GetAttribute("BackOpen") or false) == open then
 		return
 	end
 	local old = car.model:FindFirstChild("Body")
-	local body, where = bodyFor(car.def, car.record.Tint, dented)
+	local body, where = bodyFor(car.def, car.record.Tint, dented, open)
 	local root, low = car.root, car.def.Low
 	body.CFrame = root.CFrame * at(0, -low[4], -low[5]) * where
 	local weld = Instance.new("WeldConstraint")
@@ -705,6 +732,127 @@ local function wear(car) -- the bent body goes where the good one was, or the ot
 		old:Destroy()
 	end
 	car.model:SetAttribute("Dented", dented or nil)
+	car.model:SetAttribute("BackOpen", open or nil)
+end
+
+-- The back of a box truck (Motors Cargo) -----------------------------------------------------------------
+-- Doors you open by hand, drums rolled in off a hand truck (Server.Haul), saved as record.Drums = { octane, ... }.
+-- While it's open the body is "<Body>Open" (tools/build_dents.luau) and the box is lined, so you see in, not
+-- through. Ozzie buys them at the port (Server.Dock).
+local SPIN = { 0.4, 2.1, 1.2, 2.8, 0.9, 1.7, 2.4 }
+local function weldOn(car, part, cf, parent)
+	part.CFrame = cf
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, false, true
+	part.CollisionGroup = "Cars"
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1, weld.Parent = car.root, part, part
+	part.Parent = parent
+	return part
+end
+local function groundOf(car)
+	return car.root.CFrame * at(0, -car.def.Low[4], -car.def.Low[5])
+end
+
+function Cars.showDrums(car)
+	local c, drums = car.def.Cargo, car.record.Drums or {}
+	local old = car.model:FindFirstChild("Drums")
+	if old then
+		old:Destroy()
+	end
+	if #drums > 0 then
+		local folder = Instance.new("Folder")
+		folder.Name = "Drums"
+		local ground = groundOf(car)
+		for i = 1, math.min(#drums, #c.Across * #c.Rows) do -- from the front of the box back to the doors
+			local drum = Haul.drum()
+			local row, column = #c.Rows - math.ceil(i / #c.Across) + 1, (i - 1) % #c.Across + 1
+			weldOn(car, drum, ground * at(c.Across[column], c.Floor + Haul.tall(drum) / 2, c.Rows[row]) * CFrame.Angles(0, SPIN[i % #SPIN + 1], 0) * Haul.upright(drum), folder)
+		end
+		folder.Parent = car.model
+	end
+	car.model:SetAttribute("Drums", #drums > 0 and #drums or nil)
+end
+
+local function liner(car, open) -- the inside of the box and the doors swung right round, while it's open
+	local old = car.model:FindFirstChild("Liner")
+	if old then
+		old:Destroy()
+	end
+	if not open then
+		return
+	end
+	local c = car.def.Cargo
+	local folder = Instance.new("Folder")
+	folder.Name = "Liner"
+	local ground = groundOf(car)
+	local long, mid = c.Back - c.Front, (c.Back + c.Front) / 2
+	local tall, middle = c.Roof - c.Floor, (c.Roof + c.Floor) / 2
+	local wall, frame = Color3.fromRGB(96, 98, 96), Color3.fromRGB(150, 146, 138)
+	local function slab(size, spot, color, material)
+		local p = Instance.new("Part")
+		p.Size, p.Color, p.Material = size, color, material
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		return weldOn(car, p, ground * spot, folder)
+	end
+	slab(V(c.Wide * 2, 0.2, long), at(0, c.Floor - 0.1, mid), Color3.fromRGB(92, 76, 58), Enum.Material.WoodPlanks)
+	slab(V(c.Wide * 2, 0.15, long), at(0, c.Roof, mid), wall, Enum.Material.Metal)
+	slab(V(c.Wide * 2, tall, 0.15), at(0, middle, c.Front), wall, Enum.Material.Metal)
+	slab(V(c.Wide * 2 + 0.5, 0.4, 0.3), at(0, c.Roof + 0.1, c.Back - 0.05), frame, Enum.Material.Metal)
+	slab(V(c.Wide * 2 + 0.5, 0.25, 0.5), at(0, c.Floor - 0.05, c.Back - 0.1), Color3.fromRGB(120, 120, 118), Enum.Material.DiamondPlate)
+	local paint = (car.def.Tints[car.record.Tint] or car.def.Tints[1]):Lerp(Color3.fromRGB(40, 38, 36), 0.18)
+	for _, s in { -1, 1 } do
+		slab(V(0.15, tall, long), at(s * c.Wide, middle, mid), wall, Enum.Material.Metal)
+		slab(V(0.12, 0.3, long - 0.4), at(s * (c.Wide - 0.12), c.Floor + 2.4, mid), Color3.fromRGB(58, 60, 62), Enum.Material.DiamondPlate) -- the tie-down rail
+		slab(V(0.4, tall + 0.3, 0.3), at(s * (c.Wide + 0.05), middle, c.Back - 0.05), frame, Enum.Material.Metal)
+		-- the door, swung all the way round flat against the side of the box, its inside showing
+		local door = at(s * (c.Wide + 0.36), middle, c.Back - c.Wide / 2 - 0.1)
+		slab(V(0.12, tall - 0.1, c.Wide), door, paint, Enum.Material.Metal)
+		for _, z in { -c.Wide * 0.28, c.Wide * 0.22 } do -- the locking bars
+			slab(V(0.1, tall + 0.4, 0.1), door * at(s * 0.1, 0, z), Color3.fromRGB(122, 124, 124), Enum.Material.Metal)
+		end
+		slab(V(0.06, tall - 0.8, c.Wide - 0.7), door * at(s * 0.07, 0, 0), paint:Lerp(Color3.fromRGB(30, 30, 30), 0.2), Enum.Material.Metal)
+	end
+	folder.Parent = car.model
+end
+
+function Cars.openBack(car, open)
+	if car.gone or not car.def.Cargo or (car.backOpen or false) == (open or false) then
+		return
+	end
+	car.backOpen = open or nil
+	wear(car)
+	liner(car, open)
+	Remotes.WorldSound:FireAllClients(open and "TrunkOpen" or "CarDoor", (groundOf(car) * at(0, car.def.Cargo.Floor + 2, car.def.Cargo.Back)).Position)
+end
+
+function Cars.loadDrum(player, car)
+	local drums = car.record.Drums
+	if car.gone or not car.backOpen or not drums or speedOf(car) > 4 or not Haul.has(player) then
+		return
+	elseif #drums >= Config.Port.Load then
+		Remotes.notify(player, "It's full. " .. Config.Port.Load .. " drums is all it can carry.")
+		return
+	end
+	local q = Haul.give(player)
+	if q then
+		table.insert(drums, q)
+		Cars.showDrums(car)
+		Remotes.WorldSound:FireAllClients("TrunkOpen", car.root.Position)
+	end
+end
+
+function Cars.unloadDrum(player, car)
+	local drums = car.record.Drums
+	if car.gone or not car.backOpen or not drums or #drums == 0 or speedOf(car) > 4 or Haul.has(player) then
+		return
+	end
+	if Haul.take(player, drums[#drums]) then
+		table.remove(drums)
+		Cars.showDrums(car)
+		if not mine(player, car) then
+			Protection.crime(player, "took a drum out of somebody's truck", "Theft")
+		end
+	end
 end
 
 Cars.onWreck = function() end -- (car) the engine just died for good (Server.Traffic, Server.Patrol)
@@ -1341,6 +1489,9 @@ function Cars.init()
 							end
 						end
 						car.model:SetAttribute("Friends", table.concat(friends, ","))
+					end
+					if car.backOpen and speedOf(car) > 8 then
+						Cars.openBack(car, false)
 					end
 					local trunk = car.record.Trunk
 					car.model:SetAttribute("Fill", math.clamp((Goods.weight(trunk.Items) + Goods.extra(trunk.Guns, trunk.Cash)) / car.def.Trunk, 0, 1))

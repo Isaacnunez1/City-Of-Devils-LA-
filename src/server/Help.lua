@@ -222,7 +222,7 @@ local function nextJob(hand)
 	local wants, any, best = {}, false, nil
 	for _, live in site.live do
 		local info = Machines.info(live.record.K)
-		if info and (info.grow or info.from) then
+		if info and (info.grow or info.from) and not info.manual then
 			any = true
 			if not best and not live.hand and not live.gone and #list > 0 then
 				best = (info.grow and plants or feeding)(hand, live, info, list, wants)

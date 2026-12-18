@@ -216,6 +216,7 @@ return {
 	Soil = { Kind = "Good", Name = "Potting soil", Price = 10, Weight = 3, Octane = 0, Note = "Good for 3 harvests" },
 	RichSoil = { Kind = "Good", Name = "Black compost", Price = 28, Weight = 3, Octane = 6, Note = "Good for 3 harvests, better octane" },
 	EmptyCan = { Kind = "Good", Name = "Empty can", Price = 3, Weight = 0.4, Note = "For the canning bench", Shelf = 60 },
+	EmptyDrum = { Kind = "Good", Name = "Empty drum", Price = 40, Weight = 9, Note = "55 gallons. For the drum filler" },
 
 	-- Shoes for the wire. Line = how many people wait, Every = seconds between them,
 	-- Pay = for a 90 octane can, Want = cans each, Octane = the least they'll take
@@ -258,6 +259,7 @@ return {
 	Blend = { Kind = "Good", Name = "Redline blend", Weight = 0.8 },
 	Parcel = { Kind = "Good", Name = "Sealed package", Weight = 2.5, Note = "Not yours to open", Look = { "Parcel", Color3.fromRGB(158, 122, 82) } },
 	Can = { Kind = "Good", Name = "Redline can", Weight = 1 },
+	Drum = { Kind = "Good", Name = "Redline drum", Weight = 400, Note = "55 gallons, sealed. It goes on a hand truck, never in your pockets" }, -- Server.Haul
 	Drone = { Kind = "Good", Name = "Drone", Price = 1400, Weight = 6, Note = "Carries 4 cans over the border. Fly it from your yard on Fence Row" },
 
 	-- Jugs for the mixing drum. Boost = octane, one jug covers Config.JugCovers of raw
@@ -274,6 +276,7 @@ return {
 	Cracker = { Kind = "Machine", Name = "Industrial Cracker", Price = 12500, Weight = 27, W = 12, D = 7, Power = 18, Work = { Seconds = 2, Holds = 60, Octane = 16 }, Note = "Warehouse only. Fast. +16 octane" },
 	MixingDrum = { Kind = "Machine", Name = "Mixing drum", Price = 900, Weight = 24, W = 6, D = 4, Power = 2, Work = { Seconds = 4, Holds = 24, Octane = 1 }, Note = "Raw and jugs in, a blend out" },
 	Press = { Kind = "Machine", Name = "Resin press", Price = 400, Weight = 20, W = 4, D = 3, Power = 2, Note = "Pods in, resin out" },
+	DrumFiller = { Kind = "Machine", Name = "Drum filler", Price = 1100, Weight = 22, W = 4, D = 4, Power = 2, Work = { Seconds = 30, Holds = 110 }, Note = "Pumps a blend, raw or cans into 55-gallon drums" },
 	CanningBench = { Kind = "Machine", Name = "Canning bench", Price = 350, Weight = 20, W = 6, D = 3, Power = 1, Note = "Fills empty cans with blend, raw or resin" },
 	Shelf = { Kind = "Machine", Name = "Metal shelf", Price = 90, Weight = 12, W = 4, D = 2, Power = 0, Holds = 60, Note = "Storage anybody can see" },
 	Stash = { Kind = "Machine", Name = "Floor stash", Price = 600, Weight = 10, W = 3, D = 3, Power = 0, Holds = 40, Hidden = true, Note = "Hidden under the boards. Holds cash too" },

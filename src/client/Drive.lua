@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Chassis = require(ReplicatedStorage.Shared.Chassis)
 local Motors = require(ReplicatedStorage.Shared.Motors)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Audio = require(script.Parent.Audio)
 local Folks = require(script.Parent.Folks)
 local Pockets = require(script.Parent.Pockets)
@@ -206,6 +207,23 @@ local function label(car)
 	set("Hatch", "Trunk", ours and slow)
 	set("Hatch", "Pry", not ours and slow)
 	set("Right", "Stash", ours and slow and model:GetAttribute("Stash") ~= nil) -- the hidden compartment
+	local back = model:FindFirstChild("Back") -- a box truck's back doors and the drums in it (Server.Cars)
+	if back then
+		local open, hauling, drums = model:GetAttribute("BackOpen") == true, player:GetAttribute("Hauling") ~= nil, model:GetAttribute("Drums") or 0
+		set("Back", "Doors", ours and slow)
+		local doors = back:FindFirstChild("Doors")
+		local words = open and "Close the back" or "Open the back"
+		if doors and doors.ActionText ~= words then
+			doors.ActionText = words
+		end
+		set("Back", "Load", open and slow and hauling and drums < Config.Port.Load)
+		set("Back", "Unload", open and slow and not hauling and drums > 0)
+		local unload = back:FindFirstChild("Unload")
+		local count = drums .. (drums == 1 and " drum" or " drums") .. " inside"
+		if unload and unload.ObjectText ~= count then
+			unload.ObjectText = count
+		end
+	end
 end
 
 local function add(model)

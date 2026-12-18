@@ -14,7 +14,8 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Every car can be stolen: lockpick or smash the window, then hotwire it, and you can tell it's stolen~~ (Round 52)
    - [x] ~~Gunfire up close: the death whistle, impact sounds, bullets skipping off the ground~~ (Round 53)
    - [x] ~~Getting in and out of cars shows you opening the door, sliding in and shutting it (and climbing out)~~ (Round 54)
-   - [ ] Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price. Box trucks fit in warehouse bays
+   - [x] ~~Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price~~ (Round 55)
+   - [ ] Box trucks drive into your warehouse bay through the roll-up door (so you can load drums inside, out of sight)
    - [ ] Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record
    - [ ] Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline
    - [ ] Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)
@@ -43,6 +44,34 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 55 (Dec 17, 2026): selling Redline by the drum at the port
+
+**What's new**
+- **The drum filler** (Chuy sells it, $1,100, plus empty drums at $40). Set it up at home like any machine, then pump a blend, raw Redline or even cans into it. Every 55 gallons needs one empty drum. It takes about 30 seconds to fill one, and you watch it standing under the nozzle.
+- **A full drum goes on a hand truck**, not in your pockets: it weighs about 375 lb. You push one at a time, leaning it back on the wheels. While you push it you walk slowly, can't run, can't pull a gun and can't get in a car. You can wheel it back into the filler.
+- **Box trucks have back doors now.** Walk to the back and press R to open them. The doors swing all the way round against the sides and you can see into the box: the wooden floor, the walls and the drums standing in rows. Press E to roll your drum in. It holds **12 drums**. The doors shut themselves if you drive off with them open.
+- **Ozzie at Terminal 4.** The first time you get a drum on a hand truck he texts you, and his number goes in your phone ("What are you paying?", "Where do I bring it?"). He stands at the workshop door at the south end of the port. Back the truck up to his door, open it up and talk to him. His guys roll the drums off one by one and he pays you in cash.
+- **What he pays:** 75% of the street price. A drum is 55 cans' worth and a can goes for about $60 on the street, so a 90 octane drum is about $2,480. Better octane pays more: a 100 octane drum is $3,220, a 109 octane drum $3,880. A full truck is about $38,600 at 100 octane and $54,500 at 118 (Hellfire).
+- **It's dirty cash** in your pockets, like any sale: die on the way home and it's gone. $40,000 also weighs 40 lb, so you'll walk slowly with it.
+- **Risks:** a cop who searches the truck takes every drum in it. Anybody can take a drum out of an open truck (that's theft). If you get shot or put your hands up, the drum stands right there and anybody can wheel it away. Get arrested and the police keep it.
+
+**What to test**
+- Buy a drum filler and a few empty drums from Chuy, make a batch and fill a drum.
+- Push it to a box truck, open the back, roll it in, then drive to the port and sell to Ozzie.
+
+**Checks I ran**
+- In a test I filled a drum (109 octane), pushed it, loaded a box truck, added six more and sold all 7 to Ozzie for $23,200: right to the dollar.
+- Closing the back puts the truck back to normal. A drum goes back into the filler. Dying drops the drum where you fall.
+
+**Choices I made (please check)**
+- **12 drums per truck, from research.** A 14 ft box truck can carry about 4,500 lb and a full 55-gallon drum of fuel weighs about 375 lb, so 12 is the real limit. The floor would fit 15.
+- **A drum is 55 cans' worth**, one can being a gallon. That makes a full truck 660 cans, so it's for big warehouse setups, not your first week.
+- **Your hired workers don't touch the drum filler.** Drums need a hand truck, so that's on you.
+- **Ozzie doesn't ask for orders or deadlines** like Fausto. He just buys whenever you show up.
+- **Still to come:** box trucks don't drive into your warehouse bay yet. The bay is a room you walk into, so that's its own job, next on the list.
 
 ---
 
