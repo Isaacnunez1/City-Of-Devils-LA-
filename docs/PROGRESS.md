@@ -61,7 +61,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
-   - [ ] Step 4: Barrio Ceniza, the second hood to fight over: ~~the streets, the church, the shops and the houses~~ (Round 77), ~~blocks to take~~ (Round 78). Next: shops that pay, people, homes to rent
+   - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
    - [ ] Step 5: The Industrial Belt
    - [ ] Step 6: Port Diablo
    - [ ] Step 7: Kingsdale, then Jade Row
@@ -83,6 +83,24 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 79 (Dec 17, 2026): Barrio Ceniza comes alive
+
+Map step 4 is done: the barrio has shops that pay, people on the street and homes to rent.
+
+- **Three shops with owners** on Calle San Miguel, the same as The Flats' shops: you can buy things, they can be pressed for protection, and their windows can be broken.
+  - **Panadería La Esperanza:** glass cases of pan dulce down a long counter, a drinks fridge and coffee.
+  - **Carnicería San Miguel** and **Mercado Ceniza:** corner markets with drinks, snacks and hot food.
+- **People walking the barrio.** About a dozen people walk corner to corner, stop for a while and go into the barrio's shops. They run from gunfire like everybody else. They only appear while a player is in or near the barrio. Unlike The Flats' residents, they don't learn your name or remember you yet.
+- **46 homes to rent** in the barrio's cottages and fourplexes, with real rooms inside and house numbers. They're on Mesquite Ave, Agave St, Ocotillo St, Yucca Ave and Sotol St (La Línea's streets carry on north), and on Sereno St, Calle Ceniza, Calle San Miguel and Dos Rios Rd.
+- **Every home that existed before kept its exact address,** so no saves are touched. I checked all 139 doors: none moved or changed name.
+- **Fixed:** The Flats' residents only shop in The Flats now. Before, they could have picked a shop across the freeway and walked straight through buildings to get there.
+- **Tested:** in a play test, 12 people walked the barrio sidewalks (11 of 15 had moved after 20 seconds, and nobody fell through the ground), all three shop owners stood in their shops, and the barrio's doors offered themselves to rent. No errors.
+- **Decisions:**
+  - Only the three corner stores open for now. The shop rows and the strip mall stay closed: their shutters are down.
+  - The people in the barrio are passersby, not residents with names and memories. Giving the barrio its own residents is a bigger job for later.
+  - Barrio homes are marked as outside The Flats, like La Línea's, so deliveries, phone orders and traffic errands don't go there yet.
+- **To test:** walk Calle San Miguel and go into the bakery, buy a concha, press the carnicería owner with a crew, and rent a house on Mesquite Ave.
 
 ## Round 78 (Dec 17, 2026): Barrio Ceniza's blocks can be taken
 

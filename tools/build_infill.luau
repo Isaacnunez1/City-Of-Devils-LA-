@@ -527,10 +527,14 @@ local ACROSS = { -- streets running north and south: x, name, z from, z to
 	{ -770, "Polvo St", 280, 505 }, { -630, "Cerco Ave", 280, 505 }, { -490, "Alambre St", 280, 505 },
 	{ 490, "Mesquite Ave", 40, 480 }, { 630, "Agave St", 40, 480 }, { 770, "Ocotillo St", 40, 480 }, { 910, "Yucca Ave", 40, 480 },
 	{ 1050, "Sotol St", 40, 480 }, { 1190, "Creosote Ave", 40, 480 }, { 1330, "Nopal St", 40, 480 },
+	-- Barrio Ceniza: La Línea's streets carry on north across Dos Rios Rd
+	{ 490, "Mesquite Ave", -400, 40 }, { 630, "Agave St", -400, 40 }, { 770, "Ocotillo St", -400, 40 }, { 910, "Yucca Ave", -400, 40 },
+	{ 1050, "Sotol St", -400, 40 },
 }
 local ALONG = { -- streets running east and west: z, name, x from, x to
 	{ -354, "Sereno St", -400, 480 }, { -210, "Calle Ceniza", -400, 480 }, { -70, "Ash St", -400, 480 },
 	{ 70, "7th St", -400, 480 }, { 210, "Mission Rd", -400, 480 }, { 350, "Frontera St", -930, 480 },
+	{ -350, "Sereno St", 470, 1070 }, { -210, "Calle Ceniza", 470, 1070 }, { -70, "Calle San Miguel", 470, 1070 },
 	{ 70, "Dos Rios Rd", 470, 1360 }, { 210, "Garita St", 470, 1360 }, { 350, "Frontera St", 470, 1360 }, { 468, "Hwy 66", 470, 1360 },
 }
 local function streetOf(p, out)
@@ -555,7 +559,9 @@ local function streetOf(p, out)
 end
 
 local function district(p)
-	if p.X > 470 then
+	if p.X > 470 and p.Z < 56 then
+		return "Barrio Ceniza"
+	elseif p.X > 470 then
 		return "La Línea"
 	elseif p.X < -381 then
 		return "Frontera West"
@@ -576,22 +582,30 @@ function I.rentable()
 		taken[d.Name] = true
 	end
 	local made, skipped = 0, 0
-	local houses = {}
-	for _, name in { "Infill_Flats", "Infill_FronteraWest", "Infill_Linea" } do
-		local stageFolder = workspace.City:FindFirstChild(name)
-		for _, m in stageFolder and stageFolder:GetDescendants() or {} do
-			if m:IsA("Model") and (m.Name == "Cottage" or m.Name == "Fourplex") and (m:GetAttribute("Shut") or m:GetAttribute("Rentable")) then
-				table.insert(houses, m)
+	local function housesIn(names)
+		local houses = {}
+		for _, name in names do
+			local stageFolder = workspace.City:FindFirstChild(name)
+			for _, m in stageFolder and stageFolder:GetDescendants() or {} do
+				if m:IsA("Model") and (m.Name == "Cottage" or m.Name == "Fourplex") and (m:GetAttribute("Shut") or m:GetAttribute("Rentable")) then
+					table.insert(houses, m)
+				end
 			end
 		end
+		table.sort(houses, function(a, b) -- a fixed order, so the "1/2" goes to the same house each time
+			local p, q = a:GetPivot().Position, b:GetPivot().Position
+			if math.abs(p.X - q.X) > 0.01 then
+				return p.X < q.X
+			end
+			return p.Z < q.Z
+		end)
+		return houses
 	end
-	table.sort(houses, function(a, b) -- a fixed order, so the "1/2" goes to the same house each time
-		local p, q = a:GetPivot().Position, b:GetPivot().Position
-		if math.abs(p.X - q.X) > 0.01 then
-			return p.X < q.X
-		end
-		return p.Z < q.Z
-	end)
+	-- each newer district comes after the ones before it, so their addresses never move
+	local houses = housesIn({ "Infill_Flats", "Infill_FronteraWest", "Infill_Linea" })
+	for _, m in housesIn({ "Infill_Ceniza" }) do
+		table.insert(houses, m)
+	end
 	for _, m in houses do
 		local pivot = m:GetPivot()
 		local out = pivot.LookVector

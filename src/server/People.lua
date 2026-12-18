@@ -326,9 +326,10 @@ function Person:say(text)
 end
 
 -- A corner nobody can watch them appear on.
-function People.hiddenCorner(near, least, most)
+function People.hiddenCorner(near, least, most, list) -- list = other corners (Server.Strollers)
+	list = list or CORNERS
 	local best, bestScore
-	for _, corner in CORNERS do
+	for _, corner in list do
 		local away = (corner - near).Magnitude
 		if away >= least and away <= most then
 			local score = rng:NextNumber(0, 60)
@@ -343,7 +344,7 @@ function People.hiddenCorner(near, least, most)
 			end
 		end
 	end
-	return best or CORNERS[rng:NextInteger(1, #CORNERS)]
+	return best or list[rng:NextInteger(1, #list)]
 end
 
 -- Walks off somewhere and is gone.
@@ -353,7 +354,7 @@ function Person:leave(speed)
 	end
 	self.leaving = true
 	task.spawn(function()
-		self:go(People.hiddenCorner(self.root.Position, 70, 220), speed)
+		self:go(People.hiddenCorner(self.root.Position, 70, 220, self.corners), speed)
 		if self:alive() then
 			self:remove()
 		end
@@ -374,7 +375,8 @@ function Person:flee(position)
 	end
 	local offset = (self.root.Position - position) * Vector3.new(1, 0, 1)
 	local away
-	for _, corner in CORNERS do -- the corner most directly away from the noise
+	local corners = self.corners or CORNERS -- people in other districts run to their own corners
+	for _, corner in corners do -- the corner most directly away from the noise
 		local way = corner - self.root.Position
 		if way.Magnitude > 60 and way.Magnitude < 190 then
 			local score = offset.Magnitude > 0.5 and way.Unit:Dot(offset.Unit) or rng:NextNumber()
@@ -386,7 +388,7 @@ function Person:flee(position)
 	self.leaving = true
 	task.spawn(function()
 		task.wait(rng:NextNumber(0.05, 0.5)) -- nobody reacts in the same instant
-		self:go(away and away[2] or CORNERS[1], rng:NextNumber(17, 20))
+		self:go(away and away[2] or corners[1], rng:NextNumber(17, 20))
 		if self:alive() then
 			self:remove()
 		end

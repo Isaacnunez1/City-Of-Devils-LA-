@@ -672,6 +672,7 @@ local function setup(spot)
 	}
 	shop.paneAt, shop.pane = spot:GetAttribute("Glass") or -2.2, spot:GetAttribute("GlassWide") or shop.width - 7.5 -- the window
 	shop.doorAt = spot:GetAttribute("Door") or shop.width / 2 - 3.6
+	shop.district = Hoods.district(spot.Position)
 	shops[shop.name] = shop
 	Trade.add(shop.name)
 	for _, part in workspace.City:GetDescendants() do
@@ -772,10 +773,11 @@ function Shops.init()
 	for _, spot in spots:GetChildren() do
 		setup(spot)
 	end
-	People.places = function() -- somewhere open to walk into, and where to stand in there
+	People.places = function(near) -- somewhere open to walk into, and where to stand in there (in near's district)
+		local district = near and Hoods.district(near) or "The Flats"
 		local open = {}
 		for _, shop in shops do
-			if shop.person and not shop.wrecked and not shop.hit then
+			if shop.person and not shop.wrecked and not shop.hit and shop.district == district then
 				table.insert(open, shop)
 			end
 		end

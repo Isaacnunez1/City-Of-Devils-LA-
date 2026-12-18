@@ -1,0 +1,135 @@
+--[[
+	Strollers: people out on the sidewalks of the districts that have no residents of their own yet
+	(Barrio Ceniza, Hoods.DISTRICTS). Nobody here remembers you, the way The Flats' residents do
+	(Server.Residents): they walk corner to corner, stop for a while, go into the shops on their
+	streets, and run from gunfire like everybody else (People.danger). They only have bodies while
+	a player is in or near the district, so an empty barrio costs nothing.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local People = require(script.Parent.People)
+
+local Strollers = {}
+
+local HOW_MANY = 12 -- bodies in a district while somebody's there
+local NEAR = 200 -- how far past a district's edge a player still brings it to life
+local CORNER = 46.5 -- from the middle of a block to its sidewalk corners
+local FLAT = Vector3.new(1, 0, 1)
+local rng = Random.new()
+
+local districts = {} -- { name, box, corners, walking = { person, ... } }
+
+local function cornersOf(name)
+	local list = {}
+	for _, block in Hoods.all() do
+		if block.district == name then
+			for _, sx in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					table.insert(list, Vector3.new(block.middle.X + sx * CORNER, 0.6, block.middle.Y + sz * CORNER))
+				end
+			end
+		end
+	end
+	return list
+end
+
+local function nearby(d)
+	local b = d.box
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local p = root and root.Position
+		if p and p.X > b[1] - NEAR and p.X < b[2] + NEAR and p.Z > b[3] - NEAR and p.Z < b[4] + NEAR then
+			return true
+		end
+	end
+	return false
+end
+
+local function onward(d, from) -- a corner a short walk away
+	local choices = {}
+	for _, corner in d.corners do
+		local away = ((corner - from) * FLAT).Magnitude
+		if away > 30 and away < 160 then
+			table.insert(choices, corner)
+		end
+	end
+	local corner = #choices > 0 and choices[rng:NextInteger(1, #choices)] or d.corners[rng:NextInteger(1, #d.corners)]
+	return corner + Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
+end
+
+local function live(d, person)
+	person.corners = d.corners -- where they run to (Person:flee)
+	while person:alive() and not person.leaving do
+		if rng:NextNumber() < 0.22 then -- a stop at one of the shops on their streets
+			local inside, counter = People.places(person.root.Position)
+			if inside and ((inside - person.root.Position) * FLAT).Magnitude < 260 then
+				if person:go(inside) and not person.leaving then
+					person:face(counter)
+					task.wait(rng:NextNumber(10, 26))
+				end
+			end
+		end
+		if person.leaving or not person:alive() then
+			break
+		end
+		if person:go(onward(d, person.root.Position)) and rng:NextNumber() < 0.5 then
+			task.wait(rng:NextNumber(2, 10)) -- stands there a moment
+		else
+			task.wait(0.5)
+		end
+	end
+end
+
+local function tick(d)
+	for i = #d.walking, 1, -1 do
+		if not d.walking[i]:alive() then
+			table.remove(d.walking, i)
+		end
+	end
+	if not nearby(d) then
+		for _, person in d.walking do
+			person:remove()
+		end
+		table.clear(d.walking)
+		return
+	end
+	if #d.walking < HOW_MANY then
+		-- somewhere nobody's looking, so they don't pop out of the air
+		local at = People.hiddenCorner(d.corners[rng:NextInteger(1, #d.corners)], 0, 400, d.corners)
+		local person = People.make(at + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)))
+		table.insert(d.walking, person)
+		task.spawn(live, d, person)
+	end
+end
+
+function Strollers.count(name) -- for tests
+	for _, d in districts do
+		if d.name == name then
+			return #d.walking
+		end
+	end
+	return 0
+end
+
+function Strollers.init()
+	for _, district in Hoods.DISTRICTS do
+		local b = district.Box
+		table.insert(districts, { name = district.Name, box = b, corners = cornersOf(district.Name), walking = {} })
+	end
+	task.spawn(function()
+		while true do
+			task.wait(1.5)
+			for _, d in districts do
+				local ok, err = pcall(tick, d)
+				if not ok then
+					warn("Strollers:", err)
+				end
+			end
+		end
+	end)
+end
+
+return Strollers

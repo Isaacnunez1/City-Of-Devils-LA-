@@ -320,9 +320,37 @@ function C.towers()
 	end)
 end
 
+-- The corner stores on Calle San Miguel open for real (Server.Shops): an owner, things to buy,
+-- protection to pay. Run after C.calle(); they go in workspace.Shops like The Flats' kit stores.
+C.STORES = { -- column = which block in the Calle row, then the shop's name and what's inside
+	{ 1, "Panadería La Esperanza", "Panaderia" },
+	{ 2, "Carnicería San Miguel", "Market" },
+	{ 4, "Mercado Ceniza", "Market" },
+}
+function C.shops()
+	local F = require(script.Parent.FlatsBuilder)
+	local calle = workspace.City:FindFirstChild("C_Calle")
+	local said = {}
+	for _, s in C.STORES do
+		local x0, _, z0 = blockOf(s[1], C.CALLE)
+		local best, far
+		for _, m in calle:GetChildren() do
+			if m.Name == "CornerStore" then
+				local d = (m:GetPivot().Position - V(x0 + 31.3, CURB, z0 + 26.5)).Magnitude
+				if not best or d < far then
+					best, far = m, d
+				end
+			end
+		end
+		F.emptyKit(best)
+		table.insert(said, F.shop(workspace.Shops, best.Store, s[2], best:GetPivot() * at(0, 0, -14), 52.5, { 14, 13, 0 }, s[3]))
+	end
+	return table.concat(said, "; ")
+end
+
 function C.all()
 	local out = {}
-	for _, step in { C.ground, C.church, C.calle, C.towers } do
+	for _, step in { C.ground, C.church, C.calle, C.towers, C.shops } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

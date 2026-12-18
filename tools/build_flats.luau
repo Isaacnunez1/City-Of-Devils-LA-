@@ -661,6 +661,28 @@ local FILL = {
 		end
 		words(deco(f, V(14, 3, 0.1), c * at(0, 9.4, 29.4), rgb(52, 34, 30), M.Wood), "TACOS   BURRITOS   AGUAS FRESCAS", rgb(240, 206, 130), Enum.Font.PermanentMarker)
 	end,
+	Panaderia = function(f, c, spot) -- a corner bakery: glass cases of pan dulce down a long counter
+		put(f, c, "Counter", -16.5, 15, 0, V(9, 3.4, 2.2))
+		put(f, c, "Register", -18.6, 15, 180, V(1.35, 1.3, 1.6), 3.4)
+		spot:SetAttribute("Home", V(-16.5, 0, 18))
+		for k = 0, 2 do
+			put(f, c, "Counter", 18 - k * 8, 19, 0, V(8, 3.2, 2))
+			for h = -1, 1, 2 do
+				put(f, c, "BakeryCase", 18 - k * 8 + h * 2, 19, 0, V(3.2, 2.4, 1.6), 3.2)
+			end
+		end
+		shelf(f, c, "Bread", 14, 16.4)
+		shelf(f, c, "Bread", 4, 16.4)
+		for k = 0, 2 do
+			put(f, c, "Fridge", 24, 6 + k * 3.3, -90, V(3.2, 7, 3))
+		end
+		shelf(f, c, "Fridge", 21.4, 9.3)
+		put(f, c, "Counter", -21, 24.6, 0, V(8, 3.2, 2))
+		put(f, c, "CoffeeMachine", -23, 24.7, 0, V(2, 2, 1.7), 3.2)
+		shelf(f, c, "Deli", -20, 22.8)
+		put(f, c, "Boxes", -23.4, 6, 100)
+		put(f, c, "Boxes", 22, 26, 20)
+	end,
 	Phones = function(f, c, spot)
 		for k = -1, 1 do
 			put(f, c, "JewelCase", k * 5, 17, 0, V(4.6, 3.6, 2.3))
@@ -700,6 +722,14 @@ local function shop(folder, where, name, cf, width, glass, fill, chain)
 	best.Name, best.CanQuery = "ShopGlass", false -- Server.Shops breaks it
 	open(where)
 	return ("%s glass %.1f off"):format(name, far)
+end
+
+F.FILL, F.shop, F.emptyKit = FILL, shop, function(store) -- for other districts' kit corner stores
+	for _, p in store.Inside:GetDescendants() do
+		if p:IsA("MeshPart") then
+			p:Destroy()
+		end
+	end
 end
 
 function F.shops()
