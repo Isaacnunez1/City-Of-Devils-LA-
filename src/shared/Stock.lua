@@ -15,7 +15,7 @@ end
 
 return {
 	Fridge = { Name = "Cold drinks", Verb = "Open the fridge", Items = { "Water", "Soda", "EnergyDrink" } },
-	Snacks = { Name = "Snacks", Verb = "Look at the shelf", Items = { "Chips", "Cookies", "Bandage", "EmptyCan" } },
+	Snacks = { Name = "Snacks", Verb = "Look at the shelf", Items = { "Chips", "Cookies", "Bandage", "EmptyCan", "GasCan" } },
 	Deli = { Name = "Hot food", Verb = "Get something to eat", Items = { "Coffee", "HotDog", "Torta" } },
 	Bread = { Name = "Pan dulce", Verb = "Look at the bread", Items = { "Bolillo", "Concha", "Coffee" } },
 	Kitchen = { Name = "Soul food", Verb = "Order", Items = { "Plate", "Wings", "SweetTea" } },

@@ -14,6 +14,12 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Cars = require(script.Parent.Cars)
+local Inventory = require(script.Parent.Inventory)
+local Law = require(ReplicatedStorage.Shared.Law)
+local Looks = require(script.Parent.Looks)
+local Motors = require(ReplicatedStorage.Shared.Motors)
+local Protection = require(script.Parent.Protection)
+local Wanted = require(script.Parent.Wanted)
 local Lives = require(script.Parent.Lives)
 local People = require(script.Parent.People)
 local Remotes = require(script.Parent.Remotes)
@@ -128,9 +134,12 @@ local function fight()
 	return true
 end
 
--- A car on fire ----------------------------------------------------------------------------
+-- A car on fire: somebody sets it -----------------------------------------------------------
+-- Nothing burns by itself (owner, Dec 18). Somebody walks up with a gas can, pours it over the
+-- car, lights it and runs: one of the street (CarFire, below) or a player (the GasCan item,
+-- Stores.uses.Fire). People nearby see it and call it in; then the crowd comes to watch.
 local SMOKE, FIRE = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/fire_main.dds"
-local burnt = {} -- [car] = { its paint, when }
+local burnt = {} -- [car] = { its paint, its color, when, the car }
 
 local function emitter(parent, texture, props)
 	local made = Instance.new("ParticleEmitter")
@@ -146,46 +155,99 @@ local function fade(most)
 	return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, most), NumberSequenceKeypoint.new(1, 1) })
 end
 
-local function carFire()
-	local cars = {}
-	for _, it in Cars.all do -- parked, and nobody you know
-		if not it.owner and not it.holder and not it.strip and not it.traffic and not Cars.busy(it) and it.root.Anchored then
-			local away = closest(it.root.Position)
-			if away > 35 and away < 130 then
-				table.insert(cars, it)
-			end
+-- A red jerry can in somebody's right hand, spilling while they pour.
+local function gasCan(model)
+	local hand = model:FindFirstChild("RightHand")
+	if not hand then
+		return nil
+	end
+	local can = Instance.new("Part")
+	can.Name, can.Size, can.Color, can.Material = "GasCan", V3(0.5, 1.05, 0.8), Color3.fromRGB(150, 34, 28), Enum.Material.Metal
+	can.CanCollide, can.CanQuery, can.CanTouch, can.Massless = false, false, false, true
+	local handle = Instance.new("Part")
+	handle.Name, handle.Size, handle.Color, handle.Material = "Handle", V3(0.16, 0.14, 0.5), Color3.fromRGB(120, 28, 24), Enum.Material.Metal
+	handle.CanCollide, handle.CanQuery, handle.CanTouch, handle.Massless = false, false, false, true
+	local spout = handle:Clone()
+	spout.Name, spout.Size, spout.Color = "Spout", V3(0.14, 0.14, 0.42), Color3.fromRGB(40, 38, 36)
+	for _, piece in { handle, spout } do
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1 = can, piece
+		weld.C0 = piece == handle and CFrame.new(0, 0.58, 0) or CFrame.new(0, 0.5, -0.42) * CFrame.Angles(math.rad(-40), 0, 0)
+		weld.Parent = piece
+		piece.Parent = can
+	end
+	local grip = Instance.new("Weld")
+	grip.Part0, grip.Part1, grip.C0 = hand, can, CFrame.new(0, -0.62, -0.1) * CFrame.Angles(math.rad(-50), 0, 0)
+	grip.Parent = can
+	can.Parent = model
+	return can, emitter(spout, "rbxasset://textures/particles/sparkles_main.dds", {
+		Color = ColorSequence.new(Color3.fromRGB(196, 170, 96)), LightInfluence = 1, Size = NumberSequence.new(0.12, 0.05),
+		Transparency = NumberSequence.new(0.35), Rate = 0, Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(3, 5),
+		Acceleration = V3(0, -40, 0), SpreadAngle = Vector2.new(6, 6), EmissionDirection = Enum.NormalId.Front,
+	})
+end
+
+-- The can goes on the ground where they stood, and goes with the car.
+local function drop(can, near)
+	can:ClearAllChildren()
+	can.Anchored, can.CanCollide = true, false
+	can.CFrame = CFrame.new(near * FLAT + V3(0, near.Y - 2.6, 0)) * CFrame.Angles(math.rad(90), rng:NextNumber(0, 6), 0)
+	can.Parent = workspace
+	task.delay(240, can.Destroy, can)
+end
+
+-- Who saw it: anybody on the street close enough, not counting the one who did it.
+local function seenBy(position, not_)
+	for model, person in People.each() do
+		if model ~= not_ and person:alive() and not People.isCop(model) and (person.root.Position - position).Magnitude < 45 then
+			return person
 		end
 	end
-	local it = #cars > 0 and pick(cars)
-	local car = it and it.model
-	local body = car and car:FindFirstChild("Body")
-	local paint = body and body:FindFirstChildOfClass("SurfaceAppearance")
-	if not paint then
-		return false
+	return nil
+end
+
+-- The fire, from the moment it's lit. by = the player who lit it (or nil).
+local function burn(it, by)
+	local car = it.model
+	local body = car:FindFirstChild("Body")
+	if not body then
+		return
 	end
+	local middle = body.Position
+	require(script.Parent.Radio).news("Somebody set a car on fire over in " .. tostring(Hoods.at(middle) or "the Flats") .. ". Fire department's taking their time, as usual.")
+	Residents.remark(middle, 60, Lives.Fire, 2)
+	Residents.gather(middle, 110, 17, 60)
+	if it.owner then -- somebody's own car: it's done, and Ray hears about it (Server.Cars)
+		it.record.Hurt = 99.9
+		Cars.hurt(it, 1, "shot")
+		it.burning = os.clock() + Motors.Damage.Burns * 2
+		car:SetAttribute("Burning", true)
+		Residents.happened("fire", "somebody burned up a car on " .. Hoods.at(middle) .. ".", middle, by, 110)
+		return
+	end
+	local paint = body:FindFirstChildOfClass("SurfaceAppearance")
 	it.strip = true -- nobody's driving this one anywhere
-	require(script.Parent.Radio).news("There's a car on fire over in " .. tostring(Hoods.at(it.root.Position) or "the Flats") .. ". Fire department's taking their time, as usual.")
 	car:SetAttribute("Strip", true)
-	burnt[car] = { paint, paint.Color, os.clock(), it }
-	local size, middle = body.Size, body.Position
-	local hood = Instance.new("Part") -- what burns: the engine first, then all of it
+	burnt[car] = { paint, paint and paint.Color, os.clock(), it }
+	local owner = pick(Residents.list())
+	Residents.happened("fire", "somebody burned up " .. owner.name .. "'s car on " .. Hoods.at(middle) .. ".", middle, by, 110)
+	local size = body.Size
+	local hood = Instance.new("Part") -- what burns: where the gas went first, then all of it
 	hood.Name, hood.Transparency, hood.Anchored = "Fire", 1, true
 	hood.CanCollide, hood.CanQuery, hood.CanTouch = false, false, false
-	hood.Size = V3(size.X * 0.6, 0.5, size.Z * 0.24)
-	hood.CFrame = body.CFrame * CFrame.new(0, size.Y * 0.12, size.Z * -0.32)
+	hood.Size = V3(size.X * 0.7, 0.5, size.Z * 0.4)
+	hood.CFrame = body.CFrame * CFrame.new(0, size.Y * 0.14, size.Z * -0.2)
 	hood.Parent = car
+	Remotes.WorldSound:FireAllClients("Ignite", middle)
 	local smoke = emitter(hood, SMOKE, {
-		Color = ColorSequence.new(Color3.fromRGB(96, 94, 92)), Size = NumberSequence.new(1.5, 8), Transparency = fade(0.72), Rate = 12,
-		Lifetime = NumberRange.new(3, 5), Speed = NumberRange.new(4, 7), SpreadAngle = Vector2.new(10, 10), WindAffectsDrag = true, Drag = 0.4,
+		Color = ColorSequence.new(Color3.fromRGB(26, 25, 25)), Size = NumberSequence.new(3, 10), Transparency = fade(0.55), Rate = 22,
+		Lifetime = NumberRange.new(5, 8), Speed = NumberRange.new(4, 7), SpreadAngle = Vector2.new(10, 10), WindAffectsDrag = true, Drag = 0.4,
 	})
-	task.wait(rng:NextNumber(9, 14))
-
-	smoke.Color = ColorSequence.new(Color3.fromRGB(26, 25, 25))
-	smoke.Rate, smoke.Transparency, smoke.Size, smoke.Lifetime = 22, fade(0.55), NumberSequence.new(3, 10), NumberRange.new(5, 8)
 	local flames = emitter(hood, FIRE, {
 		Color = ColorSequence.new(Color3.fromRGB(255, 196, 110), Color3.fromRGB(214, 72, 24)), LightEmission = 0.75, LightInfluence = 0, Brightness = 4,
 		Size = NumberSequence.new(4.2, 0.8), Transparency = fade(0.05), Rate = 90, Lifetime = NumberRange.new(0.6, 1.4), Speed = NumberRange.new(5, 10), SpreadAngle = Vector2.new(9, 9),
 	})
+	flames:Emit(60) -- the gas goes up all at once
 	local embers = emitter(hood, "rbxasset://textures/particles/sparkles_main.dds", {
 		Color = ColorSequence.new(Color3.fromRGB(255, 150, 60)), LightEmission = 1, LightInfluence = 0, Brightness = 4, Size = NumberSequence.new(0.14, 0),
 		Rate = 14, Lifetime = NumberRange.new(1.5, 3.5), Speed = NumberRange.new(6, 14), SpreadAngle = Vector2.new(24, 24), WindAffectsDrag = true, Drag = 0.8,
@@ -199,24 +261,22 @@ local function carFire()
 	wire.SourceInstance, wire.TargetInstance = sound, speaker
 	sound.Parent, speaker.Parent, wire.Parent = hood, hood, hood
 	sound:Play()
-	Residents.remark(middle, 60, Lives.Fire, 2)
-	Residents.gather(middle, 110, 17, 60)
-	local owner = pick(Residents.list())
-	Residents.happened("fire", "somebody burned up " .. owner.name .. "'s car on " .. Hoods.at(middle) .. ".", middle, nil, 110)
 
 	local long = rng:NextNumber(60, 85)
 	local started = os.clock()
 	while os.clock() - started < long do
-		local at = math.min((os.clock() - started) / 25, 1) -- it spreads to the back
-		hood.Size = V3(size.X * 0.6, 0.5, size.Z * (0.24 + at * 0.6))
-		hood.CFrame = body.CFrame * CFrame.new(0, size.Y * (0.12 + at * 0.1), size.Z * -0.32 * (1 - at))
-		paint.Color = burnt[car][2]:Lerp(Color3.fromRGB(30, 27, 25), at)
+		local at = math.min((os.clock() - started) / 20, 1) -- it spreads to all of it
+		hood.Size = V3(size.X * 0.7, 0.5, size.Z * (0.4 + at * 0.45))
+		hood.CFrame = body.CFrame * CFrame.new(0, size.Y * (0.14 + at * 0.08), size.Z * -0.2 * (1 - at))
+		if paint then
+			paint.Color = burnt[car][2]:Lerp(Color3.fromRGB(30, 27, 25), at)
+		end
 		glow.Brightness = rng:NextNumber(1.9, 3)
-		for _, player in Players:GetPlayers() do
+		for _, player in os.clock() - started > 1.5 and Players:GetPlayers() or {} do -- a second and a half to get back
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root and not player:GetAttribute("Inside") then
-				local p = body.CFrame:PointToObjectSpace(root.Position)
-				if math.abs(p.X) < size.X / 2 + 2 and math.abs(p.Z) < size.Z / 2 + 2 and math.abs(p.Y) < 7 then
+				local p = hood.CFrame:PointToObjectSpace(root.Position) -- only in the flames
+				if math.abs(p.X) < hood.Size.X / 2 + 1.2 and math.abs(p.Z) < hood.Size.Z / 2 + 1.2 and math.abs(p.Y) < 7 then
 					player.Character.Humanoid:TakeDamage(3)
 				end
 			end
@@ -236,7 +296,156 @@ local function carFire()
 	smoke.Enabled = false
 	task.wait(9)
 	hood:Destroy()
+end
+
+-- Cars that can be set on fire: parked, nobody in them, not already burnt.
+local function burnable(it)
+	return it and not it.gone and not it.strip and not it.traffic and not it.armored and not it.burning and not Cars.busy(it) and it.root.Anchored and burnt[it.model] == nil
+end
+
+-- Somebody from the street does it: walks up, pours, lights it, runs.
+local function carFire()
+	local cars = {}
+	for _, it in Cars.all do -- parked, and nobody you know
+		if burnable(it) and not it.owner and not it.holder then
+			local away = closest(it.root.Position)
+			if away > 30 and away < 110 then
+				table.insert(cars, it)
+			end
+		end
+	end
+	local it = #cars > 0 and pick(cars)
+	local body = it and it.model:FindFirstChild("Body")
+	if not body then
+		return false
+	end
+	local side = body.CFrame * CFrame.new(body.Size.X / 2 + 1.8, 0, -body.Size.Z * 0.15)
+	local person = People.make(People.hiddenCorner(side.Position, 45, 150), rng:NextInteger(1, 99999), "him")
+	person.model:SetAttribute("Arsonist", true)
+	local made = person:go(side.Position * FLAT + V3(0, person.root.Position.Y, 0), 8)
+	if not made or not person:alive() or not burnable(it) then
+		person:remove()
+		return false
+	end
+	person:hold(true)
+	person:face(body.Position)
+	local can, spill = gasCan(person.model)
+	person.model:SetAttribute("Act", "Pour")
+	if spill then
+		spill.Rate = 60
+	end
+	Remotes.WorldSound:FireAllClients("Pour", person.root.Position)
+	local front = body.CFrame * CFrame.new(body.Size.X / 2 + 1.8, 0, -body.Size.Z * 0.42)
+	task.wait(2.2)
+	if person:alive() then
+		person:go(front.Position * FLAT + V3(0, person.root.Position.Y, 0), 3)
+		person:face(body.Position)
+	end
+	task.wait(1.6)
+	if not person:alive() or person.leaving or not burnable(it) then -- somebody stopped him
+		if can then
+			drop(can, person.root.Position)
+		end
+		person.model:SetAttribute("Act", nil)
+		person:hold(false)
+		return true
+	end
+	if can then
+		drop(can, person.root.Position)
+	end
+	person.model:SetAttribute("Act", nil)
+	local where = person.root.Position
+	task.wait(0.6) -- the lighter
+	task.spawn(burn, it, nil)
+	person:hold(false)
+	person:say(pick(Lives.Arson.run))
+	person:leave(19)
+	task.delay(1.5, function()
+		local saw = seenBy(where, person.model)
+		if saw then
+			saw:say(pick(Lives.Arson.saw))
+		end
+		Wanted.call(where) -- somebody calls it in: the cops come look for him
+	end)
 	return true
+end
+
+-- A player does it, with a gas can from their pockets (Items.GasCan, Use.Keep = "Fire").
+local pouring = {}
+Stores.uses.Fire = function(player, kind)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or pouring[player] or player:GetAttribute("InCar") or player:GetAttribute("Inside") or player:GetAttribute("Downed") or player:GetAttribute("Jailed") then
+		return
+	end
+	local best, how
+	for _, it in Cars.all do
+		local body = it.model:FindFirstChild("Body")
+		if body then
+			local p = body.CFrame:PointToObjectSpace(root.Position)
+			local away = math.max(math.abs(p.X) - body.Size.X / 2, math.abs(p.Z) - body.Size.Z / 2, 0)
+			if away < 4 and math.abs(p.Y) < 6 and (not how or away < how) then
+				best, how = it, away
+			end
+		end
+	end
+	if not best then
+		Remotes.notify(player, "Get right up next to a car to pour it.")
+		return
+	elseif best.owner == player or best.lent == player then
+		Remotes.notify(player, "That's your own ride.")
+		return
+	elseif Cars.busy(best) then
+		Remotes.notify(player, "Somebody's in it.")
+		return
+	elseif not burnable(best) then
+		Remotes.notify(player, "Not that one.")
+		return
+	end
+	pouring[player] = true
+	local can, spill = gasCan(character)
+	character:SetAttribute("Act", "Pour")
+	if spill then
+		spill.Rate = 60
+	end
+	Remotes.WorldSound:FireAllClients("Pour", root.Position)
+	local body, stayed = best.model.Body, true
+	for _ = 1, 16 do -- four seconds, right next to it
+		task.wait(0.25)
+		local p = root.Parent and body.CFrame:PointToObjectSpace(root.Position)
+		if not p or player:GetAttribute("Downed") or player:GetAttribute("Stunned") or player:GetAttribute("InCar")
+			or math.max(math.abs(p.X) - body.Size.X / 2, math.abs(p.Z) - body.Size.Z / 2) > 6 or not burnable(best) or Cars.busy(best) then
+			stayed = false
+			break
+		end
+	end
+	character:SetAttribute("Act", nil)
+	if can then
+		if stayed then
+			drop(can, root.Position)
+		else
+			can:Destroy()
+		end
+	end
+	if not stayed or Inventory.takeGoods(player, kind, 1) < 1 then
+		pouring[player] = nil
+		return
+	end
+	task.wait(0.4) -- the lighter
+	pouring[player] = nil
+	local before = Wanted.level(player)
+	Protection.crime(player, "setting a car on fire", "Arson")
+	task.spawn(burn, best, player)
+	task.delay(1.5, function() -- no cop or camera got it, but people on the street did
+		local saw = seenBy(root.Position)
+		if saw and player.Parent and Wanted.level(player) <= before then
+			saw:say(pick(Lives.Arson.saw))
+			local masked = Looks.masked(player)
+			Wanted.add(player, "Arson", masked and Law.Masked or 1, masked)
+			Remotes.notify(player, "Somebody saw you light it. They're calling it in.")
+		end
+		Wanted.call(root.Position)
+	end)
 end
 
 -- The power ----------------------------------------------------------------------------------
@@ -349,7 +558,7 @@ end
 local KINDS = {
 	Fight = { Odds = 4, Run = fight },
 	Vendor = { Odds = 3, Hours = { 8, 17 }, Run = vendor },
-	CarFire = { Odds = 1.2, Run = carFire },
+	CarFire = { Odds = 1.2, Run = carFire }, -- somebody sets one (owner, Dec 18): never by itself
 	PowerCut = { Odds = 1.3, Hours = { 18, 28 }, Run = powerCut },
 }
 local going = {}

@@ -39,6 +39,7 @@ Law.Crimes = {
 	Smuggling = { Name = "smuggling over the border", Heat = 40, Every = 60 },
 	Docks = { Name = "smuggling through the port", Heat = 40, Every = 60 },
 	Fence = { Name = "hanging around the border fence", Heat = 14, Every = 90 },
+	Arson = { Name = "setting a car on fire", Heat = 52, Every = 20, Loud = 90 },
 	Crossing = { Name = "climbing the border fence", Heat = 48, Every = 30 },
 	Picking = { Name = "picking wild Diablo Thorn", Heat = 20, Every = 30 },
 	StreetRace = { Name = "street racing", Heat = 30, Every = 60 },

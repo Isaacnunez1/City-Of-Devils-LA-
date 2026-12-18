@@ -108,6 +108,10 @@ Lives.Fight = {
 }
 Lives.Fire = { "Whose car is that?", "Get back, it's gonna blow!", "Somebody call somebody!", "That's the second one this month.", "Insurance job. Watch." }
 Lives.Dark = { "There go the lights.", "Not again.", "Every time it gets hot, I swear.", "Who didn't pay the bill?" }
+Lives.Arson = { -- somebody lit a car (Server.Happenings)
+	run = { "Go, go!", "Burn.", "That's for you, homie.", "Told him." },
+	saw = { "Yo! He just lit that car!", "Somebody call it in, he set it on fire!", "You see that? He poured gas on it!", "Hey! HEY!" },
+}
 Lives.Vendor = { "Elotes! Fruta fresca!", "Mango, sandia, pina!", "Fruit cups, five dollars!", "Elotes, elotes!" }
 
 return Lives

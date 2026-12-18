@@ -259,6 +259,7 @@ return {
 	Elote = { Kind = "Good", Name = "Elote", Price = 4, Weight = 0.4, Note = "Corn on a stick", Use = { Verb = "Eat", Food = 26, Heal = 20, Seconds = 7 }, Look = { "Roll", Color3.fromRGB(208, 178, 92) } },
 	Bandage = { Kind = "Good", Name = "Bandages", Price = 18, Weight = 0.3, Note = "When you're bleeding", Use = { Verb = "Use", Heal = 60, Seconds = 7, Hold = true }, Look = { "Round", Color3.fromRGB(214, 208, 196) } },
 	Flashlight = { Kind = "Good", Name = "Flashlight", Price = 15, Weight = 0.5, Note = "On and off from your pockets", Use = { Verb = "Switch", Keep = "Light" } },
+	GasCan = { Kind = "Good", Name = "Gas can", Price = 14, Weight = 4, Note = "Pour it over a car that isn't yours and light it. A crime, and people see the smoke", Use = { Verb = "Pour", Keep = "Fire" }, Look = { "Can", Color3.fromRGB(150, 34, 28) } },
 	Lockpick = { Kind = "Good", Name = "Lockpick", Price = 45, Weight = 0.1, Note = "Opens a car door without breaking the glass. Snaps sometimes", Look = { "Roll", Color3.fromRGB(150, 150, 156) } },
 	Speaker = { Kind = "Good", Name = "Portable speaker", Price = 120, Weight = 3, Note = "Needs a record to play", Use = { Verb = "Stop", Keep = "Quiet" } },
 	Record1 = { Kind = "Good", Name = "Lowrider Bounce", Price = 15, Weight = 0.3, Note = "Plays on a portable speaker", Use = { Verb = "Play", Keep = "Music", Song = 81027425424909 } },

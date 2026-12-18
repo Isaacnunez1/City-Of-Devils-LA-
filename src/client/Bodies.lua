@@ -121,6 +121,7 @@ local ACTS = {
 	Burner = { V3(0.3, 0.1, -1.25), V3(-0.62, -0.92, -0.3), rad(-28) }, -- checking an old flip phone, the other hand in a pocket
 	Watch = { V3(0.62, -0.92, -0.3), V3(-0.62, -0.92, -0.3), sweep = true }, -- hands in pockets, eyes on both ends of the street
 	Push = { V3(0.5, -0.5, -1.35), V3(-0.5, -0.5, -1.35) },
+	Pour = { V3(0.4, -0.15, -1.45), V3(-0.05, -0.6, -1.3), rad(-24) }, -- tipping a gas can over a car
 	Cuffed = { V3(0.2, -0.95, 0.92), V3(-0.2, -0.95, 0.92), rad(-14) },
 	HandsUp = { V3(1.02, 1.95, -0.28), V3(-1.02, 1.95, -0.28) },
 	Carry = { V3(0.82, -0.28, -1.35), V3(-0.82, -0.28, -1.35) },

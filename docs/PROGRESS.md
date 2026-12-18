@@ -15,7 +15,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district~~ (Round 112)
    - [x] ~~NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up~~ (Round 113)
    - [x] ~~A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)~~ (Round 114)
-   - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
+   - [x] ~~Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers~~ (Round 115)
    - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
    - [ ] The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)
    - [ ] The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
@@ -107,6 +107,32 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+
+---
+
+## Round 115 (Dec 18, 2026): car fires are set by somebody
+
+**No car catches fire by itself any more** (your playtest note). Two ways a car burns:
+
+**Somebody from the street does it.** Now and then (the same odds as the old fires), a guy walks up to a parked car nobody owns, with a red gas can in his hand. He pours it along the side, walks to the front still pouring, drops the can, lights it, says something ("Burn.", "Told him.") and runs off. The gas goes up all at once with a whoomp. Somebody nearby yells ("Yo! He just lit that car!") and calls it in: a cop comes to the spot to look around. Then the crowd comes to watch, like before. The empty can stays on the ground for a few minutes.
+
+**You can do it.** Corner stores now sell a **gas can** ($14). Stand right next to a car that isn't yours, open your pockets and press "Pour". You pour for 4 seconds (walk away and you stop, and keep the can), then you light it. Rules:
+- Not your own car, not one with somebody in it, not a moving one, not an armored truck.
+- It's the crime **arson** (52 heat, about 2 stars): it ends new-player protection, and cops or cameras who see it want you.
+- If no cop or camera saw it but somebody on the street did, they call it in: "Somebody saw you light it. They're calling it in." A mask makes it count for less.
+- A player's own car that gets burned is wrecked (Ray can fix it) and they get his text; it burns a while. A stranger's car burns out and is towed later.
+- You get a second and a half to step back. After that the flames burn whoever stands in them, so get away.
+
+**Also fixed:** a crash in the sound code when you went down and your body was gone at the same moment (the heartbeat sound).
+
+**Tested in Studio:** a guy walked up to a parked car about 80 studs from me, poured, lit it and ran; it burned with a big flare at the start. I poured on a car with a gas can, stepped back and kept all my health; the fire lit and the can stayed on the ground. With a person standing near, they saw me and I got 2 stars. Standing in the flames hurts (my first try I stayed there and went down). No errors.
+
+**Decisions for you to check:**
+- Gas cans are sold at every corner store, on the snacks shelf, $14.
+- Arson heat is 52 (between a stabbing and a shooting).
+- The street arsonist runs off and isn't caught: the cop who comes only looks around.
+
+**To test:** buy a gas can at a corner store, pour it on a parked car, and run. Also try with people around.
 
 ---
 

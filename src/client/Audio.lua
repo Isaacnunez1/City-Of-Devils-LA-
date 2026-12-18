@@ -75,6 +75,9 @@ function Audio.play(name, at, options)
 		return
 	end
 	options = options or {}
+	if not at then -- whatever it was stuck to is gone (a body that just died)
+		return
+	end
 	local position = typeof(at) == "Vector3" and at or at.Position
 	local far = (position - ear()).Magnitude
 	local volume = sound.Vol * (options.Vol or 1) * Settings.get("Volume")
