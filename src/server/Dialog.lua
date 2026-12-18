@@ -16,6 +16,9 @@ local open = {} -- [player] = { id, part, choices, pick, closed }
 -- choices = { { "key", "What you say" }, ... }. pick(key) runs once; closed() if they walk away.
 function Dialog.open(player, part, who, line, choices, pick, closed)
 	Dialog.close(player)
+	if #choices > 8 then -- Client.Dialog has eight buttons
+		warn(("Dialog: %s has %d choices, only 8 show"):format(tostring(who), #choices))
+	end
 	local talk = { id = HttpService:GenerateGUID(false), part = part, choices = choices, pick = pick, closed = closed }
 	open[player] = talk
 	Remotes.Dialog:FireClient(player, talk.id, who, line, choices, part)

@@ -20,13 +20,13 @@ local Property = require(script.Parent.Property)
 local Atlas = {}
 
 local SECRETS = { -- what in your save means you know the place
-	Fausto = function(data)
+	Fausto = function(data) -- (Next alone is only the clock to his first text: he hasn't said where yet)
 		local f = data.Fausto
-		return f and (f.Next or f.Order or f.Met) ~= nil
+		return f ~= nil and (f.Order ~= nil or (data.Contacts or {}).Fausto == true)
 	end,
 	Chato = function(data)
 		local t = data.Fausto and data.Fausto.Truck
-		return t and (t.Next or t.Order or t.Met) ~= nil
+		return t ~= nil and (t.Order or t.Met) ~= nil
 	end,
 	Teo = function(data)
 		local s = data.Ship

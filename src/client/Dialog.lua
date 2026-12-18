@@ -30,7 +30,10 @@ local line = UIKit.label("", frame, {
 make("Frame", { Size = UDim2.new(1, 0, 0, 4), BackgroundTransparency = 1, LayoutOrder = 3 }, frame)
 
 local context = make("InputContext", { Name = "Dialog", Enabled = false, Priority = 2100, Sink = true }, ReplicatedStorage)
-local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
+local KEYS = { -- up to eight things to say (a ninth would be left off)
+	Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four,
+	Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight,
+}
 local current, choices, buttons = nil, {}, {}
 
 local function shut()

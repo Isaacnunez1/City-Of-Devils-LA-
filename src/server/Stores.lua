@@ -139,6 +139,8 @@ local SHAPES = {
 	Packet = { Vector3.new(0.55, 0.45, 0.12), Enum.PartType.Block, Enum.Material.Foil },
 	Round = { Vector3.new(0.36, 0.36, 0.36), Enum.PartType.Ball, Enum.Material.Sand },
 	Roll = { Vector3.new(0.75, 0.28, 0.28), Enum.PartType.Cylinder, Enum.Material.Sand },
+	Parcel = { Vector3.new(0.7, 0.3, 0.55), Enum.PartType.Block, Enum.Material.Cardboard }, -- a takeout box, a parcel
+	Brush = { Vector3.new(0.65, 0.08, 0.08), Enum.PartType.Block, Enum.Material.SmoothPlastic },
 }
 
 -- Hand up to the mouth with it, a couple of times.
@@ -148,7 +150,7 @@ local function raise(character, look, seconds, drink)
 	if not (hand and humanoid and root and head and arm) then
 		return
 	end
-	local shape = SHAPES[look and look[1] or "Round"]
+	local shape = SHAPES[look and look[1] or "Round"] or SHAPES.Round
 	local thing = Instance.new("Part")
 	thing.Name = "InHand"
 	thing.Size, thing.Shape, thing.Material = shape[1], shape[2], shape[3]

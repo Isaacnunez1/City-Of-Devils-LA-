@@ -185,7 +185,7 @@ local function free(player)
 end
 
 -- Guns and anything to do with Redline. Returns what they found, in words.
-local ILLEGAL = { Pods = true, Resin = true, Can = true, Drum = true, Seeds = true }
+local ILLEGAL = { Pods = true, Resin = true, Raw = true, Blend = true, Can = true, Drum = true, Seeds = true }
 Police.ILLEGAL = ILLEGAL
 local function search(player)
 	local found = {}
@@ -841,12 +841,36 @@ local function look() -- everything the cops can see right now
 end
 
 local sent = 0
+-- The idle city cop furthest from any player, taken off the street where nobody sees it go. True if one went.
+local function offBeat(where)
+	local best, how
+	for _, unit in units do
+		if unit.index <= #Law.Cops and unit.beat ~= "post" and not unit.target and unit.person:alive() and not unit.person.leaving then
+			local at, near = unit.person.root.Position, math.huge
+			for _, player in Players:GetPlayers() do
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root then
+					near = math.min(near, (root.Position - at).Magnitude)
+				end
+			end
+			if near > 250 and (at - where).Magnitude > 260 and (not how or near > how) then
+				best, how = unit, near
+			end
+		end
+	end
+	if best then
+		best.person:remove() -- (its Destroying takes it out of units)
+		return true
+	end
+	return false
+end
+
 local function dispatch() -- more of them, if you're worth it
 	local city = 0
 	for _, unit in units do
 		city += unit.index <= #Law.Cops and 1 or 0
 	end
-	if os.clock() < sent or city >= #Law.Cops then
+	if os.clock() < sent then
 		return
 	end
 	for _, player in Players:GetPlayers() do
@@ -864,7 +888,12 @@ local function dispatch() -- more of them, if you're worth it
 					return
 				end
 				unit = unit or nearestFree(where, 260)
-				if not unit then
+				if not unit and city >= #Law.Cops then
+					-- every city cop is out, all of them far off (a beat in The Flats, a crackdown): one
+					-- nobody can see right now leaves his corner, and a fresh one comes round the block here
+					city -= offBeat(where) and 1 or 0
+				end
+				if not unit and city < #Law.Cops then
 					unit = hire(People.hiddenCorner(where, 60, 200), false, player)
 					Remotes.WorldSound:FireAllClients("Siren", unit and unit.person.root.Position or where)
 				end
