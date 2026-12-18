@@ -66,7 +66,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
    - [x] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87), ~~its shops that pay, sneaker wires and murals~~ (Round 88)
    - [x] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89), ~~lofts to rent~~ (Round 90), ~~shops that pay, sneaker wires, murals and a cash machine~~ (Round 91)
-   - [ ] Step 9: The Hills and the north desert
+   - [ ] Step 9: The Hills and the north desert: ~~Cresta Rd, the mansions and Diablo Point~~ (Round 92). Next: wild Diablo Thorn on the slopes, then the north desert
 
 **2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
 
@@ -83,6 +83,20 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 92 (Dec 18, 2026): The Hills: Cresta Rd and the mansions
+
+The Hills have a road now. Map step 9 has started.
+
+- **Cresta Rd:** it starts on Sereno St (east end, near the River Fwy), goes under the Diablo Fwy ramp and climbs the hill in tight switchbacks east of the LOS DIABLOS sign. Then it runs west along the ridge. It's a real hills road: two lanes, a double yellow, steel guard rails, sodium lamps, and steep (up to 1 in 5). Where the hill is higher than the road it's cut through rock; where it's lower it sits on a bank of dirt.
+- **Mansions:** six glass-and-stucco houses on the ridge, behind walls and iron gates. Each has a garage, palm trees and a nice car in the drive. Out back are a deck and a pool on concrete columns over the slope, all looking out at Downtown's towers. For now they're closed: you can't go in or rent them.
+- **Diablo Point:** the road ends at a round lookout with a stone wall and benches, high over the city.
+- **Tested:** in a play test I stood on the ridge road by a mansion gate, then drove a car up the first part of Cresta Rd under the freeway into the turns. It climbs fine. No errors.
+- **Decisions for you:**
+  - The road is steep on purpose (like the real hills roads): any flatter and it would have had to cut huge notches in the hill you see from The Flats.
+  - All six mansions are on the north side of the ridge road. The road runs just behind the crest, so the south side is solid hill. Their windows face Downtown instead of The Flats.
+  - The mansions are scenery for now. Buying one could come later, along with organizations getting rich.
+- **To test:** drive up Cresta Rd from Sereno St all the way to Diablo Point, and tell me if the turns are too tight or the road too steep.
 
 ## Round 91 (Dec 18, 2026): Downtown's shops, sneaker wires and murals
 

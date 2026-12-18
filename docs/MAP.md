@@ -92,7 +92,7 @@ Each step can be played when it's done.
 6. **Port Diablo.** *Opens smuggling by sea, and the dealer's container yard spot.*
 7. **Kingsdale**, then **Jade Row.** (built, Rounds 85 to 88)
 8. **Downtown.** (streets and buildings: Round 89)
-9. **The Hills and the north desert.**
+9. **The Hills and the north desert.** (Cresta Rd and the mansions: Round 92)
 
 ## Smuggling routes this map has to support
 From DESIGN.md section 7:
