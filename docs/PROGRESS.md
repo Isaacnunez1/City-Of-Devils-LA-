@@ -65,7 +65,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The building, part 2: the chow hall and the dayroom (TV with city news, phones, showers)~~ (Round 135)
    - [x] ~~Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window~~ (Round 136)
    - [x] ~~Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)~~ (Round 137)
-   - [ ] The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball
+   - [x] ~~The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball~~ (Round 138)
    - [ ] Dominoes and chess for bragging rights, the library (pages that teach you something), letters
    - [ ] People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out
    - [ ] Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns
@@ -128,6 +128,37 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 138 (Dec 18, 2026): County Jail, step 6: the yard
+
+**What I did**
+- **Basketball:** there's a ball on the half court. E picks it up, you hold it at your chest, and a click (R2 on a controller, a button on a phone) shoots it. It flies in a real arc and goes in or bounces off the rim. The closer you are, the better your odds.
+- **Pickup game to 7:** E on "Run one" at the chalk wall behind the hoop. An inmate (Big Tito, or whoever's around) takes the other side. You take turns, by ones, first to 7. The score is chalked on the wall, the final stays up for a bit, then it goes back to "NEXT GAME". Walk off the court, get called in, or leave the yard and the game ends.
+- **Weights:** dumbbell curls at the rack and pull-ups on the bar. Hold E for 6 seconds, which is one set. You step up to the rack or under the bar, and your character does the move. Every 10 sets your punches hit 2% harder, up to 20%. It's saved, so it stays with you after you get out.
+- **Handball:** E on the service line by the wall. The ball comes off the wall and you click to hit it back. It gets a little faster each time; miss it and the rally's over. The longest rally of the server is chalked on the wall with the name.
+- Only open at yard time and free time. Count and lockdown drop the ball and end games.
+
+**Tested in Studio**
+- Picked up the ball and shot it: it rose to about 13 studs and came down.
+- Played a full game: lost 6 to 7 to Big Tito. The chalk counted every basket, and then the wall reset.
+- Did curls and pull-ups: each set counted ("Set done. 2 so far."). At set 10, Strong went to 0.02 with "You're getting stronger."
+- Handball: a rally of 8 hits went up on the wall as the best.
+- Switched to count while holding the ball: it dropped.
+- Console clean.
+
+**Fixed while testing**
+- At first you did the pull-ups standing beside the bar, and your hands couldn't reach it. Now you step under the bar, the bar is lower (6.1), and your arms stretch all the way up to grip it.
+
+**What to test**
+- Shoot some hoops, and play one game to 7.
+- Do a few sets on the bar, and check that it looks right from behind.
+- Play a handball rally on a phone (the button) and with the mouse.
+
+**Decisions**
+- "Getting built" makes your punches stronger (saved as how many sets you've done) instead of changing your body. A bigger body would break how clothes fit.
+- The benches stay as places to hang out.
+- The handball record is only for that server.
+- Games are by ones, to 7, and nothing is bet (no gambling).
 
 ## Round 137 (Dec 18, 2026): County Jail, step 5: jail jobs and trustees
 

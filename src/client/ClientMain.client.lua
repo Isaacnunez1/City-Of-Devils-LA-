@@ -7,7 +7,7 @@
 local modules = {
 	"Intro", "UIKit", "Settings", "Messages", "Guide", "Prompts", "Audio", "Fx", "Guns", "Bodies", "Climb", "Movement", "View", "Steps", "Hotbar", "Fists", "Hands", "Phone", "Crew", "Turf", "Beacon", "Apps", "Wallet", "Dialog", "Loot",
 	"Facing", "Stock", "Mirror", "ATM", "Pockets", "Placement", "Shop", "Homes",
-	"Talk", "FeedbackUI", "AdminUI", "Sky", "Rain", "Ground", "Breeze", "CityLights", "Signals", "Puddles", "CitySound", "HUD", "Labels", "Badge", "Drive", "CarFx", "Doors", "Freeway", "Crossing", "Linewatch", "Drone", "PortWork", "PumpJacks", "Races", "Jobs", "Radio", "Marks", "Heists", "Down", "Gigs", "Primer",
+	"Talk", "FeedbackUI", "AdminUI", "Sky", "Rain", "Ground", "Breeze", "CityLights", "Signals", "Puddles", "CitySound", "HUD", "Labels", "Badge", "Drive", "CarFx", "Doors", "Freeway", "Crossing", "Linewatch", "Drone", "PortWork", "PumpJacks", "Races", "Jobs", "Radio", "Marks", "Heists", "Down", "Gigs", "Primer", "Yard",
 }
 
 for _, name in modules do

@@ -787,6 +787,60 @@ function J.jobs(f)
 	return m
 end
 
+-- The yard's games (Server.Yard): the rim's middle (Rim) and where the ball lives (BallHome) on the
+-- half court, the chalk wall behind the hoop (ScoreWall), a dumbbell rack (Dumbbells), a pull-up
+-- bar (PullUpBar), and the handball spot and chalk (HandballSpot, HandballBoard).
+function J.games(f)
+	local old = f:FindFirstChild("Games")
+	if old then
+		old:Destroy()
+	end
+	local m = model(f, "Games")
+	local function mark(name, cf, size)
+		local p = spot(m, name, cf)
+		if size then
+			p.Size = size
+		end
+		return p
+	end
+	mark("Rim", C * at(28, 10.4, 61.4))
+	mark("BallHome", C * at(36, 0.58, 46))
+	local slate = solid(m, V(8, 4, 0.1), C * at(40, 6.5, 69.32), rgb(46, 50, 48), M.Slate)
+	slate.Name = "ScoreWall"
+	for _ = 1, 5 do -- old scores wiped with a hand
+		deco(m, V(rng:NextNumber(1, 2.5), rng:NextNumber(0.4, 0.9), 0.02), C * at(40 + rng:NextNumber(-3, 3), 6.5 + rng:NextNumber(-1.4, 1.4), 69.26), rgb(98, 100, 96), M.Slate).Transparency = 0.6
+	end
+	-- the dumbbell rack against the west wall
+	local r = C * at(-47.6, 0, 24)
+	solid(m, V(1.6, 0.2, 5), r * at(0, 1.2, 0), STEEL, M.Metal)
+	solid(m, V(1.6, 0.2, 5), r * at(0, 2.4, 0), STEEL, M.Metal)
+	for _, z in { -2.3, 2.3 } do
+		solid(m, V(1.4, 2.5, 0.2), r * at(0, 1.25, z), BAR, M.Metal)
+	end
+	for shelf = 0, 1 do
+		for n = 0, 3 do
+			local d = r * at(0, 1.5 + shelf * 1.2, -1.7 + n * 1.15)
+			cyl(m, 1.1, 0.16, d * CFrame.Angles(0, 0, pi / 2), STEEL, M.Metal)
+			for _, x in { -0.45, 0.45 } do
+				cyl(m, 0.22, 0.55, d * at(x, 0, 0) * CFrame.Angles(0, 0, pi / 2), rgb(46, 46, 48), M.Metal)
+			end
+		end
+	end
+	mark("Dumbbells", C * at(-46, 2.6, 24), V(1, 1, 4))
+	-- the pull-up bar
+	for _, z in { -1.6, 1.6 } do
+		solid(m, V(0.35, 6.3, 0.35), C * at(-28, 3.15, 28 + z), BAR, M.Metal)
+	end
+	local bar = solid(m, V(0.2, 0.2, 3.6), C * at(-28, 6.1, 28), STEEL, M.Metal)
+	bar.Name = "PullUpBar"
+	-- handball: a service line, and the chalk on the wall
+	deco(m, V(0.35, 0.03, 18), C * at(-26, 0.02, 41), rgb(176, 172, 158), M.Concrete).Transparency = 0.35
+	mark("HandballSpot", C * at(-25, 2.5, 41))
+	local chalkBoard = deco(m, V(6, 2.4, 0.06), C * at(-33.36, 10, 41) * turn(-pi / 2), rgb(46, 50, 48), M.Slate)
+	chalkBoard.Name = "HandballBoard"
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -799,6 +853,7 @@ function J.build()
 		J.chow(f)
 		J.dayroom(f)
 		J.jobs(f)
+		J.games(f)
 	end)
 end
 

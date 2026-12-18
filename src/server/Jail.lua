@@ -1394,6 +1394,32 @@ local function pots(part)
 	end)
 end
 
+-- For Server.Yard: who's inside, what the day is doing, and an inmate to play against.
+Jail.inside = of
+function Jail.now()
+	return phase and phase.Is
+end
+function Jail.borrow(near) -- the nearest inmate who isn't working a post; holds them till giveBack
+	local best, far = nil, math.huge
+	for _, one in crowd do
+		if not one.guard and not one.post and not one.borrowed and one.person:alive() then
+			local d = (one.person.root.Position - near).Magnitude
+			if d < far then
+				best, far = one, d
+			end
+		end
+	end
+	if best then
+		best.borrowed = true
+		best.until_ = os.clock() + 3600
+		best.person.model:SetAttribute("Act", nil)
+	end
+	return best
+end
+function Jail.giveBack(one)
+	one.borrowed, one.until_ = nil, nil
+end
+
 -- The mop and the book cart: a round of stops, one at a time, that only you can do.
 function Jail.quit(player)
 	local r = rounds[player]

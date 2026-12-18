@@ -127,6 +127,7 @@ Preferences.init()
 Wanted.init()
 Police.init()
 Jail.init()
+require(script.Parent.Yard).init() -- after the jail: it borrows its inmates
 Suspicion.init()
 Raids.init()
 require(script.Parent.Help).init()
@@ -194,6 +195,7 @@ local function onPlayerAdded(player)
 	end
 
 	Badge.setup(player)
+	require(script.Parent.Yard).setup(player)
 	Holdup.setup(player)
 	Inventory.refresh(player)
 	Admin.setup(player)

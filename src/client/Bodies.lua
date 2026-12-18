@@ -127,6 +127,11 @@ local ACTS = {
 	Cuffed = { V3(0.2, -0.95, 0.92), V3(-0.2, -0.95, 0.92), rad(-14) },
 	HandsUp = { V3(1.02, 1.95, -0.28), V3(-1.02, 1.95, -0.28) },
 	Carry = { V3(0.82, -0.28, -1.35), V3(-0.82, -0.28, -1.35) },
+	Ball = { V3(0.42, -0.05, -1.1), V3(-0.42, -0.05, -1.1) }, -- a basketball held at the chest (Server.Yard)
+	Shoot = { V3(0.25, 1.75, -0.7), V3(-0.2, 1.6, -0.55) }, -- the follow-through
+	Curl = { V3(0.48, 0.25, -0.55), V3(-0.48, -0.75, -0.35) },
+	Bar = { V3(0.55, 3.2, -0.1), V3(-0.55, 3.2, -0.1) }, -- hanging off the pull-up bar
+	Swing = { V3(0.7, 0.6, -1.2), V3(-0.6, -0.6, -0.4) }, -- handball, the hand out to meet it
 }
 
 -- Fists (Server.Brawl). Where each wrist goes, from the same frame as ACTS.

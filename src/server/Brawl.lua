@@ -193,6 +193,9 @@ local function land(fromPlayer, fromModel, model, move)
 	end
 	-- a guard up, facing the punch, takes most of it
 	local damage, dazed = move.Damage, move.Daze
+	if fromPlayer then -- the weight pile in the jail yard (Server.Yard)
+		damage *= 1 + (fromPlayer:GetAttribute("Strong") or 0)
+	end
 	local way = (fromRoot.Position - root.Position) * Vector3.new(1, 0, 1)
 	local facing = way.Magnitude > 0.1 and root.CFrame.LookVector:Dot(way.Unit) > Brawl.Block.Front
 	if model:GetAttribute("Blocking") and facing then

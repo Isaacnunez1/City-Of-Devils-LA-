@@ -51,6 +51,34 @@ return {
 		},
 	},
 
+	-- The yard (Server.Yard, places from JailBuilder J.games): no stakes, bragging rights only.
+	-- Hoop: one ball, shoot from where you stand (Remotes.Yard "shoot"); odds fall off with distance.
+	-- A game to To against an inmate, by ones, possession changes every shot, chalked on the wall.
+	-- Lift: a set of curls or pull-ups; every Every sets adds Step to your punches, up to Most (saved
+	-- as data.Lift, player attribute Strong). Handball: a rally against the wall, each return faster.
+	Yard = {
+		Open = { Yard = true, Free = true },
+		Hoop = { To = 7, Best = 0.78, Worst = 0.12, Drop = 0.028, Them = 0.45, Leave = 60, Turn = 3 },
+		Lift = { Hold = 6, Every = 10, Step = 0.02, Most = 0.2 },
+		Handball = { Out = 0.5, Back = 0.55, Window = 1.3, Faster = 0.04, Least = 0.55 },
+		Lines = {
+			Shut = "Yard's closed.",
+			Taken = "Somebody's got the ball.",
+			Challenge = { "You want to run one? To seven, by ones.", "Check ball. Let's see it." },
+			TheyScore = { "Cash.", "Get that weak stuff outta here.", "Count it." },
+			TheyMiss = { "Rim's crooked, man.", "That's a foul. That was a foul.", "Rattled out." },
+			YouScore = { "Lucky.", "Okay, okay.", "Do that again." },
+			Won = { "Good game. Don't tell nobody.", "Run it back tomorrow." },
+			Lost = { "Seven. Go sit down.", "Come back when you got a jumper." },
+			Quit = "Ball don't lie. You walked off.",
+			Set = "Set done. %d so far.",
+			Stronger = "You're getting stronger. Hands hit harder now.",
+			Strongest = "That's about as strong as you'll get in here.",
+			Rally = "Rally of %d.",
+			Record = "Rally of %d. That's the best on the wall.",
+		},
+	},
+
 	VouchLoads = 6, -- loads folded before the old man puts in a word
 	VouchPay = 1.15, -- what that's worth when you sell to Chuy
 
