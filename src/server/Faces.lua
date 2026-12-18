@@ -129,7 +129,7 @@ local function watch(player, f)
 			return
 		end
 		if os.clock() - since > wait and F.Jump.When[Jail.now() or ""] and not player:GetAttribute("Protected")
-			and not player:GetAttribute("KnockedOut") and not player:GetAttribute("Seated") and not player:GetAttribute("InHole")
+			and not player:GetAttribute("KnockedOut") and not player:GetAttribute("Seated") and not player:GetAttribute("InHole") and not player:GetAttribute("Transfer")
 			and (person.root.Position - root.Position).Magnitude < F.Jump.Range and not Jail.watching(player) then
 			jump(player, f)
 			return

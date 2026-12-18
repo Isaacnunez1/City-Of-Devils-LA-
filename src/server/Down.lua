@@ -229,7 +229,9 @@ local function goDown(player)
 	if state[player] or not humanoid or not root then
 		return
 	elseif player:GetAttribute("Jailed") or player:GetAttribute("Booked") then
-		Death.finish(player)
+		if not (Down.jailed and Down.jailed(player)) then -- (Server.Infirmary: carried out to the hospital)
+			Death.finish(player)
+		end
 		return
 	end
 	if player:GetAttribute("InCar") then

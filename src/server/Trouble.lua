@@ -147,7 +147,7 @@ local function lockdown()
 	Remotes.WorldSound:FireAllClients("JailAlarm", Vector3.new(0, 12, 3000))
 	local inside = {}
 	for _, player in Players:GetPlayers() do
-		if Jail.inside(player) and not player:GetAttribute("InHole") then -- (the box is locked down already)
+		if Jail.inside(player) and not player:GetAttribute("InHole") and not player:GetAttribute("Transfer") then -- (the box is locked down already)
 			table.insert(inside, player)
 			Remotes.notify(player, L.Locked)
 		end
@@ -412,7 +412,7 @@ local function waitFor(player, group, jail)
 	while player.Parent and Jail.inside(player) == jail and jail.Hit == group do
 		local r = rootOf(player)
 		if r and not busy and not Jail.locked() and T.Hit.When[Jail.now() or ""] and not Jail.watching(player)
-			and not player:GetAttribute("Protected") and not player:GetAttribute("Downed") and not player:GetAttribute("KnockedOut") and not player:GetAttribute("InHole") then
+			and not player:GetAttribute("Protected") and not player:GetAttribute("Downed") and not player:GetAttribute("KnockedOut") and not player:GetAttribute("InHole") and not player:GetAttribute("Transfer") then
 			carryOut(player, group)
 			return
 		end

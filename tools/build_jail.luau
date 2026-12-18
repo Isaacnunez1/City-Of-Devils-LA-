@@ -1111,6 +1111,89 @@ function J.laundry(f)
 	return m
 end
 
+-- The infirmary, a low block against the yard's west wall (Server.Infirmary): a doorway cut in the
+-- wall from the yard, the sick-call counter behind plexiglass (part SickCall, Nurse Paz at spot
+-- Nurse), three beds behind curtains (spots SickBed, at the edge where you sit), a med cabinet.
+J.INFIRMARY = { x0 = -82, x1 = -50, z0 = -28, z1 = -8, high = 10, door = -18 }
+function J.infirmary(f)
+	local v = J.INFIRMARY
+	local m, _, mark = fresh(f, "Infirmary", "Infirmary")
+	-- the doorway through the yard's west wall (the long one, z -30 to 70); its leftovers are shorter
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") and math.abs(p.Position.X - (J.ORIGIN.X + v.x1)) < 1.2 and p.Size.Z > 90 and p.Size.X < 1.5 then
+			local z0, z1 = p.Position.Z - J.ORIGIN.Z - p.Size.Z / 2, p.Position.Z - J.ORIGIN.Z + p.Size.Z / 2
+			local y0, y1 = p.Position.Y - p.Size.Y / 2, p.Position.Y + p.Size.Y / 2
+			for _, piece in { { z0, v.door - 2, y0, y1 }, { v.door + 2, z1, y0, y1 }, { v.door - 2, v.door + 2, 7.6, y1 } } do
+				local c = p:Clone()
+				c.Size = V(p.Size.X, piece[4] - piece[3], piece[2] - piece[1])
+				c.CFrame = CFrame.new(p.Position.X, J.ORIGIN.Y + (piece[3] + piece[4]) / 2, J.ORIGIN.Z + (piece[1] + piece[2]) / 2)
+				c.Parent = f
+			end
+			p:Destroy()
+		end
+	end
+	local floor = solid(m, V(v.x1 - v.x0, 0.4, v.z1 - v.z0), C * at((v.x0 + v.x1) / 2, -0.14, (v.z0 + v.z1) / 2), rgb(150, 150, 140), M.Concrete)
+	floor.MaterialVariant = "CityConcrete"
+	solid(m, V(v.x1 - v.x0 + 1, 1, v.z1 - v.z0 + 2), C * at((v.x0 + v.x1) / 2 - 0.5, v.high + 0.5, (v.z0 + v.z1) / 2), rgb(104, 104, 100), M.Concrete)
+	local function side(ax, az, bx, bz, into)
+		grime(wall(m, ax, az, bx, bz, 0, v.high, BLOCK, nil, 1), 0.15)
+		deco(m, V(math.max(math.abs(bx - ax), 0.06), 4.6, math.max(math.abs(bz - az), 0.06)), C * at((ax + bx) / 2 + into.X * 0.52, 2.3, (az + bz) / 2 + into.Z * 0.52), rgb(176, 186, 180), M.Plaster).CastShadow = false
+	end
+	side(v.x0, v.z0, v.x1, v.z0, V(0, 0, 1))
+	side(v.x0, v.z1, v.x1, v.z1, V(0, 0, -1))
+	side(v.x0, v.z0, v.x0, v.z1, V(1, 0, 0))
+	-- the counter: you stand on the yard side of it, she sits behind the plexi
+	local cx = v.x1 - 9
+	local counter = solid(m, V(1.4, 3.4, 7), C * at(cx, 1.7, v.door - 5.5), rgb(96, 100, 96), M.Metal)
+	counter.Name = "SickCall"
+	solid(m, V(2.2, 0.2, 7), C * at(cx, 3.5, v.door - 5.5), STEEL, M.Metal)
+	solid(m, V(0.2, 3.6, 7), C * at(cx, 5.4, v.door - 5.5), rgb(160, 172, 168), M.Glass).Transparency = 0.6
+	-- the wall between the halves: the counter in it, and a doorway at the far end the nurse uses
+	for _, piece in { { v.z0, v.door - 9, 0 }, { v.door - 2, v.door + 4, 0 }, { v.door + 7, v.z1, 0 }, { v.door - 9, v.door - 2, 7.2 }, { v.door + 4, v.door + 7, 7.6 } } do
+		grime(wall(m, cx, piece[1], cx, piece[2], piece[3], v.high, BLOCK, nil, 0.6), 0.1)
+	end
+	deco(m, V(0.8, 0.5, 0.3), C * at(cx + 0.4, 3.85, v.door - 4) * turn(0.3), rgb(200, 200, 196), M.SmoothPlastic) -- the sign-in sheet
+	words(deco(m, V(6, 1, 0.08), C * at(cx + 0.36, 8, v.door - 5.5) * turn(-pi / 2), rgb(40, 66, 92), M.Metal), "SICK CALL", rgb(226, 230, 232), Enum.Font.GothamBold)
+	mark("Nurse", C * at(cx - 2.6, 0, v.door - 5.5) * turn(-pi / 2))
+	local stool = cyl(m, 2, 0.3, C * at(cx - 4, 1, v.door - 3.5), BAR, M.Metal)
+	stool.CanCollide = false
+	cyl(m, 0.24, 1.4, C * at(cx - 4, 2, v.door - 3.5), rgb(60, 62, 64), M.Fabric).CanCollide = false
+	-- the waiting bench on the yard side
+	solid(m, V(1.6, 0.4, 6), C * at(v.x1 - 1.4, 1.7, v.z1 - 4.5), rgb(92, 96, 92), M.Metal)
+	-- the beds, behind her, along the back wall: steel frame, thin mattress, a curtain rail
+	for k = 0, 2 do
+		local z = v.z0 + 3.5 + k * 6.5
+		local b = C * at(v.x0 + 4, 0, z)
+		solid(m, V(7, 0.3, 3.2), b * at(0, 2, 0), STEEL, M.Metal)
+		solid(m, V(6.8, 0.5, 3), b * at(0, 2.4, 0), rgb(110, 124, 132), M.Fabric)
+		deco(m, V(1.4, 0.35, 2.2), b * at(-2.6, 2.8, 0), rgb(214, 214, 206), M.Fabric) -- pillow
+		for _, x in { -3.3, 3.3 } do
+			for _, zz in { -1.4, 1.4 } do
+				deco(m, V(0.15, 2, 0.15), b * at(x, 1, zz), STEEL, M.Metal)
+			end
+		end
+		deco(m, V(0.15, 1.4, 3), b * at(-3.4, 3.1, 0), STEEL, M.Metal) -- head rail
+		deco(m, V(0.1, 0.1, 6), b * at(3.9, v.high - 1.5, 0), STEEL, M.Metal)
+		if k < 2 then
+			local curtain = deco(m, V(8, 6.5, 0.08), b * at(0.5, v.high - 4.8, 3.25), rgb(150, 170, 166), M.Fabric)
+			curtain.Transparency = 0.1
+		end
+		mark("SickBed", b * at(3, 0, 0) * turn(-pi / 2))
+	end
+	-- the med cabinet, locked, and a cart with a blood pressure cuff
+	solid(m, V(4, 7, 1.4), C * at(cx - 6, 3.5, v.z1 - 0.9), rgb(190, 192, 186), M.Metal)
+	deco(m, V(0.4, 0.4, 0.1), C * at(cx - 4.6, 3.6, v.z1 - 1.65), rgb(60, 60, 60), M.Metal)
+	solid(m, V(2, 2.6, 1.4), C * at(cx - 3, 1.3, v.z0 + 1.2), rgb(70, 92, 110), M.Metal)
+	deco(m, V(0.6, 0.4, 0.5), C * at(cx - 3, 2.8, v.z0 + 1.2), rgb(40, 40, 44), M.Fabric)
+	for _, z in { v.z0 + 5, v.z1 - 5 } do
+		tube(m, (v.x0 + cx) / 2, v.high - 0.2, z, 5, 18, 1)
+	end
+	tube(m, (cx + v.x1) / 2, v.high - 0.2, v.door, 4, 14, 0.8)
+	-- out in the yard: the sign over the doorway
+	words(deco(m, V(7, 1.2, 0.1), C * at(v.x1 + 0.66, 8.8, v.door) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "INFIRMARY", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -1129,6 +1212,7 @@ function J.build()
 		J.hole(f)
 		J.visits(f)
 		J.laundry(f)
+		J.infirmary(f)
 	end)
 end
 

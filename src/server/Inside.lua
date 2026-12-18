@@ -294,7 +294,7 @@ local function collect(player)
 	if not jail or jail.Rent or jail.NoRent or collecting[player] or not root or Jail.now() ~= "Free" then
 		return
 	end
-	if player:GetAttribute("Protected") or player:GetAttribute("InHole") then -- (fists can't touch a new player, so nobody asks)
+	if player:GetAttribute("Protected") or player:GetAttribute("InHole") or player:GetAttribute("Transfer") then -- (fists can't touch a new player, so nobody asks)
 		return
 	end
 	if Jail.vouch and Jail.vouch(player) then -- (Server.Faces: somebody from outside speaks for you)

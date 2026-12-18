@@ -107,7 +107,9 @@ local GUARD_KIND = { name = "Guard", face = { "Serious", "Squint", "Neutral", "G
 local CO_KIND = { name = "CO", face = { "Serious", "Squint", "Tired", "Goatee", "Neutral" }, wear = { -- County Corrections, in the jail
 	Shoes = { "DutyBoots" }, Bottom = { "COPants" }, Top = { "COShirt" }, Hat = { false, "COCap", "COCap" },
 	Carry = { "DutyBelt" }, Hair = { "Buzz", "Taper", "Waves", "Bald" } } }
-local ISSUED = { CO = CO_KIND, Cop = COP_KIND, Swat = SWAT_KIND, Detective = DETECTIVE_KIND, Agent = AGENT_KIND, Deputy = DEPUTY_KIND, Dock = DOCK_KIND, Guard = GUARD_KIND }
+local NURSE_KIND = { name = "Nurse", face = { "Tired", "Neutral" }, wear = { -- the County infirmary
+	Shoes = { "WhiteLows" }, Bottom = { "GreySweats" }, Top = { "WhiteTee" }, Layer = { "ZipHoodie", false }, Hair = { "Buzz", "Taper" } } }
+local ISSUED = { Nurse = NURSE_KIND, CO = CO_KIND, Cop = COP_KIND, Swat = SWAT_KIND, Detective = DETECTIVE_KIND, Agent = AGENT_KIND, Deputy = DEPUTY_KIND, Dock = DOCK_KIND, Guard = GUARD_KIND }
 
 local INMATE_KIND = { name = "Inmate", face = { "Tired", "Scar", "Squint", "Goatee", "OldTear", "TearTattoo", "FaceTattoo", "Bruised" }, wear = {
 	Shoes = { "Slides", "OldSneakers" }, Bottom = { "JailPants" }, Top = { "JailShirt", "JailShirt", "DirtyTank", "WhiteTank" }, Hair = { "Bald", "Buzz", "Cornrows", "ShortDreads", "Waves", "FadeDreads" } } }
@@ -560,7 +562,7 @@ function Looks.npc(who, seed, calm, turn)
 		kind = woman and WOMAN_KIND or kindOf(pick, true)
 	end
 	if ISSUED[who] then
-		woman, kind = (who == "Cop" or who == "Agent" or who == "Deputy" or who == "CO") and calm == "her", ISSUED[who]
+		woman, kind = (who == "Cop" or who == "Agent" or who == "Deputy" or who == "CO" or who == "Nurse") and calm == "her", ISSUED[who]
 	end
 	if who == "Inmate" then
 		woman, kind = false, INMATE_KIND

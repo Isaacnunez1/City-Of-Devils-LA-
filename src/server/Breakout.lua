@@ -152,7 +152,7 @@ end
 
 local function climbIn(player, bin)
 	local jail = Jail.inside(player)
-	if not jail or hiding[player] or player:GetAttribute("InHole") or player:GetAttribute("Visiting") then
+	if not jail or hiding[player] or player:GetAttribute("InHole") or player:GetAttribute("Visiting") or player:GetAttribute("Transfer") then
 		return
 	end
 	if not workspace:GetAttribute("LaundryTruck") then

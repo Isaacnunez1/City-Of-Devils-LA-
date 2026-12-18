@@ -187,7 +187,8 @@ local function enter(player)
 end
 
 -- walk = out through the property cage and the front door, instead of straight onto the street
-local function out(player, title, text, walk)
+-- here = they're already out in the city (Server.Infirmary), so nobody moves them
+local function out(player, title, text, walk, here)
 	local data = Data.get(player)
 	if not data or not data.Jail then
 		return
@@ -209,6 +210,13 @@ local function out(player, title, text, walk)
 	Dialog.close(player)
 	if walk and walkOut and spots.BookIn and player.Character then
 		walkOut(player, title, text)
+		return
+	end
+	if here then
+		show(player)
+		task.spawn(Looks.change, player)
+		player:SetAttribute("Booked", nil)
+		Remotes.notify(player, title .. " " .. text)
 		return
 	end
 	player:SetAttribute("Booked", true)
@@ -1152,8 +1160,8 @@ end
 local function slipped(player) -- an inmate who got out the front: dragged back in
 	local jail = of(player)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not jail or not root or not wing.doorAt then
-		return
+	if not jail or not root or not wing.doorAt or root.Position.Z < 2000 or (Jail.excused and Jail.excused(player)) then
+		return -- (out in the city on a transfer, with a deputy)
 	end
 	if (root.Position - wing.doorAt.Position):Dot(wing.out) > 1.5 then
 		if booking[player] then
@@ -1483,9 +1491,9 @@ function Jail.toCell(player)
 	move(player, cell(player))
 end
 Jail.move = move -- (player, cf), lets the anti-cheat know first
-function Jail.escape(player, title, text) -- (Server.Breakout) gone, sentence and all, with a warrant
+function Jail.escape(player, title, text, here) -- (Server.Breakout, Server.Infirmary) gone, sentence and all, with a warrant
 	Moderation.log("Police", "Broke out of County", player)
-	out(player, title, text)
+	out(player, title, text, nil, here)
 	Wanted.add(player, "Escape")
 end
 function Jail.spotsOf(name) -- the CFrames of every spot with that name

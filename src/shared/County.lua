@@ -431,6 +431,47 @@ return {
 		},
 	},
 
+	-- The infirmary (Server.Infirmary, JailBuilder J.infirmary, off the yard's west wall). Sick call at
+	-- the counter: Nurse Paz patches up anybody under Hurt of their health. Under Bad (a stabbing, a
+	-- bad beating), or going down anywhere inside, is a transfer: a dark van ride to County General in
+	-- the city, cuffed, with one deputy at the curtain for Stay seconds. Walk more than Leash studs
+	-- while he's watching and he takes you down; get Gone studs away while he isn't (his break, or
+	-- somebody from outside put him down) and you're out (crime Escape). Your crew hears where you are.
+	Infirmary = {
+		Hurt = 0.75, -- under this share of your health, she treats you
+		Bad = 0.35, -- under this, or limping from a blade, she writes you out to the hospital
+		Treat = 6, -- seconds at the counter
+		Again = 90, -- seconds between sick calls
+		Ride = 8, -- each way, in the van
+		Stay = 150, -- seconds at County General
+		Break = { 35, 80 }, -- when the deputy steps away, seconds after you get there
+		Away = 20, -- how long he's gone
+		Leash = 8,
+		Gone = 70,
+		Adds = 600, -- seconds added when they catch you running
+		Seed = 412, -- the deputy's face
+		Lines = {
+			Fine = "You look fine to me. Drink some water. Next.",
+			Again = "I just saw you. Come back if it gets worse.",
+			Closed = "Sick call's closed during lockdown.",
+			Patch = "Sit still. This is gonna sting.",
+			Done = "There. Keep it clean and keep your hands to yourself.",
+			Walked = "You walked off before she was done.",
+			Send = "That's not a band-aid thing. I'm writing you out to County General. Deputy'll take you.",
+			Carried = "Everything goes grey. Somebody's yelling \"Man down!\" Hands under your arms.",
+			Ride = "Cuffed to a bench in the back of a sheriff's van. Nobody talks.",
+			There = "County General. They cuff you to the gurney rail and a deputy takes the curtain.",
+			Watch = { "Don't even think about it.", "Sit tight. Doc's coming.", "I can run faster than you on your best day." },
+			Break = "The deputy's radio crackles. He steps out to take it.",
+			Back = "The deputy's back at the curtain.",
+			Grab = { "Hey! HEY! Get on the ground!", "Where you think you're going?" },
+			Caught = "Tackled before the doors. They add time, and the hole when you get back.",
+			Escaped = "Out the side door of County General in a jail shirt. They know by now.",
+			Patched = "Stitched, taped and back in the van. Back to County.",
+			Heard = "%s got taken from County to County General. One deputy on him.",
+		},
+	},
+
 	-- Faces from outside (Server.Faces): somebody from the street who remembers you (data.Known,
 	-- L = how much they like you) got picked up too. A grudge comes at you when no CO is looking;
 	-- a friend looks out for you. One per stay at most, never a woman (this is the men's block).
@@ -569,6 +610,7 @@ return {
 		{ Key = "Lou", Name = "Big Lou", Seed = 203, Post = "Cook", Kind = "Inmate", Lines = { "Line moves when it moves.", "Six years on this spoon. I know what you want before you do.", "Extra scoop costs a soup. Don't look at me like that." } },
 		{ Key = "Reyes", Name = "Ms. Reyes", Seed = 214, Post = "Commissary", Her = true, Lines = { "Window's open. Books only, no IOUs.", "You want soups, you need money on your books.", "I count every soup. Don't test me." } },
 		{ Key = "Ochoa", Name = "Officer Ochoa", Seed = 226, Post = "VisitCO", Lines = { "ID and the name of who you're seeing.", "No touching the glass. No passing anything. Nothing.", "Sit where I tell you." } },
+		{ Key = "Paz", Name = "Nurse Paz", Seed = 238, Post = "Nurse", Kind = "Nurse", Her = true, Lines = { "Sick call's at the counter. Not here.", "Twenty years of stitching up grown men who should know better.", "If it's not bleeding, it can wait." } },
 	},
 	-- Your books: a jail account (data.Jail.Books). Laundry pays into it, people outside put money on it
 	-- from the Bank app (Remotes.Books), you can put your own cash on it at the window. What's left comes

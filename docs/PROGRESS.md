@@ -75,7 +75,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The hole~~ (Round 145)
    - [x] ~~Visits and calls from the phone~~ (Round 146)
    - [x] ~~Bigger escapes: the laundry truck~~ (Round 147)
-   - [ ] Bigger escapes: a transfer from the infirmary
+   - [x] ~~Bigger escapes: a transfer from the infirmary~~ (Round 148). The County Jail list is done
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
@@ -134,6 +134,44 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 148 (Dec 18, 2026): County Jail, step 16: the infirmary and the hospital transfer
+
+**What I did**
+- **The infirmary**, a low block against the yard's west wall, with a doorway from the yard under an "INFIRMARY" sign. On the yard side there's a waiting bench and the SICK CALL counter behind plexiglass. Behind it, Nurse Paz works with three beds behind curtains, a med cabinet and a cart.
+- **Sick call:** press E at the counter.
+  - If you're fine, she sends you away.
+  - If you're hurt (under 75% health), she patches you up in a few seconds. Walk off and she doesn't finish.
+  - Once every 90 seconds, and closed during lockdown.
+- **The hospital transfer:** if you're badly hurt (under 35%, or limping from a blade), she writes you out to County General. Going down anywhere inside does the same thing: you're carried out instead of dying.
+  - A dark van ride, then you're in the ambulance bay at County General, Downtown, in your jail clothes, cuffed. One deputy stands at the curtain.
+  - Your crewmates out in the city get a text from County telling them where you are.
+- **Getting away:**
+  - Walk more than 8 studs while the deputy watches and he takes you down: 10 minutes are added and you do 5 minutes in the hole when you get back.
+  - At some point he steps away to take a radio call for about 20 seconds. Get 70 studs away then and you're out, with a 3-star warrant.
+  - The deputy is a real person, so a crew that comes and drops him also gets you out.
+  - If you stay, after about 2 and a half minutes you're patched up and driven back to your cell.
+
+**Tested in Studio**
+- Synced; the room checked from the yard and inside.
+- The nurse stands at her post.
+- Sick call: fine at full health; at 50% she patched me back to full.
+- Transfer: the dark ride, then cuffed at County General with the deputy there.
+- Running while he watched: tackled, +600 s, then the hole for Escape.
+- Going down inside: carried out to County General instead of dying.
+- Walking off during his break: escaped, wanted level 3, out of jail.
+- Fixed: the deputy's walking was holding up the guard loop, which delayed the escape. It now runs in the background.
+- The console is clean.
+
+**What to test**
+- With a friend: get transferred, have them come to County General and drop the deputy, then walk out.
+- Wait out the whole stay once to check the ride back to your cell.
+
+**Decisions**
+- County General's ambulance bay (from the ER step) is where you're treated. The hospital is a solid building, so there's no ward inside yet.
+- The nurse wears a white tee, grey sweats and a zip hoodie, because we have no scrubs yet.
+- I kept the Red Cross symbol off everything (it's protected); the signs just say SICK CALL and INFIRMARY.
+- The numbers are in `County.Infirmary` for you to tune.
 
 ## Round 147 (Dec 18, 2026): County Jail, step 15: the laundry truck
 
