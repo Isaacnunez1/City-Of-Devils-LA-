@@ -27,7 +27,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Take the old underground rooms out~~ (Round 64): the 10 old solid houses with homes in them were rebuilt from the kit first
    - [x] ~~The last 10 small solid houses in the packed streets: a smaller kit house for the tight gaps~~ (Round 65)
    - [x] ~~Diablo Freight, the checkpoint office and the three port sheds~~ (Round 66)
-   - [ ] The other solid buildings you can walk up to: the motel, the plaza's two shops, the 5 shops on Calle Ceniza (upper floors), the Ash Tower and Diablo Arms
+   - [x] ~~The motel and the plaza's two shops~~ (Round 67)
+   - [ ] The other solid buildings you can walk up to: the upper floors over the 5 shops on Calle Ceniza, the Ash Tower and Diablo Arms
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -77,6 +78,27 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 67 (Dec 17, 2026): the motel and the plaza's two shops
+
+**What's new**
+- **The motel on Flats Ave has 14 real rooms** on two floors, 7 down and 7 up along the balcony. Every room door is a real door. Each room has a bed with a headboard, a lamp on a nightstand, a dresser with an old TV, a chair by the window, carpet, and a bathroom at the back (toilet, sink, shower curtain). Through the windows you see the lamps on at night.
+- About a third of the rooms (8 this time) stand empty: the door is unlocked, inside there's a bare mattress and trash. The rest are locked.
+- **The plaza's two shops with the shutters down are closed-down shops you can walk into.** The shutter is a real roll-up gate; behind it is the glass front with a glass door. Inside: an old counter, empty shelves, boxes, a ladder, papers on the floor and a "FOR LEASE" sign in the window.
+- The glass door only works once the shutter is up (before that only the shutter's "Open" shows). Wide gates can now be opened from anywhere along them, not only from the middle.
+
+**What to test**
+- Go to the motel on Flats Ave and try the doors: some open into empty rooms, some are locked. Climb the stairs and try the top floor.
+- At the plaza, roll up a shutter (E), then open the glass door behind it and walk in.
+
+**Checks I ran**
+- In a play test: opened an empty motel room on the ground floor and walked in; rolled up the north plaza shop's shutter, opened its glass door and walked in with the W key. No errors.
+
+**Choices I made (please check)**
+- The motel rooms can't be rented yet. Renting a motel room by the night could come later (cheaper than a house, no machines).
+- The two plaza shops are empty and for lease, because their shutters were already down. They could become real shops later, or front businesses for cleaning money.
 
 ---
 

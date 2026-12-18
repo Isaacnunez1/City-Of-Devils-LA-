@@ -143,10 +143,26 @@ local function add(model, kind, part)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- every piece arrives together, or it can't swing as one
 	CollectionService:AddTag(model, kind == "roll" and "RollUp" or "SwingDoor")
 	door.prompt = Use.prompt(part, "Open", kind == "roll" and "Gate" or "Door", 0, Enum.KeyCode.E)
-	door.prompt.MaxActivationDistance = 6
+	door.prompt.MaxActivationDistance = kind == "roll" and math.max(6, part.Size.X / 2 + 2.5) or 6 -- a wide gate: reach it from anywhere along it
 	Use.on(door.prompt, part, function(player)
 		toggle(player, model)
 	end)
+	-- a door behind a shutter (a shop's glass door, KitBuilder Kit.hollow): only there once the shutter is up
+	local behind = model:FindFirstChild("Behind")
+	local shutter = behind and behind:IsA("ObjectValue") and behind.Value
+	if shutter then
+		local function sync()
+			local up = shutter:GetAttribute("Open") == true
+			if door.prompt then
+				door.prompt.Enabled = up
+			end
+			if not up then
+				Doors.set(model, false)
+			end
+		end
+		shutter:GetAttributeChangedSignal("Open"):Connect(sync)
+		sync()
+	end
 end
 
 local function scan(root)

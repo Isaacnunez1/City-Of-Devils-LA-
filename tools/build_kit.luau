@@ -584,6 +584,7 @@ local function glassDoor(f, c, w, h)
 		deco(d, V(w, 0.34, 0.3), c * at(0, y, 0.35), DARK, M.Metal)
 	end
 	deco(d, V(0.14, 1.8, 0.3), c * at(w / 2 - 0.6, h * 0.5, 0), rgb(170, 168, 160), M.Metal)
+	return d
 end
 local function tube(f, c, w) -- a bare fluorescent tube under a tin cover
 	deco(f, V(w + 0.6, 0.3, 0.7), c * at(0, 0.35, -0.4), rgb(176, 172, 164), M.Metal)
@@ -1875,7 +1876,7 @@ local function holedWall(f, c, len, h, holes, src, face)
 		end
 	end
 end
-local function rollGate(f, c, w, h, color, locked) -- c = the bottom of the hole, middle of the wall
+local function rollGate(f, c, w, h, color, locked, noDrum) -- c = the bottom of the hole, middle of the wall
 	local g = model(f, "Gate")
 	local curtain = box(g, V(w, h, 0.3), c * at(0, h / 2, 0), color, M.Metal)
 	curtain.Name = "Curtain"
@@ -1889,10 +1890,13 @@ local function rollGate(f, c, w, h, color, locked) -- c = the bottom of the hole
 	end
 	tag(g, "RollUp")
 	g.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	deco(f, V(w + 1.4, 2.2, 1.8), c * at(0, h + 1.1, WALL / 2 + 0.9), rgb(84, 86, 90), M.Metal) -- the drum, inside
+	if not noDrum then
+		deco(f, V(w + 1.4, 2.2, 1.8), c * at(0, h + 1.1, WALL / 2 + 0.9), rgb(84, 86, 90), M.Metal) -- the drum, inside
+	end
 	for _, s in { -1, 1 } do
 		deco(f, V(0.5, h, 0.6), c * at(s * (w / 2 + 0.25), h / 2, -WALL / 2 - 0.25), rgb(60, 62, 66), M.Metal) -- the guide rails
 	end
+	return g
 end
 local function hang(f, c) -- a tube light on chains, on day and night: there are no windows to speak of
 	local tube = deco(f, V(1.2, 0.4, 7), c, rgb(220, 222, 210), M.Neon)
@@ -2066,6 +2070,104 @@ function FILL.office(f, F, W, D, H, r)
 	stains(f, F, W - 2, D - 2, r, 2)
 end
 
+-- A shop that closed down: dust, a counter left behind, boxes, a ladder, a sign in the window.
+function FILL.closed(f, F, W, D, H, r)
+	box(f, V(8, 3.4, 2), F * at(-W / 2 + 6, 1.7, D / 2 - 6), rgb(120, 104, 84), M.Wood)
+	deco(f, V(8.4, 0.2, 2.4), F * at(-W / 2 + 6, 3.5, D / 2 - 6), rgb(96, 90, 82), M.Wood)
+	for i = 0, 1 do -- empty wall shelves
+		box(f, V(0.4, 7, 6), F * at(W / 2 - 1.2, 3.5, -2 + i * 7), rgb(150, 146, 136), M.Metal)
+		for _, y in { 1, 3, 5, 6.8 } do
+			deco(f, V(1.6, 0.15, 6), F * at(W / 2 - 1.2, y, -2 + i * 7), rgb(170, 166, 156), M.Metal)
+		end
+	end
+	for _ = 1, r:NextInteger(3, 6) do
+		local s2 = r:NextNumber(1.2, 2.4)
+		box(f, V(s2, s2 * 0.8, s2), F * at(r:NextNumber(-W / 2 + 2, W / 2 - 4), s2 * 0.4, r:NextNumber(-2, D / 2 - 2)) * turn(r:NextNumber(0, 3)), rgb(160, 130, 92), M.Cardboard)
+	end
+	box(f, V(0.3, 8, 2), F * at(-W / 2 + 1.2, 4, -2) * CFrame.Angles(0, 0, 0.18), rgb(170, 140, 60), M.Metal) -- a ladder against the wall
+	for _ = 1, 8 do
+		local paper = deco(f, V(0.9, 0.04, 1.2), F * at(r:NextNumber(-W / 2 + 1, W / 2 - 1), 0.04, r:NextNumber(-D / 2 + 2, D / 2 - 1)) * turn(r:NextNumber(0, 3)), rgb(210, 204, 186), M.SmoothPlastic)
+		paper.Transparency = 0.1
+	end
+	poster(f, F * at(-W / 2 + 4, 4.6, -D / 2 + 0.6), "FOR\nLEASE", rgb(230, 70, 50))
+	bulb(f, F * at(0, H - 0.4, 0), rgb(255, 220, 170), 24, 0.7)
+	stains(f, F, W - 3, D - 3, r, 3)
+end
+
+-- The motel: two floors of rooms 12 studs wide, a bathroom at the back of each.
+local MOTEL_ROOM = 12
+function FILL.motel(f, F, W, D, H, r, holes)
+	local up = H / 2 + 0.6 -- the upper floor, level with the balcony
+	box(f, V(W, 0.6, D), F * at(0, up - 0.3, 0), rgb(150, 144, 134), M.Concrete) -- between the floors
+	local n = math.round(W / MOTEL_ROOM)
+	local cream, tile = rgb(206, 194, 168), rgb(186, 190, 184)
+	for k = 1, n - 1 do -- the walls between rooms
+		local x = -W / 2 + k * W / n
+		box(f, V(0.4, up - 0.6, D), F * at(x, (up - 0.6) / 2, 0), cream, M.Plaster)
+		box(f, V(0.4, H - up, D), F * at(x, up + (H - up) / 2 - 0.1, 0), cream, M.Plaster)
+	end
+	for _, y0 in { 0, up } do
+		local tall = y0 == 0 and up - 0.6 or H - up
+		for k = 0, n - 1 do
+			local cx = -W / 2 + (k + 0.5) * W / n
+			local R = F * at(cx, y0, 0)
+			local vacant
+			for _, hole in holes do
+				if hole.kind == "door" and hole.d and math.abs(hole.fx - cx) < W / n / 2 and math.abs(hole.y - (y0 + 0.4)) < 3 then
+					vacant = hole.d:GetAttribute("Vacant")
+				end
+			end
+			-- the bathroom at the back: a wall with a doorway, a toilet, a sink, a shower curtain
+			local bz = D / 2 - 5
+			box(f, V(W / n - 4, tall, 0.3), R * at(-2, tall / 2, bz - D / 2 + D / 2), cream, M.Plaster)
+			deco(f, V(W / n - 0.4, 0.06, 5), R * at(0, 0.05, D / 2 - 2.5), tile, M.Slate)
+			box(f, V(1.4, 1.6, 2), R * at(-3.5, 0.8, D / 2 - 1.2), rgb(222, 220, 212), M.SmoothPlastic)
+			box(f, V(2, 0.6, 1.4), R * at(-0.6, 2.6, D / 2 - 0.9), rgb(222, 220, 212), M.SmoothPlastic)
+			deco(f, V(0.08, 6, 3.4), R * at(1.4, 3.6, D / 2 - 2.4), rgb(160, 176, 170), M.Fabric)
+			-- the room
+			if vacant then
+				deco(f, V(4.6, 0.8, 6.6), R * at(2.6, 0.4, -1) * turn(r:NextNumber(-0.2, 0.2)), rgb(176, 170, 150), M.Fabric) -- a bare mattress
+				for _ = 1, 5 do
+					deco(f, V(r:NextNumber(0.4, 1.2), 0.3, r:NextNumber(0.4, 1)), R * at(r:NextNumber(-4, 4), 0.15, r:NextNumber(-8, 2)) * turn(r:NextNumber(0, 3)), rgb(90, 84, 76):Lerp(rgb(200, 190, 170), r:NextNumber()), M.SmoothPlastic)
+				end
+			else
+				box(f, V(5, 1.6, 7), R * at(2.9, 0.8, -1), rgb(110, 84, 64), M.Wood) -- the bed
+				deco(f, V(4.8, 0.5, 6.4), R * at(2.9, 1.85, -1.2), rgb(150, 70, 60):Lerp(rgb(70, 90, 120), r:NextNumber()), M.Fabric)
+				deco(f, V(3.6, 0.5, 1.2), R * at(2.9, 2.1, 2.1), rgb(230, 226, 214), M.Fabric) -- pillows
+				box(f, V(5.2, 3.4, 0.4), R * at(2.9, 1.7, 2.7), rgb(90, 66, 50), M.Wood) -- headboard
+				box(f, V(1.6, 2, 1.6), R * at(-0.7, 1, 1.6), rgb(96, 72, 54), M.Wood) -- a nightstand with a lamp
+				local lamp = deco(f, V(0.8, 1.2, 0.8), R * at(-0.7, 2.6, 1.6), rgb(236, 216, 170), M.Fabric)
+				local glow = Instance.new("PointLight")
+				glow.Range, glow.Brightness, glow.Color, glow.Parent = 12, 0.6, rgb(255, 200, 140), lamp
+				box(f, V(2, 2.8, 5), R * at(-4.8, 1.4, -1), rgb(96, 72, 54), M.Wood) -- the dresser
+				deco(f, V(0.4, 1.8, 2.8), R * at(-4.3, 3.8, -1), rgb(24, 24, 26), M.SmoothPlastic) -- an old TV
+				box(f, V(1.8, 0.3, 1.8), R * at(3.4, 1.5, -7.6), rgb(130, 90, 60), M.Fabric) -- a chair by the window
+				box(f, V(1.8, 2, 0.3), R * at(3.4, 2.6, -6.8), rgb(130, 90, 60), M.Fabric)
+			end
+			deco(f, V(W / n - 0.4, 0.06, D - 5.4), R * at(0, 0.04, -2.6), rgb(120, 96, 84):Lerp(rgb(90, 100, 90), r:NextNumber()), M.Carpet)
+			bulb(f, R * at(0, tall - 0.4, -2), rgb(255, 214, 160), 22, 0.7)
+		end
+	end
+end
+
+-- Which holes the motel's front has: every room door (Wood) and every glass window still in one piece.
+local function motelHoles(b)
+	local holes, H, D = {}, b.Size.Y, b.Size.Z
+	for _, p in b.Parent:GetDescendants() do
+		if p:IsA("BasePart") and p ~= b then
+			local o = b.CFrame:PointToObjectSpace(p.Position)
+			if math.abs(o.Z + D / 2) < 0.4 then
+				if p.Material == M.Wood and math.abs(p.Size.Y - 7.5) < 0.2 then
+					table.insert(holes, { "Front", o.X, o.Y - 3.75 + H / 2 + 0.05, 3.8, 7.6, "door", nil, nil, true })
+				elseif p.Material == M.SmoothPlastic and p.BrickColor == BrickColor.new("Black") and math.abs(p.Size.X - 4.2) < 0.2 then
+					table.insert(holes, { "Front", o.X, o.Y - 2 + H / 2, 4.2, 4, "window" })
+				end
+			end
+		end
+	end
+	return holes
+end
+
 local SHEDS = {
 	{ -- Diablo Freight: three dock doors up on the loading dock, a door for people at the end of it
 		folder = "SE_DiabloFreight", at = V(150, 11.6, 154), name = "DiabloFreight", lift = 3.4, fill = "freight", open = true,
@@ -2084,6 +2186,14 @@ local SHEDS = {
 			{ "Left", 68.5, 0, 18, 14, "gate" }, { "Left", 96.5, 0, 18, 14, "gate" },
 		},
 	},
+	{ -- the two closed-down shops on the plaza: the shutter rolls up, behind it the glass front and its door
+		folder = "C_FlatsPlaza", at = V(13, 5.85, -29), name = "PlazaNorthShop", fill = "closed", open = true,
+		holes = { { "Front", 0, 0.25, 17.4, 9.4, "shop", nil, 6.6 } },
+	},
+	{ folder = "C_FlatsPlaza", at = V(-29, 5.85, 31), name = "PlazaWestShop", fill = "closed", open = true, holes = { { "Front", 0.5, 0.25, 18.6, 9.4, "shop", nil, 7.4 } } },
+	{ -- the motel on Flats Ave: 14 rooms on two floors, about a third empty and open
+		folder = "SW_FlatsAve", at = V(-165, 11.6, 140), name = "MotelRooms", fill = "motel", scan = motelHoles, beams = false,
+	},
 	{ folder = "P_South", at = V(-1192, 10, 372), name = "PortWorkshop", fill = "shed", open = true, holes = { { "Front", 14, 0, 4, 7.6, "door" } } },
 	{ folder = "P_South", at = V(-1262, 9.5, 372), name = "PortStore", fill = "shed", open = true, holes = { { "Front", -10, 0, 14, 12, "gate" }, { "Front", 10, 0, 14, 12, "gate" } } },
 	{ -- the checkpoint office: a door and windows on the lanes' side
@@ -2100,11 +2210,11 @@ function Kit.hollow(b, o)
 	local r = Random.new(math.floor(B.X * 7 + B.Z * 13))
 	local sideOf = sides(W, D)
 	local byFace = {}
-	for _, h in o.holes do
+	for _, h in o.scan and o.scan(b) or o.holes do
 		local fc = sideOf[h[1]][1]
 		local along = (h[1] == "Front" or h[1] == "Back") and V(h[2], 0, 0) or V(0, 0, h[2])
 		local fx = fc:PointToObjectSpace(along).X
-		local hole = { face = h[1], fx = fx, y = h[3], w = h[4], h = h[5], kind = h[6], lock = h[7] }
+		local hole = { face = h[1], fx = fx, y = h[3], w = h[4], h = h[5], kind = h[6], lock = h[7], dx = h[8], maybe = h[9] }
 		byFace[h[1]] = byFace[h[1]] or {}
 		table.insert(byFace[h[1]], hole)
 	end
@@ -2113,7 +2223,7 @@ function Kit.hollow(b, o)
 	-- a stripe wrapped round the whole building was one slab right through it: now four thin strips outside
 	for _, p in b.Parent:GetChildren() do
 		local o2 = p ~= b and p:IsA("Part") and B:PointToObjectSpace(p.Position)
-		if o2 and math.abs(o2.X) < 0.5 and math.abs(o2.Z) < 0.5 and p.Size.X >= W - 0.01 and p.Size.Z >= D - 0.01 and math.abs(o2.Y) < H / 2 - 1 then
+		if o2 and math.abs(o2.X) < 0.5 and math.abs(o2.Z) < 0.5 and p.Size.X >= W - 0.01 and p.Size.Z >= D - 0.01 and math.abs(o2.Y) < H / 2 then
 			local sx, sy, sz = p.Size.X, p.Size.Y, p.Size.Z
 			local tx, tz = math.max((sx - W) / 2, 0.1), math.max((sz - D) / 2, 0.1)
 			for _, e in { { V(sx, sy, tz), V(0, 0, sz / 2 - tz / 2) }, { V(sx, sy, tz), V(0, 0, -sz / 2 + tz / 2) }, { V(tx, sy, sz - 2 * tz), V(sx / 2 - tx / 2, 0, 0) }, { V(tx, sy, sz - 2 * tz), V(-sx / 2 + tx / 2, 0, 0) } } do
@@ -2137,7 +2247,7 @@ function Kit.hollow(b, o)
 			for face, list in byFace do
 				local l = (base * sideOf[face][1]):PointToObjectSpace(p.Position)
 				for _, hole in list do
-					if math.abs(l.Z) < 1.6 and math.abs(l.X - hole.fx) < hole.w / 2 + 0.3 and l.Y > hole.y - 0.3 and l.Y < hole.y + hole.h + 0.3 and math.max(s.X, s.Z) <= hole.w + 0.6 and math.min(s.X, s.Y, s.Z) < 1.2 then
+					if math.abs(l.Z) < 1.6 and math.abs(l.X - hole.fx) < hole.w / 2 + 0.3 and l.Y > hole.y - 0.3 and l.Y < hole.y + hole.h + 0.3 and math.max(s.X, s.Z) <= hole.w + 0.65 and math.min(s.X, s.Y, s.Z) < 1.2 then
 						if s.Y > hole.h * 0.6 then
 							colors[hole] = p.Color
 						end
@@ -2174,10 +2284,10 @@ function Kit.hollow(b, o)
 	local lift = o.lift or 0
 	local floor = box(f, V(W - 2 * WALL, lift + 0.2, D - 2 * WALL), base * at(0, (lift + 0.2) / 2 - 0.1, 0), rgb(132, 128, 120), M.Concrete)
 	floor.Name = "Floor"
-	for z = -D / 2 + 5, D / 2 - 4, 10 do -- the steel beams under the roof
+	for z = -D / 2 + 5, o.beams == false and -math.huge or D / 2 - 4, 10 do -- the steel beams under the roof
 		deco(f, V(W - 2 * WALL, 1.2, 0.5), B * at(0, H / 2 - WALL - 0.6, z), rgb(70, 68, 64), M.Metal)
 	end
-	for x = -W / 2 + 6, W / 2 - 5, 12 do
+	for x = -W / 2 + 6, o.beams == false and -math.huge or W / 2 - 5, 12 do
 		deco(f, V(0.4, 0.8, D - 2 * WALL), B * at(x, H / 2 - WALL - 1.6, 0), rgb(84, 80, 74), M.Metal)
 	end
 	-- the holes: gates, doors, windows
@@ -2187,10 +2297,27 @@ function Kit.hollow(b, o)
 			if hole.kind == "gate" then
 				rollGate(f, c, hole.w, hole.h, colors[hole] or STEEL, hole.lock)
 			elseif hole.kind == "door" then
-				local d = door(f, c * at(0, 0, -WALL / 2), hole.w, hole.h, rgb(96, 100, 104), false)
+				local d = door(f, c * at(0, 0, -WALL / 2), hole.w, hole.h, hole.maybe and rgb(150, 70, 50) or rgb(96, 100, 104), false)
 				if hole.lock then
 					d:SetAttribute("Locked", hole.lock)
 				end
+				if hole.maybe and r:NextNumber() < 0.35 then -- an empty room: open to anyone
+					d:SetAttribute("Vacant", true)
+				end
+				hole.d = d
+			elseif hole.kind == "shop" then -- a shutter in front, the glass and its door behind it
+				local shutter = rollGate(f, c * at(0, 0, -WALL / 2 - 0.35), hole.w - 0.4, hole.h, colors[hole] or STEEL, hole.lock, true)
+				local dx, dw, dh = hole.dx or 0, 3.4, math.min(8, hole.h - 0.6)
+				local left, right = -hole.w / 2 + 0.3, hole.w / 2 - 0.3
+				for _, e in { { left, dx - dw / 2 }, { dx + dw / 2, right } } do
+					if e[2] - e[1] > 0.5 then
+						shopGlass(f, c * at((e[1] + e[2]) / 2, hole.h / 2, -0.35), e[2] - e[1], hole.h, rgb(60, 62, 64))
+					end
+				end
+				shopGlass(f, c * at(dx, dh + (hole.h - dh) / 2, -0.35), dw, hole.h - dh, rgb(60, 62, 64))
+				local behind = Instance.new("ObjectValue") -- Server.Doors: the glass door works once the shutter is up
+				behind.Name, behind.Value = "Behind", shutter
+				behind.Parent = glassDoor(f, c * at(dx, 0, -0.35), dw, dh)
 			elseif hole.kind == "window" then
 				shopGlass(f, c * at(0, hole.h / 2, -WALL / 2), hole.w, hole.h, rgb(70, 72, 74))
 				bars(f, c * at(0, hole.h / 2, -WALL / 2), hole.w, hole.h)
@@ -2200,7 +2327,7 @@ function Kit.hollow(b, o)
 	if o.open then
 		f:SetAttribute("Vacant", true) -- its doors aren't locked unless the hole says so (Server.Doors)
 	end
-	FILL[o.fill](f, base * at(0, lift + 0.1, 0), W - 2 * WALL, D - 2 * WALL, H - lift - WALL, r)
+	FILL[o.fill](f, base * at(0, lift + 0.1, 0), W - 2 * WALL, D - 2 * WALL, H - lift - WALL, r, byFace.Front or {})
 	b:Destroy()
 	return gone
 end
