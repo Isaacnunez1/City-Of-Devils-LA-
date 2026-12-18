@@ -92,6 +92,8 @@ return {
 	-- Renting (one in-game day = DayLengthMinutes; rent only counts while you're online)
 	RentGraceSeconds = 300, -- missed rent: this long to get the money before you're out
 	StorageFee = 150, -- what the landlord wants for keeping your stuff after an eviction
+	MostHomes = 2, -- apartments and houses one player can rent at once
+	MostWarehouses = 1, -- and warehouses, on top of those
 	BreakInSeconds = 8,
 	WatchedSeconds = 35, -- somebody hanging around outside your door this long and you hear about it
 	WatchedRange = 42,

@@ -607,18 +607,43 @@ local function available(player)
 end
 
 -- Chuy. say(line) = him talking, part = him.
+local offer
 function Help.ask(player, part, say)
-	local place = Property.placeOf(player)
-	if not place or not Data.get(player) then
+	local places = Property.placesOf(player)
+	if #places == 0 or not Data.get(player) then
 		say("Help with what? You don't even have a place.")
 		return
 	end
-	local home = place.home
-	home.Crew = home.Crew or {}
-	if #home.Crew >= Hire.Most[place.size] then
-		say(place.size == "Warehouse" and "Four's enough. Any more and somebody talks." or "You can't fit anybody else in there. Get a bigger place.")
+	local room = {} -- the places with space for one more
+	for _, place in places do
+		place.home.Crew = place.home.Crew or {}
+		if #place.home.Crew < Hire.Most[place.size] then
+			table.insert(room, place)
+		end
+	end
+	if #room == 0 then
+		local last = places[#places]
+		say(#places == 1 and last.size == "Warehouse" and "Four's enough. Any more and somebody talks." or "You can't fit anybody else in there. Get a bigger place.")
+		return
+	elseif #room == 1 then
+		offer(player, part, say, room[1])
 		return
 	end
+	local choices = {}
+	for i, place in room do
+		table.insert(choices, { tostring(i), place.address .. (place.size == "Warehouse" and ", the warehouse" or "") })
+	end
+	table.insert(choices, { "leave", "Never mind." })
+	Dialog.open(player, part, "Chuy", "Which place? You got a couple.", choices, function(key)
+		local place = room[tonumber(key)]
+		if place and place.owner == player then
+			offer(player, part, say, place)
+		end
+	end)
+end
+
+function offer(player, part, say, place)
+	local home = place.home
 	local choices = {}
 	for _, key in available(player) do
 		local who = Hire.People[key]
@@ -668,8 +693,12 @@ end
 
 function Help.init()
 	Phone.onAsk("Help", function(player, index)
-		local place = Property.placeOf(player)
-		local entry = place and place.home.Crew and place.home.Crew[1]
+		local place, entry
+		for _, other in Property.placesOf(player) do -- the first place somebody's working
+			if not entry and other.home.Crew and other.home.Crew[1] then
+				place, entry = other, other.home.Crew[1]
+			end
+		end
 		if not entry then
 			Phone.text(player, "Help", "Nobody's working for you right now. Ask Chuy.")
 		elseif index == 1 then

@@ -258,9 +258,14 @@ end
 
 function Suspicion.init()
 	-- what Lenny hears
-	Suspicion.talk = function(player)
-		local place = Property.placeOf(player)
-		return place and Raid.Talk[stageOf(Suspicion.of(place)) + 1] or nil
+	Suspicion.talk = function(player) -- about the one people talk about most
+		local hottest
+		for _, place in Property.placesOf(player) do
+			if not hottest or Suspicion.of(place) > Suspicion.of(hottest) then
+				hottest = place
+			end
+		end
+		return hottest and (#Property.placesOf(player) > 1 and hottest.address .. ": " or "") .. Raid.Talk[stageOf(Suspicion.of(hottest)) + 1] or nil
 	end
 	Property.talk = Suspicion.talk
 	Property.onEnter(function(player, place, kicked)
@@ -274,8 +279,13 @@ function Suspicion.init()
 		end
 	end)
 	Machines.check = function(player, live)
-		local place = Property.placeOf(live.site.owner)
-		if not place or place.site ~= live.site then
+		local place
+		for _, other in Property.placesOf(live.site.owner) do
+			if other.site == live.site then
+				place = other
+			end
+		end
+		if not place then
 			Remotes.notify(player, "It's not doing much out here.")
 			return
 		end
@@ -318,9 +328,10 @@ function Suspicion.init()
 		killed(position)
 	end)
 	Wanted.onAdd(function(player, kind)
-		local place = (kind == "Redline" or kind == "Corner") and Property.placeOf(player)
-		if place then
-			Suspicion.add(place, Raid.Known)
+		if kind == "Redline" or kind == "Corner" then -- known for it: every place they rent gets looked at
+			for _, place in Property.placesOf(player) do
+				Suspicion.add(place, Raid.Known)
+			end
 		end
 	end)
 

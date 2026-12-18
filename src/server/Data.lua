@@ -41,7 +41,7 @@ local function defaults()
 		Goods = {}, -- { { K, N, Q } }: what's in your pockets
 		Impound = { Items = {}, Cash = 0 }, -- your stuff after an eviction
 		-- Org = the ID of your organization, if you're in one (OrgStore has the rest)
-		-- Home = { Address, Size, Left, Late, Machines, Boxes } once you rent a place
+		-- Homes = { { Address, Size, Left, Late, Machines, Boxes }, ... } every place you rent (old saves had one data.Home: Property moves it in)
 		Ledger = {},
 		Settings = {}, -- { Graphics, Shake, Bob, Fov, Volume }: how they like the game to look
 		Known = {}, -- { [neighbor] = { L, F, M } }: what people think of you (Residents)

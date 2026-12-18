@@ -42,7 +42,7 @@ local DAY = Config.DayLengthMinutes * 60
 
 local places = {} -- [address] = { address, size, door, origin, owner, home, site, room, people, openUntil }
 local ordered = {} -- the same places in a fixed order
-local placeOf = {} -- [player] = the place they rent
+local placeOf = {} -- [player] = { place, ... } every place they rent (Config.MostHomes homes and Config.MostWarehouses warehouses)
 local insideOf = {} -- [player] = the place they're standing in
 local street = {} -- [player] = site for machines left outside
 local watching = {} -- [player] = { [stranger] = seconds they've been outside }
@@ -54,6 +54,39 @@ roomsFolder.Parent = workspace
 
 local function say(player, text)
 	Phone.text(player, "Landlord", text)
+end
+
+-- Every lease a player has, oldest first. Saves from before you could rent two had a single data.Home: it becomes the first.
+local function homesOf(data)
+	if data.Home then
+		data.Homes = data.Homes or {}
+		table.insert(data.Homes, 1, data.Home)
+		data.Home = nil
+	end
+	data.Homes = data.Homes or {}
+	return data.Homes
+end
+
+local function placeFor(player, home) -- the place a lease is in right now (nil while the building's full)
+	for _, place in placeOf[player] or {} do
+		if place.home == home then
+			return place
+		end
+	end
+	return nil
+end
+
+-- Player attributes: Home = the first address (the one on your keys), Homes = all of them, split by "|".
+local function keys(player)
+	if not player.Parent then
+		return
+	end
+	local list = {}
+	for _, place in placeOf[player] or {} do
+		table.insert(list, place.address)
+	end
+	player:SetAttribute("Home", list[1])
+	player:SetAttribute("Homes", #list > 0 and table.concat(list, "|") or nil)
 end
 
 -- Police tape across the door.
@@ -288,9 +321,10 @@ local function occupy(player, place, home)
 		records = home.Machines, folder = place.room,
 	}
 	Machines.open(place.site)
-	placeOf[player] = place
+	placeOf[player] = placeOf[player] or {}
+	table.insert(placeOf[player], place)
 	showBoxes(place)
-	player:SetAttribute("Home", place.address)
+	keys(player)
 	showDoor(place)
 end
 
@@ -300,21 +334,21 @@ local function vacate(place)
 	end
 	Machines.close(place.site)
 	place.room:Destroy()
-	placeOf[place.owner] = nil
-	if place.owner.Parent then
-		place.owner:SetAttribute("Home", nil)
+	local list = placeOf[place.owner]
+	local index = list and table.find(list, place)
+	if index then
+		table.remove(list, index)
 	end
+	if list and #list == 0 then
+		placeOf[place.owner] = nil
+	end
+	keys(place.owner)
 	place.owner, place.home, place.site, place.room, place.openUntil, place.doorOpen = nil, nil, nil, nil, nil, nil
 	showDoor(place)
 end
 
 -- Your usual address if it's free, otherwise any free place of the same size.
-local function settle(player)
-	local data = Data.get(player)
-	local home = data and data.Home
-	if not home or placeOf[player] then
-		return placeOf[player] ~= nil
-	end
+local function settleOne(player, home)
 	local choice
 	local usual = places[home.Address]
 	if usual and usual.size == home.Size and not usual.owner then
@@ -328,36 +362,58 @@ local function settle(player)
 		end
 	end
 	if not choice then
-		return false
+		return nil
 	end
 	local moved = choice.address ~= home.Address
 	occupy(player, choice, home)
 	if moved then
 		say(player, "Had to put somebody in your old spot. Your stuff's at " .. choice.address .. " now.")
 	end
-	return true
+	return choice
+end
+
+-- Every lease that doesn't have a place yet. Returns the places it found and whether any lease is still waiting.
+local function settle(player)
+	local data = Data.get(player)
+	local found, waiting = {}, false
+	if not data then
+		return found, waiting
+	end
+	for _, home in homesOf(data) do
+		if not placeFor(player, home) then
+			local got = settleOne(player, home)
+			if got then
+				table.insert(found, got)
+			else
+				waiting = true
+			end
+		end
+	end
+	return found, waiting
 end
 
 -- Stuff the landlord is holding ---------------------------------------------------
-local function pack(player)
+local function pack(player, home)
 	local data = Data.get(player)
-	Machines.pack(data.Home.Machines, data.Impound)
-	for _, entry in data.Home.Boxes do
+	Machines.pack(home.Machines, data.Impound)
+	for _, entry in home.Boxes do
 		Goods.add(data.Impound.Items, entry.K, entry.N, entry.Q)
 	end
 end
 
-local function endLease(player, why)
-	local place = placeOf[player]
+local function endLease(player, home, why)
 	local data = Data.get(player)
-	if not data or not data.Home then
+	local list = data and homesOf(data)
+	local index = list and table.find(list, home)
+	if not index then
 		return
 	end
+	local place = placeFor(player, home)
 	if place then
 		vacate(place)
 	end
-	pack(player)
-	data.Home = nil
+	pack(player, home)
+	table.remove(list, index)
 	Moderation.log("Property", why, player)
 end
 
@@ -371,8 +427,16 @@ local function rent(player, place)
 	if not data then
 		return
 	end
-	if data.Home then
-		Remotes.notify(player, "You already got a place. Text Lenny if you want to move out of it.")
+	local homes, warehouse = homesOf(data), place.size == "Warehouse"
+	local count = 0
+	for _, home in homes do
+		if (home.Size == "Warehouse") == warehouse then
+			count += 1
+		end
+	end
+	if count >= (warehouse and Config.MostWarehouses or Config.MostHomes) then
+		Remotes.notify(player, warehouse and "You already got a warehouse. Lenny only rents one to a name."
+			or "You already rent " .. count .. (count == 1 and " place" or " places") .. ". Text Lenny if you want to give one up.")
 		return
 	end
 	local price = Rooms.Sizes[place.size].Rent
@@ -383,8 +447,9 @@ local function rent(player, place)
 		return
 	end
 
-	data.Home = { Address = place.address, Size = place.size, Left = DAY, Late = false, Machines = {}, Boxes = {} }
-	occupy(player, place, data.Home)
+	local home = { Address = place.address, Size = place.size, Left = DAY, Late = false, Machines = {}, Boxes = {} }
+	table.insert(homes, home)
+	occupy(player, place, home)
 	local new = Phone.add(player, "Landlord")
 	goIn(player, place)
 	if new then
@@ -486,8 +551,8 @@ local function rentDue(player, place)
 		home.Left, home.Late, home.Warned = DAY, false, false
 		Remotes.notify(player, "Rent paid: $" .. price .. ".")
 	elseif home.Late then
-		endLease(player, "Evicted from " .. place.address)
-		say(player, "That's it, you're out. Changed the locks. Your stuff's in my storage.")
+		endLease(player, home, "Evicted from " .. place.address)
+		say(player, "That's it, you're out of " .. place.address .. ". Changed the locks. Your stuff's in my storage.")
 	else
 		home.Late, home.Left = true, Config.RentGraceSeconds
 		say(player, "Rent bounced. Put $" .. price .. " in the bank in the next " .. math.floor(Config.RentGraceSeconds / 60) .. " minutes or you're out.")
@@ -643,20 +708,20 @@ local function vacancies() -- one line for each kind of place, with a couple of 
 end
 
 local function movingOut(player, home)
-	local place = placeOf[player]
-	local sure = leaving[player] and os.clock() - leaving[player] < 180
+	local place = placeFor(player, home)
+	local sure = leaving[player] and leaving[player].home == home and os.clock() - leaving[player].at < 180
 	if place and Property.busy(place) then
 		say(player, "There's cops all over the front of it. I'm not touching that lease right now.")
 	elseif not sure then
-		leaving[player] = os.clock()
+		leaving[player] = { home = home, at = os.clock() }
 		local left = leftBehind(home)
-		say(player, left and ("You still got %s in there. Pack it up and take it with you, or it goes in my storage and it's $%d to get it back. Text me again when you're ready."):format(left, Config.StorageFee)
-			or "Place is empty? Good. Text me that again and I'll rent it to somebody else.")
+		say(player, left and ("You still got %s in " .. home.Address .. ". Pack it up and take it with you, or it goes in my storage and it's $%d to get it back. Text me again when you're ready."):format(left, Config.StorageFee)
+			or home.Address .. " is empty? Good. Text me that again and I'll rent it to somebody else.")
 	else
 		leaving[player] = nil
 		local left, address = leftBehind(home), home.Address
 		local back = home.Late and 0 or math.floor(Rooms.Sizes[home.Size].Rent * math.clamp(home.Left / DAY, 0, 1) * 0.8 / 5) * 5
-		endLease(player, "Moved out of " .. address)
+		endLease(player, home, "Moved out of " .. address)
 		if back > 0 then
 			Inventory.addBank(player, back, "Rent back from " .. address)
 		end
@@ -669,42 +734,54 @@ end
 -- The landlord's phone ---------------------------------------------------------------------
 local function landlordAnswers(player, index)
 	local data = Data.get(player)
-	local home = data.Home
+	local homes = homesOf(data)
+	local here = insideOf[player]
+	here = here and here.owner == player and here or nil -- the one of yours you're standing in
 	if index == 1 then
-		if not home then
+		if #homes == 0 then
 			say(player, "You don't rent from me right now.")
 			return
 		end
-		local minutes = math.max(1, math.ceil(home.Left / 60))
-		say(player, ("$%d, due in %d minute%s.%s"):format(Rooms.Sizes[home.Size].Rent, minutes, minutes == 1 and "" or "s",
-			home.Late and " And you're already late." or ""))
+		local lines = {}
+		for _, home in homes do
+			local minutes = math.max(1, math.ceil(home.Left / 60))
+			table.insert(lines, ("%s$%d, due in %d minute%s%s"):format(#homes > 1 and home.Address .. ": " or "", Rooms.Sizes[home.Size].Rent,
+				minutes, minutes == 1 and "" or "s", home.Late and ", and you're already late" or ""))
+		end
+		say(player, table.concat(lines, ". ") .. ".")
 	elseif index == 2 then
+		local place = here or (placeOf[player] or {})[1]
 		if not holding(data) then
 			say(player, "I don't have anything of yours.")
-		elseif not placeOf[player] then
+		elseif not place then
 			say(player, "It's in storage. Rent a place first, then we talk.")
 		elseif Inventory.payBill(player, Config.StorageFee, "Storage fee") then
-			local place = placeOf[player]
 			for _, entry in data.Impound.Items do
 				Goods.add(place.home.Boxes, entry.K, entry.N, entry.Q)
 			end
 			Inventory.addCash(player, data.Impound.Cash, "Cash from storage", false, data.Impound.Dirty)
 			data.Impound = { Items = {}, Cash = 0 }
 			showBoxes(place)
-			say(player, "Alright. Boxes are by your door.")
+			say(player, "Alright. Boxes are by your door at " .. place.address .. ".")
 		else
 			say(player, "$" .. Config.StorageFee .. " for storage. Call me when you have it.")
 		end
 	elseif index == 4 then
 		say(player, Property.talk(player) or "You don't rent from me right now.")
 	elseif index == 3 then
-		if not home then
+		if #homes == 0 then
 			say(player, "You don't rent from me right now.")
+		elseif #homes == 1 or here then
+			movingOut(player, here and here.home or homes[1])
 		else
-			movingOut(player, home)
+			local list = {}
+			for _, home in homes do
+				table.insert(list, home.Address)
+			end
+			say(player, "You got " .. #homes .. " leases with me: " .. table.concat(list, ", ") .. ". Go stand in the one you're giving up and text me again.")
 		end
 	elseif index == 5 then
-		say(player, (home and "You already got a place, but sure. " or "") .. vacancies())
+		say(player, (#homes > 0 and "You already got a place, but sure. " or "") .. vacancies())
 	end
 end
 
@@ -740,8 +817,18 @@ function Property.seal(place)
 	showDoor(place)
 end
 
+-- The place of theirs they're standing in, otherwise the first one they rent.
 function Property.placeOf(player)
-	return placeOf[player]
+	local here = insideOf[player]
+	if here and here.owner == player then
+		return here
+	end
+	return (placeOf[player] or {})[1]
+end
+
+-- Every place they rent (a copy).
+function Property.placesOf(player)
+	return table.clone(placeOf[player] or {})
 end
 
 function Property.inside(player)
@@ -760,7 +847,8 @@ function Property.setup(player)
 			insideOf[player] = nil
 		end
 	end)
-	if data.Home and not settle(player) then
+	local _, waiting = settle(player)
+	if waiting then
 		say(player, "Building's full tonight. I'll text you when something opens up.")
 	end
 end
@@ -780,8 +868,8 @@ function Property.leaving(player)
 		insideOf[player].people[player] = nil
 		insideOf[player] = nil
 	end
-	if placeOf[player] then
-		vacate(placeOf[player])
+	for _, place in table.clone(placeOf[player] or {}) do
+		vacate(place)
 	end
 	leaving[player], watching[player] = nil, nil
 end
@@ -1029,9 +1117,9 @@ function Property.init()
 			end
 			for _, player in Players:GetPlayers() do
 				local data = Data.get(player)
-				if data and data.Home and not placeOf[player] then
-					if settle(player) then
-						say(player, "Got you a spot. " .. placeOf[player].address .. ".")
+				if data and #(placeOf[player] or {}) < #homesOf(data) then
+					for _, place in (settle(player)) do
+						say(player, "Got you a spot. " .. place.address .. ".")
 					end
 				end
 			end

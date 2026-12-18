@@ -83,6 +83,27 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 ---
 
+## Round 73 (Dec 17, 2026): two homes and a warehouse
+
+You asked for this one. A player can now rent **up to 2 apartments or houses, plus 1 warehouse**, all at once.
+
+- Each place keeps its own rent, its own machines, workers, police heat and raids. Rent for each is paid from the bank on its own clock. If one bounces, Lenny only takes that one back.
+- Try to rent a third home and the door says "You already rent 2 places. Text Lenny if you want to give one up." A second warehouse gets "You already got a warehouse. Lenny only rents one to a name."
+- **Lenny's texts:**
+  - "What do I owe?" lists every place you rent, with its rent and when it's due.
+  - "I'm moving out" works straight away if you only rent one place. If you rent more, he asks you to go stand in the one you're giving up and text him again.
+  - "What are people saying?" tells you about whichever of your places has the most heat.
+  - Boxes from his storage go to the place you're standing in, or your first place.
+- **Chuy:** if two of your places have room for a worker, he asks which place first.
+- **Other changes:**
+  - Robbing someone at gunpoint shows both sets of keys ("Two sets of keys. The tags say ...").
+  - The drone pad works at any of your homes.
+  - When police learn you deal in Redline, every place you rent gets more heat.
+- **Saving:** the old single home in a save becomes your first lease the next time you join, so nobody loses a place.
+- **Tested:** rented 454 Rust St, 443 Flats Ave and Rust St Warehouse #1. A third home and a second warehouse were both refused. The rent text listed all three places. Moved out of 443 Flats Ave while standing in it and got $80 back; the other two places stayed rented. No errors.
+- **To test:** joining again with two places saved (Studio saving is off, so I couldn't), and a raid on one place while you rent another.
+- **Decision:** the limit is in `Config.MostHomes` (2) and `Config.MostWarehouses` (1), so it's one number to change if you want more.
+
 ## Round 72 (Dec 17, 2026): stash houses and bigger hiding places
 
 **What's new**

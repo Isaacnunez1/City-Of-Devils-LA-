@@ -164,7 +164,7 @@ local function launch(player, pad)
 	if runs[player] or player:GetAttribute("Flying") then
 		return
 	end
-	if player:GetAttribute("Home") ~= pad:GetAttribute("Address") or player:GetAttribute("Inside") then
+	if not ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. tostring(pad:GetAttribute("Address")) .. "|", 1, true) or player:GetAttribute("Inside") then
 		Remotes.notify(player, "This isn't your yard")
 		return
 	end

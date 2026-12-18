@@ -125,7 +125,7 @@ local function update()
 			end
 		end
 		base = origin * CFrame.new(x, 0, z)
-		current.ok = player:GetAttribute("Home") == player:GetAttribute("Inside")
+		current.ok = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
 			and power <= size.Power and Rooms.fits(size, x, z, w, d, others)
 	else
 		local params = RaycastParams.new()

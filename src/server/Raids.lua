@@ -673,7 +673,12 @@ function Raids.init()
 		end
 	end
 	Phone.onAsk("Friend", function(player)
-		local place = Property.placeOf(player)
+		local place -- the hottest one they rent
+		for _, other in Property.placesOf(player) do
+			if not place or Suspicion.of(other) > Suspicion.of(place) then
+				place = other
+			end
+		end
 		local says = Raid.Friend
 		local sus = place and Suspicion.of(place) or 0
 		Phone.text(player, "Friend", Wanted.level(player) > 0 and says.Wanted or not place and says.None

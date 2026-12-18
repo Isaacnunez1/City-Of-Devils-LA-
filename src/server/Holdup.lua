@@ -108,11 +108,12 @@ local function show(viewer)
 	for _, entry in Inventory.goods(from) do
 		table.insert(rows, { Goods.key(entry), entry.N .. "x  " .. Goods.name(entry), view.give and bunch(entry.N) > 1 and "Give " .. bunch(entry.N) or nil })
 	end
-	local home = not view.give and view.who:GetAttribute("Home")
+	local home = not view.give and view.who:GetAttribute("Homes")
+	home = home and home:gsub("|", " and ")
 	Remotes.LootOpen:FireClient(viewer, view.id, {
 		Title = view.give and "Hand to " .. view.who.DisplayName or view.who.DisplayName .. "'s pockets",
 		Verb = view.give and "Give" or "Take", All = not view.give, Rows = rows, Empty = view.give and "You've got nothing on you." or "Nothing on them.",
-		Note = home and "House keys. The tag says " .. home .. "." or nil,
+		Note = home and (home:find(" and ") and "Two sets of keys. The tags say " or "House keys. The tag says ") .. home .. "." or nil,
 	})
 end
 
