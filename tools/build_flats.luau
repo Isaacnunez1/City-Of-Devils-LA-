@@ -1681,7 +1681,6 @@ local FAR = {
 	{ "Kingsdale", -910, -490, -350, 210, "low" }, -- the first column is the far side of Kingsdale Ave, already there
 	{ "Barrio Ceniza", 490, 1050, -910, -210, "low" },
 	{ "East Side", 490, 1050, -210, 70, "sheds" },
-	{ "La Linea", 490, 1330, 70, 490, "low" },
 	{ "Industrial Belt", -1610, -1050, -1330, -490, "sheds" },
 }
 F.FAR = FAR
@@ -1797,12 +1796,7 @@ function F.farCity()
 			box(V(0.6, 6, 0.6), church * at(s * 17, 63, 34), rgb(60, 56, 50), M.Metal)
 			box(V(3, 0.6, 0.6), church * at(s * 17, 64, 34), rgb(60, 56, 50), M.Metal)
 		end
-		-- a water tower in La Linea
-		local tw = at(980, 0, 280)
-		for _, c in { { -6, -6 }, { 6, -6 }, { -6, 6 }, { 6, 6 } } do
-			box(V(1.2, 50, 1.2), tw * at(c[1], 25, c[2]), rgb(90, 86, 80), M.Metal)
-		end
-		box(V(18, 22, 22), tw * at(0, 61, 0) * CFrame.Angles(0, 0, pi / 2), rgb(170, 160, 140), M.Metal, Enum.PartType.Cylinder)
+		-- (La Línea is built now: tools/build_linea.luau)
 		-- Port Diablo: the cranes over the docks, stacks of containers
 		for k = 0, 4 do
 			local c = at(-1300, 0, -300 + k * 150)

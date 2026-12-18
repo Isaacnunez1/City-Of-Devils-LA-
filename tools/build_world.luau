@@ -22,7 +22,20 @@ end
 W.EDGES = { West = -1960, East = 2136, North = -2245, South = 827 } -- the whole map (docs/MAP.md)
 W.SEA_LEVEL = -3.5
 W.RIVER = { X = -980, Wide = 140, North = -1900, South = 640 } -- the concrete channel
-W.FENCE = { Z = 500, West = -910, East = 2136, Gap = { 1938, 1962 } } -- the border, and the gap the back road uses
+W.FENCE = { Z = 500, West = -910, East = 2136, Gap = { 1938, 1962 }, Check = { 893, 927 } } -- the border, the gap the back road uses, and the checkpoint
+-- The back road (docs/MAP.md): dirt from Canyon Fwy south through the desert to the gap in the fence.
+-- It is the only way to the gap: Hwy 66 has rails there, and the dirt road goes under it in a dry wash.
+W.DIRT = {
+	points = {
+		{ 1250, -1390 }, { 1330, -1230 }, { 1620, -1260 }, { 1800, -1130 }, { 1660, -960 }, { 1360, -1000 }, { 1230, -860 }, { 1430, -700 }, { 1760, -760 },
+		{ 1960, -600 }, { 1840, -430 }, { 1500, -480 }, { 1300, -330 }, { 1520, -300 }, { 1700, -240 }, { 1760, 0 }, { 1720, 120 }, { 1560, 200 },
+		{ 1580, 330 }, { 1800, 260 }, { 2020, 340 }, { 1950, 470 }, { 1950, 640 },
+	},
+	wide = 16,
+	wash = { 1738, -86 }, -- where it goes under Hwy 66
+}
+local LINEA = { 472, 1350, 56, 500 } -- La Línea: ground made of parts, like The Flats
+local washAt -- how deep the dry wash is here (0 to 1), made with the roads below
 local CHUNK = 128
 local KEEP = { -904, 704, -864, -416 } -- CityBuilder.hills: x from / to, z from / to (left as it is)
 local FLATS = { -381, 472, -381, 508 } -- The Flats: its ground is parts (streets, lots), so no terrain comes up there
@@ -33,7 +46,7 @@ local SHOWS = 2
 local TOWNS = {
 	{ -350, 350, -350, 500 }, { -910, -350, -350, 210 }, { -490, 350, -1050, -490 }, { -630, 350, -1610, -1190 },
 	{ 490, 1050, -910, -210 }, { 490, 1050, -210, 70 }, { -1610, -1050, -1330, -490 }, { -1750, -1120, -420, 420 }, { 490, 1330, 70, 490 },
-	{ -1050, -350, -490, -350 }, { 350, 490, -1610, 500 },
+	{ -1050, -350, -490, -350 }, { 350, 490, -1610, 500 }, { 850, 970, 500, 827 },
 }
 
 -- The coast: where the ocean starts, going north to south (from the map plan's picture).
@@ -109,6 +122,12 @@ function W.height(x, z)
 			kind = "desert"
 		end
 	end
+	-- the dry wash the back road runs down, under Hwy 66
+	local wash = washAt and washAt(x, z) or 0
+	if wash > 0 then
+		h += (-22 - h) * wash
+		kind = "wash" -- dry: under sea level, but no water in it
+	end
 	-- the coast and the ocean floor
 	local shore = x - W.coast(z)
 	if shore < 70 then
@@ -125,7 +144,7 @@ function W.height(x, z)
 		h = -16
 		kind = "river"
 	end
-	if x > FLATS[1] and x < FLATS[2] and z > FLATS[3] and z < FLATS[4] then
+	if (x > FLATS[1] and x < FLATS[2] and z > FLATS[3] and z < FLATS[4]) or (x > LINEA[1] and x < LINEA[2] and z > LINEA[3] and z < LINEA[4]) then
 		h = -8
 		kind = "flats"
 	end
@@ -141,6 +160,8 @@ local function material(kind, x, z, slope, h)
 		return slope > 6.5 and M.Sandstone or (slope > 3.4 and M.Ground or M.LeafyGrass)
 	elseif kind == "river" then
 		return M.Rock
+	elseif kind == "wash" then
+		return slope > 6 and M.Sandstone or M.Sand
 	end
 	return M.Ground
 end
@@ -191,7 +212,7 @@ function W.ground(first, last)
 						local m, o = M.Air, 0
 						if fill > 0 then
 							m, o = mat, fill
-						elseif y < W.SEA_LEVEL and kinds[i][k] ~= "river" and kinds[i][k] ~= "flats" then
+						elseif y < W.SEA_LEVEL and kinds[i][k] ~= "river" and kinds[i][k] ~= "flats" and kinds[i][k] ~= "wash" then
 							m, o = M.Water, math.clamp((W.SEA_LEVEL - y) / 4, 0, 1)
 						end
 						local vx, vz = cx + i * 4 - 2, cz + k * 4 - 2
@@ -270,7 +291,7 @@ function W.fence()
 	return tostring(stage("World_Border", function(f)
 		local rust = rgb(116, 72, 48)
 		local CURB = 0.6
-		for _, span in { { F.West, -381 }, { 472, F.Gap[1] }, { F.Gap[2], F.East } } do
+		for _, span in { { F.West, -381 }, { 472, F.Check[1] }, { F.Check[2], F.Gap[1] }, { F.Gap[2], F.East } } do
 			local a, b = span[1], span[2]
 			for x = a, b, 2.4 do
 				solid(f, V(0.6, 18, 0.6), at(x, CURB + 8.5, fz), rust:Lerp(rgb(84, 60, 46), rng01()), M.CorrodedMetal)
@@ -307,6 +328,10 @@ W.ROADS = {
 	{ name = "B6 Ramp", wide = 18, grade = 0.085, points = { { -380, 236 }, { -690, 236 }, { -760, 254 }, { -800, 280 } }, fixed = { { -380, 236, 0.6 }, { -800, 280, "P4" } }, gate = "W_KingsdaleAve" },
 	{ name = "Sereno West", wide = 18, grade = 0.085, points = { { -280, -378 }, { -280, -420 } }, fixed = { { -280, -378, 0.6 }, { -280, -420, "D1 South" } }, gate = "N_SerenoSt" },
 	{ name = "Sereno East", wide = 18, grade = 0.085, points = { { -100, -378 }, { -100, -420 } }, fixed = { { -100, -378, 0.6 }, { -100, -420, "D1 South" } }, gate = "N_SerenoSt" },
+	-- Desert Hwy 66: two lanes off the end of R7, along the border past La Línea, then out into the desert.
+	-- rails = from this x on it has barriers both sides, so nobody drives off it toward the gap in the fence.
+	{ name = "Hwy 66", wide = 30, grade = 0.085, open = true, rails = 1335, points = { { 420, 350 }, { 420, 468 }, { 1440, 468 }, { 1440, -40 }, { 2132, -150 } }, fixed = { { 420, 350, 27 } }, closed = { false, true } },
+	{ name = "Checkpoint", wide = 30, points = { { 910, 468 }, { 910, 812 } }, fixed = { { 910, 468, "Hwy 66" } }, closed = { false, true } },
 }
 local CollectionService = game:GetService("CollectionService")
 local ghost = T.ghost
@@ -325,7 +350,8 @@ local function land(x, z)
 	return h + SHOWS, kind
 end
 
-local function rounded(points) -- the line with its corners turned into curves, a point every STEP studs
+local function rounded(points, radius) -- the line with its corners turned into curves, a point every STEP studs
+	local RADIUS = radius or RADIUS
 	local pts = {}
 	for i, p in points do
 		pts[i] = Vector2.new(p[1], p[2])
@@ -367,6 +393,52 @@ local function rounded(points) -- the line with its corners turned into curves, 
 		table.insert(out, line[#line])
 	end
 	return out
+end
+
+-- The back road as a line of points, and how far along it each one is.
+local dirtLine
+local function dirt()
+	if not dirtLine then
+		local xz = rounded(W.DIRT.points, 70)
+		local near, s, s0, best = {}, {}, 0, math.huge
+		local c = Vector2.new(W.DIRT.wash[1], W.DIRT.wash[2])
+		for i, p in xz do
+			s[i] = (i - 1) * STEP
+			if (p - c).Magnitude < best then
+				best, s0 = (p - c).Magnitude, s[i]
+			end
+		end
+		for i, p in xz do
+			if math.abs(s[i] - s0) < 300 then
+				table.insert(near, { p, s[i] - s0 })
+			end
+		end
+		dirtLine = { xz = xz, near = near }
+	end
+	return dirtLine
+end
+-- The dry wash: about 22 studs down, 120 long at the bottom, its sides sloping back up the road.
+washAt = function(x, z)
+	local c = W.DIRT.wash
+	if math.abs(x - c[1]) > 340 or math.abs(z - c[2]) > 340 then
+		return 0
+	end
+	local best, along = math.huge, 0
+	for _, q in dirt().near do
+		local d = (q[1].X - x) ^ 2 + (q[1].Y - z) ^ 2
+		if d < best then
+			best, along = d, q[2]
+		end
+	end
+	return smooth((290 - math.abs(along)) / 230) * smooth((42 - math.sqrt(best)) / 24)
+end
+local function nearDirt(x, z, r)
+	for _, p in dirt().xz do
+		if math.abs(p.X - x) < r and math.abs(p.Y - z) < r then
+			return true
+		end
+	end
+	return false
 end
 
 local built = {} -- name -> { road, xz, y, real, mode }
@@ -601,7 +673,11 @@ local function build(f, r)
 				end
 			end
 		end
-		local walled = kind == "bridge" or kind == "bank"
+		local railed = road.rails and A.X >= road.rails
+		if railed and not r.railFrom then
+			r.railFrom = CFrame.lookAt(A, B) -- where the first piece with rails starts
+		end
+		local walled = kind == "bridge" or kind == "bank" or railed
 		run(-wide / 2 + 0.6, V(1.2, 3.4), CONC, walled)
 		run(wide / 2 - 0.6, V(1.2, 3.4), CONC, walled)
 		run(0, V(1.4, 3), CONC, big)
@@ -646,7 +722,7 @@ local function build(f, r)
 			travelled += STEP
 			if travelled >= nextPier then
 				nextPier += 70
-				if mode[k] == "bridge" and y[k] - real[k] > 9 then
+				if mode[k] == "bridge" and y[k] - real[k] > 9 and not nearDirt(xz[k].X, xz[k].Y, W.DIRT.wide / 2 + 10) then
 					local c = flat.Rotation + V(xz[k].X, y[k], xz[k].Y)
 					solid(m, V(wide - 7, 4, 6), c * at(0, -7.4, 0), CONC, M.Concrete)
 					for _, x in (big and { -18, 18 } or { 0 }) do
@@ -739,8 +815,8 @@ end
 -- Clears the old freeway ends and the far shapes out of the way, then builds every road.
 function W.roads()
 	local city = workspace.City
-	for _, sp in city.RiverFwy:GetChildren() do -- R7 north of Sereno St: these roads take over
-		if sp.Name == "Span" and sp:GetBoundingBox().Position.Z < -384 then
+	for _, sp in city.RiverFwy:GetChildren() do -- R7 north of Sereno St, and its last bit south of B6: these roads take over
+		if sp.Name == "Span" and (sp:GetBoundingBox().Position.Z < -384 or sp:GetBoundingBox().Position.Z > 352) then
 			sp:Destroy()
 		end
 	end
@@ -766,9 +842,20 @@ function W.roads()
 		for _, r in plans do
 			table.insert(count, r.road.name .. " " .. build(f, r) .. " pieces")
 		end
-		-- the two old freeways stop where the next districts will join them (step 3)
-		barricade(f, CFrame.lookAt(V(420, 27, 416), V(420, 27, 430)), 58)
+		-- B6 stops over La Línea for now; R7 narrows into Hwy 66
 		barricade(f, CFrame.lookAt(V(976, 40, 280), V(990, 40, 280)), 58)
+		for _, x in { -1, 1 } do
+			solid(f, V(14.2, 3.4, 1.2), at(420 + x * 21.9, 27 + 1.7, 350.6), CONC, M.Concrete).Name = "Side"
+		end
+		-- where the rails on Hwy 66 start, a wall from them to the border fence: no way round
+		local hwy = built["Hwy 66"]
+		if hwy and hwy.railFrom then
+			local c = hwy.railFrom
+			local a, b = (c * CFrame.new(-hwy.wide / 2 + 0.6, 0, 0)).Position, (c * CFrame.new(hwy.wide / 2 - 0.6, 0, 0)).Position
+			local e = a.Z > b.Z and a or b
+			local len = W.FENCE.Z - e.Z
+			solid(f, V(1.2, 3.4, len), at(e.X, 1.7, e.Z + len / 2), CONC, M.Concrete).Name = "Seal"
+		end
 	end)
 	for i, c in carves do
 		workspace.Terrain:FillBlock(c[1], c[2], M.Air)
@@ -833,12 +920,82 @@ function W.edges()
 	return "map edge: x " .. e.West .. " to " .. e.East .. ", z " .. e.North .. " to " .. e.South
 end
 
+-- The back road: dirt pressed into the ground, cut through the rocks, down the wash under Hwy 66.
+-- Terrain only, so run it after W.roads (and again after W.ground).
+function W.dirt()
+	local terrain = workspace.Terrain
+	if not built.C3 then
+		for _, road in W.ROADS do
+			plan(road)
+		end
+	end
+	local xz, wide = dirt().xz, W.DIRT.wide
+	local n = #xz
+	local raw, y = {}, {}
+	for i, p in xz do
+		raw[i] = math.min(land(p.X, p.Y), 5) -- never up onto the rocks: through them
+	end
+	for i = 1, n do
+		local s, c = 0, 0
+		for k = math.max(1, i - 6), math.min(n, i + 6) do
+			s += raw[k]
+			c += 1
+		end
+		y[i] = s / c
+	end
+	local c3 = built.C3
+	local start = c3.y[nearest(c3, xz[1].X, xz[1].Y)] - 0.1
+	local G = 0.1 * STEP
+	local edge = math.ceil((c3.wide / 2 + 6) / STEP) + 1 -- the first point off the freeway: it starts at the deck's height
+	for i = 1, n do
+		local k = math.max(0, i - edge)
+		y[i] = i < edge and start - 0.5 or math.clamp(y[i], start - G * k, start + G * k)
+	end
+	for i = edge + 1, n do
+		y[i] = math.clamp(y[i], y[i - 1] - G, y[i - 1] + G)
+	end
+	for i = n - 1, edge, -1 do
+		y[i] = math.clamp(y[i], y[i + 1] - G, y[i + 1] + G)
+	end
+	for i = 1, n - 1 do
+		local A, B = V(xz[i].X, y[i], xz[i].Y), V(xz[i + 1].X, y[i + 1], xz[i + 1].Y)
+		local cf = CFrame.lookAt((A + B) / 2, B)
+		local len = (B - A).Magnitude + 2
+		local side = -math.huge -- the land beside it: through a rock, the cut goes all the way up
+		for _, x in { -wide / 2 - 4, wide / 2 + 4 } do
+			local q = cf * V(x, 0, 0)
+			side = math.max(side, land(q.X, q.Z) - cf.Position.Y)
+		end
+		local top = math.clamp(side + 8, 14, 70)
+		-- (a filled block shows its top where it's told to, unlike written ground)
+		terrain:FillBlock(cf * CFrame.new(0, -5, 0), V(wide + 14, 8, len), M.Sand) -- shoulders, where the land drops away
+		terrain:FillBlock(cf * CFrame.new(0, -3, 0), V(wide, 6, len), M.Mud)
+		terrain:FillBlock(cf * CFrame.new(0, top / 2, 0), V(wide + 8, top, len), M.Air)
+		if i % 30 == 0 then
+			task.wait()
+		end
+	end
+	terrain:SetMaterialColor(M.Mud, rgb(140, 116, 88))
+	-- where it leaves Canyon Fwy: a gap in the wall of the cut
+	local roads, opened = workspace.City:FindFirstChild("World_Roads"), 0
+	for i = 1, math.min(n, 16) do
+		for _, p in workspace:GetPartBoundsInBox(CFrame.new(xz[i].X, y[i] + 6, xz[i].Y), V(wide + 4, 10, wide + 4)) do
+			if roads and p.Parent and p:IsDescendantOf(roads) and p.Name ~= "Deck" and p.Size.Y > 3 then
+				p:Destroy()
+				opened += 1
+			end
+		end
+	end
+	return "back road: " .. opened .. " pieces of wall opened, " .. math.floor(n * STEP) .. " studs of dirt, lowest " .. math.floor(math.min(table.unpack(y)))
+end
+
 function W.all()
 	local out = {}
 	table.insert(out, W.ground())
 	table.insert(out, W.river())
 	table.insert(out, W.fence())
 	table.insert(out, W.roads())
+	table.insert(out, W.dirt())
 	table.insert(out, W.edges())
 	return table.concat(out, "\n")
 end

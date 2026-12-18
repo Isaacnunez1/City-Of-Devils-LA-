@@ -12,7 +12,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
-   - [ ] Step 3: La Línea and the south desert, with truck runs
+   - [ ] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). Next: the places out in the desert (gas station, motel, ranch, airstrip), then truck runs
    - [ ] Step 4: Barrio Ceniza, the second hood to fight over
    - [ ] Step 5: The Industrial Belt
    - [ ] Step 6: Port Diablo
@@ -23,6 +23,61 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 42 (Dec 17, 2026): La Línea, Hwy 66, the checkpoint and the back road
+
+### Pictures
+- docs/shots/r42-town.jpg: La Línea from above Hwy 66, with the Border Fwy crossing the town
+- docs/shots/r42-strip.jpg: the strip malls facing the highway (LAVANDERÍA, TACOS EL GÜERO, CELULARES, CASA DE CAMBIO)
+- docs/shots/r42-checkpoint.jpg: the border checkpoint past the fence: canopy, two booths with arms, the search bay and the fenced lane
+- docs/shots/r42-hwy66.jpg: coming off the River Fwy onto Hwy 66, along the border fence toward La Línea
+- docs/shots/r42-canyon.jpg: the dirt back road going up through a cut in the rocks to the Canyon Fwy
+- docs/shots/r42-phone.jpg: La Línea on an emulated budget phone (60 fps)
+
+### What I built
+- **Desert Hwy 66**, two lanes:
+  - It comes off the south end of the River Fwy (no more ROAD CLOSED there) and curves down to the ground.
+  - It runs east along the border fence, past La Línea, then turns north and heads out into the desert to the edge of the map.
+  - Out in the desert it has concrete barriers on both sides, so you can't drive off it.
+- **The checkpoint**, on the road that leaves Hwy 66 at the middle of La Línea and goes through the border fence:
+  - a canopy over both lanes with bright lights ("BORDER INSPECTION · ALL VEHICLES STOP");
+  - two booths with arms across the lanes, and a small office;
+  - a side bay marked INSPECTION, where trucks will get pulled in and searched;
+  - a fenced lane on the other side, so nobody walks round it.
+  - Green signs on the highway point to it ("BORDER CROSSING NEXT RIGHT").
+- **The dirt back road**, about 4,600 studs long:
+  - It leaves the Canyon Fwy through a gap in the cut's wall and winds south between the rocks, cutting straight through them where they're in the way.
+  - It drops into a dry wash and goes **under Hwy 66 on a bridge**, then on to the gap in the border fence.
+  - That wash is the only way to the gap: the highway's barriers, a wall from the barriers to the fence, the fence and the map edge close off everything else. So a truck going for the gap has to take the long road.
+- **La Línea**, the border town: 18 blocks on The Flats' street grid.
+  - Along Hwy 66: two strip malls (laundry, tacos, phones, money exchange, mariscos, money transfers, car insurance), a mini super, a customs broker with trucks waiting in its yard, a souvenir shop, and apartments.
+  - Under the Border Fwy: a weekend swap meet with stalls, and truck parking behind chain-link.
+  - Past the end of the Border Fwy: the old water tower with LA LÍNEA on it.
+  - The north row is bungalows, and the middle row east of the freeway is apartments.
+  - Street lamps, power lines (with shoes on them) and parked cars throughout. The parked cars become real cars when the server starts, like everywhere else.
+- **Cars climb hills properly now.** The box truck couldn't get up even a normal freeway slope (Roblox gravity is very strong). Now, while you're on the gas going uphill, the engine makes up for most of the hill: steep climbs slow you down instead of stopping you. This matters for trucks full of drums.
+
+### How to test
+- Drive south on the River Fwy past the Border Fwy: you curve down onto Hwy 66. Follow it east past the town and take the right turn at the "BORDER CROSSING" sign to the checkpoint.
+- Keep going on Hwy 66 into the desert. Try to drive off it toward the border: the barriers stop you.
+- For the back road, take the River Fwy north and the Canyon Fwy east. Turn right onto the dirt where the wall of the cut opens up, and follow it down to the wash under the highway and on to the gap in the fence. **Tell me if it feels too long or too short.**
+- Walk around La Línea's strip at night: the shop signs light up.
+
+### What I checked
+- I drove a box truck down the dirt road, through the wash and under the highway bridge, and up the other side.
+- I drove a car off R7 onto Hwy 66 and along the fence.
+- I drove a box truck up from the dirt road to the Canyon Fwy.
+- I checked the barriers along every stretch of desert highway: no gaps.
+- No errors on the server or the client.
+- 60 fps in La Línea on an emulated Galaxy A06.
+
+### Choices I made (change any)
+- **Hwy 66 runs along the border fence, in front of La Línea**, not behind it as the map plan drew it. That puts the town's shops on the highway, and the checkpoint is a right turn off it.
+- **Barriers, not a canyon, keep people off the way to the gap.** The plan said a canyon would do it. Barriers along the desert highway do the same job more surely. The dirt road still cuts through the rocks in narrow canyons on its way down.
+- **The checkpoint arms don't block anything yet.** They'll go up and down with the truck runs, which come next.
+- **La Línea's homes are scenery for now.** None can be rented yet. They can be added to the rentals later if you want homes there.
+- **The hill help applies to every car**, not just trucks. Driving uphill feels a little stronger everywhere.
+- The city now has about 43,000 parts (up from 30,000). The emulated phone stayed at 60 fps.
 
 ## Round 41 (Dec 17, 2026): the freeways, and the map is open
 
@@ -61,7 +116,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **The River Fwy stops where The Hills start.** The winding roads up there come in step 9. **Its south end and the east end of the Border Fwy are closed** until La Línea (step 3) joins them to Hwy 66.
 - **The hills behind The Flats are in the plan's Downtown area.** I left them (they're the backdrop with the sign) and only took out the far Downtown towers that stuck out of their front slope. When Downtown is built (step 8), the hills there get cut back.
 - **The fake freeway traffic** still only runs on the old raised parts of R7 and B6. The new freeways are empty for now.
-, 2026): the ground under the whole map
+## Round 40 (Dec 17, 2026): the ground under the whole map
 
 ### Pictures
 - docs/shots/r40-river.jpg: the concrete river channel looking north, with the port cranes on the left and The Hills behind

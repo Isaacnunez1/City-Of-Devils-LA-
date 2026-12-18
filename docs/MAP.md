@@ -76,7 +76,7 @@ Each step can be played when it's done.
 
 1. **Finish The Flats.** The starter corner from your picture, the rest of its blocks, Fence Row, the border fence, and the B6 and R7 bridges. The rest of the city shows as far-away shapes. *Opens drone runs.*
 2. **The ground.** Rough land, coast, river and all the freeways, with no districts. You can drive the whole map and we can judge the distances while changing them is still easy.
-3. **La Línea and the south desert.** The checkpoint, Hwy 66 and the back roads. *Opens truck runs.*
+3. **La Línea and the south desert.** The checkpoint, Hwy 66 and the back roads. *Opens truck runs.* (Round 42 built the town, Hwy 66, the checkpoint and the back road. Hwy 66 ended up along the border fence in front of La Línea, and barriers along it keep people off the way to the gap.)
 4. **Barrio Ceniza.** The second hood to claim. Organizations finally have something to fight over.
 5. **The Industrial Belt.** Warehouses, chop shop, junkyard. *Opens car theft.*
 6. **Port Diablo.** *Opens smuggling by sea, and the dealer's container yard spot.*

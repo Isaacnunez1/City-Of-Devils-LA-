@@ -1,0 +1,479 @@
+--[[
+	LineaBuilder: La Línea, the border town (docs/MAP.md, step 3), on the ground WorldBuilder
+	keeps flat for it. Only runs in Studio, after CityBuilder, KitBuilder and WorldBuilder.roads:
+	  require(ServerStorage.LineaBuilder).all()
+	The grid is The Flats' grid: streets every 140 studs (x 490 to 1330, z 70 to 350), Desert
+	Hwy 66 along the south side (z 468), the border fence at z 500, the checkpoint at x 910.
+	Same rules as CityBuilder: every "cf" is on the ground, fronts face -Z.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+
+local B = require(script.Parent.CityBuilder)
+local Kit = require(script.Parent.KitBuilder)
+local T = B.tools
+local solid, deco, cyl, ghost, words, at, turn, prop, picture, model, stage = T.solid, T.deco, T.cyl, T.ghost, T.words, T.at, T.turn, T.prop, T.picture, T.model, T.stage
+local V, rgb, M, pi = Vector3.new, Color3.fromRGB, Enum.Material, math.pi
+local SOUTH = turn(pi)
+local CURB = 0.6
+local STEEL, DARK, WHITE, YELLOW = rgb(98, 102, 106), rgb(38, 38, 42), rgb(232, 230, 224), rgb(206, 166, 52)
+local DIRT, GRAVEL = rgb(136, 118, 94), rgb(128, 122, 112)
+local rng = Random.new(6610)
+
+local L = {}
+L.AREA = { 472, 1350, 56, 500 } -- x from / to, z from / to (LINEA in WorldBuilder: no terrain here)
+L.X = { 490, 630, 770, 910, 1050, 1190, 1330 } -- streets running north and south
+L.Z = { 70, 210, 350 } -- streets running east and west
+L.SHOULDER = 451 -- the last row of blocks stops here, short of Hwy 66 (z 468, 30 wide)
+L.CHECK = 910 -- the road to the checkpoint
+local HALF = 18.6 -- from the middle of a street to the curb
+
+-- Pieces ---------------------------------------------------------------------------------
+local function paint(f, size, cf, color, see) -- worn paint on the ground
+	local p = deco(f, size, cf, color, M.Concrete)
+	p.Transparency = see or rng:NextNumber(0.25, 0.5)
+	return p
+end
+
+local function litter(f, size, cf)
+	local p = deco(f, size, cf, WHITE)
+	p.Transparency = 1
+	picture(p, "Litter", Enum.NormalId.Top, 14)
+end
+
+local function lot(f, wide, deep, cf, color, mat) -- a patch of ground inside a block
+	local p = solid(f, V(wide, 0.1, deep), cf * at(0, 0.02, 0), color, mat)
+	picture(p, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.15)
+	litter(f, V(wide, 0.02, deep), cf * at(0, 0.11, 0))
+	return p
+end
+
+local function block(f, x0, x1, z0, z1) -- sidewalk all around, curbs on the street sides
+	local m = model(f, "Block")
+	local cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
+	picture(solid(m, V(w, CURB, d), at(cx, CURB / 2, cz), rgb(134, 130, 123), M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
+	for _, s in { { V(w + 0.8, CURB + 0.02, 0.9), at(cx, CURB / 2, z0) }, { V(w + 0.8, CURB + 0.02, 0.9), at(cx, CURB / 2, z1) }, { V(0.9, CURB + 0.02, d), at(x0, CURB / 2, cz) }, { V(0.9, CURB + 0.02, d), at(x1, CURB / 2, cz) } } do
+		solid(m, s[1], s[2], rgb(178, 175, 168), M.Concrete)
+	end
+	for x = x0 + 8, x1 - 4, 8.5 do -- the joints in the sidewalk
+		deco(m, V(0.14, 0.04, 9.2), at(x, CURB + 0.01, z0 + 5), rgb(112, 109, 104), M.Concrete)
+		deco(m, V(0.14, 0.04, 9.2), at(x, CURB + 0.01, z1 - 5), rgb(112, 109, 104), M.Concrete)
+	end
+	return m
+end
+
+local function board(f, size, cf, color, text, ink, font) -- a painted sign on two posts. cf = on the ground, the words face -Z
+	local m = model(f, "Sign")
+	local y = size.Y / 2 + 6
+	for _, x in { -size.X / 2 + 1, size.X / 2 - 1 } do
+		solid(m, V(0.5, y + size.Y / 2, 0.5), cf * at(x, (y + size.Y / 2) / 2, 0.4), STEEL, M.Metal)
+	end
+	local p = solid(m, size, cf * at(0, y, 0), color, M.Metal)
+	words(p, text, ink, font or Enum.Font.Oswald)
+	picture(deco(m, size + V(0.02, 0.02, 0.02), cf * at(0, y, 0), color), "WallGrime", Enum.NormalId.Front, 14, size.Y, 0.3).Transparency = 1
+	return m
+end
+
+local function greenSign(f, size, cf, text) -- the green highway kind, white letters
+	local m = board(f, size, cf, rgb(36, 92, 62), text, rgb(232, 232, 222), Enum.Font.GothamBold)
+	deco(m, size + V(0.4, 0.4, -0.1), cf * at(0, size.Y / 2 + 6, 0.05), rgb(220, 220, 214), M.Metal)
+	return m
+end
+
+local function shoes(f, low, across) -- a pair over the wire
+	for _, d in { -0.5, 0.5 } do
+		deco(f, V(0.08, 2, 0.08), CFrame.new(low + V(0, -1, 0) + across * d), WHITE, M.Fabric)
+		prop(f, "Shoes" .. rng:NextInteger(1, 3), CFrame.new(low + V(0, -2.9, 0) + across * d * 1.5) * turn(rng:NextNumber(0, 6)), 1.2).CastShadow = false
+	end
+end
+
+local function poles(f, z, x0, x1) -- wooden poles with three wires, along a curb
+	local tops = {}
+	for x = x0, x1, 70 do
+		local c = at(x, CURB, z) * turn(pi / 2) -- the cross arm across the street, the wires along it
+		T.powerPole(f, c)
+		table.insert(tops, c * at(0, 29.2, 0))
+	end
+	for i = 1, #tops - 1 do
+		for _, dx in { -3.4, 0, 3.4 } do
+			local low = T.wire(f, (tops[i] * at(dx, 0, 0)).Position, (tops[i + 1] * at(dx, 0, 0)).Position)
+			if dx == 0 and i % 3 == 1 and low then
+				shoes(f, low, V(0, 0, 1))
+			end
+		end
+	end
+end
+
+local function place(f, name, cf, scale, skip)
+	local m = Kit.place(name, f, CFrame.new(), rng:NextInteger(1, #Kit.Looks[name]), skip)
+	if scale and scale ~= 1 then
+		m:ScaleTo(scale)
+	end
+	m:PivotTo(cf)
+	return m
+end
+
+local function rename(m, texts) -- new words on a building's signs, in the order the kit made them
+	local k = 0
+	for _, d in m:GetDescendants() do
+		if d:IsA("TextLabel") and d.Parent.Parent and (d.Parent.Parent.Name == "Name" or d.Parent.Parent.Name == "Sign") then
+			k += 1
+			if texts[k] then
+				d.Text = texts[k]
+			end
+		end
+	end
+end
+
+local function stall(f, cf, color) -- a swap meet stall: four poles, a tarp, a table of stuff
+	local m = model(f, "Stall")
+	for _, c in { { -5, -4 }, { 5, -4 }, { -5, 4 }, { 5, 4 } } do
+		ghost(solid(m, V(0.3, 7.4, 0.3), cf * at(c[1], 3.7, c[2]), STEEL, M.Metal))
+	end
+	local tarp = deco(m, V(11, 0.15, 9), cf * at(0, 7.5, 0) * CFrame.Angles(0.06, 0, 0), color, M.Fabric)
+	tarp.CastShadow = true
+	solid(m, V(8, 0.3, 3), cf * at(0, 2.6, -1.5), rgb(120, 96, 70), M.Wood)
+	for _, x in { -3.6, 3.6 } do
+		solid(m, V(0.3, 2.6, 2.6), cf * at(x, 1.3, -1.5), rgb(90, 90, 92), M.Metal)
+	end
+	for k = 1, rng:NextInteger(4, 8) do -- whatever they're selling: boxes, rolled blankets, tools
+		local s = V(rng:NextNumber(0.6, 1.6), rng:NextNumber(0.3, 1.2), rng:NextNumber(0.6, 1.4))
+		deco(m, s, cf * at(rng:NextNumber(-3.4, 3.4), 2.75 + s.Y / 2, -1.5 + rng:NextNumber(-0.8, 0.8)) * turn(rng:NextNumber(0, 3)), ({ rgb(150, 60, 50), rgb(60, 90, 130), rgb(200, 180, 130), rgb(80, 110, 70), rgb(40, 40, 44), rgb(190, 120, 60) })[rng:NextInteger(1, 6)], M.Fabric)
+	end
+	if rng:NextNumber() < 0.6 then
+		prop(m, "Bench", cf * at(0, 0, 2.5), 0.8, true)
+	end
+end
+
+local function cone(f, cf)
+	local c = deco(f, V(1.1, 0.12, 1.1), cf * at(0, 0.06, 0), rgb(214, 92, 34), M.SmoothPlastic)
+	for k, r in { 0.84, 0.64, 0.44 } do -- a stack of narrowing rings, a white band in the middle
+		T.cyl(f, 0.66, r, cf * at(0, 0.12 + (k - 0.5) * 0.66, 0), k == 2 and WHITE or rgb(226, 104, 40), M.SmoothPlastic)
+	end
+	return c
+end
+
+-- The ground: one sheet of asphalt, blocks of sidewalk on it, paint, lamps and wires -------------
+function L.ground()
+	local city = workspace.City
+	local a = L.AREA
+	local gone = 0
+	local sky = city:FindFirstChild("FarCity") and city.FarCity:FindFirstChild("Skyline")
+	for _, p in sky and sky:GetDescendants() or {} do -- the far shapes stood in for the town until now
+		if p:IsA("BasePart") and p.Parent and p.Position.X > a[1] - 30 and p.Position.X < a[2] + 30 and p.Position.Z > a[3] and p.Position.Z < a[4] then
+			p:Destroy()
+			gone += 1
+		end
+	end
+	return stage("L_Ground", function(f)
+		local tar = solid(f, V(a[2] - a[1], 4, a[4] - a[3]), at((a[1] + a[2]) / 2, -2.02, (a[3] + a[4]) / 2), rgb(176, 172, 168), M.Asphalt)
+		tar.Name = "Asphalt"
+		picture(tar, "GroundGrime", Enum.NormalId.Top, 64, 64, 0.3)
+		-- dirt between the highway and the border fence
+		local strip = solid(f, V(a[2] - a[1], 0.3, 15), at((a[1] + a[2]) / 2, 0.1, 492), DIRT, M.Ground)
+		picture(strip, "GroundGrime", Enum.NormalId.Top, 44, 44, 0.1)
+		litter(f, V(a[2] - a[1], 0.02, 15), at((a[1] + a[2]) / 2, 0.3, 492))
+		for i = 1, #L.X - 1 do
+			for j = 1, #L.Z do
+				local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF
+				local z0, z1 = L.Z[j] + HALF, j < #L.Z and L.Z[j + 1] - HALF or L.SHOULDER
+				block(f, x0, x1, z0, z1)
+				for x = x0 + 24, x1 - 20, 56 do -- lamps on the north and south curbs, the arm over the street
+					T.streetLamp(f, at(x, CURB, z0 + 1.6))
+					T.streetLamp(f, at(x, CURB, z1 - 1.6) * SOUTH)
+				end
+				if rng:NextNumber() < 0.7 then
+					prop(f, "TrashPile", at(rng:NextNumber(x0 + 10, x1 - 10), CURB, z0 + 2.4) * turn(rng:NextNumber(-0.4, 0.4)), rng:NextNumber(0.8, 1.15))
+				end
+				litter(f, V(x1 - x0, 0.02, 3), at((x0 + x1) / 2, 0.05, z0 - 2.6))
+			end
+		end
+		-- the double yellow line down every street, between the corners
+		for _, x in L.X do
+			for j = 1, #L.Z do
+				local z0, z1 = L.Z[j] + HALF, j < #L.Z and L.Z[j + 1] - HALF or L.SHOULDER
+				for _, o in { -0.4, 0.4 } do
+					paint(f, V(0.35, 0.06, z1 - z0), at(x + o, 0.03, (z0 + z1) / 2), YELLOW)
+				end
+			end
+		end
+		for _, z in L.Z do
+			for i = 1, #L.X - 1 do
+				local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF
+				for _, o in { -0.4, 0.4 } do
+					paint(f, V(x1 - x0, 0.06, 0.35), at((x0 + x1) / 2, 0.03, z + o), YELLOW)
+				end
+			end
+		end
+		-- stop lines and crosswalks where the checkpoint road meets the highway
+		for k = -6, 6 do
+			paint(f, V(1.4, 0.06, 7), at(L.CHECK + k * 2.4, 0.03, L.SHOULDER - 4), WHITE, 0.3)
+		end
+		for _, z in { L.Z[1] + HALF + 1, L.Z[2] + HALF + 1 } do
+			poles(f, z, L.X[1] + 10, L.X[#L.X] - 10)
+		end
+	end) .. " | far shapes taken away: " .. gone
+end
+
+-- Homes: bungalows in the north row, apartments in the middle row east of B6 -----------------------
+function L.homes()
+	return stage("L_Homes", function(f)
+		local number = 1201
+		for i = 1, #L.X - 1 do
+			local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF
+			local z0, z1 = L.Z[1] + HALF, L.Z[2] - HALF
+			-- two bungalows facing north, two facing south, back yards in the middle
+			for _, h in { { x0 + 29.6, z0 + 21.5, CFrame.new() }, { x1 - 21.6, z0 + 21.5, CFrame.new() }, { x0 + 21.6, z1 - 21.5, SOUTH }, { x1 - 29.6, z1 - 21.5, SOUTH } } do
+				local m = place(f, "Bungalow", at(h[1], CURB, h[2]) * h[3], 0.82, { Inside = true })
+				for _, d in m:GetDescendants() do
+					if d:IsA("TextLabel") and d.Parent.Parent.Name == "HouseNumber" then
+						d.Text = tostring(number)
+					end
+				end
+				number += rng:NextInteger(2, 8)
+			end
+			lot(f, x1 - x0 - 2, z1 - z0 - 70, at((x0 + x1) / 2, CURB, (z0 + z1) / 2), DIRT, M.Ground)
+			if rng:NextNumber() < 0.5 then
+				T.junk(f, at(rng:NextNumber(x0 + 10, x1 - 10), CURB, (z0 + z1) / 2) * turn(rng:NextNumber(0, 6)))
+			end
+			if rng:NextNumber() < 0.6 then
+				T.palm(f, at(rng:NextNumber(x0 + 8, x1 - 8), CURB, (z0 + z1) / 2 + rng:NextNumber(-6, 6)), rng:NextNumber(24, 40))
+			end
+		end
+		for i = 5, 6 do -- apartments facing north, parking behind
+			local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF
+			local z0, z1 = L.Z[2] + HALF, L.Z[3] - HALF
+			place(f, "Apartments", at((x0 + x1) / 2, CURB, z0 + 27.4), 0.95, { Inside = true })
+			lot(f, x1 - x0 - 2, 44, at((x0 + x1) / 2, CURB, z1 - 23), GRAVEL, M.Concrete)
+			for k = 0, 4 do
+				paint(f, V(0.35, 0.05, 15), at(x0 + 14 + k * 17, CURB + 0.1, z1 - 12), WHITE)
+			end
+			for k = 0, rng:NextInteger(1, 3) do
+				T.car(f, at(x0 + 22 + k * 17, CURB, z1 - 12) * turn(pi + rng:NextNumber(-0.06, 0.06)))
+			end
+			T.dumpster(f, at(x1 - 8, CURB, z1 - 36) * turn(-pi / 2))
+		end
+	end)
+end
+
+-- The strip along Hwy 66: what a border town sells to people on their way across --------------------
+function L.strip()
+	return stage("L_Strip", function(f)
+		local z0, z1 = L.Z[3] + HALF, L.SHOULDER
+		local function back(x0, x1, depth) -- the lot behind, on the north side of the block
+			lot(f, x1 - x0 - 2, depth, at((x0 + x1) / 2, CURB, z0 + depth / 2 + 1), DIRT, M.Ground)
+		end
+		for i = 1, #L.X - 1 do
+			local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF
+			local cx = (x0 + x1) / 2
+			if i == 2 or i == 3 then -- strip malls, the fronts to the highway
+				local m = place(f, "StripMall", at(cx, CURB, 427.8) * SOUTH, 0.88)
+				rename(m, i == 2 and { "LAVANDERÍA", "TACOS EL GÜERO", "CELULARES", "CASA DE CAMBIO" } or { "LAVANDERÍA 24 HRS", "MARISCOS", "ENVÍOS · CELULARES", "SEGUROS AUTO" })
+				back(x0, x1, 40)
+			elseif i == 6 then -- apartments over the highway
+				place(f, "Apartments", at(cx, CURB, 423.6) * SOUTH, 0.95, { Inside = true })
+				back(x0, x1, 26)
+			else -- a corner store at the west end of the block, a lot beside it
+				local names = ({ [1] = { "Mini Super", "La Línea" }, [4] = { "Agente", "Aduanal" }, [5] = { "Curiosidades", "Recuerdos" } })[i]
+				local m = place(f, "CornerStore", at(x0 + 31.3, CURB, 426) * SOUTH, 1)
+				rename(m, names)
+				back(x0, x1, 30)
+				local yard = lot(f, x1 - x0 - 66, 46, at(x1 - (x1 - x0 - 66) / 2 - 1, CURB, 426), i == 4 and GRAVEL or DIRT, i == 4 and M.Concrete or M.Ground)
+				yard.Name = "Yard"
+				if i == 4 then -- the customs broker's yard: trucks waiting for their papers
+					for k = 0, 1 do
+						T.car(f, at(x0 + 72 + k * 15, CURB, 430) * turn(rng:NextNumber(-0.05, 0.05)))
+					end
+					board(f, V(16, 3.4, 0.4), at(x0 + 80, CURB, 449) * SOUTH, rgb(220, 206, 160), "PAPELES · PERMISOS · FIANZAS", rgb(40, 50, 90))
+				elseif i == 1 then
+					T.palm(f, at(x1 - 10, CURB, 444), 36)
+					T.palm(f, at(x1 - 22, CURB, 446), 28)
+				else
+					for k = 1, 3 do
+						T.junk(f, at(x1 - 8 - k * 9, CURB, 420) * turn(rng:NextNumber(0, 6)))
+					end
+				end
+			end
+		end
+	end)
+end
+
+-- Under B6: the swap meet, truck parking, the water tower -----------------------------------------
+function L.under()
+	return stage("L_Under", function(f)
+		local z0, z1 = L.Z[2] + HALF, L.Z[3] - HALF
+		local colors = { rgb(46, 84, 130), rgb(150, 50, 42), rgb(170, 140, 60), rgb(60, 110, 80), rgb(200, 196, 186), rgb(120, 60, 110) }
+		for i = 1, 4 do
+			local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF
+			local cx = (x0 + x1) / 2
+			lot(f, x1 - x0 - 2, z1 - z0 - 2, at(cx, CURB, (z0 + z1) / 2), i == 2 and DIRT or GRAVEL, i == 2 and M.Ground or M.Concrete)
+			if i == 2 then -- the swap meet, two rows of stalls clear of the freeway's columns
+				for k = 0, 6 do
+					stall(f, at(x0 + 9 + k * 14.2, CURB, z0 + 10), colors[rng:NextInteger(1, #colors)])
+					stall(f, at(x0 + 9 + k * 14.2, CURB, z1 - 10) * SOUTH, colors[rng:NextInteger(1, #colors)])
+				end
+				board(f, V(22, 4, 0.4), at(cx, CURB, z0 + 1.2), rgb(214, 196, 150), "SWAP MEET · SÁB Y DOM", rgb(150, 40, 32), Enum.Font.PermanentMarker)
+			elseif i == 1 or i == 3 then -- truck parking behind chain-link
+				for _, s in { { x0 + 2, z0 + 2, x1 - 2, z0 + 2 }, { x0 + 2, z1 - 2, x1 - 2, z1 - 2 }, { x0 + 2, z0 + 2, x0 + 2, z1 - 2 } } do
+					T.fence(f, V(s[1], CURB, s[2]), V(s[3], CURB, s[4]), 8)
+				end
+				for k = 0, 2 do
+					T.car(f, at(x0 + 24 + k * 26, CURB, z0 + 16) * turn(pi / 2 + rng:NextNumber(-0.1, 0.1)))
+				end
+				for k = 1, 4 do
+					prop(f, "TrashPile", at(rng:NextNumber(x0 + 10, x1 - 10), CURB, rng:NextNumber(z0 + 34, z1 - 10)) * turn(rng:NextNumber(0, 6)), rng:NextNumber(0.8, 1.2))
+				end
+				board(f, V(14, 3, 0.4), at(x1 - 12, CURB, z1 - 1) * SOUTH, rgb(222, 206, 160), "TRUCK PARKING  $10", rgb(40, 38, 36))
+			else -- the water tower, past the end of B6
+				local tw = at(1004, CURB, 300)
+				for _, c in { { -7, -7 }, { 7, -7 }, { -7, 7 }, { 7, 7 } } do
+					solid(f, V(1.2, 50, 1.2), tw * at(c[1] * 0.8, 25, c[2] * 0.8) * CFrame.Angles(c[2] * 0.004, 0, -c[1] * 0.004), rgb(90, 86, 80), M.Metal)
+				end
+				for _, y in { 14, 30 } do
+					for _, s in { { 0, -5.6, 11.2, 0.4 }, { 0, 5.6, 11.2, 0.4 }, { -5.6, 0, 0.4, 11.2 }, { 5.6, 0, 0.4, 11.2 } } do
+						deco(f, V(s[3], 0.4, s[4]), tw * at(s[1], y, s[2]), rgb(84, 80, 76), M.Metal)
+					end
+				end
+				local tank = solid(f, V(20, 22, 22), tw * at(0, 61, 0) * CFrame.Angles(0, 0, pi / 2), rgb(178, 168, 146), M.CorrodedMetal)
+				tank.Shape = Enum.PartType.Cylinder
+				local cap = solid(f, V(4, 23, 23), tw * at(0, 73, 0) * CFrame.Angles(0, 0, pi / 2), rgb(150, 142, 124), M.CorrodedMetal)
+				cap.Shape = Enum.PartType.Cylinder
+				for _, r in { 0, pi } do -- the town's name, faded, and tags over it
+					local band = deco(f, V(14, 5, 0.2), tw * turn(r) * at(0, 61, -11.05), rgb(178, 168, 146), M.Metal)
+					band.Transparency = 1
+					words(band, "LA LÍNEA", rgb(70, 66, 60), Enum.Font.Oswald)
+				end
+				T.scrawl(f, tw * at(0, 52, -11.2), 12, 1)
+				for k = 0, 2 do
+					T.car(f, at(x0 + 50 + k * 16, CURB, z1 - 14) * turn(pi))
+				end
+			end
+		end
+	end)
+end
+
+-- The checkpoint: inspection booths under a canopy, a bay where trucks get searched, a fenced lane ---
+function L.checkpoint()
+	local x = L.CHECK
+	local roads = workspace.City:FindFirstChild("World_Roads")
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { roads }
+	local hit = roads and workspace:Raycast(V(x + 6, 60, 560), V(0, -120, 0), params)
+	local y = hit and hit.Position.Y or 0.9
+	return stage("L_Checkpoint", function(f)
+		local plaza = solid(f, V(78, 1, 124), at(x, y - 0.52, 563), rgb(150, 146, 140), M.Asphalt)
+		picture(plaza, "GroundGrime", Enum.NormalId.Top, 47, 47, 0.25)
+		-- islands with a booth on each, one for each way
+		for _, side in { -1, 1 } do
+			local ix = x + side * 18.5
+			solid(f, V(5, 0.7, 34), at(ix, y + 0.35, 560), rgb(196, 190, 176), M.Concrete)
+			for _, z in { 543.4, 576.6 } do -- yellow bumpers on the ends
+				solid(f, V(1.4, 3.4, 1.4), at(ix, y + 1.7, z), rgb(222, 180, 40), M.Metal)
+			end
+			local booth = model(f, "Booth")
+			local bc = at(ix, y + 0.7, 556)
+			solid(booth, V(4.6, 0.3, 6.6), bc * at(0, 0.15, 0), rgb(120, 116, 110), M.Concrete)
+			for _, c in { { -2.1, -3.1 }, { 2.1, -3.1 }, { -2.1, 3.1 }, { 2.1, 3.1 } } do
+				solid(booth, V(0.4, 8, 0.4), bc * at(c[1], 4, c[2]), rgb(200, 198, 190), M.Metal)
+			end
+			solid(booth, V(4.6, 3, 6.6), bc * at(0, 1.5, 0), rgb(200, 198, 190), M.Metal)
+			local glass = solid(booth, V(4.2, 4.8, 6.2), bc * at(0, 5.4, 0), rgb(150, 170, 168), M.Glass)
+			glass.Transparency = 0.6
+			solid(booth, V(5.6, 0.5, 7.6), bc * at(0, 8.2, 0), rgb(176, 172, 164), M.Metal)
+			local bulb = deco(booth, V(1.6, 0.2, 1.6), bc * at(0, 7.85, 0), rgb(255, 244, 220), M.Neon)
+			local light = Instance.new("PointLight")
+			light.Range, light.Brightness, light.Color, light.Shadows, light.Parent = 10, 0.8, rgb(255, 236, 200), false, bulb
+			local stop = deco(booth, V(3.4, 1.2, 0.2), bc * at(0, 2.2, side > 0 and 3.35 or -3.35), rgb(170, 36, 30), M.Metal)
+			words(stop, "STOP", WHITE, Enum.Font.GothamBlack, side > 0 and Enum.NormalId.Back or Enum.NormalId.Front)
+			-- the arm across the lane, past the booth (down; the truck runs will work it)
+			local lane = x + side * 7.5
+			local post = solid(f, V(1.2, 3.6, 1.2), at(ix - side * 3, y + 1.8, side < 0 and 580 or 540), rgb(210, 206, 196), M.Metal)
+			post.Name = "ArmPost"
+			local arm = model(f, "Arm")
+			for k = 0, 5 do
+				local piece = deco(arm, V(2.2, 0.45, 0.45), at(ix - side * 3 - side * (1.6 + k * 2.2), y + 3.2, side < 0 and 580 or 540), k % 2 == 0 and rgb(196, 40, 34) or rgb(232, 230, 224), M.SmoothPlastic)
+				piece.Name = "Arm"
+			end
+			arm:SetAttribute("Lane", lane)
+		end
+		-- the canopy over both lanes
+		local roofY = y + 17
+		for _, cx in { -36, 36 } do
+			for _, cz in { 549, 571 } do
+				T.cyl(f, roofY - y, 1.4, at(x + cx, y + (roofY - y) / 2, cz), rgb(196, 192, 184), M.Concrete)
+			end
+		end
+		local roof = solid(f, V(80, 2, 32), at(x, roofY + 1, 560), rgb(204, 200, 192), M.Metal)
+		picture(roof, "WallGrime", Enum.NormalId.Front, 34, 2, 0)
+		for _, s in { { 544, "BORDER INSPECTION  ·  ALL VEHICLES STOP" }, { 576, "INSPECCIÓN  ·  ALTO" } } do
+			local fascia = solid(f, V(80, 3.4, 0.6), at(x, roofY + 1, s[1]), rgb(36, 60, 92), M.Metal)
+			words(fascia, s[2], rgb(232, 232, 222), Enum.Font.GothamBold, s[1] < 560 and Enum.NormalId.Front or Enum.NormalId.Back)
+		end
+		for k = -3, 3 do -- bright white lights under it, always on
+			local tube = deco(f, V(6, 0.25, 0.8), at(x + k * 11, roofY - 0.1, 560), rgb(240, 244, 248), M.Neon)
+			if k % 2 == 0 then
+				local light = Instance.new("SpotLight")
+				light.Face, light.Angle, light.Range, light.Brightness, light.Color, light.Shadows, light.Parent = Enum.NormalId.Bottom, 120, 30, 1.6, rgb(236, 242, 255), false, tube
+			end
+		end
+		-- the bay to the side, where a truck gets pulled in and searched
+		local bay = deco(f, V(16, 0.06, 34), at(x + 28, y + 0.02, 604), rgb(206, 166, 52), M.Concrete)
+		bay.Transparency, bay.Name = 0.75, "InspectionBay"
+		CollectionService:AddTag(bay, "InspectionBay")
+		for _, bx in { -8, 8 } do
+			paint(f, V(0.4, 0.06, 34), at(x + 28 + bx, y + 0.04, 604), YELLOW, 0.2)
+		end
+		local bayWords = deco(f, V(14, 0.06, 4), at(x + 28, y + 0.05, 589), WHITE)
+		bayWords.Transparency = 1
+		words(bayWords, "INSPECTION", rgb(224, 220, 206), Enum.Font.GothamBlack, Enum.NormalId.Top)
+		for k = 0, 4 do
+			cone(f, at(x + 19.5, y, 590 + k * 7))
+		end
+		for _, cz in { 590, 618 } do
+			T.cyl(f, 14, 0.8, at(x + 37, y + 7, cz), STEEL, M.Metal)
+		end
+		solid(f, V(14, 0.8, 34), at(x + 30, y + 14.4, 604), rgb(176, 172, 164), M.Metal)
+		-- the office, on the west side
+		local office = model(f, "Office")
+		local oc = at(x - 30, y, 610)
+		solid(office, V(14, 10, 24), oc * at(0, 5, 0), rgb(196, 188, 170), M.Concrete)
+		solid(office, V(15, 0.6, 25), oc * at(0, 10.3, 0), rgb(120, 116, 110), M.Concrete)
+		deco(office, V(0.2, 7, 3.4), oc * at(7.05, 3.5, -6), rgb(70, 80, 90), M.Metal)
+		for _, z in { 0, 6.5 } do
+			local w = deco(office, V(0.2, 3, 4.4), oc * at(7.05, 5.6, z), rgb(30, 36, 40), M.Glass)
+			w.Transparency = 0.2
+		end
+		picture(deco(office, V(14.1, 10.1, 24.1), oc * at(0, 5, 0), WHITE), "WallGrime", Enum.NormalId.Right, 20, 10, 0.2).Transparency = 1
+		words(deco(office, V(0.2, 1.4, 6), oc * at(7.1, 8.4, -6), rgb(36, 60, 92), M.Metal), "OFFICE", WHITE, Enum.Font.GothamBold, Enum.NormalId.Front)
+		-- the fenced lane to the other side: nobody walks round
+		for _, fx in { -40, 40 } do
+			T.fence(f, V(x + fx, 0, 502), V(x + fx, 0, 825), 12)
+		end
+		for z = 520, 800, 70 do
+			T.streetLamp(f, CFrame.lookAt(V(x - 37, y, z), V(x - 36, y, z)))
+			T.streetLamp(f, CFrame.lookAt(V(x + 37, y, z + 35), V(x + 36, y, z + 35)))
+		end
+		-- signs on the way in
+		board(f, V(13, 4.4, 0.4), at(x - 22, 0, 488), rgb(36, 60, 92), "ALL TRUCKS\nMUST STOP", WHITE, Enum.Font.GothamBold)
+		greenSign(f, V(16, 5, 0.4), CFrame.lookAt(V(848, 0, 491), V(847, 0, 491)), "BORDER CROSSING\nNEXT RIGHT  →")
+		greenSign(f, V(16, 5, 0.4), CFrame.lookAt(V(972, CURB, 446), V(973, CURB, 446)), "←  BORDER CROSSING\nNEXT LEFT")
+		greenSign(f, V(16, 5, 0.4), CFrame.lookAt(V(600, 0, 491), V(599, 0, 491)), "LA LÍNEA\nPOP. 8,410")
+		greenSign(f, V(14, 4, 0.4), CFrame.lookAt(V(1250, CURB, 446), V(1251, CURB, 446)), "LA LÍNEA")
+	end)
+end
+
+function L.all()
+	local out = {}
+	for _, step in { L.ground, L.homes, L.strip, L.under, L.checkpoint } do
+		local ok, r = pcall(step)
+		table.insert(out, tostring(r))
+		if not ok then
+			break
+		end
+		task.wait()
+	end
+	return table.concat(out, "\n")
+end
+
+return L

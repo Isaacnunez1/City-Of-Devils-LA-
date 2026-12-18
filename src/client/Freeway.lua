@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 
 -- each one: which way it runs ("Z" = north-south), where its middle is, how high, how much of it there is, how many cars
 local ROADS = {
-	{ along = "Z", middle = 420, deck = 27, from = -415, to = 410, count = 14 }, -- R7, the River Fwy (north of Sereno St it's a real road now: tools/build_world.luau)
+	{ along = "Z", middle = 420, deck = 27, from = -415, to = 340, count = 14 }, -- R7, the River Fwy (north of Sereno St it's a real road now, and south of B6 it narrows into Hwy 66: tools/build_world.luau)
 	{ along = "X", middle = 280, deck = 40, from = -415, to = 970, count = 12 }, -- B6, the Border Fwy (west of The Flats it's P4, a real road)
 }
 -- lanes: how far from the middle, which way they go. On R7 north on the east side; on B6 east on the south side

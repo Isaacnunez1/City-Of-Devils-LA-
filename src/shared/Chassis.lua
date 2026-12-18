@@ -11,6 +11,7 @@ local Chassis = {}
 local V3, UP = Vector3.new, Vector3.yAxis
 local TRAVEL = 1 -- studs the springs can move
 local GRAVITY = workspace.Gravity
+local HILL = 0.7 -- how much of a hill's pull the engine makes up for, when you're on the gas
 
 -- model = a car built by Server.Cars
 function Chassis.new(model)
@@ -116,6 +117,8 @@ function Chassis.step(car, go, turn, hand, weight, dt)
 		elseif go > 0 and speed > -2 then
 			local left = 1 - math.clamp(speed / top, 0, 1) ^ 2
 			push = quarter * pull * (1 - weight * 0.35) * go * left * (1 + math.max(0, 1 - math.abs(speed) / 16) * 0.35)
+			-- low gears: going up a hill on the gas, the engine takes most of the hill (Roblox gravity is strong)
+			push += quarter * GRAVITY * math.max(ahead.Y, 0) * HILL * go
 		elseif go < 0 and speed < 2 then
 			push = quarter * def.Pull * 0.8 * go * (1 - math.clamp(-speed / def.Back, 0, 1) ^ 2)
 		elseif go ~= 0 then
