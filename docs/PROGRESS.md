@@ -60,7 +60,9 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Step 8: Downtown
    - [ ] Step 9: The Hills and the north desert
 
-**2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+**2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
+
+**3. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
 
