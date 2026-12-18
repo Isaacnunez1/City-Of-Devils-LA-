@@ -335,6 +335,38 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
 - **Proximity voice chat** (Roblox requires age verification for it).
 - **Monetization:** undecided. Prefer passes that make the game easier and more worth it over looks-only items, without selling raw power.
 
+## 13b. Owner's additions (approved 2026-12-18)
+
+Build in this order, after the map and Beto's trust. Numbers are suggestions to tune.
+
+**1. Street races and takeovers.** Redline is race fuel, so racing is where the demand comes from.
+- Night meetups (under the freeways, the port lots, the industrial streets): players and NPC racers, smoke, a crowd, cars doing donuts. A racer texts you the time and place.
+- Sprint races on city streets and freeways. A car running Redline is clearly faster, so racers want to buy it (and NPC racers are buyers for cans).
+- Cops break meetups up: racing and takeovers are crimes with heat; everyone scatters.
+- Prizes come from the organizer (cash, street reputation, parts), never from bets or putting your car up. **No wagering of any kind** (section 14: gambling is banned).
+
+**2. Dirty cash and clean cash.**
+- Money from crime (Redline, theft, robbery, protection) is dirty cash. Money from jobs (deliveries count as dirty, legit jobs as clean) is clean.
+- Spending or depositing large amounts of dirty cash draws attention: the bank flags it, police heat and suspicion go up.
+- **Front businesses** make dirty cash clean, a little at a time with a cut: a laundromat, a car wash, a taco truck. Players can buy them; crews can fight over them.
+- The Bank app shows the clean balance; dirty cash stays cash in hand or in a stash.
+
+**3. Decorating your home.** Furniture, posters, a couch, a TV, lights, rugs, crew colors on the walls, bought from shops and placed like machines. It stays with the home and makes break-ins and raids hurt more. Placed pieces count toward a limit so phones stay fast.
+
+**4. Legit side jobs.** Lower risk, clean pay, and a cover story when cops ask what you do: tow truck driver, mechanic at Ray's, port dockworker, cook on a taco truck.
+
+**5. Camera app and car radio.**
+- A Camera app on the phone with a photo mode (hide the screen, tilt, filters that fit the gritty look). Players share screenshots, which advertises the game.
+- Car radio stations with original music and a made-up DJ who talks about what happens in the city (raids, wars, races). Music must be original or properly licensed.
+
+**6. Crew identity in the world.** A crew that holds a block long enough leaves its mark: its tag on walls, its colors on a corner mural, its shoes on the wire. Taking a block means painting over the old crew's tag. Tags are made-up designs picked from a set (no free drawing, no real gang signs or colors; section 14).
+
+**7. Crew heists.** Bigger jobs for several players together: an armored truck on its route, a container at the port, a warehouse safe. Planning by phone, roles (driver, lookout, muscle), alarms and police response.
+
+**8. Getting hurt instead of just dying.** At zero health you go down first. Teammates can drag you to cover or help you up; you can crawl. If you get to the hospital (walked, driven or by ambulance), the ER bill comes out of your bank. If you're finished off or bleed out, it's the normal harsh death (section 11). Light blood only (Moderate rating).
+
+**Also, from the owner's conversation:** before adding many more systems, the owner plus 2 to 5 friends play a real session to find what's fun, confusing or broken.
+
 ## 14. Roblox rules (checked Dec 2026, check again before publishing)
 
 - **Drugs:** banned, including made-up drugs that look or act like real ones.

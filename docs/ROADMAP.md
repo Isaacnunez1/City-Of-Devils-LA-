@@ -84,5 +84,8 @@ Everything later depends on these, so they come first, done properly.
 
 **Milestone: public launch.** Publishing settings, the age rating questionnaire, and a final rules check.
 
+## Owner's additions (approved 2026-12-18, after the map and Beto's trust)
+Street races and takeovers, dirty and clean cash with front businesses, decorating your home, legit side jobs, a camera app and car radio, crew tags on held blocks, crew heists, going down before dying with the hospital. Details: DESIGN.md section 13b.
+
 ## Later
 Prison yard gameplay, more districts (Downtown, The Industrial Belt, The Hills), city events, proximity voice chat, character identity (clothes, tattoos, organization logos), the laptop, AI conversations with NPCs, and monetization.

@@ -62,7 +62,17 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 **2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
 
-**3. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+**3. Then the owner's Dec 18 additions** (all approved; full rules in DESIGN.md section 13b), in this order:
+   - [ ] Street races and takeovers (Redline makes cars faster; no betting)
+   - [ ] Dirty cash and clean cash, front businesses
+   - [ ] Decorating your home
+   - [ ] Legit side jobs (tow truck, mechanic at Ray's, dockworker, taco truck)
+   - [ ] Camera app and car radio
+   - [ ] Crew tags and colors on held blocks
+   - [ ] Crew heists (armored truck, port container, warehouse safe)
+   - [ ] Going down before dying, dragging, the hospital and the ER bill
+
+**4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
 
