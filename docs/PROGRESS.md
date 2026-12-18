@@ -28,7 +28,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The last 10 small solid houses in the packed streets: a smaller kit house for the tight gaps~~ (Round 65)
    - [x] ~~Diablo Freight, the checkpoint office and the three port sheds~~ (Round 66)
    - [x] ~~The motel and the plaza's two shops~~ (Round 67)
-   - [ ] The other solid buildings you can walk up to: the upper floors over the 5 shops on Calle Ceniza, the Ash Tower and Diablo Arms
+   - [x] ~~The upper floors over the 5 shops on Calle Ceniza~~ (Round 68)
+   - [ ] The last solid buildings you can walk up to: the Ash Tower and Diablo Arms
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -78,6 +79,27 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 68 (Dec 17, 2026): flats over the Calle Ceniza shops
+
+**What's new**
+- **The floors over the five shops on Calle Ceniza are flats you can walk up to** (over the laundromat, the barber, the record shop, the pawn shop and the panaderia). Each building has a steel stair outside with a landing and a door on the first floor.
+- Inside, a stair goes up behind a wall, switching back at every floor, with rails round the holes. Each floor is one flat with its own door off the stairs: kitchen, mattress, couch, boxes, a mirror and a light. About a third are empty and unlocked (a bare mattress and trash); the rest are locked, some with an iron security door. The record shop has 4 floors, the pawn shop 3, the laundromat and the barber 2, the panaderia 1.
+- The dark windows on the street side are real glass now, so you see the rooms from the street and the street from the rooms.
+
+**What to test**
+- Behind the laundromat, in the alley: the steel stair on its side wall. Walk up, open the door, take the stairs inside to the top floor.
+- Try a flat door on each floor (some open, some locked).
+
+**Checks I ran**
+- In a play test: walked up the laundromat's steel stair, opened the door, went in and climbed the inside stairs to the second floor with the keyboard. No errors.
+- My first stairs were too narrow for our broad bodies (you bumped your head on the floor above if you weren't dead straight). They're wider now.
+
+**Choices I made (please check)**
+- The laundromat and the record shop have a dealer's spot behind them, so their stair goes up the side wall instead, to keep the spot clear.
+- The flats can't be rented yet. They could join the homes for rent later.
 
 ---
 

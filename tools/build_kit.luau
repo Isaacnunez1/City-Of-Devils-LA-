@@ -2318,6 +2318,8 @@ function Kit.hollow(b, o)
 				local behind = Instance.new("ObjectValue") -- Server.Doors: the glass door works once the shutter is up
 				behind.Name, behind.Value = "Behind", shutter
 				behind.Parent = glassDoor(f, c * at(dx, 0, -0.35), dw, dh)
+			elseif hole.kind == "pane" then -- plain glass, high up
+				shopGlass(f, c * at(0, hole.h / 2, -WALL / 2), hole.w, hole.h, rgb(70, 66, 60))
 			elseif hole.kind == "window" then
 				shopGlass(f, c * at(0, hole.h / 2, -WALL / 2), hole.w, hole.h, rgb(70, 72, 74))
 				bars(f, c * at(0, hole.h / 2, -WALL / 2), hole.w, hole.h)
@@ -2327,8 +2329,36 @@ function Kit.hollow(b, o)
 	if o.open then
 		f:SetAttribute("Vacant", true) -- its doors aren't locked unless the hole says so (Server.Doors)
 	end
-	FILL[o.fill](f, base * at(0, lift + 0.1, 0), W - 2 * WALL, D - 2 * WALL, H - lift - WALL, r, byFace.Front or {})
+	FILL[o.fill](f, base * at(0, lift + 0.1, 0), W - 2 * WALL, D - 2 * WALL, H - lift - WALL, r, byFace.Front or {}, o)
 	b:Destroy()
+	return gone
+end
+
+-- Furnish a hollowed building again without touching its walls (after a change to its FILL):
+-- everything standing inside the shell goes, then the fill runs again. f = the model Kit.hollow made.
+function Kit.refill(f, o)
+	local floor, roof = f:FindFirstChild("Floor"), nil
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") and math.abs(p.Size.Y - WALL) < 0.01 and p.Size.X * p.Size.Z > 100 and (not roof or p.Position.Y > roof.Position.Y) then
+			roof = p
+		end
+	end
+	local W, D = roof.Size.X, roof.Size.Z
+	local base = floor.CFrame * at(0, -(floor.Size.Y / 2 - 0.1), 0)
+	local H = base:PointToObjectSpace(roof.Position).Y + WALL / 2
+	local gone = 0
+	for _, c in f:GetChildren() do
+		local p = c:IsA("Model") and c:GetPivot().Position or c:IsA("BasePart") and c.Position
+		if p and c ~= floor and c ~= roof then
+			local l = base:PointToObjectSpace(p)
+			if math.abs(l.X) < W / 2 - WALL - 0.05 and math.abs(l.Z) < D / 2 - WALL - 0.05 and l.Y > 0.12 and l.Y < H - WALL - 0.05 then
+				c:Destroy()
+				gone += 1
+			end
+		end
+	end
+	local r = Random.new(math.floor(base.X * 7 + base.Z * 13))
+	FILL[o.fill](f, base * at(0, (o.lift or 0) + 0.1, 0), W - 2 * WALL, D - 2 * WALL, H - (o.lift or 0) - WALL, r, {}, o)
 	return gone
 end
 
@@ -2347,6 +2377,225 @@ function Kit.sheds()
 		end
 	end
 	return #done > 0 and table.concat(done, ", ") or "nothing left to hollow"
+end
+
+-- Stairs along local x: x0 = where they start on the floor, g = which way they climb (1 or -1),
+-- z = the middle of the lane. Treads you see, a ramp you walk on (the treads don't collide).
+local function flight(f, F, x0, y0, z, g, rise, run, width, tread, mat)
+	local n = math.max(6, math.round(rise / 0.62))
+	for i = 0, n - 1 do
+		deco(f, V(run / n + 0.05, 0.25, width), F * at(x0 + g * (i + 0.5) * run / n, y0 + rise * (i + 1) / n - 0.125, z), tread, mat)
+	end
+	local ang = math.atan2(rise, run)
+	local ramp = box(f, V(math.sqrt(rise * rise + run * run), 0.3, width), F * at(x0 + g * run / 2, y0 + rise / 2 - 0.15, z) * CFrame.Angles(0, 0, g * ang), DARK, M.Wood)
+	ramp.Transparency, ramp.Name = 1, "Stairs"
+	return ramp
+end
+local function rail(f, a, b, y, color) -- a handrail from a to b (floor points), y high
+	local mid, len = (a + b) / 2, (b - a).Magnitude
+	local p = box(f, V(0.2, y, len), CFrame.lookAt(mid + V(0, y / 2, 0), mid + V(0, y / 2, 0) + (b - a)), color, M.Metal)
+	p.Transparency = 0.75 -- you see the top bar and the posts, not a wall
+	deco(f, V(0.25, 0.25, len), CFrame.lookAt(mid + V(0, y, 0), mid + V(0, y, 0) + (b - a)), color, M.Metal)
+	for k = 0, math.floor(len / 3) do
+		local q = a + (b - a) * math.min(1, k * 3 / len)
+		deco(f, V(0.2, y, 0.2), CFrame.new(q + V(0, y / 2, 0)), color, M.Metal)
+	end
+end
+
+-- Flats over the shops: a floor every 12.5 studs or so, a switchback stair at the back behind
+-- a wall, one flat a floor with its own door. o.dir: which end the way in is (-dir * 10.8).
+local RUN = 17
+function FILL.walkup(f, F, W, D, H, r, holes, o)
+	local dir = o.dir or 1
+	local n = math.max(1, math.round(H / 12.5))
+	local h = H / n
+	local laneA, laneB, zP = D / 2 - 2.3, D / 2 - 6.9, D / 2 - 9.35 -- lanes 4.4 wide: our people are broad
+	local wallC, slabC = rgb(196, 186, 166), rgb(150, 140, 126)
+	local function lane(k)
+		return k % 2 == 0 and laneA or laneB, k % 2 == 0 and dir or -dir -- where run k goes, which way it climbs
+	end
+	for k = 0, n - 1 do
+		local y0 = k * h
+		local top = (k == n - 1) and H or h - 0.6 -- the room's height
+		-- the floor above, with the hole for this floor's stairs
+		if k < n - 1 then
+			local lz, g = lane(k)
+			local hz0, hz1 = lz - 2.3, lz + 2.3
+			local yS = (k + 1) * h - 0.3
+			local function slab(x0, x1, z0, z1)
+				if x1 - x0 > 0.05 and z1 - z0 > 0.05 then
+					box(f, V(x1 - x0, 0.6, z1 - z0), F * at((x0 + x1) / 2, yS, (z0 + z1) / 2), slabC, M.Concrete)
+				end
+			end
+			slab(-W / 2, W / 2, -D / 2, hz0)
+			slab(-W / 2, W / 2, hz1, D / 2)
+			slab(-W / 2, -RUN / 2, hz0, hz1)
+			slab(RUN / 2, W / 2, hz0, hz1)
+			flight(f, F, -g * RUN / 2, y0, lz, g, h, RUN, 4.4, rgb(110, 92, 72), M.Wood)
+			-- rails round the hole upstairs: along the inside edge, and across the far end
+			local yT = (k + 1) * h
+			local inner = lz == laneA and hz0 or hz1
+			rail(f, (F * at(-RUN / 2, yT, inner)).Position, (F * at(RUN / 2 - 1.2, yT, inner)).Position, 3.2, IRON)
+			rail(f, (F * at(-g * RUN / 2, yT, hz0)).Position, (F * at(-g * RUN / 2, yT, hz1)).Position, 3.2, IRON)
+		end
+		-- the wall between the stairs and the flat, with the flat's door at this floor's landing
+		local land = (k % 2 == 1) and dir or -dir
+		if n == 1 then
+			land = nil
+		end
+		if land then
+			local dx, dw = land * 10.8, 3.6
+			local x0, x1 = dx - dw / 2, dx + dw / 2
+			for _, e in { { -W / 2, x0 }, { x1, W / 2 } } do
+				if e[2] - e[1] > 0.05 then
+					box(f, V(e[2] - e[1], top, 0.3), F * at((e[1] + e[2]) / 2, y0 + top / 2, zP), wallC, M.Plaster)
+				end
+			end
+			if top > 7.7 then
+				box(f, V(dw, top - 7.6, 0.3), F * at(dx, y0 + 7.6 + (top - 7.6) / 2, zP), wallC, M.Plaster)
+			end
+			local d = door(f, F * at(dx, y0, zP + 0.15) * turn(pi), 3.4, 7.6, rgb(120, 96, 72):Lerp(rgb(80, 96, 110), r:NextNumber()), r:NextNumber() < 0.3)
+			local vacant = r:NextNumber() < 0.35
+			if vacant then
+				d:SetAttribute("Vacant", true)
+			else
+				d:SetAttribute("Locked", "Locked. Nobody's answering.")
+			end
+			bulb(f, F * at(land * 9, y0 + top - 0.4, (laneA + laneB) / 2), nil, 16, 0.6) -- over the landing
+			-- the flat
+			local q = -land -- the far side from its door
+			local fz = (-D / 2 + zP) / 2
+			if vacant then
+				prop(f, "Mattress", F * at(q * 8, y0, fz) * turn(0.3), 1, true)
+				prop(f, "TrashPile", F * at(0, y0, fz + 3), 1)
+				prop(f, "Boxes", F * at(land * 8, y0, zP - 2) * turn(0.4), 1, true)
+			else
+				prop(f, "Kitchenette", F * at(q * 6, y0, zP - 1.5), 1, true)
+				prop(f, "Mattress", F * at(q * (W / 2 - 3.5), y0, -D / 2 + 5), 1, true)
+				prop(f, "Couch", F * at(land * 3, y0, -D / 2 + 2.2) * turn(pi), 1, true)
+				prop(f, "Boxes", F * at(land * 9.5, y0, zP - 2), 1, true)
+				standMirror(f, F * at(q * (W / 2 - 0.4), y0, fz + 3) * turn(-q * pi / 2))
+				bulb(f, F * at(0, y0 + top - 0.4, fz))
+			end
+			deco(f, V(W - 0.4, 0.06, zP + D / 2 - 0.4), F * at(0, y0 + 0.04, fz), rgb(150, 120, 92):Lerp(rgb(110, 110, 100), r:NextNumber()), M.WoodPlanks)
+		else -- one floor only: the door outside opens straight into the flat
+			prop(f, "Kitchenette", F * at(6, y0, D / 2 - 1.5), 1, true)
+			prop(f, "Mattress", F * at(-8, y0, -D / 2 + 5), 1, true)
+			prop(f, "Couch", F * at(3, y0, -D / 2 + 2.2) * turn(pi), 1, true)
+			bulb(f, F * at(0, y0 + top - 0.4, 0))
+		end
+	end
+end
+
+-- The way up from the street to the first floor: a steel stair and a landing on the back wall.
+local GRATE = rgb(70, 72, 70)
+local MOVABLE = { Dumpster = true, Dumpster2 = true, Cart = true, TrashCan = true, Bench = true, TrashPile = true, Junk = true, Boxes = true }
+-- S = the bottom of the wall it goes up (its outside face at local z = half, x along the wall),
+-- xD = the door, s = which way the stair runs from the landing.
+local function fireStair(f, S, half, xD, s, ground)
+	local z = half + 2.1
+	box(f, V(4.4, 0.4, 4), S * at(xD, -0.1, z), GRATE, M.DiamondPlate)
+	local run = ground / 0.72
+	flight(f, S, xD + s * (2.2 + run), -ground, z, -s, ground, run, 3.6, GRATE, M.DiamondPlate)
+	for _, x in { xD - 2, xD + 2 } do -- posts under the landing
+		box(f, V(0.4, ground, 0.4), S * at(x, -ground / 2 - 0.3, z + 1.8), GRATE, M.Metal)
+	end
+	box(f, V(0.4, ground * 0.5, 0.4), S * at(xD + s * (2.2 + run / 2), -ground * 0.75, z + 1.8), GRATE, M.Metal)
+	-- the rails: round the landing and up the open side of the stair
+	rail(f, (S * at(xD - s * 2.2, 0.1, z - 2)).Position, (S * at(xD - s * 2.2, 0.1, z + 2)).Position, 3.4, GRATE)
+	rail(f, (S * at(xD - s * 2.2, 0.1, z + 2)).Position, (S * at(xD + s * 2.2, 0.1, z + 2)).Position, 3.4, GRATE)
+	rail(f, (S * at(xD + s * 2.2, 0.1, z + 1.9)).Position, (S * at(xD + s * (2.2 + run), -ground, z + 1.9)).Position, 3.4, GRATE)
+end
+
+-- The upper floors over Calle Ceniza's shops: Kit.walkups() hollows them (they stand on the shops'
+-- roofs), cuts the windows into real glass and puts a steel stair up the back of each.
+local WALKUPS = { "Laundry", "Barber", "Records", "Pawn", "Panaderia" }
+local function windowsOf(b)
+	local holes = {}
+	local W, H, D = b.Size.X, b.Size.Y, b.Size.Z
+	for _, p in b.Parent:GetDescendants() do
+		if p:IsA("BasePart") and p ~= b then
+			local o = b.CFrame:PointToObjectSpace(p.Position)
+			local s = p.Size
+			local h, v = math.max(s.X, s.Z), s.Y
+			local onFront = math.abs(o.Z + D / 2) < 0.7 and math.abs(o.X) < W / 2 - 2
+			local c = p.Color
+			if onFront and math.min(s.X, s.Z) < 0.7 and h > 2.4 and h < 6 and v > 3 and v < 8 and (c.R + c.G + c.B) / 3 < 0.25 then
+				table.insert(holes, { "Front", o.X, o.Y - v / 2 + H / 2, h, v, "pane" })
+			end
+		end
+	end
+	return holes
+end
+function Kit.walkups()
+	local done = {}
+	for _, name in WALKUPS do
+		local holder = workspace.City.N_CalleCeniza:FindFirstChild(name)
+		local b
+		for _, p in holder and holder:GetChildren() or {} do
+			if p:IsA("Part") and p.Size.Y > 8 and p.Position.Y - p.Size.Y / 2 > 10 then
+				b = p
+			end
+		end
+		if b then
+			local B, W, H, D = b.CFrame, b.Size.X, b.Size.Y, b.Size.Z
+			local down = workspace:Raycast((B * at(0, -H / 2 - 0.5, D / 2 + 6)).Position, V(0, -30, 0))
+			local ground = down and (B.Y - H / 2) - down.Position.Y or 10.5
+			-- where the stair can go: up the back from either end, or else up a side wall to the
+			-- back corner (a dealer's spot behind some of them). Nothing fixed may be in the way.
+			local L = B * at(0, -H / 2, 0)
+			local tries = {
+				{ dir = 1, S = L, half = D / 2, xD = -10.8, s = 1, hole = { "Back", -10.8, 0.1, 3.6, 7.6, "door" } },
+				{ dir = -1, S = L, half = D / 2, xD = 10.8, s = -1, hole = { "Back", 10.8, 0.1, 3.6, 7.6, "door" } },
+				{ dir = -1, S = L * CFrame.Angles(0, pi / 2, 0), half = W / 2, xD = -(D / 2 - 3.1), s = 1, hole = { "Right", D / 2 - 3.1, 0.1, 3.6, 7.6, "door" } },
+				{ dir = 1, S = L * CFrame.Angles(0, -pi / 2, 0), half = W / 2, xD = D / 2 - 3.1, s = -1, hole = { "Left", D / 2 - 3.1, 0.1, 3.6, 7.6, "door" } },
+			}
+			local pick
+			for _, t in tries do
+				local run = ground / 0.72
+				local x0, x1 = math.min(t.xD - 2.2, t.xD + t.s * (2.2 + run)), math.max(t.xD - 2.2, t.xD + t.s * (2.2 + run), t.xD + 2.2)
+				local cf = t.S * at((x0 + x1) / 2, -ground / 2, t.half + 2.1)
+				local size = V(x1 - x0, ground - 1, 4)
+				local blocked = false
+				for _, p in workspace:GetPartBoundsInBox(cf, size) do
+					if p.CanCollide and p.Transparency < 0.95 and not p:IsDescendantOf(holder) and not MOVABLE[p.Name] and not MOVABLE[p.Parent.Name] then
+						blocked = true
+					end
+				end
+				for _, p in workspace:GetPartBoundsInBox(cf, size + V(2, 0, 2)) do -- and never against a dealer's spot
+					if p:IsDescendantOf(workspace.City:FindFirstChild("DealerHideouts") or holder) then
+						blocked = true
+					end
+				end
+				if not blocked then
+					pick = t
+					for _, p in workspace:GetPartBoundsInBox(cf, size) do
+						local m = MOVABLE[p.Name] and p or MOVABLE[p.Parent.Name] and p.Parent
+						if m then
+							m:PivotTo(m:GetPivot() + t.S:VectorToWorldSpace(V(0, 0, 7)))
+						end
+					end
+					break
+				end
+			end
+			if pick then
+				local o = {
+					name = name .. "Flats", fill = "walkup", open = true, beams = false, dir = pick.dir,
+					holes = windowsOf(b),
+				}
+				table.insert(o.holes, pick.hole)
+				Kit.hollow(b, o)
+				local made = holder:FindFirstChild(o.name)
+				made:SetAttribute("Fill", "walkup")
+				made:SetAttribute("Dir", pick.dir)
+				fireStair(made, pick.S, pick.half, pick.xD, pick.s, ground)
+				table.insert(done, name .. " (" .. #o.holes - 1 .. " windows)")
+			else
+				table.insert(done, name .. ": no room for a stair, left solid")
+			end
+		end
+	end
+	return table.concat(done, ", ")
 end
 
 return Kit
