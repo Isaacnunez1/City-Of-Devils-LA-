@@ -12,7 +12,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **0. Your Dec 17 calls: a smaller map, and everything packed and bunched up** like your photos in docs/art/refs (a dense aerial of houses, a corner shop row with roll-up shutters and murals, an alley with fire escapes, a palm-lined street). Only the desert stays empty. In this order, before the next map step:
    - [x] ~~Smaller map, La Línea packed~~ (Round 43)
    - [x] ~~Cars along every curb, trees and palms, La Línea's north row packed with small houses~~ (Round 44)
-   - [x] ~~Two-storey shop rows with roll-up shutters, signs, flats upstairs and a fire escape~~ (Round 45). Still to come: painted murals and narrow alleys
+   - [x] ~~Two-storey shop rows with roll-up shutters, signs, flats upstairs and a fire escape~~ (Round 45). ~~Painted murals~~ (Round 51: 24 of them). Still to come: narrow alleys
    - [x] ~~The LA side of the border populated: Frontera West, from Fence Row to the river~~ (Round 45)
    - [ ] The Flats' home streets re-laid tight (see Round 45: the blocks are already full of rentable homes, their yards and shop parking, so this means rebuilding those blocks around the homes, not filling gaps)
    - [x] ~~The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it~~ (Round 46)
@@ -33,6 +33,28 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 51 (Dec 17, 2026): murals on the walls
+
+**What's new**
+- **24 hand-painted murals** on blank walls around the city: 14 in The Flats and 10 in La Línea. There are five of them, all made up:
+  - a sunset over the sea with palms
+  - a sun-stone sunburst with step patterns
+  - big red roses on dark blue
+  - the desert with mesas and agave
+  - downtown at night from the hills
+- **They look old.** Each one is faded by the sun, peeling in places down to the stucco, cracked, dirty at the bottom and tagged over, like the corner in your photo.
+- **They only go where a real one would:** a flat outside wall with no windows, doors or signs, facing a street or a lot, with open sky in front. They come in different sizes, down to small ones on low block walls. One sits right on the corner of Diablo Ave and Ash St, by the ATM.
+
+**Choices I made (please check)**
+- **Frontera West and Fence Row got none.** Their houses don't have a long blank wall that faces the street.
+- **The pictures are painted by code, not drawn by hand.** If you'd like a mural of your own design (a memorial wall, a crew's piece), send me the picture and I'll put it up on a wall.
+- **The narrow alleys** from the same item are still to do.
+
+**What to test**
+- Walk around The Flats near sunset: start at Diablo Ave and Ash St, then the shops on Mission Rd, then Palmera Blvd. Do the murals look like they belong?
 
 ---
 
