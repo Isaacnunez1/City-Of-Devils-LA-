@@ -215,30 +215,14 @@ function L.ground()
 	end) .. " | far shapes taken away: " .. gone
 end
 
--- Homes: bungalows in the north row, apartments in the middle row east of B6 -----------------------
+-- Homes: the north row is bare dirt here, packed with small houses by InfillBuilder.linea() (the owner
+-- wants it crowded: Dec 17). Apartments in the middle row east of B6. -------------------------------
 function L.homes()
 	return stage("L_Homes", function(f)
-		local number = 1201
 		for i = 1, #L.X - 1 do
 			local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF
 			local z0, z1 = L.Z[1] + HALF, L.Z[2] - HALF
-			-- two bungalows facing north, two facing south, back yards in the middle
-			for _, h in { { x0 + 29.6, z0 + 21.5, CFrame.new() }, { x1 - 21.6, z0 + 21.5, CFrame.new() }, { x0 + 21.6, z1 - 21.5, SOUTH }, { x1 - 29.6, z1 - 21.5, SOUTH } } do
-				local m = place(f, "Bungalow", at(h[1], CURB, h[2]) * h[3], 0.82, { Inside = true })
-				for _, d in m:GetDescendants() do
-					if d:IsA("TextLabel") and d.Parent.Parent.Name == "HouseNumber" then
-						d.Text = tostring(number)
-					end
-				end
-				number += rng:NextInteger(2, 8)
-			end
-			lot(f, x1 - x0 - 2, z1 - z0 - 70, at((x0 + x1) / 2, CURB, (z0 + z1) / 2), DIRT, M.Ground)
-			if rng:NextNumber() < 0.5 then
-				T.junk(f, at(rng:NextNumber(x0 + 10, x1 - 10), CURB, (z0 + z1) / 2) * turn(rng:NextNumber(0, 6)))
-			end
-			if rng:NextNumber() < 0.6 then
-				T.palm(f, at(rng:NextNumber(x0 + 8, x1 - 8), CURB, (z0 + z1) / 2 + rng:NextNumber(-6, 6)), rng:NextNumber(24, 40))
-			end
+			lot(f, x1 - x0 - 16, z1 - z0 - 16, at((x0 + x1) / 2, CURB, (z0 + z1) / 2), DIRT, M.Ground)
 		end
 		for i = 5, 6 do -- apartments facing north, parking behind
 			local x0, x1 = L.X[i] + HALF, L.X[i + 1] - HALF

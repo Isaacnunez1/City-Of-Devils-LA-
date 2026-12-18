@@ -27,10 +27,14 @@ local SIZES = {
 	-- packed tight: no front yard, the steps come right down to the sidewalk
 	CottageTight = { 21, 29, 16.5, kit = "Cottage", skip = { Front = true } },
 	FourplexTight = { 40, 29.5, 16, kit = "Fourplex", skip = { Front = true } },
+	-- whole houses as one model each (CityAssets), for the small gaps: cheapest of all
+	Craftsman = { 20.5, 24.5, 12.2, mesh = "Craftsman" },
+	Duplex = { 18.5, 16.5, 8.2, mesh = "Duplex" },
 }
 local TRY = { -- what to try at each spot, in order
-	Fourplex = { "Fourplex", "FourplexTight", "Cottage", "CottageTight" },
-	Cottage = { "Cottage", "CottageTight" },
+	Fourplex = { "Fourplex", "FourplexTight", "Cottage", "CottageTight", "Craftsman", "Duplex" },
+	Cottage = { "Cottage", "CottageTight", "Craftsman", "Duplex" },
+	Back = { "Cottage", "CottageTight", "Craftsman", "Duplex" },
 }
 -- bare ground: it's fine to build on these
 local BARE = { [M.Ground] = true, [M.Sand] = true, [M.Mud] = true, [M.Pebble] = true, [M.Salt] = true }
@@ -55,8 +59,8 @@ local function key(i, k)
 end
 local function collect()
 	bins = {}
-	local function add(lo, hi, hard)
-		local entry = { lo, hi, hard }
+	local function add(lo, hi, hard, clear)
+		local entry = { lo, hi, hard, clear }
 		for i = math.floor(lo.X / BIN), math.floor(hi.X / BIN) do
 			for k = math.floor(lo.Z / BIN), math.floor(hi.Z / BIN) do
 				local key = key(i, k)
@@ -65,13 +69,14 @@ local function collect()
 			end
 		end
 	end
+	local curbs = workspace.City:FindFirstChild("Curbs")
 	for _, d in workspace:GetDescendants() do
-		if d:IsA("BasePart") and not d:IsA("Terrain") and not d:IsDescendantOf(workspace.City.Skyline) then
+		if d:IsA("BasePart") and not d:IsA("Terrain") and not d:IsDescendantOf(workspace.City.Skyline) and not (curbs and d:IsDescendantOf(curbs)) then -- street trees lean over the yards, that's fine
 			local lo, hi = box(d)
 			if (hi - lo).Magnitude < 400 then -- not the ground slabs
 				local hard = d.Name == "Room"
 				if d.Transparency < 1 or d.CanCollide or hard then
-					add(lo, hi, hard and true or d.Material)
+					add(lo, hi, hard and true or d.Material, d.Transparency >= 1)
 				end
 			end
 		end
@@ -122,7 +127,7 @@ local function survey(cx, cz, hx, hz, ground)
 		end
 	end
 	for _, b in list do
-		local lo, hi, what = b[1], b[2], b[3]
+		local lo, hi, what, see = b[1], b[2], b[3], b[4]
 		local area = (hi.X - lo.X) * (hi.Z - lo.Z)
 		local blocks
 		if what == true then
@@ -130,8 +135,8 @@ local function survey(cx, cz, hx, hz, ground)
 		elseif hi.Y > ground + 1.3 then
 			blocks = lo.Y < ground + 40 -- not freeway decks high up (their piers still count)
 		else
-			-- flat on the ground: lawns, slabs, parking take their space; bare dirt doesn't, nor the block's own base
-			blocks = hi.Y > ground - 0.5 and not BARE[what] and area > 2 and area < 4000
+			-- flat on the ground: lawns, slabs, parking take their space; bare dirt doesn't, nor the block's own base (the only thing bigger)
+			blocks = not see and hi.Y > ground - 0.5 and not BARE[what] and area > 2 and not (area > 9000 and hi.Y < ground + 0.03)
 		end
 		if blocks then
 			local i0, i1 = math.max(1, math.floor((lo.X - x0) / CELL) + 1), math.min(nx, math.ceil((hi.X - x0) / CELL))
@@ -200,8 +205,16 @@ function I.block(cx, cz, hx, hz, folder, rng, ground)
 		take(taken, n, x0, z0, A, Bp)
 		local middle = front - side.out * size[3]
 		local cf = CFrame.lookAt(V(middle.X, ground, middle.Z), V(middle.X, ground, middle.Z) + side.out)
-		local name = size.kit or kind
-		local m = Kit.place(name, folder, cf, rng:NextInteger(1, #Kit.Looks[name]), size.skip)
+		local m
+		if size.mesh then
+			m = Instance.new("Model")
+			m.Name = size.mesh
+			T.prop(m, size.mesh, cf, nil, true)
+			m.Parent = folder
+		else
+			local name = size.kit or kind
+			m = Kit.place(name, folder, cf, rng:NextInteger(1, #Kit.Looks[name]), size.skip)
+		end
 		m:SetAttribute("Shut", true)
 		count += 1
 		return true
@@ -230,8 +243,15 @@ function I.block(cx, cz, hx, hz, folder, rng, ground)
 			local edge = side.edge - 0.5 - back
 			local s = -side.run
 			while edge > 14 and s < side.run do
-				if try("Cottage", side, edge, s + SIZES.Cottage[1] / 2) or try("CottageTight", side, edge, s + SIZES.Cottage[1] / 2) then
-					s += SIZES.Cottage[1] + 1
+				local placed
+				for _, kind in TRY.Back do
+					if try(kind, side, edge, s + SIZES[kind][1] / 2) then
+						placed = kind
+						break
+					end
+				end
+				if placed then
+					s += SIZES[placed][1] + 1
 				else
 					s += CELL * 2
 				end
@@ -250,7 +270,7 @@ function I.flats()
 	local total = 0
 	local r = stage("Infill_Flats", function(f)
 		for col = -2, 2 do
-			for row = -2, 3 do
+			for row = -2, 2 do -- not row 3: Fence Row's back yards (drone pads) belong to the homes there
 				total += I.block(col * 140, row * 140, I.HALF, I.HALF, f, rng)
 				task.wait()
 			end
@@ -276,6 +296,135 @@ function I.linea()
 		end
 	end)
 	return tostring(r) .. " | " .. total .. " houses"
+end
+
+-- Cars along every curb and trees along the sidewalks (the owner's photos in docs/art/refs).
+-- The cars are scenery (CurbCar), not ParkedCar: those turn into real cars at the start, and
+-- hundreds of real cars would be too much for the server. Gaps are left for drivers to pull in.
+local CARS = { "Beater1", "Beater2", "Pickup1", "Beater3", "Beater4", "Pickup2", "Beater5", "Car1", "Car2", "Car3", "Car4", "Car5", "Car6", "Car7", "Car8" }
+local function road(p) -- the street surface right here?
+	local r = workspace:Raycast(p + V(0, 30, 0), V(0, -40, 0))
+	return r and r.Position.Y < 0.35 and r.Position.Y > -0.6 and r.Instance.Material == M.Asphalt, r
+end
+local function clear(cf, size)
+	local o = OverlapParams.new()
+	o.FilterType = Enum.RaycastFilterType.Exclude
+	o.FilterDescendantsInstances = { workspace.Terrain }
+	for _, p in workspace:GetPartBoundsInBox(cf, size, o) do
+		if p.Transparency < 1 and p.Size.Y > 0.6 then
+			return false
+		end
+	end
+	return true
+end
+-- one street: a, b = its two ends on the middle line; stops = where it crosses other streets
+function I.street(f, a, b, stops, rng, opts)
+	opts = opts or {}
+	local along = (b - a).Unit
+	local across = along:Cross(V(0, 1, 0))
+	local cars, trees = 0, 0
+	for _, s in { 1, -1 } do
+		local side = across * s
+		local face = s > 0 and -along or along -- they park facing the way their lane goes
+		local d = 0
+		local length = (b - a).Magnitude
+		while d < length do
+			local near = false
+			for _, stop in stops do
+				if math.abs((a + along * d - stop):Dot(along)) < 30 then
+					near = true
+				end
+			end
+			local step = 4
+			if not near then
+				local mid = a + along * d
+				-- where the curb is
+				local curb
+				for off = 9, 26, 0.5 do
+					if not road(mid + side * off) then
+						curb = off
+						break
+					end
+				end
+				if curb and curb > 11 then
+					if rng:NextNumber() < (opts.cars or 0.72) then
+						local at = mid + side * (curb - 3.2)
+						local cf = CFrame.lookAt(V(at.X, 0.1, at.Z), V(at.X, 0.1, at.Z) + face) * CFrame.Angles(0, rng:NextNumber(-0.04, 0.04), 0)
+						if road(at) and road(at + face * 7) and road(at - face * 7) and clear(cf * CFrame.new(0, 3.5, 0), V(6.5, 5, 15)) then
+							local m = Instance.new("Model")
+							m.Name = "CurbCar"
+							T.prop(m, CARS[rng:NextInteger(1, #CARS)], cf, nil, true)
+							m.Parent = f
+							cars += 1
+							step = 15.5 + rng:NextNumber(0, 2.5)
+						end
+					else
+						step = 15
+					end
+					-- a tree or a palm on the sidewalk, every few cars
+					local t = mid + side * (curb + 1.9)
+					if (math.floor(d / 31) + (s > 0 and 0 or 1)) % 2 == 0 and rng:NextNumber() < (opts.trees or 0.55) and clear(CFrame.new(t.X, 4, t.Z), V(5, 6, 5)) then
+						local g = workspace:Raycast(t + V(0, 20, 0), V(0, -30, 0))
+						if g and g.Position.Y > 0.3 and g.Position.Y < 1.5 then
+							if opts.palms ~= false and rng:NextNumber() < 0.6 then
+								T.palm(f, CFrame.new(t.X, g.Position.Y, t.Z), rng:NextNumber(24, 40))
+							else
+								local m = Instance.new("Model")
+								m.Name = "Tree"
+								T.prop(m, "Laurel", CFrame.new(t.X, g.Position.Y, t.Z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), rng:NextNumber(0.8, 1.15))
+								m.Parent = f
+							end
+							trees += 1
+						end
+					end
+				end
+			end
+			d += step
+		end
+	end
+	return cars, trees
+end
+
+local function grid(f, rng, xs, zs, x0, x1, z0, z1, opts)
+	local cars, trees = 0, 0
+	local crossZ, crossX = {}, {}
+	for _, z in zs do
+		table.insert(crossZ, V(0, 0, z))
+	end
+	for _, x in xs do
+		table.insert(crossX, V(x, 0, 0))
+	end
+	for _, x in xs do
+		local stops = {}
+		for _, z in zs do
+			table.insert(stops, V(x, 0, z))
+		end
+		local c, t = I.street(f, V(x, 0, z0), V(x, 0, z1), stops, rng, opts)
+		cars, trees = cars + c, trees + t
+		task.wait()
+	end
+	for _, z in zs do
+		local stops = {}
+		for _, x in xs do
+			table.insert(stops, V(x, 0, z))
+		end
+		local c, t = I.street(f, V(x0, 0, z), V(x1, 0, z), stops, rng, opts)
+		cars, trees = cars + c, trees + t
+		task.wait()
+	end
+	return cars, trees
+end
+
+function I.curbs()
+	local rng = Random.new(3131)
+	local said
+	local r = stage("Curbs", function(f)
+		local c1, t1 = grid(f, rng, { -350, -210, -70, 70, 210 }, { -350, -210, -70, 70, 210, 350 }, -360, 372, -362, 362)
+		local L = require(script.Parent.LineaBuilder)
+		local c2, t2 = grid(f, rng, L.X, L.Z, L.X[1], L.X[#L.X], L.Z[1], L.SHOULDER, { palms = true })
+		said = (c1 + c2) .. " cars, " .. (t1 + t2) .. " trees"
+	end)
+	return tostring(r) .. " | " .. tostring(said)
 end
 
 return I

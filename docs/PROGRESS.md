@@ -9,8 +9,15 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
-**0. Your Dec 17 call: a smaller map, houses packed close together.** First part done in Round 43 (the map is about 60% of the size, La Línea packed). Still to do, before the next map step:
-   - [ ] Re-lay The Flats' home streets at about half the spacing (7th St, Mission Rd, Morales Row, Fence Row, Las Palmas, Cypress Row), keeping every rentable home's address so no save is lost, with crowded back houses and apartments
+**0. Your Dec 17 calls: a smaller map, and everything packed and bunched up** like your photos in docs/art/refs (a dense aerial of houses, a corner shop row with roll-up shutters and murals, an alley with fire escapes, a palm-lined street). Only the desert stays empty. In this order, before the next map step:
+   - [x] ~~Smaller map, La Línea packed~~ (Round 43)
+   - [x] ~~Cars along every curb, trees and palms, La Línea's north row packed with small houses~~ (Round 44)
+   - [ ] The Flats' home streets re-laid tight: narrow lots, houses a few steps apart, driveways. Every rentable home keeps its address so no save is lost
+   - [ ] Two-storey shop rows with roll-up shutters, murals and signs; narrow alleys with fire escapes
+   - [ ] The LA side of the border populated too (the strip between Fence Row and La Línea, and along the fence)
+   - [ ] The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it
+   - [ ] Border patrol and county sheriffs watching the border area for smugglers and anything suspicious
+   - [ ] Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks (the port's own step moves up)
    - [ ] More rentable homes in the packed-in houses (they're shut for now)
 
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
@@ -27,6 +34,25 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 44 (Dec 17, 2026): parked cars on every curb, street trees, packed La Línea
+
+Your photos (now in docs/art/refs, for reference only: two have real brands and watermarks, so nothing from them goes in the game) show streets where every curb is lined with parked cars and trees, and houses wall to wall. This round is the first slice of that.
+
+**What's new**
+- **Cars parked along every street** in The Flats and La Línea: about 600 old cars, beaters and pickups, nose to tail, facing the way their lane goes, with gaps here and there (about 3 in 4 spots taken). None near a crossing, so traffic and corners stay clear.
+- **Street trees and palms** between the parked cars, every other spot or so (about 220).
+- **La Línea's north row is packed:** the 4 bungalows with big yards per block are gone, and the tool packs each block with cottages, fourplexes and two small whole-house models (a craftsman and a duplex) a few steps apart: 41 houses where there were 24.
+- The packing tool also uses **tight versions** of the cottage and fourplex (no front yard, the steps come straight down to the sidewalk) when the normal one doesn't fit.
+
+**How to test**
+- Walk any home street in The Flats and La Línea: cars should sit against the curb, never on the sidewalk or in a lane, and never block a driveway, shop door or alley.
+- On a phone: it held 60 fps in The Flats and La Línea on the emulated Galaxy A06.
+
+**Choices I made**
+- The parked cars are **scenery** (named CurbCar): you can't steal them, so 600 of them don't cost the server anything. The cars you can steal are still the ones in lots and driveways. Tell me if you want some of the curb cars stealable too.
+- I left **Fence Row's back yards** alone: the drone pads are there.
+- The packed houses are still **shut** (nobody rents them yet).
 
 ## Round 43 (Dec 17, 2026): a smaller map, and packed-in houses
 
