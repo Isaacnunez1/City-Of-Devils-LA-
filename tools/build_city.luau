@@ -2036,6 +2036,13 @@ local SHOE_SPOTS = { -- address, which way the street runs, the street, how far 
 	{ "Lantern St, by the courts", "H", -1050, 600, 1 },
 	{ "Hill St, by Orchid Towers", "H", -910, 980, -1 },
 	{ "Bamboo St, by Lotus Center", "V", 770, -1120, 1 },
+	-- Downtown (DowntownBuilder)
+	{ "Civic Blvd, between the lofts", "H", -1050, -420, 1 },
+	{ "Rust St, behind Civic Square", "V", -210, -975, -1 },
+	{ "Mercantile St, by Rust St", "H", -1190, -150, -1 },
+	{ "Summit St, by the parking garage", "H", -1330, 280, 1 },
+	{ "Ledger St, behind the lofts", "V", -490, -1120, 1 },
+	{ "Kingsdale Ave, by Artists Lofts", "V", -350, -990, -1 },
 }
 function B.shoeSpots()
 	local old = workspace:FindFirstChild("ShoeSpots")
@@ -2681,6 +2688,7 @@ local ATM_FRONTS = { -- other districts: kit buildings, by roughly where they st
 	{ "Infill_FronteraWest", V(-733, 0, 409) }, { "Infill_FronteraWest", V(-395, 0, 398) },
 	{ "K_Strip", V(-560, 0, 5) }, -- Kings Plaza on Ash St
 	{ "J_Row", V(980, 0, -1275) }, -- Pacific Square on Jade Row
+	{ "D_Row", V(-280, 0, -1010) }, -- Civic Square, Downtown
 }
 function B.atms()
 	local source = workspace:FindFirstChild("ATM")

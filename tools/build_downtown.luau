@@ -668,17 +668,50 @@ end
 function D.row()
 	return stage("D_Row", function(f)
 		local c, w, d = middle(2, 3)
-		for k = 0, 1 do
-			local r = place(f, "ShopRow", c * at(-w / 2 + 24 + k * 50, 0, -d / 2 + 14.5), 1)
-			Kit.reSign(r, rng, { "LIQUIDATION", "WIGS", "CHECKS CASHED", "PAWN", "ELECTRONICS", "SHOES", "BAIL BONDS", "PHONES" })
-		end
-		camp(f, c * at(0, 0, -d / 2 + 3) * turn(0), 70)
+		place(f, "StripMall", c * at(0, 0, -d / 2 + 15.75 * 0.88 + 4), 0.88) -- Civic Square (D.shops opens three units)
+		camp(f, c * at(-w / 2 + 3, 0, 18) * turn(pi / 2), 30)
 		lot(f, w - 6, d - 40, c * at(0, 0, d / 2 - (d - 40) / 2 - 3), GRAVEL, M.Asphalt)
 		for k = 0, 3 do
 			T.car(f, c * at(-w / 2 + 14 + k * 16, 0, d / 2 - 18) * turn(rng:NextNumber(-0.06, 0.06)))
 		end
 		T.dumpster(f, c * at(w / 2 - 10, 0, d / 2 - 6) * SOUTH)
 	end)
+end
+
+-- Civic Square's shops open for real (Server.Shops): an owner, things to buy, protection to pay.
+-- Run after D.row(); they go in workspace.Shops like the other districts' stores.
+D.STORES = { -- which unit, the shop's name, what's inside (FlatsBuilder F.FILL)
+	{ "Unit1", "Civic Donuts", "Donuts" },
+	{ "Unit2", "Gold Exchange Pawn", "Pawn" },
+	{ "Unit3", "Mercantile Mini Mart", "MiniMarket" },
+}
+function D.shops()
+	local F = require(script.Parent.FlatsBuilder)
+	local low = workspace.City.D_Row:FindFirstChild("StripMall")
+	assert(low, "run D.row() first")
+	local piv = low:GetPivot()
+	local said = {}
+	for _, s in D.STORES do
+		local unit = low[s[1]]
+		local box = unit:GetBoundingBox()
+		local front = piv * at(piv:PointToObjectSpace(box.Position).X, 0, -15.75 * 0.88)
+		for _, p in unit:GetChildren() do -- the kit's furniture goes, ours comes in
+			local z = p:IsA("BasePart") and piv:PointToObjectSpace(p.Position).Z
+			if z and z > -14 * 0.88 and z < 14.8 * 0.88 and p.Position.Y < piv.Y + 11.4 * 0.88 then
+				p:Destroy()
+			end
+		end
+		table.insert(said, F.shop(workspace.Shops, unit, s[2], front, 26 * 0.88, { 2.6 * 0.88, 14.4 * 0.88, -8.2 * 0.88 }, s[3]))
+		for _, board in unit:GetDescendants() do
+			if board.Name == "ShopSign" then
+				local label = board:FindFirstChildWhichIsA("TextLabel", true)
+				if label then
+					label.Text = s[2]:upper()
+				end
+			end
+		end
+	end
+	return table.concat(said, "; ")
 end
 
 -- Downtown from far away: The Flats is more than a streaming radius from here, so each tall building
@@ -762,7 +795,7 @@ end
 
 function D.all()
 	local out = {}
-	for _, step in { D.ground, D.towers, D.civic, D.bank, D.parking, D.cars, D.row, D.far } do
+	for _, step in { D.ground, D.towers, D.civic, D.bank, D.parking, D.cars, D.row, D.shops, D.far } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

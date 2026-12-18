@@ -65,7 +65,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
    - [x] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87), ~~its shops that pay, sneaker wires and murals~~ (Round 88)
-   - [ ] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89), ~~lofts to rent~~ (Round 90). Next: shops that pay, sneaker wires, murals and a cash machine
+   - [x] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89), ~~lofts to rent~~ (Round 90), ~~shops that pay, sneaker wires, murals and a cash machine~~ (Round 91)
    - [ ] Step 9: The Hills and the north desert
 
 **2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
@@ -83,6 +83,23 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 91 (Dec 18, 2026): Downtown's shops, sneaker wires and murals
+
+Downtown has places to spend money and corners to hang shoes on now. Map step 8 is done.
+
+- **Civic Square:** a small strip mall on Civic Blvd (across from the Bank Block) instead of the two closed-up shop rows. Three of its units are open, each with an owner who pays protection:
+  - **Civic Donuts:** donuts in a glass case on the counter, coffee behind it, stools along the window ($2 each).
+  - **Gold Exchange Pawn:** glass cases of chains, and pawned things on the wall (flashlights, speakers, lockpicks, records).
+  - **Mercantile Mini Mart:** cold drinks, snacks and hot food.
+- **Cash machine:** in front of Civic Square.
+- **Sneaker wires:** six new corners: between the two loft buildings on Civic Blvd, behind Civic Square on Rust St, Mercantile St by Rust St, Summit St by the parking garage, Ledger St behind the lofts, and Kingsdale Ave by Artists Lofts.
+- **Murals:** 8 Downtown walls got murals.
+- **Tested:** in a play test I walked into Civic Donuts, opened the menu and bought a donut for $2. The shop owners were in place, and there were no errors.
+- **Decisions for you:**
+  - The tents that stood in front of the old shop rows moved around the corner, so they don't block the shop doors.
+  - No sneaker wire right in front of Civic Square: the mall's roof hangs over the sidewalk where the pole would go.
+- **To test:** buy a coffee at Civic Donuts, look through the pawn shop, and see if the cash machine works.
 
 ## Round 90 (Dec 18, 2026): Downtown lofts to rent
 

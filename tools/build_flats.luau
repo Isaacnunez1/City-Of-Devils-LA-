@@ -786,6 +786,47 @@ local FILL = {
 		shelf(f, c, "Snacks", -0.4, 14.8)
 		put(f, c, "Boxes", 8.4, 6, 80)
 	end,
+	Donuts = function(f, c, spot) -- a glass case of donuts on the counter, coffee behind, a bar along the window
+		for k = 0, 1 do
+			put(f, c, "Counter", -3 + k * 5, 14, 0, V(5, 3.4, 2.2))
+		end
+		put(f, c, "Register", -4.4, 14, 180, V(1.35, 1.3, 1.6), 3.4)
+		spot:SetAttribute("Home", V(-2, 0, 17))
+		local case = solid(f, V(4.4, 1.8, 1.8), c * at(1.6, 4.3, 14), rgb(200, 220, 220), M.Glass)
+		case.Transparency = 0.55
+		local tones = { rgb(176, 124, 72), rgb(214, 150, 170), rgb(70, 46, 34), rgb(226, 206, 160) }
+		for row = 0, 1 do
+			for k = 0, 3 do -- the donuts inside, two trays
+				local d = deco(f, V(0.35, 0.8, 0.8), c * at(0.3 + k * 0.9, 3.75 + row * 0.8, 14 - 0.3 + row * 0.4) * CFrame.Angles(0, 0, math.pi / 2), tones[(k + row) % 4 + 1], M.SmoothPlastic)
+				d.Shape = Enum.PartType.Cylinder
+			end
+		end
+		shelf(f, c, "Donuts", 1, 11.6)
+		put(f, c, "Counter", 0, 24.4, 0, V(12, 3.4, 2.2))
+		put(f, c, "CoffeeMachine", -2, 24.4, 0, V(2, 2, 1.7), 3.4)
+		put(f, c, "CoffeeMachine", 2, 24.4, 0, V(2, 2, 1.7), 3.4)
+		put(f, c, "Fridge", 8.2, 22, -90, V(3.2, 7, 3))
+		solid(f, V(16, 0.25, 1.4), c * at(0, 3.4, 2.4), rgb(214, 206, 190), M.SmoothPlastic) -- the window bar
+		for k = 0, 4 do
+			solid(f, V(1.3, 2.4, 1.3), c * at(-6 + k * 3, 1.2, 4.2), rgb(150, 44, 40), M.SmoothPlastic)
+		end
+		words(deco(f, V(12, 2.4, 0.1), c * at(0, 7.4, 26.6), rgb(236, 226, 206), M.Wood), "DONUTS 2   COFFEE 2", rgb(150, 44, 40), Enum.Font.Oswald)
+	end,
+	Pawn = function(f, c, spot) -- glass cases of chains across the room, pawned things on the back wall
+		for k = -1, 1 do
+			put(f, c, "JewelCase", k * 4.8, 14, 0, V(4.6, 3.6, 2.3))
+		end
+		put(f, c, "Register", -6.6, 14, 180, V(1.35, 1.3, 1.6), 3.6)
+		spot:SetAttribute("Home", V(-4, 0, 17))
+		shelf(f, c, "Jewelry", 0, 11.8)
+		for k = -1, 1 do
+			put(f, c, "GadgetWall", k * 6.6, 25.6, 0, V(6, 6, 0.9), 2)
+		end
+		put(f, c, "GadgetWall", 9.6, 8, 90, V(6, 6, 0.9), 1.4)
+		shelf(f, c, "Pawned", 7.6, 8)
+		put(f, c, "Boxes", -8.6, 22, 60)
+		words(deco(f, V(10, 2, 0.1), c * at(0, 8.6, 26.6), rgb(30, 30, 32), M.Wood), "WE BUY GOLD", rgb(226, 190, 90), Enum.Font.Oswald)
+	end,
 	Phones = function(f, c, spot)
 		for k = -1, 1 do
 			put(f, c, "JewelCase", k * 5, 17, 0, V(4.6, 3.6, 2.3))
