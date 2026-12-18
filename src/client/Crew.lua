@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Marks = require(ReplicatedStorage.Shared:WaitForChild("Marks"))
 local UIKit = require(script.Parent.UIKit)
 local Phone = require(script.Parent.Phone)
 
@@ -221,6 +222,9 @@ function pages.home()
 	end
 	if view.log then
 		button("What happened", to("log"))
+	end
+	if view.mark then
+		button("Our tag: " .. Marks.Tags[view.mark.t].Word .. ", " .. Marks.Colors[view.mark.c].Name, to("tag"))
 	end
 	if view.rank < 7 then
 		sure("Walk away", function() act("leave") end)
@@ -458,6 +462,50 @@ function pages.invite()
 	end
 	if not some then
 		small("Nobody else is around.")
+	end
+end
+
+-- The crew's tag on the walls of its blocks (Server.Marks). The top picks it.
+local picking -- { t, c } while choosing
+function pages.tag()
+	app.title("Our tag")
+	local mark = view.mark
+	if not mark then
+		return pages.home()
+	end
+	picking = picking or { t = mark.t, c = mark.c }
+	local wall = UIKit.round(make("Frame", { Size = UDim2.new(1, -8, 0, 120), BackgroundColor3 = Color3.fromRGB(112, 104, 94), LayoutOrder = nextOrder() }, list), 8)
+	make("ImageLabel", {
+		Size = UDim2.new(1, -16, 1, -12), Position = UDim2.fromOffset(8, 6), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit,
+		Image = "rbxassetid://" .. Marks.Tags[picking.t].Id, ImageColor3 = Marks.Colors[picking.c].Color,
+	}, wall)
+	small("Your people put it up on the blocks you hold. A rival tag has to be painted out first.")
+	if not mark.can then
+		small("The Kingpin or Underboss picks it.")
+		return
+	end
+	small("Tag")
+	for row = 0, 1 do
+		local choices = {}
+		for i = row * 4 + 1, row * 4 + 4 do
+			table.insert(choices, { Marks.Tags[i].Word, function() picking.t = i draw() end, i == picking.t and UIKit.RED or nil })
+		end
+		pair(choices)
+	end
+	small("Colour")
+	for row = 0, 1 do
+		local choices = {}
+		for i = row * 4 + 1, row * 4 + 4 do
+			table.insert(choices, { Marks.Colors[i].Name, function() picking.c = i draw() end, i == picking.c and Marks.Colors[i].Color or nil })
+		end
+		pair(choices)
+	end
+	if picking.t ~= mark.t or picking.c ~= mark.c then
+		sure("Put it up", function()
+			act("mark", picking.t .. "|" .. picking.c)
+			picking = nil
+		end, UIKit.GREEN)
+		small("You can change it once a day.")
 	end
 end
 

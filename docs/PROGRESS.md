@@ -76,11 +76,35 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Decorating your home~~ (Round 98)
    - [x] ~~Legit side jobs~~ (Round 99: dockworker, cook, mechanic; the tow truck comes later)
    - [x] ~~Camera app and car radio~~ (Round 100)
-   - [ ] Crew tags and colors on held blocks
+   - [x] ~~Crew tags and colors on held blocks~~ (Round 101)
    - [ ] Crew heists (armored truck, port container, warehouse safe)
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 101 (Dec 18, 2026): crew tags on the walls
+
+When your crew holds a block, you can leave your mark on it.
+- **Tag spots:** every block has up to 3 blank patches of outdoor wall at arm's height, 139 in all across The Flats, Fence Row, Barrio Ceniza, Kingsdale, Jade Row and Downtown. None of them sits on a mural or on graffiti that's already there. Nothing shows on them until somebody tags them.
+- **Who can tag:** only people in the crew holding that block, and only on a wall that doesn't have your tag yet. Nobody else even sees the prompt.
+- **Tag it:** hold E for 3.5 seconds and your crew's tag goes up in your crew's colour. It's a small crime: if a camera or a cop sees you, you get a little heat. It also gives your crew a bit of respect on that block.
+- **Painting over a rival:** if you take a block from another crew, their tags are still on the walls. Hold E for 2.5 seconds to roll grey paint over one, then tag the patch yourself.
+- **Your crew's tag:** the Crew app on the phone has a new "Our tag" page with a picture of your tag. The Kingpin or Underboss picks one of 8 tags (OMEN, ECHO, KAOS, NOVA, VYPR, RUKS, SOLO, DUSK) and one of 8 colours (bone, rust, ochre, teal, pink, silver, lime, orange). You can change it once a day, and every wall you've already tagged changes with it. A crew that never picks one gets one from the start.
+- **Shoes on the wire:** when someone in a crew hangs shoes, the laces are in the crew's colour.
+
+**What to test:**
+- Make a crew and take a block. Look for a blank wall that shows "Tag it" when you walk up, tag it, then change your tag on the phone and watch the wall change.
+- With a second player in another crew: take the block from them and paint over their tag.
+
+**Choices I made (change any of them):**
+- **No free drawing, and no real gang signs or colours** (DESIGN.md section 14). The 8 tags are made-up words drawn in our own throw-up style. The colours leave out red, blue, purple and yellow-with-black.
+- **Tags last as long as the server.** A new server starts with clean walls, the same as who holds which block.
+- **Painting over a tag isn't needed to take a block.** Taking the block works as before; the old crew's tags just stay up until somebody paints them out.
+- **You don't need a spray can.** Tagging is just a hold of E.
+- **Corner murals in the crew's colours are left out.** It would mean repainting whole murals. It can come later if you want it.
+- **I also fixed a bug:** street racing at a meet was overwriting another crime, "running Redline on the street". Now they're two separate crimes.
 
 ---
 

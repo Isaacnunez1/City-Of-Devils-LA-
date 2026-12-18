@@ -869,6 +869,7 @@ local function fromTop(player, rule, toFund)
 		return rule(record)
 	end, toFund)
 end
+Orgs.fromTop = fromTop -- Marks: only the Kingpin and Underboss change these
 
 function acts.takeout(player, text)
 	local amount = amountFrom(text)

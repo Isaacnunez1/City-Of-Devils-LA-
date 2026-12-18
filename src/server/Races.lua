@@ -270,7 +270,7 @@ local function go(race)
 			race.entrants[player] = nil
 			Remotes.notify(player, "You weren't on the line.")
 		else
-			Protection.crime(player, "street racing", "Racing")
+			Protection.crime(player, "street racing", "StreetRace")
 			race.next[player] = 2
 			Remotes.Waypoint:FireClient(player, goal(race, player), "Race", nil, true)
 		end

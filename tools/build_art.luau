@@ -849,6 +849,28 @@ local SPRAY = {
 	end,
 }
 
+-- Crew tags (Shared.Marks): white paint with a dark line, so the game can tint the paint the
+-- crew's colour (Decal.Color3). The buff is the patch the old tag gets painted out with.
+function Art.crewTag(text, keep)
+	local seed = #text * 13 + string.byte(text, 1)
+	local c = canvas(1024, 512, seed)
+	if text == "Buff" then
+		buff(c, 60, 50, 904, 412, { 255, 255, 255 })
+	else
+		throwup(c, text, 120, 385, 275, { 250, 250, 246 }, INK)
+	end
+	weather(c, seed * 0.29, text == "Buff" and 0.08 or 0.16)
+	local size = Vector2.new(1024, 512)
+	local image = AssetService:CreateEditableImage({ Size = size })
+	image:WritePixelsBuffer(Vector2.zero, size, c.px)
+	if keep then
+		local id = upload(image, Enum.AssetType.Image, "CityOfDevils_Tag" .. text)
+		image:Destroy()
+		return id
+	end
+	return image
+end
+
 -- keep = true uploads them; otherwise you get pictures to look at first.
 function Art.graffiti(name, keep)
 	local seed = #name * 7 + string.byte(name, -1)

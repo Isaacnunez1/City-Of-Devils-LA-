@@ -110,6 +110,15 @@ local function take(hood, org, player)
 	Protection.crime(player, "took over a block")
 end
 
+-- Test hook: hand a block to a crew at once.
+function Territory.force(name, org, player)
+	local hood = hoods[name]
+	if hood then
+		take(hood, org, player)
+		show(hood)
+	end
+end
+
 local function step(hood, present)
 	local here = present[hood.name] or {}
 	-- losing it: nobody of yours in the server for a while

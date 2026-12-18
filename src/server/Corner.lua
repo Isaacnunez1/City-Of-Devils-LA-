@@ -231,6 +231,10 @@ local function hangModel(corner, player)
 	local knot = Instance.new("Part")
 	knot.Size = Vector3.new(0.16, 0.16, 0.3)
 	knot.Color = Color3.fromRGB(196, 190, 178)
+	local org = Orgs.of(player)
+	if org then -- laces in the crew's colour (Marks)
+		knot.Color = require(script.Parent.Marks).color(org)
+	end
 	knot.Material = Enum.Material.Fabric
 	knot.Anchored = true
 	knot.CanCollide, knot.CanTouch, knot.CanQuery = false, false, false
