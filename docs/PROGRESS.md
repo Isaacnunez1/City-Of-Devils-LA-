@@ -63,7 +63,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
-   - [ ] Step 6: Port Diablo
+   - [ ] Step 6: Port Diablo: ~~cranes that work, dock workers, the dealer's container yard spot~~ (Round 83). Next: smuggling by sea
    - [ ] Step 7: Kingsdale, then Jade Row
    - [ ] Step 8: Downtown
    - [ ] Step 9: The Hills and the north desert
@@ -83,6 +83,19 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 83 (Dec 18, 2026): Terminal 4 at work
+
+Map step 6, part one: the port stops being a still picture.
+
+- **The ship cranes work.** The three working cranes run their trolleys out over the Soledad Meridian, lower the spreader, lift a container, carry it back over the truck waiting underneath, set it down, and go back for another. Each crane runs on its own timing, so they never move together. The trucks under them now wait empty. This runs only on each player's own device, since it's scenery, so it costs the server nothing.
+- **Dock workers.** About nine longshoremen walk Terminal 4 whenever someone is near: under the cranes, through the truck lot, past the office and the workshop. They wear new work clothes: orange or yellow hi-vis shirts, yellow work caps, jeans and boots. A few also have work jackets or fingerless gloves. They run from gunfire like everybody else.
+- **A new spot for the Black Market dealer:** Terminal 4's container yard, his back to the last stack of rusty containers by the south fence. He has his own lamp on the container and his sedan parked beside him with the trunk open. When he's there, his text says "at the port. Terminal 4, in through the truck gate off Port Fwy…"
+- **Tested:** in a play test, 9 dock workers showed up and all 9 were walking. I measured all three trolleys moving between the ship and the truck, with the box showing only while it's being carried. I moved the dealer to the new spot: he stands against the container and his car fits beside him. No errors.
+- **Decisions:**
+  - The new spot is one of six the dealer picks from at random. The others are all in The Flats and Barrio Ceniza, so he'll sometimes be a long drive away. If that's too far for a starting player, I can make the port spot rarer or only for players who already have a car.
+  - The dock workers are passersby: you can't talk to them yet. Dockworker as a legit side job is on the Dec 18 list.
+- **To test:** stand on the quay at Terminal 4 and watch a crane go through a full lift (about a minute). Text the dealer until he's at the port and find him from his directions.
 
 ## Round 82 (Dec 18, 2026): The Industrial Belt, packed
 

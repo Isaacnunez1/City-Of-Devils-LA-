@@ -1708,6 +1708,8 @@ function B.gameplay()
 		["Behind the warehouse on Rust St"] = { at(-134, y, -169) * NORTH, V(-126, 4, -176), "round the back of the warehouse on Rust St, against the back wall. Keep it down, the police substation is right next door", V(12, 0, -7.5), 270 },
 		["42 Ash Alley"] = { at(132.6, y, -158) * EAST, V(140, 4, -150), "in Ash Alley, between the big apartment blocks" },
 		["Behind 900 Flats Ave"] = { at(-134.4, y, 150) * WEST, V(-140, 4, 146), "in the lot behind 900 Flats Ave, by the Palm Motel" },
+		-- Port Diablo (PortBuilder): his back to the end of the rusty boxes by Terminal 4's south fence
+		["Terminal 4 container yard"] = { at(-1238.6, 0.6, 306) * EAST, V(-1232, 4, 306), "at the port. Terminal 4, in through the truck gate off Port Fwy, at the end of the rusty containers by the south fence. Look for his car", V(10.6, 0, -10), 0 },
 	}
 	for _, p in workspace.DealerSpots:GetChildren() do
 		if not spots[p.Name] then

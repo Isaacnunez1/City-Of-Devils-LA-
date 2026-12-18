@@ -1398,6 +1398,15 @@ function F.hideouts()
 			prop(f, "TrashPile", L * at(4.4, 0, -0.4) * turn(0.4), 1.1)
 			bollard(f, L * at(-6, 0, -16))
 		end
+		L = spot("Terminal 4 container yard") -- his back to the end of a stack of rusty boxes
+		if L then
+			hideLamp(f, L * at(0, 9.4, 0.65))
+			T.graffiti(f, L * at(2.2, 4.4, 1.42), 6, "Mess2")
+			prop(f, "TrashPile", L * at(-2.6, 0, 0.2) * turn(0.7), 1)
+			for _, p in { { 3, -5, 6, 4 }, { -4, -9, 5, 3 } } do
+				puddle(f, L * at(p[1], 0, p[2]) * turn(p[1] * 0.2), p[3], p[4])
+			end
+		end
 		L = spot("Under the Ceniza Overpass") -- his back to a pier, the car beside him
 		if L then
 

@@ -22,6 +22,7 @@ P.QUAY = -1352 -- the face of the quay wall: deep water west of it
 P.EAST = -1124 -- the terminal fence, just off Port Fwy (its west edge is x -1114)
 P.NORTH, P.SOUTH = -372, 420
 P.TOP = 0.5 -- the top of the pavement
+P.LANE = -1327 -- the trucks waiting under the ship cranes
 P.RAILS = { -1346, -1314 } -- the ship cranes run on these
 P.GATE = { 150, 240 } -- z from / to: the truck gate, off Port Fwy
 P.YARD = { -1286, -1130, -358, 125 } -- x from / to, z from / to: the stacks
@@ -423,24 +424,36 @@ local function shipCrane(f, cf, up, reach)
 	for y = 6, top - 4, 6 do
 		deco(m, V(3, 0.3, 2), cf * at(gauge / 2 + 2.4, y, half + (y % 12 == 0 and 1.4 or -1.4)), STEEL, M.Metal)
 	end
-	-- the trolley, the driver's cab under it and the spreader on its ropes
+	-- the trolley, the driver's cab under it and the spreader on its ropes. They're their own model
+	-- (tag CraneTrolley): Client.PortWork runs it between the ship and the trucks under the crane.
+	-- Boom = the line the trolley runs along, Out = how far out it is now, Drop = how far down the ropes go
 	if not up then
+		local t = model(m, "Trolley")
 		local out = rng:NextNumber(0.25, 0.62) * reach
 		local trolley = boom * at(-out, -3, 0)
-		solid(m, V(10, 3, 12), trolley, rgb(200, 196, 186), M.Metal)
-		local cab = solid(m, V(5.5, 5, 5.5), trolley * at(3, -4.5, 0), rgb(220, 216, 206), M.Metal)
-		local glass = deco(m, V(5.6, 3.2, 4.8), cab.CFrame * at(-0.2, -0.5, 0), rgb(50, 64, 74), M.Glass)
+		solid(t, V(10, 3, 12), trolley, rgb(200, 196, 186), M.Metal)
+		local cab = solid(t, V(5.5, 5, 5.5), trolley * at(3, -4.5, 0), rgb(220, 216, 206), M.Metal)
+		local glass = deco(t, V(5.6, 3.2, 4.8), cab.CFrame * at(-0.2, -0.5, 0), rgb(50, 64, 74), M.Glass)
 		glass.Transparency = 0.25
 		local drop = rng:NextNumber(18, 42)
 		for _, dz in { -3, 3 } do
-			deco(m, V(0.25, drop, 0.25), trolley * at(0, -drop / 2 - 1.5, dz), rgb(40, 40, 40), M.Metal)
+			deco(t, V(0.25, drop, 0.25), trolley * at(0, -drop / 2 - 1.5, dz), rgb(40, 40, 40), M.Metal).Name = "Rope"
 		end
 		local spreader = trolley * at(0, -drop - 2.4, 0)
-		solid(m, V(8.4, 1.4, LONG + 0.6), spreader, rgb(196, 160, 54), M.Metal)
-		if rng:NextNumber() < 0.7 then -- with a box on it
-			box(m, spreader * at(0, -0.7 - HIGH, 0), LONG)
-		end
-		local lamp = deco(m, V(2, 0.8, 2), trolley * at(0, -1.8, -7), rgb(220, 216, 200), M.SmoothPlastic)
+		solid(t, V(8.4, 1.4, LONG + 0.6), spreader, rgb(196, 160, 54), M.Metal).Name = "Spreader"
+		box(t, spreader * at(0, -0.7 - HIGH, 0), LONG).Name = "Load"
+		t:SetAttribute("Boom", boom * at(0, -3, 0))
+		t:SetAttribute("Out", out)
+		t:SetAttribute("Drop", drop)
+		t:SetAttribute("Reach", reach)
+		local hinge = cf.X - gauge / 2 -- Out is measured from here, toward the water
+		t:SetAttribute("Ship", hinge - (P.QUAY - 2 - 25)) -- over the middle of the ship (P.ships)
+		t:SetAttribute("Truck", hinge - P.LANE) -- over the truck waiting under the crane (P.cranes)
+		t:SetAttribute("ShipY", -3.5 + 22 + 1.2 + HIGH) -- a box down from the deck
+		t:SetAttribute("TruckY", P.TOP + 4.45) -- the chassis' bed
+		t.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		tag(t, "CraneTrolley")
+		local lamp = deco(t, V(2, 0.8, 2), trolley * at(0, -1.8, -7), rgb(220, 216, 200), M.SmoothPlastic)
 		local light = Instance.new("SpotLight")
 		light.Face, light.Angle, light.Range, light.Brightness = Enum.NormalId.Bottom, 120, 50, 3
 		light.Color, light.Enabled = rgb(255, 170, 90), false
@@ -459,7 +472,7 @@ function P.cranes()
 		shipCrane(f, at(x, P.TOP, 60), true, 96) -- nobody on it: boom up
 		-- under the working cranes: trucks waiting for a box, hatch covers stacked on the apron
 		for _, z in { -290, -190, -80 } do
-			semi(f, at(-1330 + 3, P.TOP, z - 24), rng:NextNumber() < 0.5)
+			semi(f, at(P.LANE, P.TOP, z - 24), false) -- empty: the crane brings the box
 			for k = 0, 2 do
 				cone(f, at(-1336, P.TOP, z + 18 + k * 3))
 			end

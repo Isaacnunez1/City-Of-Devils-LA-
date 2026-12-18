@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local Looks = require(script.Parent.Looks)
 local People = require(script.Parent.People)
 
 local Strollers = {}
@@ -20,7 +21,35 @@ local CORNER = 46.5 -- from the middle of a block to its sidewalk corners
 local FLAT = Vector3.new(1, 0, 1)
 local rng = Random.new()
 
-local districts = {} -- { name, box, corners, walking = { person, ... } }
+local districts = {} -- { name, box, corners, walking = { person, ... }, who, many }
+
+-- Places that aren't blocks you take, with their own people walking fixed spots. who = a Looks kind
+-- (every body is one of a few made at the start), many = how many at once.
+Strollers.PLACES = {
+	{
+		name = "Port Diablo", who = "Dock", many = 9, box = { -1352, -1114, -372, 420 },
+		corners = { -- Terminal 4: the apron under the ship cranes, the truck lot, the office and the workshop
+			Vector3.new(-1305, 0.5, -320), Vector3.new(-1305, 0.5, -240), Vector3.new(-1305, 0.5, -175), Vector3.new(-1305, 0.5, -110),
+			Vector3.new(-1305, 0.5, -40), Vector3.new(-1305, 0.5, 30), Vector3.new(-1305, 0.5, 100),
+			Vector3.new(-1240, 0.5, 232), Vector3.new(-1180, 0.5, 232), Vector3.new(-1150, 0.5, 196),
+			Vector3.new(-1200, 0.5, 340), Vector3.new(-1170, 0.5, 340), Vector3.new(-1262, 0.5, 340), Vector3.new(-1196, 0.5, 286),
+		},
+	},
+}
+local templates = {} -- [who] = { model, ... }
+local function bodyFor(who)
+	if not templates[who] then
+		templates[who] = {}
+		for k = 1, 4 do
+			local ok, model = pcall(Looks.npc, who, k * 7919)
+			if ok and model then
+				table.insert(templates[who], model)
+			end
+		end
+	end
+	local list = templates[who]
+	return #list > 0 and list[rng:NextInteger(1, #list)] or nil
+end
 
 -- Somewhere a person can stand: on a block's slab (a model named "Block"), with nothing solid in the way.
 -- Freeways cut some blocks short (the Industrial Belt), so a corner may have to move in toward the middle.
@@ -143,10 +172,10 @@ local function tick(d)
 		table.clear(d.walking)
 		return
 	end
-	if #d.walking < HOW_MANY then
+	if #d.walking < (d.many or HOW_MANY) and #d.corners > 0 then
 		-- somewhere nobody's looking, so they don't pop out of the air
 		local at = People.hiddenCorner(d.corners[rng:NextInteger(1, #d.corners)], 0, 400, d.corners)
-		local person = People.make(at + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)))
+		local person = People.make(at + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)), d.who and bodyFor(d.who))
 		table.insert(d.walking, person)
 		task.spawn(live, d, person)
 	end
@@ -165,6 +194,9 @@ function Strollers.init()
 	for _, district in Hoods.DISTRICTS do
 		local b = district.Box
 		table.insert(districts, { name = district.Name, box = b, corners = cornersOf(district.Name), walking = {} })
+	end
+	for _, place in Strollers.PLACES do
+		table.insert(districts, { name = place.name, box = place.box, corners = place.corners, walking = {}, who = place.who, many = place.many })
 	end
 	task.spawn(function()
 		while true do

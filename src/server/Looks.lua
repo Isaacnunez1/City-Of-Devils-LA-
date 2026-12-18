@@ -98,7 +98,10 @@ local AGENT_KIND = { name = "Agent", face = { "Serious", "Squint", "Neutral", "T
 local DEPUTY_KIND = { name = "Deputy", face = { "Serious", "Squint", "Goatee", "Tired" }, wear = {
 	Shoes = { "DutyBoots" }, Bottom = { "SheriffPants" }, Top = { "SheriffShirt" }, Layer = { false, false, "DutyVest" }, Hat = { false, "DutyCap" },
 	Carry = { "DutyBelt" }, Hair = { "Buzz", "Waves", "Taper" } } }
-local ISSUED = { Cop = COP_KIND, Swat = SWAT_KIND, Detective = DETECTIVE_KIND, Agent = AGENT_KIND, Deputy = DEPUTY_KIND }
+local DOCK_KIND = { name = "Dock", face = { "Tired", "Goatee", "Neutral", "Squint", "OldTear" }, wear = { -- longshoremen at Terminal 4
+	Shoes = { "DutyBoots", "BlackKicks" }, Bottom = { "GreyJeans", "StainJeans", "GreyJeans" }, Top = { "DockTee", "DockTee", "DockLime" }, Layer = { false, false, "WorkJacket" },
+	Hat = { "DockCap", "DockCap", "Beanie", false }, Gloves = { "CutGloves", false }, Hair = { "Buzz", "Bald", "Waves", "Taper" } } }
+local ISSUED = { Cop = COP_KIND, Swat = SWAT_KIND, Detective = DETECTIVE_KIND, Agent = AGENT_KIND, Deputy = DEPUTY_KIND, Dock = DOCK_KIND }
 
 local INMATE_KIND = { name = "Inmate", face = { "Tired", "Scar", "Squint", "Goatee", "OldTear", "TearTattoo", "FaceTattoo", "Bruised" }, wear = {
 	Shoes = { "Slides", "OldSneakers" }, Bottom = { "JailPants" }, Top = { "JailShirt", "JailShirt", "DirtyTank", "WhiteTank" }, Hair = { "Bald", "Buzz", "Cornrows", "ShortDreads", "Waves", "FadeDreads" } } }
