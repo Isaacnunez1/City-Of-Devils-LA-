@@ -185,13 +185,12 @@ local function step(hood, present)
 end
 
 function Territory.init()
-	for _, row in Hoods.GRID do
-		for _, name in row do
-			local shown = Instance.new("Configuration")
-			shown.Name = name
-			shown.Parent = board
-			hoods[name] = { name = name, shown = shown }
-		end
+	for _, block in Hoods.all() do
+		local shown = Instance.new("Configuration")
+		shown.Name = block.name
+		shown:SetAttribute("District", block.district)
+		shown.Parent = board
+		hoods[block.name] = { name = block.name, shown = shown }
 	end
 	-- your own block pays better
 	Corner.worth = function(player, spot)

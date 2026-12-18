@@ -1992,6 +1992,19 @@ local SHOE_SPOTS = { -- address, which way the street runs, the street, how far 
 	{ "Frontera St, by the 2032 house", "H", 350, -174, 1 },
 	{ "Frontera St, by the 2112 house", "H", 350, 120, 1 },
 	{ "Frontera St, by the 2160 house", "H", 350, 290, 1 },
+	-- Barrio Ceniza (CenizaBuilder): one on every block
+	{ "Calle Ceniza, east of Mesquite", "H", -210, 540, -1 },
+	{ "Calle Ceniza, across from the rectory", "H", -210, 690, -1 },
+	{ "Calle Ceniza, by Ocotillo", "H", -210, 850, -1 },
+	{ "Calle Ceniza, by the east towers", "H", -210, 990, -1 },
+	{ "Calle San Miguel, west end", "H", -70, 535, -1 },
+	{ "Calle San Miguel, by the church", "H", -70, 655, -1 },
+	{ "Calle San Miguel, by Ocotillo", "H", -70, 815, -1 },
+	{ "Calle San Miguel, by Yucca", "H", -70, 955, -1 },
+	{ "Calle San Miguel, by the panadería", "H", -70, 590, 1 },
+	{ "Calle San Miguel, by the carnicería", "H", -70, 745, 1 },
+	{ "Calle San Miguel, by the strip mall", "H", -70, 885, 1 },
+	{ "Calle San Miguel, by the mercado", "H", -70, 1025, 1 },
 }
 function B.shoeSpots()
 	local old = workspace:FindFirstChild("ShoeSpots")

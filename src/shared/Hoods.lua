@@ -20,7 +20,60 @@ Hoods.REACH = { West = -326, East = 368, North = -366, South = 366 }
 -- The blocks by the freeway are deeper than the rest: this is how far east their sidewalks go.
 Hoods.DEEP = { Column = 2, East = 375 }
 
+-- Other districts on the same grid, with blocks you can take (CenizaBuilder in tools/build_ceniza.luau).
+-- West / North = which block the first column / row is; Box = x from, x to, z from, z to.
+Hoods.DISTRICTS = {
+	{
+		Name = "Barrio Ceniza", West = 4, North = -2, Box = { 490, 1050, -420, 70 },
+		Grid = {
+			{ "Torres Oeste", "Cerro Row", "Molino Yard", "Torres Este" },
+			{ "Agave Lots", "San Miguel", "Quemado Row", "Cobre St" },
+			{ "Panadería Row", "Calle San Miguel", "Mercado Ceniza", "Envíos Corner" },
+		},
+	},
+}
+
+local function inside(d, position)
+	local b = d.Box
+	return position.X >= b[1] and position.X <= b[2] and position.Z >= b[3] and position.Z <= b[4]
+end
+
+-- Which district a position is in: "The Flats" or one of DISTRICTS.
+function Hoods.district(position)
+	for _, d in Hoods.DISTRICTS do
+		if inside(d, position) then
+			return d.Name
+		end
+	end
+	return "The Flats"
+end
+
+-- Every block you can take, with its middle (x, z): The Flats first, then each district.
+function Hoods.all()
+	local list = {}
+	for row, names in Hoods.GRID do
+		for column, name in names do
+			table.insert(list, { name = name, middle = Vector2.new((column - 1 + Hoods.WEST) * Hoods.SIZE, (row - 1 + Hoods.NORTH) * Hoods.SIZE), district = "The Flats" })
+		end
+	end
+	for _, d in Hoods.DISTRICTS do
+		for row, names in d.Grid do
+			for column, name in names do
+				table.insert(list, { name = name, middle = Vector2.new((column - 1 + d.West) * Hoods.SIZE, (row - 1 + d.North) * Hoods.SIZE), district = d.Name })
+			end
+		end
+	end
+	return list
+end
+
 function Hoods.at(position)
+	for _, d in Hoods.DISTRICTS do
+		if inside(d, position) then
+			local column = math.clamp(math.floor(position.X / Hoods.SIZE + 0.5) + 1 - d.West, 1, #d.Grid[1])
+			local row = math.clamp(math.floor(position.Z / Hoods.SIZE + 0.5) + 1 - d.North, 1, #d.Grid)
+			return d.Grid[row][column]
+		end
+	end
 	local column = math.clamp(math.floor(position.X / Hoods.SIZE + 0.5) + 1 - Hoods.WEST, 1, #Hoods.GRID[1])
 	local row = math.clamp(math.floor(position.Z / Hoods.SIZE + 0.5) + 1 - Hoods.NORTH, 1, #Hoods.GRID)
 	return Hoods.GRID[row][column]

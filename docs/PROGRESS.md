@@ -61,7 +61,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
-   - [ ] Step 4: Barrio Ceniza, the second hood to fight over: ~~the streets, the church, the shops and the houses~~ (Round 77). Next: blocks to take, shops that pay, people, homes to rent
+   - [ ] Step 4: Barrio Ceniza, the second hood to fight over: ~~the streets, the church, the shops and the houses~~ (Round 77), ~~blocks to take~~ (Round 78). Next: shops that pay, people, homes to rent
    - [ ] Step 5: The Industrial Belt
    - [ ] Step 6: Port Diablo
    - [ ] Step 7: Kingsdale, then Jade Row
@@ -83,6 +83,23 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 78 (Dec 17, 2026): Barrio Ceniza's blocks can be taken
+
+Map step 4, second part: the barrio is now turf.
+
+- **12 new blocks to take.** They work like The Flats: hang your sneakers on the wire at a block's corner and hold it.
+  - Top row: Torres Oeste, Cerro Row, Molino Yard, Torres Este.
+  - Middle row: Agave Lots, San Miguel (the church block), Quemado Row, Cobre St.
+  - Bottom row: Panadería Row, Calle San Miguel, Mercado Ceniza, Envíos Corner.
+- **One sneaker-wire corner on every block:** four along Calle Ceniza, and eight along Calle San Miguel on both sides.
+- **The Maps app** now reaches east past the freeway and shows the barrio's blocks: who runs each one, who's taking it, and where you are. The barrio has no street picture under it yet, so it shows as dark ground. The heading names the block you're in.
+- **Fixed:** standing anywhere east of The Flats used to count as one of The Flats' edge blocks. Now the barrio's blocks count as themselves.
+- **Tested:** all 12 corners land in the right block, the server lists 42 blocks, and the Maps app shows "Agave Lots: Nobody runs it." No errors.
+- **Decisions:**
+  - Block names mix the church, the shops and the street names.
+  - People walking the sidewalks, shop owners who pay protection and homes to rent in the barrio come next. Residents live in The Flats for now.
+- **To test:** with a crew, take a barrio block and look at it on the Maps app.
 
 ## Round 77 (Dec 17, 2026): Barrio Ceniza, built
 

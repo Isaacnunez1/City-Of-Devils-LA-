@@ -42,13 +42,14 @@ UIKit.edge(view)
 local picture = make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = UIKit.ART.Map }, view)
 local pins = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 }, view)
 local cells = {}
-for row, names in Hoods.GRID do
-	for column, name in names do
+for _, block in Hoods.all() do
+	local name = block.name
+	do -- (one cell)
 		local cell = make("TextButton", { Text = "", AutoButtonColor = false, BackgroundTransparency = 0.72, BorderSizePixel = 0, ZIndex = 2 }, view)
 		local edge = make("UIStroke", { Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Transparency = 0.25 }, cell)
 		local words = label(name, cell, { Size = UDim2.new(1, -4, 0, 34), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), TextXAlignment = Enum.TextXAlignment.Center, FontFace = UIKit.BOLD, TextSize = 14, ZIndex = 2 })
 		make("UIStroke", { Color = Color3.new(), Transparency = 0.5 }, words)
-		cells[name] = { button = cell, edge = edge, middle = Vector2.new((column - 1 + Hoods.WEST) * Hoods.SIZE, (row - 1 + Hoods.NORTH) * Hoods.SIZE) }
+		cells[name] = { button = cell, edge = edge, middle = block.middle }
 	end
 end
 local here = label("", view, { Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(12, 8), FontFace = UIKit.BOLD, TextSize = 20, ZIndex = 5 })
@@ -112,12 +113,15 @@ local function draw()
 		middle = Vector2.new(Guide.position.X, Guide.position.Z)
 	end
 	local wide, tall = span, span * size.Y
-	local limit = Vector2.new(math.max(505 - wide / 2, 0), math.max(505 - tall / 2, 0))
-	middle = Vector2.new(math.clamp(middle.X, -limit.X, limit.X), math.clamp(middle.Y, -limit.Y, limit.Y))
-	picture.ImageRectOffset, picture.ImageRectSize = Vector2.new(512 + middle.X - wide / 2, 512 + middle.Y - tall / 2), Vector2.new(wide, tall)
+	-- the map reaches past the picture (which is The Flats, x and z -512 to 512) out to Barrio Ceniza
+	local function hold(v, lo, hi)
+		return lo > hi and (lo + hi) / 2 or math.clamp(v, lo, hi)
+	end
+	middle = Vector2.new(hold(middle.X, -505 + wide / 2, 1080 - wide / 2), hold(middle.Y, -505 + tall / 2, 505 - tall / 2))
 	local function place(p)
 		return UDim2.fromScale((p.X - middle.X) / wide + 0.5, (p.Y - middle.Y) / tall + 0.5)
 	end
+	picture.Position, picture.Size = place(Vector2.new(-512, -512)), UDim2.fromScale(1024 / wide, 1024 / tall)
 	local at = hood()
 	for name, cell in cells do
 		local color, info = whose(name)
@@ -129,7 +133,8 @@ local function draw()
 		cell.edge.Thickness = (name == (picked or at)) and 3 or 1.5
 	end
 	local name = picked or at
-	here.Text = name or "The Flats"
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	here.Text = name or (root and Hoods.district(root.Position)) or "The Flats"
 	if name then
 		local _, info = whose(name)
 		local claim = info and info:GetAttribute("Claim")
