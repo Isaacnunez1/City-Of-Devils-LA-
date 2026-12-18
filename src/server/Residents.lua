@@ -96,7 +96,7 @@ local function findSpots()
 	end
 	spot("guard", workspace.JobPickup.Position + V3(6, -2, 7), V3(1, 0, 0))
 	for _, door in workspace.Homes:GetChildren() do
-		if door:IsA("BasePart") and door:GetAttribute("Size") ~= "Warehouse" then
+		if door:IsA("BasePart") and door:GetAttribute("Size") ~= "Warehouse" and not door:GetAttribute("Out") then -- Out: a home outside The Flats
 			spot("home", (door.CFrame * CFrame.new(1.2, 0, -2.6)).Position, nil, { indoors = true, address = door.Name })
 			spot("yard", (door.CFrame * CFrame.new(3, -2, -9)).Position, door.CFrame.LookVector, { address = door.Name })
 		end

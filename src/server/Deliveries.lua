@@ -84,7 +84,7 @@ local function ask(player)
 	local doors = {}
 	for _, door in workspace.Homes:GetChildren() do
 		local far = (door.Position - root.Position).Magnitude
-		if far > 100 and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" and (door:GetAttribute("OwnerId") or 0) == 0 then
+		if far > 100 and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" and not door:GetAttribute("Out") and (door:GetAttribute("OwnerId") or 0) == 0 then
 			table.insert(doors, door)
 		end
 	end

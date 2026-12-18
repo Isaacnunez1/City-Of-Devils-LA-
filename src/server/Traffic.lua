@@ -161,7 +161,7 @@ local function errand(d)
 	elseif roll < 0.8 then
 		local doors = {}
 		for _, door in workspace.Homes:GetChildren() do
-			if door:IsA("BasePart") and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" then
+			if door:IsA("BasePart") and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" and not door:GetAttribute("Out") then
 				table.insert(doors, door)
 			end
 		end

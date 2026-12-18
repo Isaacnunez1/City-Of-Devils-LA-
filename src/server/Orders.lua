@@ -152,7 +152,7 @@ local function order(player)
 	local doors = {}
 	for _, door in workspace.Homes:GetChildren() do
 		local far = (door.Position - root.Position).Magnitude
-		if far > 90 and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" then -- ground floor
+		if far > 90 and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" and not door:GetAttribute("Out") then -- ground floor
 			table.insert(doors, door)
 		end
 	end

@@ -19,7 +19,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Border patrol and county sheriffs watching the border area for smugglers and anything suspicious~~ (Round 47)
    - [x] ~~Hidden compartments, searches at the checkpoint, Fausto on the other side paying 3 times the city~~ (Round 48)
    - [x] ~~Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks~~ (Round 49). Moving cranes, workers and sea smuggling come with step 6
-   - [ ] More rentable homes in the packed-in houses (they're shut for now)
+   - [x] ~~More rentable homes in the packed-in houses~~ (Round 50: 71 of them). The flats upstairs stay shut
 
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
@@ -33,6 +33,23 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 50 (Dec 17, 2026): the packed houses can be rented
+
+**What's new**
+- **71 more homes to rent** in the packed streets: 28 in Frontera West, 41 in La Línea and 2 in The Flats. Every small cottage is a whole house ($120 a day, the bigger room). Every fourplex has two flats downstairs ($60 a day each). They work like every other home: a FOR RENT sheet on the door, a house number by it, rent from the door, your machines, break-ins and raids.
+- **Every street has a name now.** In Frontera West: Polvo St, Cerco Ave and Alambre St down to the fence. In La Línea: Mesquite Ave, Agave St, Ocotillo St, Yucca Ave, Sotol St, Creosote Ave and Nopal St running north–south, and Dos Rios Rd, Garita St, Frontera St and Hwy 66 running east–west. A house tucked behind another on the same number gets a "1/2" address (like "412 1/2 Frontera St"), the way LA does it.
+- **Rented and tested:** I rented 1645 Cerco Ave, the landlord texted, I went in and came back out onto the front step. Every new door has ground to step out onto.
+
+**Choices I made (please check)**
+- **Cottages are houses, fourplex flats are studios.** The flats upstairs stay shut for now.
+- **8 houses stay shut.** They face the riverbank or the edge of Fence Row, not a street.
+- **Deliveries, Beto's packages, phone orders, traffic and the people on the street still stay in The Flats.** They don't send you or anyone else out to the new homes in La Línea or Frontera West.
+
+**What to test**
+- Rent a cottage in Frontera West or La Línea from its door. Set up a machine inside, leave, and come back in.
 
 ---
 

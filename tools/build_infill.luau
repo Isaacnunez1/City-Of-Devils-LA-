@@ -8,7 +8,8 @@
 	  require(ServerStorage.InfillBuilder).linea()   -- La Línea
 	  require(ServerStorage.InfillBuilder).block(cx, cz, hx, hz, folder, rng) -- one block's lots
 	It never moves anything: homes you can rent, shops, spots, yards and parking stay as they are.
-	The new houses are shut (nobody rents them yet): attribute Shut on each.
+	The new houses are shut (nobody rents them yet): attribute Shut on each. I.rentable() then
+	turns the cottages and fourplexes into homes you can rent (run it after CityBuilder.homes()).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -488,6 +489,140 @@ function I.curbs()
 		said = (c1 + c2 + c3) .. " cars, " .. (t1 + t2 + t3) .. " trees"
 	end)
 	return tostring(r) .. " | " .. tostring(said)
+end
+
+-- Homes you can rent in the packed houses (the owner, Dec 17: more homes in the packed-in streets).
+-- Every cottage is a small house (Rooms "House"), every fourplex two flats downstairs (Rooms "Studio").
+-- The address comes from the street the door faces and where it stands on it, so a rerun gives
+-- the same addresses as long as the houses stay put: the saves are keyed by address. A house
+-- behind another on the same number is "1/2", the way LA does it.
+-- Doors outside The Flats get the attribute Out (the district): Residents, Traffic, Deliveries
+-- and Orders keep to The Flats.
+local ACROSS = { -- streets running north and south: x, name, z from, z to
+	{ -350, "Kingsdale Ave", -400, 345 }, { -210, "Rust St", -400, 345 }, { -70, "Flats Ave", -400, 345 },
+	{ 70, "Diablo Ave", -400, 345 }, { 210, "Palmera Blvd", -400, 345 },
+	{ -770, "Polvo St", 280, 505 }, { -630, "Cerco Ave", 280, 505 }, { -490, "Alambre St", 280, 505 },
+	{ 490, "Mesquite Ave", 40, 480 }, { 630, "Agave St", 40, 480 }, { 770, "Ocotillo St", 40, 480 }, { 910, "Yucca Ave", 40, 480 },
+	{ 1050, "Sotol St", 40, 480 }, { 1190, "Creosote Ave", 40, 480 }, { 1330, "Nopal St", 40, 480 },
+}
+local ALONG = { -- streets running east and west: z, name, x from, x to
+	{ -354, "Sereno St", -400, 480 }, { -210, "Calle Ceniza", -400, 480 }, { -70, "Ash St", -400, 480 },
+	{ 70, "7th St", -400, 480 }, { 210, "Mission Rd", -400, 480 }, { 350, "Frontera St", -930, 480 },
+	{ 70, "Dos Rios Rd", 470, 1360 }, { 210, "Garita St", 470, 1360 }, { 350, "Frontera St", 470, 1360 }, { 468, "Hwy 66", 470, 1360 },
+}
+local function streetOf(p, out)
+	local list, k, along = ACROSS, "X", p.Z
+	if math.abs(out.Z) > math.abs(out.X) then
+		list, k, along = ALONG, "Z", p.X
+	end
+	local dir = k == "X" and math.sign(out.X) or math.sign(out.Z)
+	local best, far
+	for _, s in list do
+		local d = (s[1] - p[k]) * dir
+		if along >= s[3] and along <= s[4] and d > 0 and d < 170 and (not far or d < far) then
+			best, far = s, d
+		end
+	end
+	if not best then
+		return nil
+	end
+	-- even numbers on one side, odd on the other; one number every 6 studs along the street
+	local number = (k == "X" and 1000 or 100) + math.floor((along + 1500) / 6) * 2 + (dir > 0 and 1 or 0)
+	return best[2], number
+end
+
+local function district(p)
+	if p.X > 470 then
+		return "La Línea"
+	elseif p.X < -381 then
+		return "Frontera West"
+	end
+	return nil
+end
+
+function I.rentable()
+	local homes = workspace:FindFirstChild("Homes")
+	assert(homes, "run CityBuilder.homes() first")
+	for _, d in homes:GetChildren() do -- a rerun replaces its own doors
+		if d:GetAttribute("Packed") then
+			d:Destroy()
+		end
+	end
+	local taken = {}
+	for _, d in homes:GetChildren() do
+		taken[d.Name] = true
+	end
+	local made, skipped = 0, 0
+	local houses = {}
+	for _, name in { "Infill_Flats", "Infill_FronteraWest", "Infill_Linea" } do
+		local stageFolder = workspace.City:FindFirstChild(name)
+		for _, m in stageFolder and stageFolder:GetDescendants() or {} do
+			if m:IsA("Model") and (m.Name == "Cottage" or m.Name == "Fourplex") and (m:GetAttribute("Shut") or m:GetAttribute("Rentable")) then
+				table.insert(houses, m)
+			end
+		end
+	end
+	table.sort(houses, function(a, b) -- a fixed order, so the "1/2" goes to the same house each time
+		local p, q = a:GetPivot().Position, b:GetPivot().Position
+		if math.abs(p.X - q.X) > 0.01 then
+			return p.X < q.X
+		end
+		return p.Z < q.Z
+	end)
+	for _, m in houses do
+		local pivot = m:GetPivot()
+		local out = pivot.LookVector
+		local doors = {}
+		for _, d in m:GetDescendants() do
+			local slab = d.Name == "Door" and d:FindFirstChild("Slab")
+			if slab and slab.Position.Y - slab.Size.Y / 2 < pivot.Y + 3 and slab.CFrame.LookVector:Dot(out) > 0.9 then
+				table.insert(doors, slab)
+			end
+		end
+		local street, number = streetOf(pivot.Position, out)
+		if not street or #doors == 0 then
+			skipped += 1
+			continue
+		end
+		table.sort(doors, function(a, b)
+			return pivot:PointToObjectSpace(a.Position).X < pivot:PointToObjectSpace(b.Position).X
+		end)
+		local function free(b)
+			return not taken[b] and not taken[b .. " #1"]
+		end
+		local building = number .. " " .. street
+		while not free(building) do
+			if free(number .. " 1/2 " .. street) then
+				building = number .. " 1/2 " .. street
+			else
+				number += 2
+				building = number .. " " .. street
+			end
+		end
+		taken[building] = true
+		local size = m.Name == "Cottage" and "House" or "Studio"
+		for i, slab in doors do
+			local address = #doors > 1 and (building .. " #" .. i) or building
+			taken[address] = true
+			local cf = slab.CFrame * CFrame.new(0, 0, -0.65)
+			local door = T.deco(homes, V(slab.Size.X, slab.Size.Y, 0.6), cf, Color3.fromRGB(38, 38, 42), M.SmoothPlastic)
+			door.Name, door.Transparency = address, 1
+			door:SetAttribute("Address", address)
+			door:SetAttribute("Size", size)
+			door:SetAttribute("Packed", true)
+			door:SetAttribute("Out", district(cf.Position))
+			local plate = T.deco(door, V(1.6, 0.7, 0.12), cf * CFrame.new(-slab.Size.X / 2 - 1.2, 1.6, 0.5), Color3.fromRGB(40, 38, 36), M.Metal)
+			plate.Name = "Number"
+			T.words(plate, #doors > 1 and "#" .. i or building:sub(1, #building - #street - 1), Color3.fromRGB(206, 196, 170), Enum.Font.Oswald)
+			local sign = T.deco(door, V(1.8, 1.3, 0.06), cf * CFrame.new(0, 1.4, -0.05) * CFrame.Angles(0, 0, 0.05), Color3.fromRGB(220, 214, 198), M.Cardboard)
+			sign.Name = "ForRent"
+			T.words(sign, "FOR RENT", Color3.fromRGB(176, 44, 36), Enum.Font.Oswald)
+			made += 1
+		end
+		m:SetAttribute("Shut", nil)
+		m:SetAttribute("Rentable", true)
+	end
+	return made .. " homes, " .. skipped .. " houses left shut"
 end
 
 return I
