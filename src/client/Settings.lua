@@ -19,7 +19,7 @@ local event = Instance.new("BindableEvent")
 Settings.changed = event.Event
 
 local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-local values = { Graphics = touch and 1 or 2, Shake = 0.8, Bob = 0.7, Fov = 78, Volume = 0.8 }
+local values = { Graphics = touch and 1 or 2, Shake = 0.8, Bob = 0.7, Fov = 78, Volume = 0.8, Shoulder = 0 } -- Shoulder 1 = aim over the shoulder (Client.Guns)
 
 -- What each graphics level pays for.
 --   Particles = share of them    Marks = bullet holes kept    Shells = brass on the floor
@@ -49,7 +49,7 @@ local function apply(name)
 	event:Fire(name, values[name])
 end
 
-local frame, body = UIKit.window("Settings", 380, 330)
+local frame, body = UIKit.window("Settings", 380, 376)
 local rows = UIKit.list(body)
 local redraw = {}
 
@@ -132,6 +132,23 @@ slider(4, "Field of view", "Fov", 65, 95, function(x)
 end)
 slider(5, "Gun and effects volume", "Volume", 0, 1, percent)
 
+-- Aiming through the sights or over the shoulder (the mouse wheel changes it too, Client.Guns)
+local viewLine = row(6, "Aim view")
+local views = {}
+for i, text in { "Sights", "Shoulder" } do
+	views[i] = UIKit.button(text, UIKit.PANEL, viewLine, {
+		Size = UDim2.new(0.28, 0, 0, 30), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.42 + (i - 1) * 0.29, 0, 0.5, 0), TextSize = 13,
+	})
+	views[i].Activated:Connect(function()
+		set("Shoulder", i - 1, true)
+	end)
+end
+redraw.Shoulder = function()
+	for i, button in views do
+		button.BackgroundColor3 = i - 1 == values.Shoulder and UIKit.BLUE or UIKit.PANEL
+	end
+end
+
 for _, draw in redraw do
 	draw()
 end
@@ -144,6 +161,12 @@ remote.OnClientEvent:Connect(function(saved)
 		end
 	end
 end)
+
+function Settings.put(name, value) -- changed from somewhere else (the mouse wheel on a gun): remembered
+	if values[name] ~= value then
+		set(name, value, true)
+	end
+end
 
 function Settings.open() -- from the phone
 	frame.Visible = true

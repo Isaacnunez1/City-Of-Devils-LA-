@@ -6,6 +6,10 @@
 	rounds, how steady you are and who got hit.
 
 	Mouse: right = aim, left = fire, R = reload, Q / E while aiming = lean.
+	Your choice of view (owner, Dec 18): scroll in all the way for the sights, scroll out to aim over
+	your shoulder (pinch on phones; Settings "Aim view" remembers it). Over the shoulder you see your
+	own body holding the gun (Client.Bodies), with a small dim dot only while you aim, and it's a
+	little less steady than the sights (Server.Combat).
 ]]
 
 local Players = game:GetService("Players")
@@ -20,6 +24,7 @@ local Items = require(Shared.Items)
 local Motion = require(Shared.Motion)
 local Weapons = require(Shared.Weapons)
 local Audio = require(script.Parent.Audio)
+local Bodies = require(script.Parent.Bodies)
 local Fx = require(script.Parent.Fx)
 local Settings = require(script.Parent.Settings)
 local UIKit = require(script.Parent.UIKit)
@@ -74,6 +79,19 @@ local bob, lastStance = 0, 0
 local reloadPose = HOME
 local wantAim, wantFire, held, leanLeft, leanRight = false, false, false, false, false
 local zoom = 9 -- how far back the camera was before you drew
+local over = false -- aiming over the shoulder right now (else through your own eyes)
+local NEAR, FAR = 4.5, 13 -- how close and how far the camera sits over your shoulder
+local SHOULDER_AIM = 0.65 -- over the shoulder you're this steady compared to the sights (Server.Combat too)
+local maxZoom = player.CameraMaxZoomDistance
+local turned = false -- we're turning your body to face where you look
+
+-- The small dim dot, only while aiming over the shoulder
+local dotGui = UIKit.make("ScreenGui", { Name = "AimDot", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 2 }, player:WaitForChild("PlayerGui"))
+local dot = UIKit.round(UIKit.make("Frame", {
+	Size = UDim2.fromOffset(4, 4), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundColor3 = Color3.fromRGB(226, 220, 208), BackgroundTransparency = 1, BorderSizePixel = 0,
+}, dotGui), 2)
+local dotEdge = UIKit.make("UIStroke", { Color = Color3.new(), Transparency = 1, Thickness = 1 }, dot)
 
 -- The parts -----------------------------------------------------------------
 local function buildView(look, kind)
@@ -116,6 +134,35 @@ end
 local function place(name, cf, hidden)
 	local entry = view.parts[name]
 	entry.part.CFrame = hidden and CF(0, -5000, 0) or cf * entry.offset
+end
+
+-- Through your eyes you see these hands; over the shoulder you see your body's instead
+local function showView(on)
+	for _, entry in view.parts do
+		entry.part.LocalTransparencyModifier = on and 0 or 1
+	end
+end
+
+-- Which way you aim: through the sights, or over your shoulder (Settings "Aim view"). Never in a car.
+local function setView(shoulder)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	over = shoulder
+	showView(not shoulder)
+	player:SetAttribute("Shoulder", shoulder or nil) -- Client.Bodies shows your body's gun to you
+	if shoulder then
+		player.CameraMode = Enum.CameraMode.Classic
+		player.CameraMaxZoomDistance = FAR
+		player.CameraMinZoomDistance = NEAR
+	else
+		if turned and humanoid then
+			humanoid.AutoRotate = true
+		end
+		turned = false
+		dot.BackgroundTransparency, dotEdge.Transparency = 1, 1
+		player.CameraMinZoomDistance = 0.5
+		player.CameraMaxZoomDistance = maxZoom
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+	end
 end
 
 local function dressHands()
@@ -173,10 +220,19 @@ local function rootVelocity()
 end
 
 -- Things that happen at a moment in a movement ----------------------------------
+-- The gun in your body's hands (Client.Bodies), where everybody else sees it.
+local function bodyFrame()
+	local handle = gun and gun.tool:FindFirstChild("Handle")
+	local frame = handle and models:FindFirstChild(gun.kind) and models[gun.kind]:FindFirstChild("Frame")
+	return frame and handle.CFrame * CF(-frame:GetAttribute("Offset") * Weapons.TOOL_SCALE) or nil
+end
+
 local function eject(count)
-	local right, top, ahead = gun.cf.RightVector, gun.cf.UpVector, gun.cf.LookVector
+	local body = over and bodyFrame()
+	local base, scale = body or gun.cf, body and Weapons.TOOL_SCALE or 1
+	local right, top, ahead = base.RightVector, base.UpVector, base.LookVector
 	for i = 1, count do
-		local from = gun.cf * CF(gun.look.Port)
+		local from = base * CF(gun.look.Port * scale)
 		local throw
 		if count > 1 then -- shaken out of a cylinder
 			from *= CF(cos(i) * 0.07, sin(i) * 0.07, 0)
@@ -209,6 +265,12 @@ local function act(event)
 			end
 		end)
 		old.CFrame = view.parts[name].part.CFrame
+		local body = over and bodyFrame()
+		if body then -- out of the gun in your body's hands
+			local at = gun.cf:ToObjectSpace(old.CFrame)
+			old.Size *= Weapons.TOOL_SCALE
+			old.CFrame = body * CF(at.Position * Weapons.TOOL_SCALE) * at.Rotation
+		end
 		old.AssemblyLinearVelocity = -gun.cf.UpVector * 4 + rootVelocity()
 		old.AssemblyAngularVelocity = V3(2, 1, 3)
 		old.Parent = Fx.folder
@@ -350,16 +412,21 @@ local function fire(now)
 	gun.heat, gun.heatAt = warm + 1, now
 	gun.smoke = math.min(gun.smoke + 1, 14)
 	local spread = Ballistics.spread(handling, {
-		Aim = Guns.aiming and 1 or 0, Speed = V3(velocity.X, 0, velocity.Z).Magnitude, Air = math.abs(velocity.Y) > 8,
+		Aim = Guns.aiming and (over and SHOULDER_AIM or 1) or 0, Speed = V3(velocity.X, 0, velocity.Z).Magnitude, Air = math.abs(velocity.Y) > 8,
 		Crouch = character:GetAttribute("Crouching") == true, Heat = warm,
 	})
-	local eye = camera.CFrame
+	local eye = over and gun.eye or camera.CFrame
+	local start = eye.Position
+	local head = character:FindFirstChild("Head")
+	if over and head then -- over the shoulder: from beside your head along the same line, so nothing behind you gets hit
+		start += eye.LookVector * math.max((head.Position - eye.Position):Dot(eye.LookVector), 0)
+	end
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = passes()
 	local function cast(direction)
 		local result
 		for _ = 1, 6 do
-			result = workspace:Raycast(eye.Position, direction * item.Range, params)
+			result = workspace:Raycast(start, direction * item.Range, params)
 			local part = result and result.Instance
 			if part and part:IsA("BasePart") and part.Transparency >= 1 and not part.CanCollide and part.Name ~= "HumanoidRootPart" then
 				params:AddToFilter(part)
@@ -367,13 +434,17 @@ local function fire(now)
 				break
 			end
 		end
-		return result, result and result.Position or eye.Position + direction * item.Range
+		return result, result and result.Position or start + direction * item.Range
 	end
 	local _, target = cast(eye.LookVector)
 	remotes.Shoot:FireServer(target)
 
+	local body = over and bodyFrame()
 	if not gun.look.Wires then
-		Fx.muzzle(gun.cf * CF(gun.look.Muzzle), gun.look.Flash)
+		Fx.muzzle(body and body * CF(gun.look.Muzzle * Weapons.TOOL_SCALE) or gun.cf * CF(gun.look.Muzzle), gun.look.Flash)
+	end
+	if over then
+		Bodies.fired(character) -- your arms take the kick, like everybody else's
 	end
 	Audio.shot(gun.look, view.parts.Frame.part, true)
 	local pellets = Ballistics.pellets(item, spread, seed)
@@ -381,7 +452,7 @@ local function fire(now)
 		local result, position = cast(Ballistics.turn(eye.LookVector, pellet))
 		if gun.look.Wires then
 			local model = result and result.Instance:FindFirstAncestorOfClass("Model")
-			Fx.wires((gun.cf * CF(gun.look.Muzzle)).Position, position, model ~= nil and model:FindFirstChildOfClass("Humanoid") ~= nil)
+			Fx.wires(((body or gun.cf) * CF(gun.look.Muzzle * (body and Weapons.TOOL_SCALE or 1))).Position, position, model ~= nil and model:FindFirstChildOfClass("Humanoid") ~= nil)
 		elseif result then
 			local model = result.Instance:FindFirstAncestorOfClass("Model")
 			local flesh = model ~= nil and (model:FindFirstChildOfClass("Humanoid") or model.Parent:FindFirstChildOfClass("Humanoid")) ~= nil
@@ -427,6 +498,18 @@ local function lookBack() -- step back behind yourself, as far as you were befor
 	camera.FieldOfView = 70
 	mouseFree.Visible = false
 	UserInputService.MouseIconEnabled = true
+	if over then -- back to the normal camera, as far back as you had it
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	end
+	over = false
+	player:SetAttribute("Shoulder", nil)
+	dot.BackgroundTransparency, dotEdge.Transparency = 1, 1
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if turned and humanoid then
+		humanoid.AutoRotate = true
+	end
+	turned = false
+	player.CameraMaxZoomDistance = maxZoom
 	player.CameraMode = Enum.CameraMode.Classic
 	player.CameraMinZoomDistance = zoom
 	task.delay(0.15, function()
@@ -465,8 +548,7 @@ local function draw(tool)
 		local away = (camera.CFrame.Position - player.Character.Head.Position).Magnitude
 		zoom = away > 2 and math.clamp(away, 5, player.CameraMaxZoomDistance) or zoom
 	end
-	player.CameraMinZoomDistance = 0.5
-	player.CameraMode = Enum.CameraMode.LockFirstPerson
+	over = nil -- the view is set on the first frame (Guns.step: through the sights or over the shoulder)
 	Audio.play(look.Sounds.Draw or "Draw", view.parts.Frame.part)
 	Audio.play("Cloth", view.parts.Frame.part)
 end
@@ -537,9 +619,24 @@ local function step(dt)
 		end
 	end
 
+	local shoulder = Settings.get("Shoulder") == 1 and not ride() and not look.Melee
+	if shoulder ~= over then
+		setView(shoulder)
+	end
 	local busy = screenOpen()
 	mouseFree.Visible = busy
 	UserInputService.MouseIconEnabled = busy
+	if over and not busy then
+		-- you face where you look, and the mouse stays in the middle like through the sights
+		local flatLook = camera.CFrame.LookVector * V3(1, 0, 1)
+		if flatLook.Magnitude > 0.1 and not character:GetAttribute("HeldUp") then
+			humanoid.AutoRotate, turned = false, true
+			root.CFrame = CFrame.lookAlong(root.Position, flatLook.Unit)
+		end
+		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		end
+	end
 	if busy then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default -- first person holds it in the middle, and then you can't click anything
 	end
@@ -650,15 +747,32 @@ local function step(dt)
 		local side = seat and math.sign(frame:PointToObjectSpace(seat.Position).X) or -1
 		final = final + frame.RightVector * (side == 0 and -1 or side) * 0.85 - frame.UpVector * 0.4
 	end
+	local head = character:FindFirstChild("Head")
+	if over and head then -- over your right shoulder, closer in while you aim, never through a wall
+		local want = final * CF(2.3, 0.55, -1.1 * steady)
+		local from = head.Position + V3(0, 0.4, 0)
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = passes()
+		local hit = workspace:Spherecast(from, 0.3, want.Position - from, params)
+		final = hit and (want - want.Position + from + (want.Position - from).Unit * math.max(hit.Distance - 0.05, 0)) or want
+	end
 	camera.CFrame = final
+	gun.eye = final
 	local wide = Settings.get("Fov")
-	camera.FieldOfView = wide + (look.AimFov - wide) * steady + run * 4
+	if over then
+		camera.FieldOfView = wide - 12 * steady + run * 4
+		local seen = steady > 0.5 and not busy and not gun.leaving
+		dot.BackgroundTransparency = seen and 0.55 or 1
+		dotEdge.Transparency = seen and 0.8 or 1
+	else
+		camera.FieldOfView = wide + (look.AimFov - wide) * steady + run * 4
+	end
 
 	-- something right in front of you: pull the gun in
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = passes()
 	local long = math.max(-look.Muzzle.Z - look.Hip.Z * 1, 2.2) + 0.25
-	local hit = workspace:Raycast(final.Position, final.LookVector * long, params)
+	local hit = workspace:Raycast(over and head and head.Position or final.Position, final.LookVector * long, params)
 	wall = ease(wall, hit and not look.Melee and hit.Instance.CanCollide and clamp((long - hit.Distance) / (long * 0.4), 0, 1) or 0, 11 / weight ^ 0.4, dt)
 
 	-- the gun: it's heavier than your eyes, so it follows them
@@ -735,19 +849,23 @@ local function step(dt)
 
 	gun.smoke = math.max(gun.smoke - dt * 2.2, 0)
 	if view.wisp then
-		view.wisp.Rate = since > 0.12 and gun.smoke * 2 * Settings.level().Particles or 0
+		view.wisp.Rate = since > 0.12 and not over and gun.smoke * 2 * Settings.level().Particles or 0
 	end
 
-	-- your own third-person gun would be in the way
+	-- through your eyes your body's gun would be in the way; over the shoulder it's the one you see
 	for _, part in gun.tool:GetChildren() do
 		if part:IsA("BasePart") then
-			part.LocalTransparencyModifier = 1
+			part.LocalTransparencyModifier = over and 0 or 1
 		end
+	end
+	if over then -- your body aims where you look right away, not when the server says so
+		character:SetAttribute("Pitch", pitch)
+		character:SetAttribute("Aiming", aimed or nil)
 	end
 
 	if now - lastStance > 0.1 then
 		lastStance = now
-		remotes.Stance:FireServer(pitch, math.abs(lean) < 0.05 and 0 or lean, aimed)
+		remotes.Stance:FireServer(pitch, math.abs(lean) < 0.05 and 0 or lean, aimed, nil, over == true)
 	end
 end
 RunService:BindToRenderStep("GunView", Enum.RenderPriority.Camera.Value + 1, step)
@@ -801,6 +919,40 @@ end, function()
 end)
 control("AimTouch", {}, "Aim", UDim2.new(1, -110, 1, -200), function()
 	wantAim = not wantAim
+end)
+
+-- Changing view: scroll in all the way for the sights, scroll out for over the shoulder;
+-- pinch on a phone, the right stick click on a controller. Settings remembers it.
+local function viewTo(shoulder)
+	if gun and not gun.look.Melee and not ride() and not screenOpen() then
+		Settings.put("Shoulder", shoulder and 1 or 0)
+	end
+end
+control("View", { K.ButtonR3 }, nil, nil, function()
+	viewTo(not over)
+end)
+UserInputService.InputChanged:Connect(function(input, eaten)
+	if eaten or input.UserInputType ~= Enum.UserInputType.MouseWheel or not gun then
+		return
+	end
+	if input.Position.Z < 0 and not over then
+		viewTo(true)
+	elseif input.Position.Z > 0 and over and cleanCF then
+		local head = player.Character and player.Character:FindFirstChild("Head")
+		if head and (cleanCF.Position - head.Position).Magnitude <= NEAR + 1 then -- already as close as it goes
+			viewTo(false)
+		end
+	end
+end)
+UserInputService.TouchPinch:Connect(function(_, scale, _, state, eaten)
+	if eaten or state ~= Enum.UserInputState.End or not gun then
+		return
+	end
+	if scale < 0.8 and not over then
+		viewTo(true)
+	elseif scale > 1.25 and over then
+		viewTo(false)
+	end
 end)
 
 local function onCharacter(character)

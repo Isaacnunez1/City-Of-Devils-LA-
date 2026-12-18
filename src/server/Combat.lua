@@ -211,7 +211,8 @@ local function spreadOf(player, character, root, look, now)
 	local left = math.max(warm[1] - (now - warm[2]) * look.Handling.Spread.Cool, 0)
 	heat[player] = { left + 1, now }
 	return Ballistics.spread(look.Handling, {
-		Aim = character:GetAttribute("Aiming") and speed < Config.AimWalkSpeed + 4 and 1 or 0,
+		-- over the shoulder you're less steady than through the sights (Client.Guns SHOULDER_AIM)
+		Aim = character:GetAttribute("Aiming") and speed < Config.AimWalkSpeed + 4 and (character:GetAttribute("Shoulder") and 0.65 or 1) or 0,
 		Speed = speed,
 		Air = math.abs(velocity.Y) > 8,
 		Crouch = character:GetAttribute("Crouching") == true,
@@ -469,7 +470,7 @@ function Combat.init()
 	end)
 
 	-- pitch, lean and aiming: only how you look to other people (and which side you lean out)
-	Remotes.Stance.OnServerEvent:Connect(function(player, pitch, lean, aiming, yaw)
+	Remotes.Stance.OnServerEvent:Connect(function(player, pitch, lean, aiming, yaw, shoulder)
 		local character = player.Character
 		if not character or type(pitch) ~= "number" or type(lean) ~= "number" or type(aiming) ~= "boolean" or pitch ~= pitch or lean ~= lean then
 			return
@@ -479,6 +480,7 @@ function Combat.init()
 		character:SetAttribute("Aiming", aiming)
 		yaw = type(yaw) == "number" and yaw == yaw and math.clamp(yaw, -3.2, 3.2) or 0
 		character:SetAttribute("Yaw", math.round(yaw * 20) / 20)
+		character:SetAttribute("Shoulder", shoulder == true or nil)
 	end)
 
 	task.spawn(function()

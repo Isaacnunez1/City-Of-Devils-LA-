@@ -34,7 +34,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)~~ (Round 129)
    - [x] ~~"You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)~~ (Round 130)
    - [x] ~~Carjacking with someone inside: a scene you see (door yanked, hands up or dragged out); no gun, they mostly drive off, lock up or fight; gun out, they mostly comply; a player driver chooses to comply or floor it (DESIGN.md 12b item 17)~~ (Round 131)
-   - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
+   - [x] ~~Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person~~ (Round 132)
 
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
 Homes and warehouse bays you rent are still rooms far under the map that you get teleported into. That goes. Every building gets a real inside, inside its own walls, at street level: doors swing open, roll-up gates lift, and you hear the street (gunshots, cars, people) from indoors, and they hear you. Steps, one per round:
@@ -118,6 +118,33 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 132 (Dec 18, 2026): aim through the sights or over the shoulder
+
+**What I did**
+- With a gun out, scroll the mouse wheel out and the camera goes from your eyes to over your right shoulder; keep scrolling to back it off further. Scroll back in all the way and you're on the sights again. On a phone it's a pinch; on a controller, clicking the right stick.
+- Over the shoulder you see your own body holding the gun (the same model everyone else sees), your body turns to face where you look, and the mouse stays in the middle like in first person.
+- While aiming over the shoulder the camera moves in a little and a tiny dim dot shows in the middle. Nothing shows when you're not aiming.
+- The muzzle flash, the brass and a dropped magazine come out of the gun in your body's hands. Your arms take the kick.
+- Shots go along the line from the camera, but start beside your head, so nothing behind you gets hit.
+- Over the shoulder is a little less steady than the sights (65% of the sights' steadiness), and the server uses the same number.
+- Settings has a new "Aim view" row (Sights / Shoulder). It's saved, so the next gun you pull out uses the view you last picked.
+- In a car it's always the sights (from the window), and the knife always uses your own eyes.
+
+**Tested in Studio**
+- Scrolling out switched to the shoulder view: camera about 5 studs back, mouse locked in the middle.
+- Aiming showed the dot. A shot fired (12 → 11) with no errors.
+- Scrolling in went back to first person.
+- Putting the gun away from either view gave back the normal camera (zoom limits, mouse, turning). The console was clean.
+- The first try had the camera right behind your head while aiming. I moved it further right and up (2.3 right, 0.55 up).
+
+**What to test**
+- Scroll out with a gun, aim at someone, and shoot. Check the shot lands where the dot is, and that a wall right beside you doesn't push the camera inside your head.
+- On a phone: pinch with a gun out.
+
+**Decisions**
+- Over the shoulder is always the right shoulder. Switching shoulders can come later if you want it.
+- Over the shoulder is less steady than the sights (65%). Tell me if it should be closer to the sights or further from them.
 
 ## Round 131 (Dec 18, 2026): carjacking someone who's inside
 

@@ -9,7 +9,7 @@ local Security = require(script.Parent.Security)
 
 local Preferences = {}
 
-local LIMITS = { Graphics = { 1, 3 }, Shake = { 0, 1 }, Bob = { 0, 1 }, Fov = { 65, 95 }, Volume = { 0, 1 } }
+local LIMITS = { Graphics = { 1, 3 }, Shake = { 0, 1 }, Bob = { 0, 1 }, Fov = { 65, 95 }, Volume = { 0, 1 }, Shoulder = { 0, 1 } }
 
 function Preferences.setup(player)
 	local data = Data.get(player)

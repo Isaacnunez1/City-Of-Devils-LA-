@@ -387,6 +387,14 @@ function Bodies.winding(on)
 	end
 end
 
+-- You fired over the shoulder (Client.Guns): your arms take the kick like anybody's.
+function Bodies.fired(character)
+	local person = people[character]
+	if person then
+		person.shotAt, person.kick = os.clock(), 1
+	end
+end
+
 -- The gun in somebody else's hands: the slide, the pump, the magazine, and the hand
 -- doing it. Returns how the whole gun tips, and where the left hand has moved to.
 local LEFTREST = V3(-0.3, -0.24, 0.53) -- the left wrist at rest, from the gun's grip
@@ -584,7 +592,8 @@ RunService.PreSimulation:Connect(function(dt)
 			end
 			local pose, left, which = HOMEPOSE, LEFTREST, nil
 			if person.grips then
-				local mine = character == Players.LocalPlayer.Character -- you see your own hands in first person
+				-- you see your own hands in first person (Client.Guns), your body's over the shoulder
+				local mine = character == Players.LocalPlayer.Character and not Players.LocalPlayer:GetAttribute("Shoulder")
 				local g = person.grips
 				pose, left, which = work(person, now)
 				character.RightHand.LocalTransparencyModifier = 1
