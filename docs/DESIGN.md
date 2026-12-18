@@ -378,6 +378,12 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
    - While you're still protected, the health bar has a small, quiet mark (a thin outline or small badge on its end) that shows you're protected. On your first crime it **cracks and fades away** with a short sound, in the moment, while you keep playing.
    - **A phone notification** slides in like any other ("You're in it now. People can come for you."), and soon after a text from Beto, or your first-day contact, says it in their own words ("Heard what you did. You're out here for real now. Watch your back.").
    - The Guide app gets a page about it (what protection was, what changed).
+17. **Carjacking someone who's inside, shown and fair (owner, 2026-12-18):** today it's a held prompt and the person pops out. Make it a scene you see, and make a gun matter:
+   - **The scene:** you yank the door open; the driver either gets out with their hands up and backs away, or you reach in, grab them by the shirt and drag them out onto the street (they stumble or fall), and you climb in. Seen the same way by everyone nearby, using our own moves (no stock animations).
+   - **No gun out:** they don't have to give it up. Most hit the gas and drive off (you can get knocked down by the door or dragged a bit if you hang on), lock the doors, or get out and fight you with their fists (DESIGN item 10). Only scared or weak people give it up.
+   - **Gun out (pointed at them):** much more likely they comply: hands up, they get out and back away, sometimes begging or cursing. A few still floor it or fight, especially tough types or people who are armed themselves, and some call the cops once you're gone.
+   - **When the driver is a player:** the robber with a gun gets a few seconds of "get out of the car"; the driver chooses: get out with hands up (the normal hands-up rules), or floor it and risk getting shot. Without a gun, it's a struggle: the robber tries to pull while the driver can hit the gas or punch. New players stay protected.
+   - It stays a crime (carjacking), witnesses react, and the car may have an alarm or tracker as now.
 
 ## 13. Also planned (approved)
 
