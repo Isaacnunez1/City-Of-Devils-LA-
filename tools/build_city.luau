@@ -2021,6 +2021,14 @@ local SHOE_SPOTS = { -- address, which way the street runs, the street, how far 
 	{ "Rivet St, by Pacific Scrap", "H", -770, -1286, -1 },
 	{ "Cinder St, by the truck yard", "H", -630, -1100, 1 },
 	{ "Gantry St, by the recycler", "H", -490, -1280, 1 },
+	-- Kingsdale (KingsdaleBuilder)
+	{ "Ash St, by Miss Odessa's", "H", -70, -855, 1 },
+	{ "Ash St, by Uptown Cuts", "H", -70, -680, 1 },
+	{ "Ash St, across from Kings Plaza", "H", -70, -575, -1 },
+	{ "Calle Ceniza, behind New Hope", "H", -210, -700, -1 },
+	{ "7th St, by Zanja St", "H", 70, -850, -1 },
+	{ "Cerco Ave, by the courts", "V", -630, -150, 1 },
+	{ "Polvo St, by Riverside Courts", "V", -770, -280, -1 },
 }
 function B.shoeSpots()
 	local old = workspace:FindFirstChild("ShoeSpots")
@@ -2664,6 +2672,7 @@ local ATM_SHOPS = { "Kwik Phones", "Diablo Mart", "El Gallo Market", "Lucky Devi
 local ATM_FRONTS = { -- other districts: kit buildings, by roughly where they stand
 	{ "L_Alley", V(795, 0, 620) }, -- the strip has no room in front, the checkpoint row is behind its fence
 	{ "Infill_FronteraWest", V(-733, 0, 409) }, { "Infill_FronteraWest", V(-395, 0, 398) },
+	{ "K_Strip", V(-560, 0, 5) }, -- Kings Plaza on Ash St
 }
 function B.atms()
 	local source = workspace:FindFirstChild("ATM")

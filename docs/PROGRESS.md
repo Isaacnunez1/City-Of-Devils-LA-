@@ -64,7 +64,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
-   - [ ] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85). Next: Kingsdale's shops that pay, sneaker wires and murals, then Jade Row
+   - [ ] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86). Next: Jade Row
    - [ ] Step 8: Downtown
    - [ ] Step 9: The Hills and the north desert
 
@@ -83,6 +83,23 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 86 (Dec 18, 2026): Kingsdale comes alive
+
+Kingsdale is finished. The shops on Ash St open, and the corners get wires.
+
+- **Three shops you walk into, with owners who pay protection,** like the barrio's:
+  - **Miss Odessa's Soul Food:** a counter with the kitchen behind it, a menu board, and tables by the window. New on the menu: a chicken plate ($11: fried chicken, greens, mac and cheese, cornbread, the biggest meal in the game), six lemon pepper wings ($7) and sweet tea ($2). There's a cold drinks fridge too.
+  - **Uptown Cuts:** three barber chairs facing mirrors, clippers on the counter, chairs to wait in, and a price board. Haircuts work like at Fade Kings.
+  - **Kingsdale Market:** the same corner market as the others (drinks, snacks, hot food).
+- **7 sneaker-wire corners** where buyers line up: three on Ash St, behind the church on Calle Ceniza, 7th St by Zanja St, Cerco Ave by the courts and Polvo St by Riverside Courts. I checked that every pole stands clear of lamps, benches and walls.
+- **A cash machine** at Kings Plaza (the strip mall on Ash St).
+- **7 murals** on Kingsdale's walls.
+- **Tested:** in a play test, all three shops had an owner and their prompts. I bought wings at Miss Odessa's ($7 came out of my cash and the wings went into my pockets). Inside Uptown Cuts the chairs first faced away from the mirrors; I turned them around. No errors.
+- **Decisions:**
+  - The chicken plate is the best food in the game for its price, so Kingsdale has a reason to stop by. It costs a little more than a burrito ($11 against $9) and fills you more.
+  - Only the three corner stores are real shops. The rest of the strip (wings, laundromat, beauty supply and so on) are signs for now, like in the barrio.
+- **To test:** eat a chicken plate at Miss Odessa's, get a fade at Uptown Cuts, press the soul food owner with a crew, and hang shoes on the Ash St wire.
 
 ## Round 85 (Dec 18, 2026): Kingsdale
 

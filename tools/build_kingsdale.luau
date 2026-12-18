@@ -472,9 +472,37 @@ function K.towers()
 	end)
 end
 
+-- The corner stores on Ash St open for real (Server.Shops): an owner, things to buy, protection to
+-- pay. Run after K.strip(); they go in workspace.Shops like The Flats' kit stores.
+K.STORES = { -- column = which block on the strip, then the shop's name and what's inside
+	{ 1, "Miss Odessa's Soul Food", "SoulFood" },
+	{ 2, "Uptown Cuts", "Barber" },
+	{ 4, "Kingsdale Market", "Market" },
+}
+function K.shops()
+	local F = require(script.Parent.FlatsBuilder)
+	local strip = workspace.City:FindFirstChild("K_Strip")
+	local said = {}
+	for _, s in K.STORES do
+		local x0, _, z0 = blockOf(s[1], K.STRIP)
+		local best, far
+		for _, m in strip:GetChildren() do
+			if m.Name == "CornerStore" then
+				local d = (m:GetPivot().Position - V(x0 + 31.3, CURB, z0 + 26.5)).Magnitude
+				if not best or d < far then
+					best, far = m, d
+				end
+			end
+		end
+		F.emptyKit(best)
+		table.insert(said, F.shop(workspace.Shops, best.Store, s[2], best:GetPivot() * at(0, 0, -14), 52.5, { 14, 13, 0 }, s[3]))
+	end
+	return table.concat(said, "; ")
+end
+
 function K.all()
 	local out = {}
-	for _, step in { K.ground, K.church, K.park, K.strip, K.towers } do
+	for _, step in { K.ground, K.church, K.park, K.strip, K.towers, K.shops } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

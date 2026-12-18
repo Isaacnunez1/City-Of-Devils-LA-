@@ -683,6 +683,48 @@ local FILL = {
 		put(f, c, "Boxes", -23.4, 6, 100)
 		put(f, c, "Boxes", 22, 26, 20)
 	end,
+	SoulFood = function(f, c, spot) -- a counter, the kitchen behind it, a few tables by the window
+		for k = -1, 1 do
+			put(f, c, "Counter", k * 5 - 8, 19, 0, V(5, 3.4, 2.2))
+		end
+		put(f, c, "Register", -12.4, 19, 180, V(1.35, 1.3, 1.6), 3.4)
+		spot:SetAttribute("Home", V(-10, 0, 22))
+		shelf(f, c, "Kitchen", -6, 16.6)
+		for k = 0, 2 do
+			put(f, c, "Fridge", 24, 8 + k * 3.3, -90, V(3.2, 7, 3))
+		end
+		shelf(f, c, "Fridge", 21.4, 11.3)
+		put(f, c, "CoffeeMachine", -3.6, 19, 0, V(2, 2, 1.7), 3.4)
+		for _, s in { { 8, 6 }, { 16, 6 }, { 8, 13 }, { 16, 13 }, { -18, 7 } } do
+			solid(f, V(3.6, 0.25, 3.6), c * at(s[1], 2.7, s[2]), rgb(196, 186, 160), M.SmoothPlastic)
+			deco(f, V(0.4, 2.6, 0.4), c * at(s[1], 1.3, s[2]), STEEL, M.Metal)
+			for _, x in { -2.6, 2.6 } do
+				solid(f, V(1.5, 1.7, 1.5), c * at(s[1] + x, 0.85, s[2]), rgb(120, 40, 36), M.SmoothPlastic)
+			end
+		end
+		words(deco(f, V(18, 3, 0.1), c * at(-8, 9.4, 29.4), rgb(36, 32, 30), M.Wood), "CHICKEN PLATE 11   WINGS 7   SWEET TEA 2", rgb(236, 220, 180), Enum.Font.PermanentMarker)
+		put(f, c, "Boxes", 22, 26, 20)
+	end,
+	Barber = function(f, c, spot) -- three chairs down the wall, mirrors over the counter, chairs to wait in
+		put(f, c, "Counter", 14, 22, 0, V(5, 3.4, 2.2))
+		put(f, c, "Register", 15.4, 22, 180, V(1.35, 1.3, 1.6), 3.4)
+		spot:SetAttribute("Home", V(14, 0, 24.6))
+		solid(f, V(1.6, 0.3, 20), c * at(-23, 3, 14), rgb(78, 62, 50), M.Wood)
+		for k = 0, 2 do
+			local z = 7 + k * 7
+			put(f, c, "BarberChair", -19, z, 90, V(2.8, 4.4, 4))
+			shelf(f, c, "Haircut", -18, z)
+			deco(f, V(0.2, 4, 3.4), c * at(-23.7, 6, z), rgb(150, 170, 176), M.Glass)
+			for b = 0, 3 do -- clippers, combs, spray
+				deco(f, V(0.24, 0.5 + b % 2 * 0.3, 0.24), c * at(-23.1, 3.5, z - 1 + b * 0.55), ({ rgb(40, 40, 44), rgb(120, 130, 134), rgb(96, 40, 36), rgb(50, 66, 84) })[b + 1], M.SmoothPlastic)
+			end
+		end
+		for k = 0, 3 do -- the wait
+			solid(f, V(2, 1.7, 2), c * at(20, 0.85, 6 + k * 2.6), rgb(40, 40, 44), M.SmoothPlastic)
+			solid(f, V(0.4, 2, 2), c * at(21.2, 2.4, 6 + k * 2.6), rgb(40, 40, 44), M.SmoothPlastic)
+		end
+		words(deco(f, V(12, 2.6, 0.1), c * at(-2, 9.4, 29.4), rgb(30, 30, 34), M.Wood), "CUTS 15   FADES 20   LINE UPS 10", rgb(220, 220, 214), Enum.Font.Oswald)
+	end,
 	Phones = function(f, c, spot)
 		for k = -1, 1 do
 			put(f, c, "JewelCase", k * 5, 17, 0, V(4.6, 3.6, 2.3))
