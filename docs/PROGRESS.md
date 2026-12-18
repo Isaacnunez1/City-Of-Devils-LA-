@@ -131,9 +131,48 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Trial period: money made with a crew earns a recruitment offer the Kingpin approves~~ (Round 109)
    - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
-**5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+**5. Next:** the "Later" list in ROADMAP.md, and the one open item in section 0 above (The Flats' home streets re-laid tight).
+   - [x] ~~Prison yard~~ (Rounds 133 to 148: the whole County Jail)
+   - [x] ~~More districts~~ (Rounds 77 to 124)
+   - [x] ~~City events~~ (Round 110)
+   - [x] ~~Tattoos~~ (Round 141)
+   - [x] ~~The laptop~~ (Round 149: crew pages on a big screen, plus home cameras)
+   - [ ] Crew logos on clothes
+   - [ ] Proximity voice chat
+   - [ ] AI conversations with people
+   - [ ] Monetization
 
 ---
+
+## Round 149 (Dec 18, 2026): the laptop and home cameras
+
+**What I did**
+- **A laptop you set up at home.** It's an old laptop on a folding card table, $380 at the pawn shops (Lucky Pawn and Civic Square's pawn shop). You place it like any furniture, and a burglar can carry it off (F) like a TV.
+- **E on it opens the laptop screen**, a dark desktop with two programs down the side:
+  - **Crew:** your crew pages from the phone (members, Vault, war, heists, promotions, everything), on a bigger screen.
+  - **Cameras:** every home camera in every place you rent.
+- **Home cameras**, $140 at the same pawn shops: a small white camera on a stand with a little red recording light. Place one in any place you rent and point it where you want to watch.
+- **Looking through a camera:** the screen goes grainy grey like cheap CCTV. It shows the camera name, the date and time, a blinking red REC, and Prev / Laptop / Next buttons. The health bars and prompts hide while you watch. You can check your other places from one laptop: who's at the door, whether your machines are still there.
+- Only the owner can open it. Anyone else gets a password screen. Walk more than 12 studs away, get cuffed or go down, and it shuts.
+
+**Tested in Studio**
+- Made the laptop and the camera models and added them to the model list.
+- Rented 485 Flats Ave, then set up a laptop and two cameras.
+- Opened the laptop.
+  - First fix: the Crew tab was blank, because the crew pages only drew while the phone was open. They now draw on the laptop too.
+  - After that it showed "You're on your own… Start it, $2,500" (the no-crew page).
+- Camera 1 showed the kitchen and the mattress. Camera 2 showed the front door with me standing in it. Both had the grey filter, the timestamp and REC.
+- Walked away: the feed and the laptop shut. The camera, the view, the health bars and the prompts all came back as before.
+- The console is clean.
+
+**What to test**
+- Buy a laptop and a camera at the pawn shop, place them at home, and press E on the laptop. In my test the E prompt didn't show from the test tool's camera angle, so I opened it from the server. Please check that E works when you're looking at it.
+- With a friend: have them try your laptop (they should get the password screen), and break in and carry it off.
+
+**Decisions**
+- Cameras only work in places you rent, not on the street.
+- The camera sees from where you place it, facing the way it faces, tipped a little down. There's no turning it from the laptop yet.
+- The laptop shows the same crew pages as the phone rather than new ones. The roadmap said "management on the phone (laptop later)", and this is that, on a bigger screen.
 
 ## Round 148 (Dec 18, 2026): County Jail, step 16: the infirmary and the hospital transfer
 

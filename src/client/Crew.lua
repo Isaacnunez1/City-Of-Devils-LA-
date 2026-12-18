@@ -628,7 +628,7 @@ end
 
 function draw()
 	local focus = game:GetService("UserInputService"):GetFocusedTextBox()
-	if not app.page.Visible or focus and focus:IsDescendantOf(list) then
+	if not (app.page.Visible or list.Parent ~= app.page) or focus and focus:IsDescendantOf(list) then -- (or the laptop has it)
 		return
 	end
 	local at = list.CanvasPosition
@@ -728,4 +728,15 @@ remotes:WaitForChild("Org").OnClientEvent:Connect(function(new)
 	draw()
 end)
 
-return {}
+-- The laptop (Client.Laptop) shows these same pages on its bigger screen: it borrows the list.
+local Crew = {}
+function Crew.into(parent)
+	list.Parent = parent
+	screen = "home"
+	act("look")
+	draw()
+end
+function Crew.back()
+	list.Parent = app.page
+end
+return Crew

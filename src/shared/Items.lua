@@ -334,4 +334,7 @@ return {
 	TV = { Kind = "Machine", Name = "TV", Price = 450, Weight = 10, W = 5, D = 2, Power = 1, Decor = { Screen = true, Take = true }, Note = "A big screen on a cheap stand. First thing a thief grabs" },
 	FloorLamp = { Kind = "Machine", Name = "Floor lamp", Price = 60, Weight = 5, W = 2, D = 2, Power = 1, Decor = { Light = true, Take = true }, Note = "Warm light, yellow shade" },
 	Rug = { Kind = "Machine", Name = "Rug", Price = 90, Weight = 6, W = 6, D = 4, Power = 0, Decor = { Flat = true }, Note = "Covers the worst of the floor" },
+	-- Round 149: Laptop = opens Client.Laptop (your crew on a big screen, your cameras), Cam = a camera you watch from it
+	Laptop = { Kind = "Machine", Name = "Laptop", Price = 380, Weight = 6, W = 3, D = 3, Power = 1, Decor = { Laptop = true, Take = true }, Note = "Somebody's old laptop on a card table. Your crew and your cameras, from home" },
+	HomeCam = { Kind = "Machine", Name = "Home camera", Price = 140, Weight = 3, W = 2, D = 2, Power = 1, Decor = { Cam = true, Take = true }, Note = "Points the way you set it. Watch it from your laptop, from anywhere" },
 }

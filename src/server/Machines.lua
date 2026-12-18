@@ -656,6 +656,14 @@ local function decor(kind)
 				light.Parent = at
 				live.parts.Glow = light
 			end
+			if d.Cam then -- the little red light that says it's recording
+				local dot = Instance.new("Part")
+				dot.Name = "Rec"
+				dot.Shape = Enum.PartType.Ball
+				dot.Size = Vector3.new(0.12, 0.12, 0.12)
+				dot.Material, dot.Color = Enum.Material.Neon, Color3.fromRGB(220, 40, 30)
+				live.parts.Rec = extra(live, dot, CFrame.new(0.32, body.Size.Y / 2 - 0.55, -body.Size.Z / 2 + 0.12))
+			end
 			if d.Take then -- a break-in: the first thing out the door (Client.Homes hides it from the owner)
 				local steal = Use.prompt(body, "Take", def.Name, 1.5, Enum.KeyCode.F)
 				steal.Name = "Steal"
@@ -677,15 +685,21 @@ local function decor(kind)
 			show(live)
 		end,
 		look = function(live)
-			if d.Screen or d.Light then
+			if d.Laptop then
+				write(live.use, "Open", def.Name)
+			elseif d.Screen or d.Light then
 				local on = live.record.S.On ~= false
 				write(live.use, on and "Turn off" or "Turn on", def.Name)
 			else
 				live.use.Enabled = false -- nothing to do but sit on it (its own prompts) or look at it
 			end
 		end,
-		use = function(_player, live)
-			if d.Screen or d.Light then
+		use = function(player, live)
+			if d.Laptop then
+				if Machines.onLaptop then -- (Server.Laptop)
+					Machines.onLaptop(player, live)
+				end
+			elseif d.Screen or d.Light then
 				live.record.S.On = live.record.S.On == false
 				show(live)
 			end

@@ -145,6 +145,7 @@ Brawl.onOut = Holdup.knocked -- knocked out: anybody can go through your pockets
 Brawl.init()
 Theft.init() -- before the cars: it puts the locks on them
 require(script.Parent.Breakout).init() -- after Theft: it adds to Nando's answers
+require(script.Parent.Laptop).init() -- sets Machines.onLaptop
 Cars.init()
 Traffic.init()
 Patrol.init()
