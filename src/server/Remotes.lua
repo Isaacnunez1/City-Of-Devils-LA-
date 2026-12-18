@@ -14,7 +14,7 @@ folder.Parent = ReplicatedStorage
 
 local EVENTS = {
 	"Say", "Shoot", "Reload", "ShotFx", "Notify", "BigMessage",
-	"PhoneAsk", "PhoneMessage", "OrgNews", "Waypoint", "Offer",
+	"PhoneAsk", "PhoneMessage", "OrgNews", "Waypoint", "Offer", "Primer",
 	"Goods", "Place", "StoreOpen", "StoreMove", "StoreClose", "ShopOpen", "ShopBuy", "ShopSell",
 	"Org", "OrgDo", "Dialog", "DialogPick", "WorldSound",
 	"StockOpen", "StockBuy", "Closet", "ClosetWear", "Mirror", "UseItem",

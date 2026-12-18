@@ -201,6 +201,7 @@ return {
 		Ozzie = { Name = "Ozzie (Terminal 4)", Asks = { "What are you paying?", "Where do I bring it?" } }, -- Server.Dock
 		Hollis = { Name = "Hollis (Sol Seco)", Asks = { "Where you at?", "What you got?" } }, -- Server.GunRun
 		Iron = { Name = "Somebody who needs a piece", Asks = { "Where you at?" } }, -- Server.GunRun
+		Cousin = { Name = "Nene (cousin)", Asks = { "What should I do?", "Where's Beto?" } }, -- Server.Primer
 		Teo = { Name = "Teo (Estrella del Sur)", Asks = { "What do you need?", "Where do I bring it?", "When are you there?" } }, -- Server.ShipRun
 	},
 

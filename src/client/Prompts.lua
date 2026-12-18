@@ -12,6 +12,10 @@ local UserInputService = game:GetService("UserInputService")
 local UIKit = require(script.Parent.UIKit)
 local make = UIKit.make
 
+local Prompts = {
+	hint = nil, -- function(prompt) -> one plain line to show under it, or nil (Client.Primer)
+}
+
 local WIDTH, HEIGHT = 340, 42
 local PAD = {
 	[Enum.KeyCode.ButtonX] = "X", [Enum.KeyCode.ButtonY] = "Y",
@@ -133,6 +137,26 @@ ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 		action.Position = UDim2.fromOffset(0, prompt.ObjectText ~= "" and 3 or 11)
 	end
 	write()
+	local hint = Prompts.hint and Prompts.hint(prompt)
+	if hint then -- something you've never used: one line under the label, dim and small
+		local below = make("BillboardGui", {
+			Adornee = prompt.Parent, AlwaysOnTop = true, LightInfluence = 0,
+			Size = UDim2.fromOffset(WIDTH, 26),
+			SizeOffset = Vector2.new(prompt.UIOffset.X / WIDTH, prompt.UIOffset.Y / 26 - (HEIGHT / 2 + 17) / 26),
+		}, holder)
+		prompt.PromptHidden:Once(function()
+			below:Destroy()
+		end)
+		prompt.Triggered:Once(function() -- used now: the line goes
+			below:Destroy()
+		end)
+		local line = UIKit.round(UIKit.label(hint, below, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+			BackgroundTransparency = 0.35, BackgroundColor3 = UIKit.DARK, TextColor3 = UIKit.GREY, TextSize = 14,
+		}), 6)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9) }, line)
+	end
 
 	local amount = make("NumberValue", {}, gui)
 	amount.Changed:Connect(turn)
@@ -184,4 +208,4 @@ for _, prompt in CollectionService:GetTagged("Private") do
 	private(prompt)
 end
 
-return {}
+return Prompts

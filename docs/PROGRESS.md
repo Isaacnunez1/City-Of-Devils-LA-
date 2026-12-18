@@ -14,7 +14,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place~~ (Round 111)
    - [x] ~~ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district~~ (Round 112)
    - [x] ~~NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up~~ (Round 113)
-   - [ ] A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)
+   - [x] ~~A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)~~ (Round 114)
    - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
    - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
    - [ ] The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)
@@ -107,6 +107,34 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+
+---
+
+## Round 114 (Dec 18, 2026): a guide in the phone and the street
+
+No pop-ups, no arrows, no tracker card. Everything a new player learns comes from the phone or from the thing they walk up to.
+
+**Your cousin Nene** (a new contact, "Nene (cousin)"):
+- On your very first day she texts you five times in your first minute and a bit: where you are, that Beto by the plaza pays cash for packages (and she marks him on your Maps), that the phone has Maps, Bank and a Guide, to eat and drink, and to watch the cops and cameras.
+- Text her **"What should I do?"** any time. She answers with the next thing for where you are: see Beto, then save about $300, then rent a place, then get gear from Chuy, then find a crew. After that: "check the Guide".
+- **"Where's Beto?"** marks him on your map again.
+- She only does the first-day texts once per player (saved).
+
+**The Guide app** (new tile on the phone, second spot):
+- Short plain pages. Four are open from the start: Getting started, Your phone, Staying alive, Making money.
+- Seven more open when you get there: Your own place and Redline (when you rent), Dirty and clean money (first dirty cash), Cops and jail (first time wanted or jailed), Guns (once you have the dealer's number), Crews and blocks (when you join a crew), Cars (your first car). When one opens Nene texts "put something in your Guide about ... read it".
+- The list says how many pages are still closed ("7 more pages open as you get there.").
+
+**Small hints near things:** the first times you walk up to an ATM, a door for rent, a shop counter, Beto, Chuy, the dealer, Ray or a mirror, one dim line shows under the prompt ("Money in the bank stays yours when you die."). Once you've used that kind of thing it never shows again (saved).
+
+**Tested in Studio:** Nene's five texts came in on time and Beto got marked on the map. "What should I do?" said to go see Beto. The Guide app showed the four open pages; I got wanted and "Cops and jail" opened by itself while the list was on screen; the page reads well. At the ATM the hint line was under the prompt, and after using the ATM it was gone for good. No errors.
+
+**Decisions for you to check:**
+- The contact is your cousin Nene. Her texts are lowercase street texting, like Beto's.
+- Pages use the plain words of the game (Redline is race fuel, "octane", "mix"). All text is in `Shared.Primer`, easy to change.
+- Hints are one line and only until you've used that kind of thing once.
+
+**To test:** play on a new account (or after a wipe): read Nene's texts, open the Guide app, walk to the ATM and a FOR RENT door.
 
 ---
 
