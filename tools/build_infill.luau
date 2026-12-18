@@ -403,6 +403,27 @@ function I.kingsdale()
 	return tostring(r) .. " | " .. total .. " houses"
 end
 
+-- Jade Row (JadeBuilder): every block but the night market, packed like The Flats
+function I.jade()
+	bins = nil
+	local rng = Random.new(9940)
+	local total = 0
+	local Jd = require(script.Parent.JadeBuilder)
+	local r = stage("Infill_Jade", function(f)
+		for i = 1, #Jd.X - 1 do
+			for j = 1, #Jd.Z - 1 do
+				if not (i == Jd.MARKET[1] and j == Jd.MARKET[2]) then
+					local x0, x1, z0, z1 = Jd.blockOf(i, j)
+					x0, x1, z0, z1 = x0 + Jd.WALK, x1 - Jd.WALK, z0 + Jd.WALK, z1 - Jd.WALK
+					total += I.block((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, f, rng)
+					task.wait()
+				end
+			end
+		end
+	end)
+	return tostring(r) .. " | " .. total .. " houses"
+end
+
 -- Cars along every curb and trees along the sidewalks (the owner's photos in docs/art/refs).
 -- The cars are scenery (CurbCar), not ParkedCar: those turn into real cars at the start, and
 -- hundreds of real cars would be too much for the server. Gaps are left for drivers to pull in.
@@ -533,7 +554,9 @@ function I.curbs()
 		local c4, t4 = grid(f, rng, Cz.X, { -350, -210, -70 }, Cz.X[1], Cz.X[#Cz.X], -362, 52, { palms = true })
 		local Kd = require(script.Parent.KingsdaleBuilder) -- Kingsdale (after Ceniza, for the same reason)
 		local c5, t5 = grid(f, rng, { -910, -770, -630, -490 }, Kd.Z, -922, -372, -362, 222, { palms = true })
-		said = (c1 + c2 + c3 + c4 + c5) .. " cars, " .. (t1 + t2 + t3 + t4 + t5) .. " trees"
+		local Jd = require(script.Parent.JadeBuilder) -- Jade Row (after Kingsdale)
+		local c6, t6 = grid(f, rng, Jd.X, { -1190, -1050, -910 }, Jd.AREA[1] + 2, Jd.AREA[2] - 2, Jd.AREA[3] + 2, -894)
+		said = (c1 + c2 + c3 + c4 + c5 + c6) .. " cars, " .. (t1 + t2 + t3 + t4 + t5 + t6) .. " trees"
 	end)
 	return tostring(r) .. " | " .. tostring(said)
 end
@@ -556,11 +579,15 @@ local ACROSS = { -- streets running north and south: x, name, z from, z to
 	{ 1050, "Sotol St", -400, 40 },
 	-- Kingsdale: Frontera West's streets carry on north past the B6 ramp, and Zanja St runs along the river
 	{ -910, "Zanja St", -400, 240 }, { -770, "Polvo St", -400, 240 }, { -630, "Cerco Ave", -400, 240 }, { -490, "Alambre St", -400, 240 },
+	-- Jade Row, south of Canyon Fwy
+	{ 490, "Lotus St", -1340, -890 }, { 630, "Pearl Ave", -1340, -890 }, { 770, "Bamboo St", -1340, -890 }, { 910, "Orchid Ave", -1340, -890 },
+	{ 1050, "Ginger St", -1340, -890 },
 }
 local ALONG = { -- streets running east and west: z, name, x from, x to
 	{ -354, "Sereno St", -930, 480 }, { -210, "Calle Ceniza", -930, 480 }, { -70, "Ash St", -930, 480 }, -- on west through Kingsdale
 	{ 70, "7th St", -930, 480 }, { 210, "Mission Rd", -930, 480 }, { 350, "Frontera St", -930, 480 },
 	{ -350, "Sereno St", 470, 1070 }, { -210, "Calle Ceniza", 470, 1070 }, { -70, "Calle San Miguel", 470, 1070 },
+	{ -1190, "Jade Row", 440, 1070 }, { -1050, "Lantern St", 440, 1070 }, { -910, "Hill St", 440, 1070 },
 	{ 70, "Dos Rios Rd", 470, 1360 }, { 210, "Garita St", 470, 1360 }, { 350, "Frontera St", 470, 1360 }, { 468, "Hwy 66", 470, 1360 },
 }
 local function streetOf(p, out)
@@ -585,7 +612,9 @@ local function streetOf(p, out)
 end
 
 local function district(p)
-	if p.X > 470 and p.Z < 56 then
+	if p.X > 440 and p.Z < -880 then
+		return "Jade Row"
+	elseif p.X > 470 and p.Z < 56 then
 		return "Barrio Ceniza"
 	elseif p.X > 470 then
 		return "La Línea"
@@ -635,6 +664,9 @@ function I.rentable()
 		table.insert(houses, m)
 	end
 	for _, m in housesIn({ "Infill_Kingsdale" }) do
+		table.insert(houses, m)
+	end
+	for _, m in housesIn({ "Infill_Jade" }) do
 		table.insert(houses, m)
 	end
 	for _, m in houses do

@@ -1875,8 +1875,8 @@ local FAR = {
 	-- name, x from / to, z from / to, what's there
 	-- (map version 2, Dec 17: a smaller city, everything closer)
 	{ "Downtown", -490, 350, -1380, -960, "towers" },
-	{ "Jade Row", 490, 1050, -1330, -960, "mid" },
-	-- (the Industrial Belt and Kingsdale are built now: tools/build_belt.luau, tools/build_kingsdale.luau)
+	-- (the Industrial Belt, Kingsdale and Jade Row are built now: tools/build_belt.luau, tools/build_kingsdale.luau,
+	-- tools/build_jade.luau)
 }
 F.FAR = FAR
 

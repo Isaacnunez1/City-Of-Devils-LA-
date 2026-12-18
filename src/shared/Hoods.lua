@@ -54,6 +54,15 @@ Hoods.DISTRICTS = {
 			{ "Zanja Bottoms", "Polvo Row", "Cerco Lots", "Under the Ramp" },
 		},
 	},
+	{
+		-- tools/build_jade.luau: south of Canyon Fwy, east of R7, the hills behind it
+		Name = "Jade Row", West = 4, North = -9, Box = { 449, 1069, -1313, -890 },
+		Grid = {
+			{ "Jade Towers", "Jade Plaza", "Golden Row", "Pacific Square" },
+			{ "Lotus & Jade", "Night Market", "Lotus Center", "Ginger Row" },
+			{ "Hillside Courts", "Lantern Row", "Bamboo Lots", "Orchid Towers" },
+		},
+	},
 }
 
 local function inside(d, position)

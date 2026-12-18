@@ -311,6 +311,11 @@ function Stores.init()
 			Stores.shelf(part, part:GetAttribute("Stock"))
 		end
 	end
+	for _, part in game:GetService("CollectionService"):GetTagged("StockStall") do -- stalls out in the city (Jade Row's night market)
+		if part:IsA("BasePart") then
+			Stores.shelf(part, part:GetAttribute("Stock"))
+		end
+	end
 
 	Security.on(Remotes.StockBuy, { rate = 4, burst = 8, types = { "string", "string" } }, function(player, name, what)
 		local stock = Stock[name]

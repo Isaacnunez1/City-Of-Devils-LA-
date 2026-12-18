@@ -64,7 +64,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
-   - [ ] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86). Next: Jade Row
+   - [ ] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87). Next: Jade Row's shops that pay, sneaker wires and murals
    - [ ] Step 8: Downtown
    - [ ] Step 9: The Hills and the north desert
 
@@ -83,6 +83,25 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 87 (Dec 18, 2026): Jade Row
+
+Jade Row is built: 12 blocks south of Canyon Fwy, from the R7 freeway east to Ginger St, with the hills behind it. The far shapes that stood there are gone.
+
+- **The Jade Gate** stands over Jade Row where it comes in off R7: red posts on stone bases, a green tiled roof with a gold ridge, "JADE ROW" on both faces and a row of paper lanterns under the beam.
+- **Jade Row itself** (the street at z -1190) has strings of red lanterns hung across it twice a block. A third of them light up at night.
+- **Stacked mini-malls,** the LA kind with a second floor of shops: Jade Plaza, Pacific Square and Lotus Center. Each has a walkway with a railing along the top floor, stairs at one end, a parking lot in front and a lit pole sign. Two-floor shop rows fill three more blocks. The shop names are things like Pho 88, Happy Dumpling, Boba Time, Kim's Tofu House and Karaoke; they're signs for now.
+- **The night market:** a whole block of stalls under lanterns, in two lanes, with tables at the back and a "NIGHT MARKET FRI SAT SUN" sign. Two of the stalls sell food: dumplings ($6), skewers ($5) and milk tea ($4).
+- **Apartments** on three blocks, and **30 packed houses** in the gaps, with **27 new homes to rent** (on Lotus St, Pearl Ave, Bamboo St, Orchid Ave, Ginger St, Lantern St and Hill St). Every one of the 262 old addresses stayed exactly where it was, and every home has a room inside.
+- Curb cars and trees on every street, power lines, a wall along the foot of the hill, two bus stops, and short ramps down from the freeways' edges.
+- Jade Row is a district now: 12 blocks you can take, with their own names on the Maps app (Jade Plaza, Night Market, Lantern Row and so on).
+- **Tested:** in a play test, 12 people walked Jade Row. At a night market stall I pressed E, the menu came up, I bought skewers and $5 came out of my cash. No errors.
+- **Fixed:** the lantern on each stall hung in your face at the counter; it's higher now.
+- **Decisions:**
+  - The streets have their own names (Lotus, Pearl, Bamboo, Orchid, Ginger, Lantern St, Hill St), not Ceniza's, because the freeway separates them.
+  - There's no street along Canyon Fwy: its deck is the edge of the first row of blocks, like the river wall in Kingsdale.
+  - The night market stalls sell food at any hour, every day (the "Fri Sat Sun" sign is just for the look), so you can always eat there.
+- **To test:** walk under the gate at night, eat at the night market, rent a house on Lantern St, and climb the stairs of a mini-mall to the top walkway.
 
 ## Round 86 (Dec 18, 2026): Kingsdale comes alive
 
