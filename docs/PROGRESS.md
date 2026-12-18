@@ -23,6 +23,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)
    - [ ] Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)
    - [ ] Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)
+   - [ ] "You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)
    - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
 
 **00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**

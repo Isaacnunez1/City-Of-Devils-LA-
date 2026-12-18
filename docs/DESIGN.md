@@ -373,6 +373,11 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
    - **They remember you:** the first order comes through Beto ("Beto gave me your number"); after that the client is saved in your phone under their own name and texts you directly. Fast, careful deliveries make them like you (better tips, more orders, sometimes a tip-off or a favor); late or lost boxes make them stop ordering or complain to Beto (less trust).
    - **Small surprises, now and then:** a client tries to stiff you, a cop car is parked on their street so they tell you to circle the block, the wrong person opens the door, a client asks for a second box tomorrow.
    - Keep it inside The Flats for beginners, and keep the boxes as stereos, sneakers and car parts (section 14).
+16. **"You've chosen this life" is too much (owner, 2026-12-18):** the full-screen message on your first crime covers the screen and almost pauses the game. Keep the meaning (from your first crime on, other players can fight and rob you), but make it subtle:
+   - **No full-screen message and no pause.** The game never stops or blocks you for it.
+   - While you're still protected, the health bar has a small, quiet mark (a thin outline or small badge on its end) that shows you're protected. On your first crime it **cracks and fades away** with a short sound, in the moment, while you keep playing.
+   - **A phone notification** slides in like any other ("You're in it now. People can come for you."), and soon after a text from Beto, or your first-day contact, says it in their own words ("Heard what you did. You're out here for real now. Watch your back.").
+   - The Guide app gets a page about it (what protection was, what changed).
 
 ## 13. Also planned (approved)
 
