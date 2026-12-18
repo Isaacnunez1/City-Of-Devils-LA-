@@ -1481,37 +1481,104 @@ function B.hills()
 	terrain:SetMaterialColor(M.LeafyGrass, rgb(96, 90, 66))
 	terrain:SetMaterialColor(M.Ground, rgb(108, 96, 78))
 	terrain:SetMaterialColor(M.Sandstone, rgb(112, 98, 84))
+	return B.hillSign()
+end
 
-	-- each letter is strokes on a 4 wide x 6 tall grid: x1, y1, x2, y2
-	local LETTERS = {
-		L = { { 0, 0, 0, 6 }, { 0, 0, 4, 0 } },
-		O = { { 0, 0, 0, 6 }, { 4, 0, 4, 6 }, { 0, 0, 4, 0 }, { 0, 6, 4, 6 } },
-		S = { { 0, 0, 4, 0 }, { 4, 0, 4, 3 }, { 0, 3, 4, 3 }, { 0, 3, 0, 6 }, { 0, 6, 4, 6 } },
-		D = { { 0, 0, 0, 6 }, { 0, 0, 3, 0 }, { 0, 6, 3, 6 }, { 3, 0, 4, 1.2 }, { 3, 6, 4, 4.8 }, { 4, 1.2, 4, 4.8 } },
-		I = { { 2, 0, 2, 6 } },
-		A = { { 0, 0, 2, 6 }, { 4, 0, 2, 6 }, { 0.8, 2.2, 3.2, 2.2 } },
-		B = { { 0, 0, 0, 6 }, { 0, 0, 4, 0 }, { 0, 3, 3.6, 3 }, { 0, 6, 3.6, 6 }, { 4, 0, 4, 3 }, { 3.6, 3, 3.6, 6 } },
-	}
+-- The sign on the hill, the way the big one in LA stands: tall square white letters in one straight
+-- line, every letter on the same level on a graded shelf cut into the slope, a steel frame behind each.
+-- Only the letters and the shelf: B.hillSign() can be rerun on its own (then CityBuilder.streaming()).
+B.SIGN = { z = -532, base = 64, tall = 44, wide = 30, stroke = 8, gap = 9, space = 26 }
+-- each letter is boxes on its own grid (0..1 across, 0..1 up): { x0, y0, x1, y1 }, or a slanted
+-- bar { "/", x0, y0, x1, y1 } from one point to the other. Thickness is SIGN.stroke.
+local LETTERS = {
+	L = { { 0, 0, 0.3, 1 }, { 0, 0, 1, 0.19 } },
+	O = { { 0, 0, 0.29, 1 }, { 0.71, 0, 1, 1 }, { 0, 0, 1, 0.19 }, { 0, 0.81, 1, 1 } },
+	S = { { 0, 0.81, 1, 1 }, { 0, 0.5, 0.29, 1 }, { 0, 0.41, 1, 0.59 }, { 0.71, 0, 1, 0.5 }, { 0, 0, 1, 0.19 } },
+	D = { { 0, 0, 0.29, 1 }, { 0, 0.81, 0.8, 1 }, { 0, 0, 0.8, 0.19 }, { 0.71, 0.12, 1, 0.88 } },
+	I = { { 0, 0, 1, 1 } },
+	A = { { "/", 0.14, 0.05, 0.47, 0.9 }, { "/", 0.86, 0.05, 0.53, 0.9 }, { 0.2, 0.3, 0.8, 0.46 }, { 0.32, 0.82, 0.68, 1 } },
+	B = { { 0, 0, 0.29, 1 }, { 0, 0.81, 0.76, 1 }, { 0, 0.41, 0.8, 0.59 }, { 0, 0, 0.82, 0.19 }, { 0.66, 0.56, 0.93, 0.89 }, { 0.71, 0.11, 1, 0.47 } },
+}
+function B.hillSign()
+	local S = B.SIGN
+	local terrain = workspace.Terrain
+	local only = RaycastParams.new()
+	only.FilterType = Enum.RaycastFilterType.Include
+	only.FilterDescendantsInstances = { terrain }
+	local function ground(x, z)
+		local r = workspace:Raycast(V(x, 500, z), V(0, -700, 0), only)
+		return r and r.Position.Y or 0
+	end
+	-- how wide the whole name is, so it sits in the middle
+	local text = "LOS DIABLOS"
+	local width = 0
+	for letter in string.gmatch(text, ".") do
+		width += letter == " " and S.space or ((letter == "I" and S.stroke + 3 or S.wide) + S.gap)
+	end
+	width -= S.gap
+	local x0 = -width / 2
+	-- the shelf: level dirt under the whole line, sloping down in front where the hill is lower
+	for x = x0 - 12, x0 + width + 12, 4 do
+		for dz = -14, 40, 4 do
+			local z = S.z + dz
+			local top = S.base - math.max(0, dz - 6) * 0.9 -- level for 20 studs, then down the slope
+			local g = ground(x, z)
+			if top > g + 0.5 then
+				terrain:FillBlock(CFrame.new(x, (g - 4 + top) / 2, z), V(4.2, top - g + 4, 4.2), M.Ground)
+			end
+		end
+	end
 	return stage("HillSign", function(f)
-		local scale, x = 7, -205
-		for letter in string.gmatch("LOS DIABLOS", ".") do
+		local paint = { rgb(234, 231, 222), rgb(228, 226, 218), rgb(236, 232, 220), rgb(226, 223, 214) }
+		local steel = rgb(68, 66, 62)
+		local x, n = x0, 0
+		for letter in string.gmatch(text, ".") do
 			if letter == " " then
-				x += 22
+				x += S.space
 				continue
 			end
-			local z = -548
-			local base = height(x + 14, z - 4) + 5 + rng:NextNumber(-2, 2)
-			for _, s in LETTERS[letter] do
-				local a = V(x + s[1] * scale, base + s[2] * scale, z)
-				local b = V(x + s[3] * scale, base + s[4] * scale, z)
-				local stroke = deco(f, V(1.5, 7, (b - a).Magnitude + 6.5), CFrame.lookAt((a + b) / 2, b, V(0, 0, 1)), WHITE, M.SmoothPlastic)
-				stroke.Size = V(6.5, 1.5, stroke.Size.Z)
+			n += 1
+			local w = letter == "I" and S.stroke + 3 or S.wide
+			local face = paint[n % #paint + 1]
+			local function point(u, v)
+				return V(x + u * w, S.base + v * S.tall, S.z)
 			end
-			for _, dx in { 5, 23 } do
-				deco(f, V(1.4, 40, 1.4), at(x + dx, base - 2, z - 3), rgb(120, 110, 98), M.Wood)
+			-- the sheet-metal letter, 2 studs deep, standing straight up
+			for _, b in LETTERS[letter] do
+				if b[1] == "/" then
+					local a, c = point(b[2], b[3]), point(b[4], b[5])
+					local bar = deco(f, V(S.stroke, (c - a).Magnitude, 2), CFrame.new(), face, M.SmoothPlastic)
+					bar.CFrame = CFrame.fromMatrix((a + c) / 2, (c - a).Unit:Cross(V(0, 0, 1)), (c - a).Unit)
+				else
+					local a, c = point(b[1], b[2]), point(b[3], b[4])
+					deco(f, V(c.X - a.X, c.Y - a.Y, 2), CFrame.new((a + c) / 2), face, M.SmoothPlastic)
+				end
 			end
-			x += 40
+			-- grime: a darker band where the rain runs off the bottom
+			deco(f, V(w, 2.4, 2.06), CFrame.new(x + w / 2, S.base + 1.2, S.z), face:Lerp(rgb(120, 108, 92), 0.35), M.SmoothPlastic).Transparency = 0.5
+			-- the frame behind it: legs into the hill, rails across, a brace
+			local back = S.z - 4
+			local legs = letter == "I" and { 0.5 } or { 0.2, 0.8 }
+			for _, u in legs do
+				local lx = x + u * w
+				local g = ground(lx, back)
+				local top = S.base + S.tall - 3
+				deco(f, V(1.2, top - g + 3, 1.2), CFrame.new(lx, (top + g - 3) / 2, back), steel, M.Metal)
+				deco(f, V(1, 1, 3.2), CFrame.new(lx, top - 2, S.z - 2.4), steel, M.Metal) -- arm to the letter
+				deco(f, V(1, 1, 3.2), CFrame.new(lx, S.base + 6, S.z - 2.4), steel, M.Metal)
+			end
+			for _, v in { 0.3, 0.75 } do
+				deco(f, V(w * 0.75, 0.8, 0.8), CFrame.new(x + w / 2, S.base + v * S.tall, back), steel, M.Metal)
+			end
+			if #legs == 2 then
+				local a, c = V(x + 0.2 * w, S.base + 0.3 * S.tall, back), V(x + 0.8 * w, S.base + 0.75 * S.tall, back)
+				local brace = deco(f, V(0.7, (c - a).Magnitude, 0.7), CFrame.new(), steel, M.Metal)
+				brace.CFrame = CFrame.fromMatrix((a + c) / 2, (c - a).Unit:Cross(V(0, 0, 1)), (c - a).Unit)
+			end
+			x += w + S.gap
 		end
+		-- a dirt service track along the shelf, in front of the letters
+		deco(f, V(width + 20, 0.2, 6), CFrame.new(0, S.base + 0.1, S.z + 5), rgb(120, 104, 84), M.Ground)
 	end)
 end
 
