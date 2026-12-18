@@ -310,6 +310,16 @@ function Down.cleanup(player)
 	end
 end
 
+-- Admin panel: on your feet now, at full health. False if they weren't down.
+function Down.up(player)
+	if not state[player] then
+		return false
+	end
+	local humanoid = humanoidOf(player)
+	standUp(player, humanoid and humanoid.MaxHealth or 100)
+	return true
+end
+
 -- Test hooks
 function Down.hurt(player)
 	local humanoid = humanoidOf(player)

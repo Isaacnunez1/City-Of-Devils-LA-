@@ -11,7 +11,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
-   - [ ] FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place (DESIGN.md 12b item 13)
+   - [x] ~~FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place~~ (Round 111)
    - [ ] ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district
    - [ ] NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up
    - [ ] A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)
@@ -106,6 +106,25 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 111 (Dec 18, 2026): test tools in the admin panel
+
+Your playtest list comes first now, in the order you wrote it. This is the first item: a way out when the game catches you while you're testing.
+
+- **Opening the panel:** the Admin app on the phone, as before, or press **F2** anywhere. In jail the phone is taken away, so a small "Admin" button sits at the top right of the screen there, for admins only.
+- **New buttons under each player:**
+  - **Out of jail:** lets them out at once, back where people start.
+  - **Clear wanted:** wanted level gone. A cop who already has them in cuffs lets go and leaves them alone for a minute.
+  - **Heal / up:** full health, food and water. Somebody who's down and bleeding out gets back up.
+  - **+$1,000:** test cash. It works in the published game too, and the bank history calls it "Admin test cash".
+- **New tab, "Go to":** where you start, Beto, Lefty (wherever he is right now), the ER, the port, The Flats and each district. You land outdoors at street level. If you're in a car, you get out first.
+- Everything is written in the admin log, and only admins (you and `Config.Admins`) can use it. Anybody else who tries to use these buttons gets banned as a cheater, the same as before.
+
+**Tested in Studio:** I got jailed, opened the panel with F2 from the cell (the Admin button showed), pressed "Out of jail" and was back on the street. +$1,000 gave $1,000. I went down, and "Heal / up" got me up at full health. A cop put me in cuffs, I pressed "Clear wanted", the cuffs came off and he didn't book me. Every place in "Go to" worked. No errors.
+
+**Fixed while testing:** clearing wanted didn't stop a cop who already had you in cuffs from booking you, because closing his talk counted as "go quietly". The district spots also dropped you inside buildings or on roofs. Both are fixed.
+
+**To test (in the published game):** press F2, try each button on yourself, and try "Go to" a few times. You'll need to publish again to get this round in the live game.
 
 ## Round 110 (Dec 18, 2026): city events
 

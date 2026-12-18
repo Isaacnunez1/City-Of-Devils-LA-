@@ -319,7 +319,9 @@ local function caught(unit, player)
 		end
 	end
 	local function quiet()
-		finish(book, player, unit)
+		if held[player] == unit then -- not if they were let go meanwhile (Police.letGo)
+			finish(book, player, unit)
+		end
 	end
 	local function ask()
 		local story = Police.cover(player) -- Server.Jobs: where they work, if they've been lately
@@ -876,6 +878,22 @@ end
 
 function Police.units() -- for tests and the admin panel
 	return units
+end
+
+-- The admin panel's "Clear wanted": any cop who has them lets go and leaves them be for a minute.
+function Police.letGo(player)
+	if held[player] then
+		free(player) -- first: closing the cop's talk counts as "go quietly" while he still has them
+		Dialog.close(player)
+	end
+	Police.ordered[player] = nil
+	told[player], hot[player], gaveUp[player] = nil, nil, nil
+	for _, unit in units do
+		if unit.target == player then
+			unit.target = nil
+		end
+		unit.blind[player] = os.clock() + 60
+	end
 end
 
 function Police.leaving(player)
