@@ -87,6 +87,7 @@ local Threads = {
 
 		-- County issue
 		JailShirt = { Slot = "Top", Name = "County shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(172, 90, 44), Duty = true },
+		TrusteeShirt = { Slot = "Top", Name = "Trustee shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(86, 108, 96), Duty = true }, -- jail trustees (Server.Jail)
 		JailPants = { Slot = "Bottom", Name = "County pants", Price = 0, Parts = one(107677980027566, "Pants"), Tint = rgb(255, 158, 92), Duty = true },
 
 		-- Police issue (Duty = never for sale)

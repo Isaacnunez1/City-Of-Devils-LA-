@@ -722,6 +722,71 @@ function J.dayroom(f)
 	return m
 end
 
+-- Jail jobs (Server.Jail): the pot sink in the kitchen (PotSink), the mop bucket by the chow hall door
+-- (MopBucket; spots MopSpot with Near = where it is, in words), the book cart by the release window
+-- (BookCart; spots BookSlip on the cell bars) and the barber chair (BarberChair; spot Barber to sit in).
+function J.jobs(f)
+	local m, _, mark = fresh(f, "Jobs", "Jobs")
+	-- pots: a deep steel sink against the kitchen's back wall, and the pots waiting for it
+	local sink = solid(m, V(2.4, 0.3, 3.4), C * at(-84.7, 3, -44), STEEL, M.Metal)
+	sink.Name = "PotSink"
+	solid(m, V(2.2, 2.85, 3.2), C * at(-84.7, 1.42, -44), rgb(96, 100, 98), M.Metal)
+	deco(m, V(1.8, 0.1, 2.8), C * at(-84.7, 3.13, -44), rgb(40, 42, 44), M.Metal)
+	deco(m, V(0.2, 1.4, 0.2), C * at(-85.7, 3.8, -44), STEEL, M.Metal)
+	deco(m, V(0.8, 0.16, 0.16), C * at(-85.35, 4.45, -44), STEEL, M.Metal)
+	for k = 0, 2 do
+		cyl(m, 1.1 - k * 0.15, 1.8 - k * 0.3, C * at(-84.6, 0.55 + k * 1.05, -46.6), k == 1 and rgb(70, 72, 72) or STEEL, M.Metal)
+	end
+	-- the mop and its bucket
+	local bucket = cyl(m, 1.4, 1.6, C * at(-47.4, 0.7, -33.6), rgb(176, 150, 52), M.Plastic)
+	bucket.Name = "MopBucket"
+	deco(m, V(1.3, 0.06, 1.3), C * at(-47.4, 1.3, -33.6), rgb(76, 72, 58), M.Glass).Transparency = 0.3
+	deco(m, V(0.14, 5.2, 0.14), C * at(-47.9, 2.6, -32.9) * CFrame.Angles(0.2, 0, 0.12), rgb(150, 120, 80), M.Wood)
+	deco(m, V(1, 0.5, 0.6), C * at(-47.6, 0.3, -33.5) * CFrame.Angles(0.2, 0, 0.12), rgb(196, 190, 170), M.Fabric)
+	for _, s in {
+		-- (each more than 5 studs from any stool or chair, or its Sit prompt takes the E key)
+		{ -72, -38, "the chow hall door" }, { -72, -60, "the chow line" }, { -55, -35, "the chow hall" },
+		{ -14, -44, "the TV" }, { 0, -36, "the yard door" }, { -25, -64, "the cells" }, { 15, -64, "the cells" },
+		{ 38, -58, "the phones" }, { -30, -55, "the laundry" }, { 20, -47, "the steel tables" },
+	} do
+		mark("MopSpot", C * at(s[1], 0, s[2])):SetAttribute("Near", s[3])
+	end
+	-- the book cart: paperbacks with the covers torn off
+	local cart = solid(m, V(2.2, 0.2, 3.6), C * at(43, 2.8, -48), rgb(70, 74, 76), M.Metal)
+	cart.Name = "BookCart"
+	solid(m, V(2.2, 0.2, 3.6), C * at(43, 1, -48), rgb(70, 74, 76), M.Metal)
+	for _, x in { -1, 1 } do
+		for _, z in { -1.7, 1.7 } do
+			deco(m, V(0.12, 2.6, 0.12), C * at(43 + x, 1.6, -48 + z), STEEL, M.Metal)
+			cyl(m, 0.25, 0.5, C * at(43 + x, 0.25, -48 + z) * CFrame.Angles(0, 0, pi / 2), rgb(30, 30, 32), M.Rubber)
+		end
+	end
+	for row = 0, 1 do
+		for n = 0, 8 do
+			local tone = ({ rgb(140, 60, 50), rgb(60, 80, 110), rgb(190, 176, 130), rgb(70, 100, 70) })[rng:NextInteger(1, 4)]
+			deco(m, V(1.5, rng:NextNumber(0.8, 1.2), 0.32), C * at(43, (row == 0 and 1.6 or 3.4), -49.5 + n * 0.36) * CFrame.Angles(rng:NextNumber(-0.12, 0.12), 0, 0), tone, M.Plastic)
+		end
+	end
+	for i = 0, 7 do
+		mark("BookSlip", C * at(-35 + i * 10 - 2.5, 4.5, -68.72) * turn(pi))
+	end
+	-- the barber chair: a plastic chair, a scrap of mirror, a towel
+	local c = C * at(38, 0, -35)
+	local seat = solid(m, V(1.9, 0.25, 1.8), c * at(0, 1.8, 0), rgb(120, 60, 46), M.Plastic)
+	seat.Name = "BarberChair"
+	solid(m, V(1.9, 2.2, 0.2), c * at(0, 3, 0.9) * CFrame.Angles(0.12, 0, 0), rgb(120, 60, 46), M.Plastic)
+	for _, lx in { -0.8, 0.8 } do
+		for _, lz in { -0.75, 0.75 } do
+			deco(m, V(0.14, 1.7, 0.14), c * at(lx, 0.85, lz), rgb(64, 66, 68), M.Metal)
+		end
+	end
+	deco(m, V(1.6, 0.1, 0.5), c * at(0, 4.1, 0.95), rgb(206, 200, 186), M.Fabric)
+	deco(m, V(2.4, 3, 0.08), C * at(38, 5.6, -30.6), rgb(150, 160, 162), M.Glass).Reflectance = 0.35
+	words(deco(m, V(2.6, 0.8, 0.06), C * at(38, 7.7, -30.66), rgb(196, 190, 170), M.Fabric), "CUTS", rgb(40, 40, 44), Enum.Font.PermanentMarker)
+	mark("Barber", c * turn(0))
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -733,6 +798,7 @@ function J.build()
 		J.wing(f)
 		J.chow(f)
 		J.dayroom(f)
+		J.jobs(f)
 	end)
 end
 

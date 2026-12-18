@@ -24,12 +24,40 @@ return {
 	GuardOff = 0.2, -- share of what's left
 	GuardAdds = 60, -- if you asked the wrong one
 
+	-- Jail jobs (Server.Jail): pots in the kitchen (part PotSink), the mop (MopBucket, then wet spots
+	-- MopSpot one by one), the book cart (BookCart, then a request slip on a cell's bars), the clippers
+	-- (BarberChair: somebody sits down, you cut). Pay goes on your books, time off counts against
+	-- the same share of a sentence as laundry. Stops = how many spots one round is.
+	-- Trustee: after this many jobs (laundry loads count), better pay, a bigger share of time off and
+	-- the trustee shirt.
+	Jobs = {
+		Pots = { Hold = 8, Pay = 4, Off = 10 },
+		Mop = { Stops = 4, Hold = 3, Pay = 6, Off = 18 },
+		Cart = { Stops = 4, Hold = 1.5, Pay = 6, Off = 18 },
+		Barber = { Hold = 6, Pay = 4, Off = 10, Wait = 8 },
+		Shut = { Lockdown = true, Count = true },
+		Trustee = { After = 12, Pay = 1.5, Most = 0.45 },
+		Lines = {
+			Pots = { "Scrape 'em, don't just wet 'em.", "Rinse is free. Soap ain't.", "Lou sees a dirty pot, you hear about it." },
+			Mop = "Mop's yours. Wet floor over by %s. Then the next one.",
+			Cart = "Cart's yours. Slips on the bars mean somebody wants a book.",
+			Done = "That's the round. $%d on your books%s.",
+			Shut = "Not now. Everybody's on their door.",
+			Busy = "You're already on a job.",
+			Theirs = "That's somebody else's.",
+			Empty = "Nobody in the chair. Stand by it, somebody'll sit down.",
+			Thanks = { "Clean. Appreciate you.", "Line it up the same next time.", "Not bad. Not bad at all.", "Finally. Somebody in here can cut." },
+			Trustee = "Okafor says you're a trustee now. Better pay, more time off. Don't make him regret it.",
+		},
+	},
+
 	VouchLoads = 6, -- loads folded before the old man puts in a word
 	VouchPay = 1.15, -- what that's worth when you sell to Chuy
 
 	Inmates = {
 		{ Key = "Deacon", Name = "Deacon", Seed = 9, Lines = {
 			"Laundry's on the wall over there. Every load you fold, they knock a little off. That's the only honest thing in here.",
+			"Want work? Pots in the kitchen, the mop by the chow hall door, the book cart by the release window, or the clippers if you're any good. Work enough, they make you a trustee.",
 			"Bail window's next to the phones. It gets cheaper the longer you sit.",
 			"Guards walk the same way every time. Took me a year to notice.",
 			"Nobody in here did it. Ask anybody.",

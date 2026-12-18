@@ -62,6 +62,8 @@ local wing = {} -- the parts that matter: camera, door, doorAt (closed), bag
 local walkOut -- (player, title, text): set further down, once the people are known
 local seats = {} -- [spot part] = the Objects.seat spot: { pos, seat, look, user }
 local ate = {} -- [player] = the chow they already ate at (a County.Schedule entry)
+local rounds = {} -- [player] = { kind, left, list, stop }: on the mop or the book cart
+local barber = {} -- part = the BarberChair spot, chair = the chair you cut at
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -108,6 +110,7 @@ local function show(player)
 	player:SetAttribute("Books", jail and jail.Books or nil)
 	player:SetAttribute("JailedFor", jail and jail.Why or nil)
 	player:SetAttribute("NoPhone", jail and not jail.Phone or nil)
+	player:SetAttribute("Trustee", jail and jail.Trustee or nil)
 end
 
 function Jail.bail(player)
@@ -171,6 +174,7 @@ local function out(player, title, text, walk)
 	local left, dirty = data.Jail.Books or 0, math.min(data.Jail.BooksDirty or 0, data.Jail.Books or 0)
 	data.Jail = nil
 	booking[player] = nil
+	Jail.quit(player)
 	player:SetAttribute("Books", nil)
 	if left - dirty > 0 then -- what's left on your books, in cash
 		Inventory.addCash(player, left - dirty, "back from your books")
@@ -218,6 +222,34 @@ local function knock(player, seconds)
 end
 
 -- Work ------------------------------------------------------------------------------------
+-- One job done: time off (up to the share of the sentence work can take), pay on your books, and
+-- a trustee after enough of them. Returns the seconds off and the dollars.
+local function earn(player, pay, off, why)
+	local jail = of(player)
+	if not jail then
+		return 0, 0
+	end
+	local T = County.Jobs.Trustee
+	local most = County.Sentence[jail.L] * (jail.Trustee and T.Most or County.Fold.Most)
+	off = math.clamp(most - (jail.Worked or 0), 0, off)
+	pay = jail.Trustee and math.ceil(pay * T.Pay) or pay
+	jail.Worked = (jail.Worked or 0) + off
+	jail.Jobs = (jail.Jobs or 0) + 1
+	knock(player, off)
+	books(player, pay, why)
+	if not jail.Trustee and jail.Jobs + (jail.Loads or 0) >= T.After then
+		jail.Trustee = true
+		show(player)
+		task.spawn(Looks.change, player)
+		task.delay(2, Remotes.notify, player, County.Jobs.Lines.Trustee)
+	end
+	return off, pay
+end
+
+local function shut()
+	return phase and County.Jobs.Shut[phase.Is] == true
+end
+
 local function laundry(part)
 	local fold = County.Fold
 	local prompt = Use.prompt(part, "Fold a load", "", fold.Hold)
@@ -243,12 +275,9 @@ local function laundry(part)
 		end
 		last[player] = os.clock()
 		jail.Loads += 1
-		local most = County.Sentence[jail.L] * fold.Most
-		local off = math.clamp(most - (jail.Worked or 0), 0, fold.Off)
-		jail.Worked = (jail.Worked or 0) + off
-		knock(player, off)
-		books(player, fold.Pay, "laundry")
-		Remotes.notify(player, (off > 0 and "One load. " .. math.ceil(off) .. " seconds off, " or "One load. That's all the time they'll take off for laundry. ") .. "$" .. fold.Pay .. " on your books.")
+		jail.Jobs = (jail.Jobs or 0) - 1 -- earn counts it, and loads are already counted
+		local off, pay = earn(player, fold.Pay, fold.Off, "laundry")
+		Remotes.notify(player, (off > 0 and "One load. " .. math.ceil(off) .. " seconds off, " or "One load. That's all the time they'll take off for work. ") .. "$" .. pay .. " on your books.")
 	end)
 end
 
@@ -537,6 +566,12 @@ local function where(one) -- where the schedule has them now
 	if now and now.Where == "Cell" and one.cell then
 		return one.cell
 	end
+	if barber.part and not one.post and barber.waiting and barber.waiting() and rng:NextNumber() < 0.35 then -- a haircut
+		local s = seats[barber.part]
+		if s and not s.user then
+			return barber.part.CFrame, nil, barber.part
+		end
+	end
 	local sitAt = now and (now.Where == "Chow" and "Chow" or now.Is == "Free" and rng:NextNumber() < 0.4 and "TVSeat")
 	if sitAt and parts[sitAt] then -- a free stool or chair
 		local free = {}
@@ -574,14 +609,14 @@ local function live(one) -- walks around, stands around, goes where the schedule
 		local seen = phase
 		if seatPart then -- walk up behind it, sit, and stay till the schedule moves on
 			local s = seats[seatPart]
-			local mine = { there = false }
+			local mine = { there = false, one = one }
 			s.user = mine
 			person:go(s.pos, 5.4)
 			if person:alive() and s.user == mine and (person.root.Position - s.pos).Magnitude < 4 then
 				mine.there = true
 				person:sit(CFrame.lookAlong(Vector3.new(s.seat.X, s.pos.Y + Config.SeatHeight, s.seat.Z), s.look))
 				local stay = os.clock() + rng:NextNumber(40, 90)
-				while os.clock() < stay and phase == seen and person:alive() and not (one.until_ and os.clock() < one.until_) do
+				while os.clock() < stay and phase == seen and person:alive() and not mine.done and not (one.until_ and os.clock() < one.until_) do
 					task.wait(0.5)
 				end
 				person:stand()
@@ -804,6 +839,12 @@ local function schedule() -- runs once a second while the place is open
 	lights(County.Phases[now.Is].Dim == true)
 	if before and before.Is == "Count" then
 		clearCount()
+	end
+	if County.Jobs.Shut[now.Is] then -- put the mop away
+		for player in rounds do
+			Jail.quit(player)
+			Remotes.notify(player, County.Jobs.Lines.Shut)
+		end
 	end
 	local sarge = sergeant()
 	if sarge and before then -- not when the place has just opened: it was already running
@@ -1319,6 +1360,200 @@ local function sendBooks(player, userId, amount)
 	Remotes.notify(player, "$" .. amount .. " on " .. other.DisplayName .. "'s books.")
 end
 
+-- Pots in the kitchen: hold to scrub, like laundry.
+local function pots(part)
+	local job = County.Jobs.Pots
+	local prompt = Use.prompt(part, "Scrub pots", "Kitchen", job.Hold)
+	prompt.MaxActivationDistance = 6
+	prompt.PromptButtonHoldBegan:Connect(function(player)
+		if of(player) and player.Character then
+			player.Character:SetAttribute("Act", "Push")
+		end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(player)
+		if player.Character and player.Character:GetAttribute("Act") == "Push" then
+			player.Character:SetAttribute("Act", nil)
+		end
+	end)
+	local last = {}
+	Use.on(prompt, part, function(player)
+		if not of(player) or os.clock() - (last[player] or 0) < job.Hold * 0.85 then
+			return
+		end
+		if shut() then
+			Remotes.notify(player, County.Jobs.Lines.Shut)
+			return
+		end
+		last[player] = os.clock()
+		local off, pay = earn(player, job.Pay, job.Off, "kitchen")
+		Remotes.WorldSound:FireAllClients("Rummage", part.Position)
+		if rng:NextNumber() < 0.35 then
+			speaker("Lou", player)(pick(County.Jobs.Lines.Pots))
+		end
+		Remotes.notify(player, "Pots done. " .. (off > 0 and math.ceil(off) .. " seconds off, " or "") .. "$" .. pay .. " on your books.")
+	end)
+end
+
+-- The mop and the book cart: a round of stops, one at a time, that only you can do.
+function Jail.quit(player)
+	local r = rounds[player]
+	rounds[player] = nil
+	if r and r.stop then
+		r.stop:Destroy()
+	end
+end
+
+local function stop(player)
+	local r = rounds[player]
+	if not r then
+		return
+	end
+	if r.stop then
+		r.stop:Destroy()
+		r.stop = nil
+	end
+	local job = County.Jobs[r.kind]
+	if r.left <= 0 then
+		rounds[player] = nil
+		local off, pay = earn(player, job.Pay, job.Off, r.kind == "Mop" and "mopping" or "book cart")
+		Remotes.notify(player, County.Jobs.Lines.Done:format(pay, off > 0 and ", " .. math.ceil(off) .. " seconds off" or ""))
+		return
+	end
+	local choices = {}
+	for _, spot in r.list do
+		if spot ~= r.last then
+			table.insert(choices, spot)
+		end
+	end
+	local spot = pick(choices)
+	local cf = spot.CFrame
+	r.last = spot
+	local part = Instance.new("Part")
+	part.Anchored, part.CanCollide, part.CanTouch, part.CastShadow = true, false, false, false
+	if r.kind == "Mop" then -- a wet mess on the floor
+		part.Name = "WetFloor"
+		part.Size = Vector3.new(rng:NextNumber(2.6, 4), 0.05, rng:NextNumber(2, 3.2))
+		part.CFrame = CFrame.new(cf.Position + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+		part.Material, part.Color, part.Transparency, part.Reflectance = Enum.Material.Glass, Color3.fromRGB(70, 74, 70), 0.35, 0.15
+	else -- a request slip stuck in the bars
+		part.Name = "BookSlip"
+		part.Size = Vector3.new(0.7, 1, 0.05)
+		part.CFrame = cf
+		part.Material, part.Color = Enum.Material.Fabric, Color3.fromRGB(226, 220, 196)
+	end
+	part.Parent = workspace.City.Jail
+	r.stop = part
+	if r.kind == "Mop" and r.left < job.Stops then
+		Remotes.notify(player, "Next one's by " .. (spot:GetAttribute("Near") or "the tables") .. ".")
+	end
+	local prompt = Use.prompt(part, r.kind == "Mop" and "Mop" or "Hand out a book", "", job.Hold)
+	prompt.MaxActivationDistance = 6
+	prompt.PromptButtonHoldBegan:Connect(function(who)
+		if who == player and player.Character then
+			player.Character:SetAttribute("Act", "Push")
+		end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(who)
+		if who.Character and who.Character:GetAttribute("Act") == "Push" then
+			who.Character:SetAttribute("Act", nil)
+		end
+	end)
+	Use.on(prompt, part, function(who)
+		if who ~= player then
+			Remotes.notify(who, County.Jobs.Lines.Theirs)
+			return
+		end
+		if rounds[player] ~= r or r.stop ~= part then
+			return
+		end
+		r.left -= 1
+		if r.kind == "Cart" then
+			Remotes.WorldSound:FireAllClients("Rummage", part.Position)
+		end
+		stop(player)
+	end)
+end
+
+local function station(part, kind, list, ask)
+	local prompt = Use.prompt(part, ask, "", 0)
+	prompt.MaxActivationDistance = 6
+	Use.on(prompt, part, function(player)
+		if not of(player) then
+			return
+		end
+		if shut() then
+			Remotes.notify(player, County.Jobs.Lines.Shut)
+			return
+		end
+		if rounds[player] then
+			Remotes.notify(player, County.Jobs.Lines.Busy)
+			return
+		end
+		if #list < 2 then
+			return
+		end
+		rounds[player] = { kind = kind, left = County.Jobs[kind].Stops, list = list }
+		stop(player)
+		local first = rounds[player] and rounds[player].last
+		if kind == "Mop" and first then
+			Remotes.notify(player, County.Jobs.Lines.Mop:format(first:GetAttribute("Near") or "the tables"))
+		else
+			Remotes.notify(player, County.Jobs.Lines.Cart)
+		end
+	end)
+end
+
+-- The clippers: stand by the chair and somebody sits down for a cut.
+local function chair(part)
+	local job = County.Jobs.Barber
+	barber.chair = part
+	barber.waiting = function()
+		if shut() then
+			return false
+		end
+		for _, player in Players:GetPlayers() do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and of(player) and (root.Position - part.Position).Magnitude < job.Wait then
+				return true
+			end
+		end
+		return false
+	end
+	local prompt = Use.prompt(part, "Cut hair", "Clippers", job.Hold, Enum.KeyCode.F)
+	prompt.MaxActivationDistance = 6
+	prompt.PromptButtonHoldBegan:Connect(function(player)
+		if of(player) and player.Character then
+			player.Character:SetAttribute("Act", "Push")
+		end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(player)
+		if player.Character and player.Character:GetAttribute("Act") == "Push" then
+			player.Character:SetAttribute("Act", nil)
+		end
+	end)
+	Use.on(prompt, part, function(player)
+		if not of(player) then
+			return
+		end
+		local s = barber.part and seats[barber.part]
+		local sat = s and s.user
+		if not (sat and sat.there and sat.one and not sat.done) then
+			Remotes.notify(player, County.Jobs.Lines.Empty)
+			return
+		end
+		sat.done = true
+		local off, pay = earn(player, job.Pay, job.Off, "a haircut")
+		Remotes.WorldSound:FireAllClients("Rummage", part.Position)
+		local person = sat.one.person
+		task.delay(0.6, function()
+			if person:alive() then
+				person:say(pick(County.Jobs.Lines.Thanks))
+			end
+		end)
+		Remotes.notify(player, "Cut done. " .. (off > 0 and math.ceil(off) .. " seconds off, " or "") .. "$" .. pay .. " on your books.")
+	end)
+end
+
 local function greet(player) -- somebody says something to the new guy
 	task.delay(spots.BookIn and 45 or 9, function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1353,7 +1588,7 @@ function Jail.init()
 			tubes[light] = light.Brightness
 		end
 	end
-	for _, name in { "Chow", "TVSeat" } do
+	for _, name in { "Chow", "TVSeat", "Barber" } do
 		for _, part in parts[name] or {} do
 			local s = { pos = (part.CFrame * CFrame.new(0, 0, 1.6)).Position, seat = part.Position, look = part.CFrame.LookVector }
 			seats[part] = s
@@ -1365,6 +1600,21 @@ function Jail.init()
 		commissary(hatch)
 	end
 	Security.on(Remotes.Books, { rate = 1, burst = 3, types = { "number", "number" } }, sendBooks)
+	local work = place:FindFirstChild("Jobs")
+	if work then
+		barber.part = parts.Barber and parts.Barber[1]
+		for _, part in work:GetChildren() do
+			if part.Name == "PotSink" then
+				pots(part)
+			elseif part.Name == "MopBucket" then
+				station(part, "Mop", parts.MopSpot or {}, "Take the mop")
+			elseif part.Name == "BookCart" then
+				station(part, "Cart", parts.BookSlip or {}, "Push the book cart")
+			elseif part.Name == "BarberChair" then
+				chair(part)
+			end
+		end
+	end
 	local line = place:FindFirstChild("ChowLine", true)
 	if line then
 		chowLine(line)
@@ -1400,6 +1650,7 @@ function Jail.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		booking[player], leaving[player], ate[player] = nil, nil, nil
+		Jail.quit(player)
 		Police.notes[player] = nil
 	end)
 	task.spawn(function()

@@ -428,7 +428,7 @@ local function wearing(player)
 	local data = Data.get(player)
 	local own = Looks.closet(player).Wear
 	if data and data.Jail then
-		return { Shoes = "Slides", Bottom = "JailPants", Top = "JailShirt", Hair = own.Hair }
+		return { Shoes = "Slides", Bottom = "JailPants", Top = data.Jail.Trustee and "TrusteeShirt" or "JailShirt", Hair = own.Hair }
 	end
 	if player:GetAttribute("OnDuty") then
 		return { Shoes = "DutyBoots", Bottom = "DutyPants", Top = "DutyShirt", Layer = "DutyVest", Carry = "DutyBelt", Hair = own.Hair }

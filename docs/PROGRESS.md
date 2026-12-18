@@ -64,7 +64,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The building, part 1: booking (photo, prints, property bag, the uniform) and the walk out through the gate to the bus stop when your time is done~~ (Round 134)
    - [x] ~~The building, part 2: the chow hall and the dayroom (TV with city news, phones, showers)~~ (Round 135)
    - [x] ~~Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window~~ (Round 136)
-   - [ ] Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)
+   - [x] ~~Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)~~ (Round 137)
    - [ ] The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball
    - [ ] Dominoes and chess for bragging rights, the library (pages that teach you something), letters
    - [ ] People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out
@@ -128,6 +128,42 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 137 (Dec 18, 2026): County Jail, step 5: jail jobs and trustees
+
+**What I did**
+- **Four new jobs inside**, besides laundry. Each pays onto your books and takes a little time off. All four share laundry's limit on how much of a sentence work can take off.
+  - **Pots:** a deep steel sink in the kitchen, through the door next to the serving line. Hold E to scrub, the same as folding a load ($4, 10 seconds off). Big Lou sometimes says something about it.
+  - **Mop:** a yellow bucket by the chow hall door. Take the mop, and a wet mess shows up on the floor somewhere ("Wet floor over by the chow line"). Mop it and the next one shows up. Four spots make a round ($6, 18 seconds off).
+  - **Book cart:** a cart of beat-up paperbacks by the release window. Take it, and a paper request slip appears on one cell's bars. Hand out a book and the next slip appears. Four slips make a round ($6, 18 seconds off).
+  - **Clippers:** a plastic chair in the east corner of the dayroom, with a scrap of mirror and a hand-written "CUTS" sign. Stand near it and an inmate comes over and sits down. Hold F to cut his hair ($4, 10 seconds off); he thanks you and gets up.
+  - The mop and cart rounds are yours alone: anyone else who tries your spot is told it's somebody else's. Jobs shut during count and lockdown, and a round you're in the middle of ends there.
+- **Trustees:** after 12 jobs (laundry loads count), Sgt. Okafor makes you a trustee.
+  - You get a muted green trustee shirt instead of the county orange.
+  - Pay goes up by half.
+  - Work can take off up to 45% of your sentence instead of a third.
+- Deacon now tells new people where the work is.
+
+**Tested in Studio**
+- A full mop round: four spots, each one gone when mopped, the next named. At the end: "$6 on your books, 18 seconds off."
+- A full cart round (four slips) and one set of pots.
+- At the barber chair an inmate walked over and sat down after about 20 seconds. Holding F cut his hair and paid $4, and he got up.
+- I set the job count to 11 and scrubbed pots once more. That made me a trustee, and my shirt turned green.
+- Console clean.
+
+**Fixed while testing**
+- A mop spot next to the chow tables lost the E key to a stool's Sit prompt. I moved every mop spot more than 5 studs from any seat.
+
+**What to test**
+- Talk to Deacon, then try each job.
+- Stand by the barber chair for a customer and cut with F.
+- Work your way to trustee and check the shirt and the higher pay.
+
+**Decisions**
+- **Pay:** pots $4, a mop round $6, a cart round $6, a haircut $4. Trustees get 1.5 times that.
+- **Trustee:** comes after 12 jobs, and is kept until you walk out. Next time you're booked you start over.
+- **Haircuts** go only to the NPC inmates for now. Cutting another player's hair comes with the hustles step (tattoos and haircuts).
+- **The book cart** for now only goes to the lower tier of cells.
 
 ## Round 136 (Dec 18, 2026): County Jail, step 4: money on your books and the commissary window
 
