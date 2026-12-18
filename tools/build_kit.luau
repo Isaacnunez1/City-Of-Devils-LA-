@@ -1439,6 +1439,297 @@ function Kit.openAll()
 	return ("%d houses opened, %d of them empty"):format(made, empty)
 end
 
+-- The shop rows open up (owner, Dec 17): every placed ShopRow gets real rooms. Downstairs, three
+-- shops, each its own: shutter down (a dusty stockroom), half up (closed, the shop seen through the
+-- glass) or open (a glass door you push, the lights on). The bay with the back door holds the stairs
+-- up to the flat over the shops. A third of the flats stand empty: their two doors (the back door and
+-- the one off the fire escape) carry Vacant and open for anyone; the rest are lived in and locked.
+-- Built in each row's own frame (the kit copy was mirrored, so the stairs are on its -X side).
+-- Dice from where the row stands: the same every run, and every row a little different.
+local SHOP_FILL = {
+	Snacks = function(f, L, x0, x1)
+		for _, z in { -5, 0, 5 } do
+			prop(f, "SnackShelf", L * at(x0 + 0.8, 0.6, z) * turn(-pi / 2), 1, true)
+		end
+		prop(f, "Fridge", L * at(x1 - 1.5, 0.6, 9.6), 1, true)
+		prop(f, "Fridge", L * at(x1 - 4.2, 0.6, 9.6), 1, true)
+		local counter = prop(f, "Counter", L * at(x1 - 2, 0.6, -6) * turn(pi / 2), 1.2, true)
+		prop(f, "Register", counter.CFrame * at(0, counter.Size.Y / 2, 0), 1, true)
+	end,
+	Phones = function(f, L, x0, x1)
+		local cx = (x0 + x1) / 2
+		prop(f, "GadgetWall", L * at(cx, 2.6, 10.6), 1.1)
+		local case = prop(f, "JewelCase", L * at(cx, 0.6, 4), 1.2, true)
+		prop(f, "Register", case.CFrame * at(1.2, case.Size.Y / 2, 0), 1, true)
+		prop(f, "PawnShelf", L * at(x0 + 1, 0.6, -2) * turn(-pi / 2), 1, true)
+	end,
+	Threads = function(f, L, x0, x1)
+		local cx = (x0 + x1) / 2
+		prop(f, "ClothesRack", L * at(cx, 0.6, -3), 1, true)
+		prop(f, "ClothesRack", L * at(cx, 0.6, 3), 1, true)
+		prop(f, "SneakerWall", L * at(x1 - 0.7, 3.2, 0) * turn(pi / 2), 1.2)
+		prop(f, "SneakerWall", L * at(x1 - 0.7, 3.2, 4) * turn(pi / 2), 1.2)
+		local counter = prop(f, "Counter", L * at(cx, 0.6, 9.4) * turn(pi), 1.2, true)
+		prop(f, "Register", counter.CFrame * at(0, counter.Size.Y / 2, 0), 1, true)
+	end,
+	Barber = function(f, L, x0, x1)
+		for _, z in { -4, 1, 6 } do
+			prop(f, "BarberChair", L * at(x1 - 2.6, 0.6, z) * turn(pi / 2), 1, true)
+			local glass = deco(f, V(0.1, 3.4, 3), L * at(x1 - 0.4, 5.6, z), rgb(110, 118, 120), M.Glass)
+			glass.Reflectance = 0.3
+		end
+		prop(f, "Bench", L * at(x0 + 1.2, 0.6, 0) * turn(-pi / 2), 1, true)
+		poster(f, L * at(x0 + 0.85, 6, 6) * turn(-pi / 2), "FADES\n$15", rgb(214, 206, 186))
+	end,
+	Pawn = function(f, L, x0, x1)
+		for _, x in { x0 + 2.2, x1 - 2.2 } do
+			prop(f, "PawnShelf", L * at(x, 0.6, 10.2), 1, true)
+		end
+		local case = prop(f, "JewelCase", L * at((x0 + x1) / 2, 0.6, 1), 1.2, true)
+		prop(f, "Register", case.CFrame * at(-1.2, case.Size.Y / 2, 0), 1, true)
+	end,
+}
+SHOP_FILL.Office = function(f, L, x0, x1)
+	local cx = (x0 + x1) / 2
+	for _, x in { cx - 1.8, cx + 1.8 } do
+		prop(f, "Counter", L * at(x, 0.6, 3), 1.1, true)
+	end
+	local glass = box(f, V(x1 - x0, 5, 0.2), L * at(cx, 5.2, 4.2), rgb(150, 168, 160), M.Glass)
+	glass.Transparency = 0.7
+	prop(f, "Register", L * at(cx, 2.4, 3), 1, true)
+	prop(f, "Bench", L * at(x0 + 1.2, 0.6, -4) * turn(-pi / 2), 1, true)
+	prop(f, "Boxes", L * at(x1 - 1.6, 0.6, 9.6), 1, true)
+end
+SHOP_FILL.Wash = function(f, L, x0, x1)
+	for x = x0 + 1.6, x1 - 1.4, 2.7 do
+		prop(f, "Washer", L * at(x, 0.6, 10), 1.1, true)
+	end
+	for _, z in { 0, 2.8, 5.6 } do
+		prop(f, "Washer", L * at(x0 + 1.4, 0.6, z) * turn(-pi / 2), 1.1, true)
+	end
+	prop(f, "Bench", L * at(x1 - 1.4, 0.6, -2) * turn(pi / 2), 1, true)
+end
+SHOP_FILL.Garage = function(f, L, x0, x1)
+	prop(f, "ToolChest", L * at(x1 - 1.4, 0.6, 9.6), 1, true)
+	prop(f, "EngineHoist", L * at((x0 + x1) / 2, 0.6, 3), 1, true)
+	prop(f, "Shelf", L * at(x0 + 1, 0.6, 4) * turn(-pi / 2), 1, true)
+	prop(f, "Junk", L * at(x0 + 2.4, 0.6, -5), 0.7)
+end
+SHOP_FILL.Furniture = function(f, L, x0, x1)
+	local cx = (x0 + x1) / 2
+	prop(f, "Couch", L * at(cx, 0.6, -3), 1, true)
+	prop(f, "Couch", L * at(cx, 0.6, 3.5) * turn(pi), 1, true)
+	prop(f, "Mattress", L * at(x1 - 2.6, 0.6, 8) * turn(pi / 2), 1, true)
+end
+SHOP_FILL.Empty = function(f, L, x0, x1)
+	prop(f, "TrashPile", L * at((x0 + x1) / 2, 0.6, 2), 0.9)
+	prop(f, "Boxes", L * at(x1 - 1.6, 0.6, 9.4) * turn(0.5), 1, true)
+end
+-- what a shop sells, from the words on its sign
+local SHOP_WORDS = {
+	{ "Barber", { "PELUQUERIA", "NAILS", "BARBER" } },
+	{ "Phones", { "CELULAR", "VIDEO", "ELECTRIC" } },
+	{ "Office", { "ENVIOS", "SEGUROS", "TAX", "SE RENTA" } },
+	{ "Pawn", { "JOYERIA", "BOTANICA", "EMPENO" } },
+	{ "Threads", { "ZAPATERIA", "FASHION", "ROPA", "TINTORERIA" } },
+	{ "Wash", { "LAVANDERIA", "LAUNDRY" } },
+	{ "Garage", { "LLANTA", "WHEELS", "TALLER", "HERRERIA", "BODEGA" } },
+	{ "Furniture", { "MUEBLES" } },
+}
+local function shopKind(text)
+	text = string.upper(text or "")
+	for _, k in SHOP_WORDS do
+		for _, w in k[2] do
+			if string.find(text, w, 1, true) then
+				return k[1]
+			end
+		end
+	end
+	return "Snacks" -- markets, bakeries, food, 99 cents
+end
+local STEEL = { rgb(142, 144, 140), rgb(96, 110, 100), rgb(120, 118, 112), rgb(150, 130, 96) }
+
+local function stockroom(f, L, x0, x1, r)
+	prop(f, "Shelf", L * at(x1 - 1, 0.6, 4) * turn(pi / 2), 1, true)
+	prop(f, "Boxes", L * at(x0 + 1.6, 0.6, 9.6) * turn(r:NextNumber(-0.3, 0.3)), 1, true)
+	prop(f, "Boxes", L * at(x0 + 1.8, 0.6, 6.8) * turn(r:NextNumber(-0.3, 0.3)), 0.9, true)
+	if r:NextNumber() < 0.6 then
+		prop(f, "TrashPile", L * at((x0 + x1) / 2, 0.6, -2), 0.8)
+	end
+end
+
+function Kit.shopInsides()
+	local W, D, UP, MID, TOP = 36, 24, 0.6, 13, 23
+	local FLOOR = MID + 0.5 -- the flat's floor: the fire escape door's sill
+	local rows, opened, empty = 0, 0, 0
+	for _, m in workspace:GetDescendants() do
+		local shops = m:IsA("Model") and m:FindFirstChild("Shops")
+		if shops and m:FindFirstChild("Escape") then
+			rows += 1
+			local L = m:GetPivot()
+			local here = L.Position
+			local r = Random.new(math.floor(here.X * 7 + here.Z * 13) + 5)
+			for _, old in m:GetChildren() do
+				if old.Name == "Inside" or old.Name == "ShopBay" then
+					old:Destroy()
+				end
+			end
+			local dark = shops:FindFirstChild("Dark")
+			if dark then
+				dark:Destroy()
+			end
+			local back, side -- the back door (into the stair bay) and the flat's door off the fire escape
+			for _, d in shops:GetChildren() do
+				local slab = d.Name == "Door" and d:FindFirstChild("Slab")
+				if slab then
+					local p = L:PointToObjectSpace(slab.Position)
+					if p.Y > MID then
+						side = d
+					else
+						back = d
+					end
+				end
+			end
+			local stairX = back and (L:PointToObjectSpace(back.Slab.Position).X < 0 and -1 or 1) or -1 -- which end the stairs are
+			local inside = model(m, "Inside")
+			-- floors, the walls between the shops, the flat's floor with the stair hole
+			local ground = deco(inside, V(W - 1.6, 0.06, D - 1.6), L * at(0, UP + 0.03, 0), rgb(122, 116, 106), M.Concrete)
+			picture(ground, "GroundGrime", Enum.NormalId.Top, 20, 20, 0.2)
+			for _, x in { -6, 6 } do
+				local split = box(inside, V(0.5, MID - UP - 0.1, D - 1.6), L * at(x, (MID + UP - 0.1) / 2, 0), rgb(150, 142, 126), M.Plaster)
+				for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+					picture(split, "WallGrime", face, 22, 12, 0.3)
+				end
+			end
+			local edge, inner = stairX * 17.2, stairX * 14.4 -- the stairs run between these
+			local function slab(xa, xb, za, zb)
+				box(inside, V(math.abs(xb - xa), 0.6, zb - za), L * at((xa + xb) / 2, FLOOR - 0.3, (za + zb) / 2), rgb(118, 92, 66), M.WoodPlanks)
+				deco(inside, V(math.abs(xb - xa), 0.05, zb - za), L * at((xa + xb) / 2, FLOOR - 0.62, (za + zb) / 2), rgb(186, 178, 160), M.Plaster)
+			end
+			slab(inner, -edge, -11.2, 11.2)
+			slab(edge, inner, -11.2, -2)
+			slab(edge, inner, 9, 11.2)
+			-- the stairs: wooden treads on an invisible ramp, a rail round the hole upstairs
+			local cx, rise, run = (edge + inner) / 2, FLOOR - UP, 18
+			for i = 0, 17 do
+				deco(inside, V(2.8, 0.25, 1.05), L * at(cx, UP + rise * (i + 1) / 18 - 0.125, -9 + i + 0.5), rgb(96, 72, 52), M.Wood)
+				deco(inside, V(2.8, rise / 18, 0.1), L * at(cx, UP + rise * (i + 0.5) / 18, -9 + i + 0.02), rgb(80, 60, 44), M.Wood)
+			end
+			local ang = math.atan2(rise, run)
+			local ramp = box(inside, V(2.8, 0.3, math.sqrt(rise * rise + run * run)), L * at(cx, UP + rise / 2 - 0.15, 0) * CFrame.Angles(-ang, 0, 0), DARK, M.Wood)
+			ramp.Transparency, ramp.Name = 1, "Stairs"
+			local stringer = deco(inside, V(0.3, 1.2, math.sqrt(rise * rise + run * run)), L * at(inner, UP + rise / 2 - 0.4, 0) * CFrame.Angles(-ang, 0, 0), rgb(80, 60, 44), M.Wood)
+			stringer.Name = "Stringer"
+			box(inside, V(0.25, 3, 11), L * at(inner, FLOOR + 1.5, 3.5), IRON, M.Metal).Transparency = 0.6
+			box(inside, V(2.8, 3, 0.25), L * at(cx, FLOOR + 1.5, -2), IRON, M.Metal).Transparency = 0.6
+			for _, z in { -2, 3.5, 9 } do
+				deco(inside, V(0.3, 3.2, 0.3), L * at(inner, FLOOR + 1.6, z), IRON, M.Metal)
+			end
+			deco(inside, V(0.35, 0.25, 11.2), L * at(inner, FLOOR + 3.1, 3.5), IRON, M.Metal)
+			-- the shops
+			for i, bx in { -12, 0, 12 } do
+				local x0, x1 = bx - 5.75, bx + 5.75
+				if bx == -12 then
+					x0 = -17.2
+				elseif bx == 12 then
+					x1 = 17.2
+				end
+				local stairs = bx == stairX * 12
+				if stairs then -- keep clear of the stairs
+					if stairX < 0 then
+						x0 = -14.2
+					else
+						x1 = 14.2
+					end
+				end
+				for _, p in shops:GetDescendants() do -- the kit's shutter and glass come out: each row gets its own
+					if p:IsA("BasePart") and (p.Material == M.Metal or p.Material == M.Glass) then
+						local o = L:PointToObjectSpace(p.Position)
+						if math.abs(o.X - bx) < 5.3 and o.Z > -12.9 and o.Z < -10.9 and o.Y > 0.5 and o.Y < 10.4 then
+							p:Destroy()
+						end
+					end
+				end
+				local bay = model(m, "ShopBay")
+				bay:SetAttribute("Bay", i)
+				local roll = r:NextNumber()
+				local state = roll < 0.4 and "Down" or roll < 0.62 and "Half" or "Open"
+				if stairs and state == "Open" then
+					state = "Half"
+				end
+				bay:SetAttribute("State", state)
+				if state ~= "Down" then -- tags and stains sprayed on the old shutter would hang in the air
+					for _, p in shops:GetDescendants() do
+						if p:IsA("BasePart") and p.Size.Z < 0.1 and (p.Transparency >= 0.4) then
+							local o = L:PointToObjectSpace(p.Position)
+							if o.Z < -11.8 and math.abs(o.X - bx) < 4.7 + p.Size.X / 2 and o.Y - p.Size.Y / 2 < UP + 8.4 then
+								p:Destroy()
+							end
+						end
+					end
+				end
+				local c = L * at(bx, UP + 4.2, -D / 2)
+				local steel = STEEL[r:NextInteger(1, #STEEL)]
+				if state == "Down" then
+					shutter(bay, c, 9.4, 8.4, steel)
+					stockroom(bay, L, x0, x1, r)
+				else
+					local words, board = "", nil
+					for _, sign in shops:GetChildren() do
+						if sign.Name == "ShopSign" and math.abs(L:PointToObjectSpace(sign.Position).X - bx) < 2 then
+							board = sign
+							local label = sign:FindFirstChildWhichIsA("TextLabel", true)
+							words = label and label.Text or ""
+						end
+					end
+					local kind = shopKind(words)
+					bay:SetAttribute("Kind", kind)
+					if state == "Half" then
+						shopGlass(bay, c, 9.4, 8.4, DARK)
+						shutter(bay, c, 9.4, 8.4, steel, r:NextNumber(0.45, 0.7))
+					else
+						shutter(bay, c, 9.4, 8.4, steel, 1)
+						shopGlass(bay, c * at(-2, 0, 0), 5.4, 8.4, DARK)
+						glassDoor(bay, L * at(bx + 2.7, UP, -D / 2), 4, 8.2)
+						deco(bay, V(4, 0.3, 0.45), c * at(2.7, 4.05, 0.35), DARK, M.Metal)
+						bulb(bay, L * at(bx, MID - 0.6, -3), rgb(255, 228, 190), 24, 1.3)
+						bulb(bay, L * at(bx, MID - 0.6, 6), rgb(255, 228, 190), 24, 1)
+						opened += 1
+						if board then -- an open shop lights its sign at night
+							tag(board, "GlowSign")
+						end
+					end
+					SHOP_FILL[kind](bay, L, x0, x1)
+				end
+			end
+			-- the flat upstairs
+			local vacant = r:NextNumber() < 0.35
+			for _, d in { back, side } do
+				d:SetAttribute("Vacant", vacant or nil)
+				d:SetAttribute("Locked", nil)
+			end
+			local s = -stairX -- the far end, away from the stairs
+			if vacant then
+				empty += 1
+				prop(inside, "Mattress", L * at(s * 12, FLOOR, 4) * turn(0.2), 1, true)
+				prop(inside, "TrashPile", L * at(s * 2, FLOOR, -3), 1)
+				prop(inside, "Boxes", L * at(s * 6, FLOOR, 9.4) * turn(0.4), 1, true)
+				prop(inside, "TrashPile", L * at(-s * 9, FLOOR, -8), 0.8)
+			else
+				prop(inside, "Kitchenette", L * at(s * 7, FLOOR, 9.8), 1, true)
+				prop(inside, "Mattress", L * at(s * 13.6, FLOOR, -5), 1, true)
+				prop(inside, "Couch", L * at(0, FLOOR, -9.4) * turn(pi), 1, true)
+				prop(inside, "Boxes", L * at(-s * 9, FLOOR, 9.6), 1, true)
+				standMirror(inside, L * at(s * 16.6, FLOOR, 6) * turn(-s * pi / 2))
+				bulb(inside, L * at(s * 6, TOP - 0.4, 0))
+				bulb(inside, L * at(-s * 8, TOP - 0.4, 4), nil, 20, 0.7)
+				bulb(inside, L * at(stairX * 15.8, MID - 0.6, 6), nil, 16, 0.6) -- over the stairs
+			end
+		end
+	end
+	return ("%d shop rows, %d shops open, %d empty flats"):format(rows, opened, empty)
+end
+
 -- The number by each front door: the real address on homes you can rent, its own made-up
 -- number on every other house (the kit's copies all said the same one). Run after I.rentable().
 function Kit.numbers()

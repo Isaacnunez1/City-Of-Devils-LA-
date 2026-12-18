@@ -23,7 +23,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Warehouse bays inside the Rust St Warehouse~~ (Round 60): the gate lifts and you really drive the box truck in
    - [x] ~~Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing~~ (Round 61)
    - [x] ~~Every packed cottage and fourplex opens: furnished inside, some empty and open, the rest lived in and locked~~ (Round 62)
-   - [ ] The shop rows: shops you can walk into behind the shutters, and the flats upstairs
+   - [x] ~~The shop rows: shops you can walk into behind the shutters, and the flats upstairs~~ (Round 63)
    - [ ] Take the old underground rooms out
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
@@ -74,6 +74,30 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 63 (Dec 17, 2026): the shop rows open
+
+**What's new**
+- **All 22 shop rows (two floors: shops below, a flat above) now have real rooms.** Before, there was only a dark block behind the shutters.
+- **Every shop is its own.** Each one is shut (shutter down, a dusty stockroom behind it), closed for the day (shutter half up, the shop seen through the glass) or open (shutter up, a glass door you push, lights on). 21 are open across the map.
+- **What's inside fits the sign.** A barber has chairs and mirrors, a phone shop has a gadget wall and a glass case, a tire shop or workshop has a tool chest and an engine hoist, a laundromat has washers, an insurance or money-transfer office has a counter behind glass, a furniture shop has couches. Food shops, markets and 99-cent stores have snack shelves, fridges and a register.
+- **The flat upstairs is real.** A back door leads to wooden stairs up to it, and there's also the door off the fire escape. About a third of the flats stand empty, with both doors unlocked: a mattress on the floor and trash. The rest are lived in (kitchen, couch, bed, mirror, lights on) and locked.
+- Graffiti that was sprayed on the old shutters is gone where a shutter is now up, so it doesn't hang in the air.
+
+**What to test**
+- La Línea's crossing street (east, by the checkpoint) has the most open shops. Push a glass door and walk in.
+- Find a shop row whose back door opens (an empty flat), go in and climb the stairs.
+
+**Checks I ran**
+- In Frontera West I opened a glass door and walked into an insurance office with the W key. Then I climbed the stairs in the back with real keys, from the ground floor to the empty flat (about 13 studs up), and walked into it. No errors.
+- Counted the doors in a test: all 20 doors of the empty flats are unlocked, all 24 doors of the lived-in flats are locked, and all 21 shop doors are unlocked.
+
+**Choices I made (please check)**
+- The open shops are only places to walk into for now: you can't buy anything yet, and nobody works the counter. Turning some of them into real stores (like the 11 in Phase 5), with a shopkeeper, can come later.
+- Which shops are open and which flats are empty depends on where each row stands, so it's the same in every server. The stairs always go in the shop with the back door, so that shop is never fully open (shutter down or half up).
+- The fire-escape ladder still stops short of the ground, like real ones, so the stairs inside are the way up.
 
 ---
 

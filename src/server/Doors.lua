@@ -22,7 +22,7 @@ local Doors = {}
 
 local SHUT_AFTER = 45 -- seconds an open door stays open with nobody near it
 local NEAR = 14
-local COMMERCE = { Store = true, Mall = true, Unit1 = true, Unit2 = true, Unit3 = true, Unit4 = true }
+local COMMERCE = { Store = true, Mall = true, Unit1 = true, Unit2 = true, Unit3 = true, Unit4 = true, ShopBay = true }
 
 local all = {} -- [model] = { kind = "swing" or "roll", part, prompt, openedAt }
 local guards = {}
@@ -39,7 +39,7 @@ end
 -- Empty houses (KitBuilder Kit.openAll, attribute Vacant) are left unlocked: anyone can walk in.
 local function vacant(model)
 	local b = building(model)
-	return b and (b:GetAttribute("Vacant") or (b.Parent and b.Parent:GetAttribute("Vacant")))
+	return model:GetAttribute("Vacant") or b and (b:GetAttribute("Vacant") or (b.Parent and b.Parent:GetAttribute("Vacant")))
 end
 
 function Doors.guard(fn)
