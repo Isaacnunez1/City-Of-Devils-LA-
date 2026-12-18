@@ -78,11 +78,35 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Camera app and car radio~~ (Round 100)
    - [x] ~~Crew tags and colors on held blocks~~ (Round 101)
    - [x] ~~Crew heists~~: the warehouse safe (Round 102), the armored truck (Round 103), the port container (Round 104)
-   - [ ] Going down before dying, dragging, the hospital and the ER bill
+   - [x] ~~Going down before dying, dragging, the hospital and the ER bill~~ (Round 105)
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 105 (Dec 18, 2026): going down, dragging, the hospital and the ER bill
+
+You don't die the moment your health runs out any more.
+
+- **Going down:** at zero health you fall on your front. The world goes grey and dim, you hear your heartbeat, and one line at the bottom says how long you have ("Bleeding out 1:53") and whether an ambulance is coming. You can crawl slowly with the move keys, but you can't use anything or shoot.
+- **Bleeding out:** you have about two minutes. Getting shot again while you're down ends it sooner. When it runs out, or somebody finishes you off, it's the normal harsh death: you drop everything and your body can be looted.
+- **The ambulance:** somebody always calls 911 (a text says so after a few seconds). It gets to you in about 45 to 70 seconds, plus more the farther you are from the hospital (about 100 seconds from The Flats). If you're still down when it gets there, the screen goes black and you wake up outside the ER.
+- **County General Hospital:** a new ER on the back of the big tower downtown, on Mercantile St: a lit EMERGENCY sign, a canopy, glass doors, an ambulance parked in the bay and a red curb. Crawl, get dragged or get driven into the ambulance bay and you're treated sooner than the ambulance would get you.
+- **The ER bill:** $600 to $1,400, from the bank first, then cash. If you don't have that much, they take what you have. You keep everything you carry.
+- **Wanted?** A deputy is waiting by your bed. You pay the fine and get booked, the same as being arrested.
+- **Helping:** anyone can hold E on somebody who's down for 5 seconds to get them back up (with a quarter of their health), or press F to drag them by the shoulders. The one dragging walks slowly and can't sprint. Drag them to a car and get in, and they go in the back seat. Drive them to the ER.
+
+**Tested in Studio:** I went down, crawled, waited for the 911 text, got moved into the ER bay and woke up treated outside the doors (bill $1,180 out of $3,000). When I was broke the ER took what I had. I went down again and was finished off: normal death and a new body. No errors.
+
+**Decisions for you to check:**
+- Somebody always calls the ambulance. It isn't a vehicle you see coming: you black out and wake at the ER.
+- Anyone can help you up or drag you, not only your crew. That means a rival can drag you off too.
+- Falling inside the ER bay only gets you treated after 8 seconds, so the hospital doors aren't a safe spot in a gunfight.
+- In jail you don't go down: you die normally and wake up in your cell, as before.
+- I couldn't test dragging and helping up with two players tonight: those need a second person.
+- All numbers are first guesses (`Config.Down`).
+
+**To test:** have a friend shoot you, crawl a bit, then have them hold E to get you up. Go down again and have them drag you (F) to a car and drive you to County General.
 
 ## Round 104 (Dec 18, 2026): crew heists, part 3, the port container
 

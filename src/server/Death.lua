@@ -26,6 +26,7 @@ local Looks = require(script.Parent.Looks)
 
 local Death = {}
 
+local finishers = {} -- [player] = { character, die }: Death.finish
 local living = {} -- [player] = { position, look, description }: kept because a leaving player's character is already gone
 local bodies = {} -- [bodyId] = { ownerId, ownerName, model, part, cash, weapons, viewers }
 
@@ -452,13 +453,34 @@ local function onCharacterAdded(player, character)
 	end)
 
 	local died = false
-	humanoid.Died:Connect(function()
+	local function die()
 		if died then
 			return
 		end
 		died = true
 		onDied(player, character)
-	end)
+	end
+	humanoid.Died:Connect(die)
+	finishers[player] = { character = character, die = die }
+end
+
+-- Dead for real, now (Server.Down: finished off or bled out). The humanoid itself never dies on its own,
+-- so this doesn't wait for the player's device: the body stays where it is and the usual death runs.
+function Death.finish(player)
+	local f = finishers[player]
+	if not f or f.character ~= player.Character then
+		return
+	end
+	local root = f.character:FindFirstChild("HumanoidRootPart")
+	local humanoid = f.character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Health = 0
+		humanoid.WalkSpeed = 0
+	end
+	if root then
+		root.Anchored = true
+	end
+	f.die()
 end
 
 function Death.setup(player)
@@ -471,7 +493,8 @@ end
 function Death.onLeaving(player)
 	local life = living[player]
 	living[player] = nil
-	if not life or not Combat.inCombat(player) then
+	finishers[player] = nil
+	if not life or not (Combat.inCombat(player) or player:GetAttribute("Downed")) then -- leaving while you're down is dying too
 		return
 	end
 	local carried = Inventory.clearCarried(player, "Left mid-fight")

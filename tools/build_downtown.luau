@@ -793,9 +793,95 @@ function D.homes()
 	return n .. " loft flats"
 end
 
+-- County General: the tower on Palmera Blvd between Mercantile St and Civic Blvd (block 5, 2) is the
+-- hospital. Its emergency room is on the back, on Mercantile St: a canopy, the glass doors, a red
+-- EMERGENCY sign, an ambulance, red curb. Parts tagged ERBay (getting there while you're down,
+-- Server.Down) and ERWake (where you stand up after). Curb cars in the bay are taken away, so run this
+-- after InfillBuilder.curbs(). Stage D_Hospital.
+D.HOSPITAL = { x = 140, wall = -1141.6, curb = -1171.4, walk = 0.6 }
+function D.hospital()
+	local h = D.HOSPITAL
+	for _, m in workspace:GetDescendants() do -- no parking in the ambulance bay
+		if m.Name == "CurbCar" and m:IsA("Model") then
+			local p = m:GetPivot().Position
+			if math.abs(p.X - h.x) < 28 and math.abs(p.Z - h.curb) < 10 then
+				m:Destroy()
+			end
+		end
+	end
+	return stage("D_Hospital", function(f)
+		local y, x, w = h.walk, h.x, h.wall
+		local m = model(f, "CountyGeneral")
+		-- the name high on the back of the tower, and on the front over Civic Blvd's side
+		local name = solid(m, V(54, 5, 0.6), at(x, 34, w - 0.4), rgb(214, 210, 198), M.Concrete)
+		words(name, "COUNTY GENERAL HOSPITAL", rgb(40, 60, 92), Enum.Font.GothamBold, Enum.NormalId.Front)
+		-- the canopy over the drive-up, on four posts
+		local roofY, deep, wide = y + 12.5, 17, 44
+		solid(m, V(wide, 1.2, deep), at(x, roofY, w - deep / 2), rgb(196, 192, 182), M.Concrete)
+		solid(m, V(wide + 0.4, 1.6, 0.6), at(x, roofY - 0.2, w - deep), rgb(176, 36, 32), M.Metal) -- red fascia
+		for _, sx in { -1, 1 } do
+			solid(m, V(1.2, 12, 1.2), at(x + sx * (wide / 2 - 1.5), y + 6, w - deep + 1.5), rgb(150, 146, 138), M.Concrete)
+		end
+		for _, sx in { -0.3, 0.3 } do -- lights under it
+			local panel = deco(m, V(6, 0.2, 2), at(x + sx * wide, roofY - 0.7, w - deep / 2), rgb(236, 236, 226), M.Neon)
+			local light = Instance.new("SpotLight")
+			light.Face, light.Range, light.Angle, light.Brightness, light.Color = Enum.NormalId.Bottom, 22, 110, 1.4, rgb(236, 240, 255)
+			light.Parent = panel
+		end
+		local sign = solid(m, V(18, 2.6, 0.4), at(x, roofY + 2.1, w - deep - 0.1), rgb(176, 36, 32), M.Metal)
+		words(sign, "EMERGENCY", rgb(250, 246, 240), Enum.Font.GothamBlack, Enum.NormalId.Front, true)
+		-- the doors: glass in a steel frame, a sign over them
+		local doors = solid(m, V(10, 8.6, 0.3), at(x, y + 4.3, w - 0.3), rgb(150, 170, 176), M.Glass)
+		doors.Transparency = 0.35
+		solid(m, V(10.8, 0.5, 0.5), at(x, y + 8.8, w - 0.3), rgb(70, 74, 78), M.Metal)
+		for _, sx in { -1, 0, 1 } do
+			solid(m, V(0.4, 8.6, 0.5), at(x + sx * 5.2, y + 4.3, w - 0.3), rgb(70, 74, 78), M.Metal)
+		end
+		local lit = deco(m, V(10, 0.2, 3), at(x, y + 9.4, w - 1.6), rgb(240, 240, 230), M.Neon)
+		local glow = Instance.new("PointLight")
+		glow.Range, glow.Brightness, glow.Color = 14, 0.9, rgb(230, 240, 255)
+		glow.Parent = lit
+		local over = solid(m, V(10, 1.3, 0.2), at(x, y + 10.4, w - 0.4), rgb(226, 222, 210), M.SmoothPlastic)
+		words(over, "AMBULANCE ENTRANCE", rgb(176, 36, 32), Enum.Font.GothamBold, Enum.NormalId.Front)
+		-- a bench, an ash-free trash can and a wheelchair left out
+		solid(m, V(6, 0.4, 1.6), at(x - 13, y + 1.6, w - 1.6), rgb(120, 110, 96), M.Wood)
+		solid(m, V(1.8, 3, 1.8), at(x + 10, y + 1.5, w - 1.4), rgb(60, 64, 60), M.Metal)
+		-- red curb: no parking
+		deco(m, V(56, 0.62, 0.5), at(x, y - 0.29, h.curb + 0.3), rgb(168, 40, 34), M.Concrete)
+		-- the ambulance at the doors: a white box truck with a red stripe and its lights
+		local assets = game:GetService("ServerStorage").CityAssets
+		local van = model(m, "Ambulance")
+		local spot = CFrame.new(x + 12, y, w - 10) * CFrame.Angles(0, 0, 0)
+		local body = assets.MotorBox:Clone()
+		body.Anchored, body.CanCollide = true, true
+		body.CFrame = spot * CFrame.new(0, 5.75, 0) * CFrame.new(body:GetAttribute("Off") or Vector3.zero)
+		body.SurfaceAppearance.Color = rgb(232, 230, 222)
+		body.Parent = van
+		for _, sx in { -1, 1 } do
+			for _, z in { -4.97, 3.76 } do
+				local wheel = assets.MotorBoxWheel:Clone()
+				wheel.Anchored, wheel.CanCollide = true, false
+				wheel.CFrame = spot * CFrame.new(sx * 3.54, 1.5, z) * CFrame.Angles(0, sx > 0 and 0 or pi, 0)
+				wheel.Parent = van
+			end
+			deco(van, V(0.1, 0.9, 11.4), spot * at(sx * 4.22, 6.4, 2.2), rgb(176, 36, 32), M.SmoothPlastic)
+		end
+		local bar = deco(van, V(4.6, 0.5, 0.8), spot * at(0, 11.6, -3.1), rgb(200, 40, 36), M.Neon)
+		bar.Name = "LightBar"
+		-- where you get help, and where you stand up after
+		local bay = T.ghost(solid(f, V(46, 14, 34), at(x, y + 7, w - 15), rgb(255, 0, 0)))
+		bay.Name, bay.Transparency = "ERBay", 1
+		bay:SetAttribute("Hospital", "County General")
+		tag(bay, "ERBay")
+		local wake = T.ghost(solid(f, V(2, 1, 2), at(x - 5, y + 0.5, w - 3) * SOUTH, rgb(255, 0, 0)))
+		wake.Name, wake.Transparency = "ERWake", 1
+		tag(wake, "ERWake")
+	end)
+end
+
 function D.all()
 	local out = {}
-	for _, step in { D.ground, D.towers, D.civic, D.bank, D.parking, D.cars, D.row, D.shops, D.far } do
+	for _, step in { D.ground, D.towers, D.civic, D.bank, D.parking, D.cars, D.row, D.shops, D.hospital, D.far } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

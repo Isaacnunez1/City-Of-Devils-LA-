@@ -373,6 +373,9 @@ local function getOut(player, quick)
 	end
 end
 Cars.getOut = getOut
+Cars.onRide = function() -- (who, car) -> true if it took care of it (Server.Down)
+	return false
+end
 
 local function getIn(player, car, index)
 	local seat = car.seats[index]
@@ -551,7 +554,9 @@ local function spawnCar(player, record, cf)
 		Combat.tag(driver)
 	end)
 	Use.on(prompt(right, "Ride", "Get in", 0.2, 6), right, function(who)
-		if car.npc or not car.seats[1].who and not mine(who, car) or speedOf(car) > 9 then
+		if Cars.onRide(who, car) then -- dragging somebody who's down: they go in the back (Server.Down)
+			return
+		elseif car.npc or not car.seats[1].who and not mine(who, car) or speedOf(car) > 9 then
 			return
 		end
 		for i = 2, #car.seats do

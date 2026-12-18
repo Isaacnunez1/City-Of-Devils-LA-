@@ -68,7 +68,7 @@ end
 local function held(player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Stunned") or player:GetAttribute("Cuffed") or player:GetAttribute("InCar") then
+	if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Downed") or player:GetAttribute("Stunned") or player:GetAttribute("Cuffed") or player:GetAttribute("InCar") then
 		return nil
 	end
 	local tool = character:FindFirstChildOfClass("Tool")

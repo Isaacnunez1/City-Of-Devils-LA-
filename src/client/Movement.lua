@@ -152,7 +152,7 @@ RunService.Heartbeat:Connect(function(dt)
 		winded = false
 	end
 	local ahead = not Guns.current() or wish:Dot(workspace.CurrentCamera.CFrame.LookVector) > 0.25 -- nobody sprints backwards
-	local running = wantRun and not player:GetAttribute("InCar") and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp") and not player:GetAttribute("Hauling") and (player:GetAttribute("Load") or 0) <= Config.CarryLimit
+	local running = wantRun and not player:GetAttribute("InCar") and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp") and not player:GetAttribute("Hauling") and not player:GetAttribute("Dragging") and (player:GetAttribute("Load") or 0) <= Config.CarryLimit
 	if running and crouching then
 		crouch(false) -- you can't run like that
 		running = not crouching
@@ -183,7 +183,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if player:GetAttribute("HandsUp") then
 		goal = math.min(goal, Stickup.Walk)
 	end
-	if (player:GetAttribute("Load") or 0) > Config.CarryLimit or player:GetAttribute("Hauling") then -- a drum on a hand truck (Server.Haul) is heavier than anything in your pockets
+	if (player:GetAttribute("Load") or 0) > Config.CarryLimit or player:GetAttribute("Hauling") or player:GetAttribute("Dragging") then -- a drum on a hand truck (Server.Haul) is heavier than anything in your pockets
 		goal *= Config.LoadedSpeed
 	end
 	goal *= (hurt and Config.LimpSpeed or 1) * (1 - stumble * 0.65)

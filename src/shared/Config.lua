@@ -286,6 +286,20 @@ return {
 	FirstBanSeconds = 7 * 24 * 60 * 60, -- first ban: 1 week; any later ban: permanent
 	MaxEarnPerHour = 60000, -- earning faster than this flags the account for review
 
+	-- Going down before dying (Server.Down, Client.Down, DESIGN.md 13b item 8)
+	Down = {
+		Pool = 40, -- health while you're down: the blood you have left
+		Bleed = 120, -- seconds until you bleed out with nobody shooting you
+		HelpUp = 5, -- seconds holding E to get somebody back on their feet
+		UpHealth = 25, -- what they get up with
+		Crawl = 2.4, -- studs a second, on your belly
+		DragLength = 3.2,
+		Ambulance = { 45, 70 }, -- somebody called 911: seconds until it gets to you, plus Far for each 100 studs from the hospital
+		Far = 4,
+		Bill = { 600, 1400 }, -- the ER bill, bank first
+		Treated = 60, -- your health walking out of the ER
+	},
+
 	-- Feedback
 	FeedbackCooldown = 60,
 	FeedbackMaxLength = 500,
