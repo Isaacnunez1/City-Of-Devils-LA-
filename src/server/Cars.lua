@@ -28,6 +28,7 @@ local Goods = require(ReplicatedStorage.Shared.Goods)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Motors = require(ReplicatedStorage.Shared.Motors)
 local Chassis = require(ReplicatedStorage.Shared.Chassis)
+local Smuggle = require(ReplicatedStorage.Shared.Smuggle)
 local Combat = require(script.Parent.Combat)
 local Data = require(script.Parent.Data)
 local Dialog = require(script.Parent.Dialog)
@@ -329,6 +330,9 @@ local function remove(car)
 	car.gone = true
 	byModel[car.model] = nil
 	Machines.dropTrunk(car.trunk)
+	if car.stash then
+		Machines.dropTrunk(car.stash)
+	end
 	if car.owner and out[car.owner] == car then
 		out[car.owner] = nil
 	end
@@ -491,6 +495,35 @@ local function spawnCar(player, record, cf)
 			Remotes.notify(player, "Your car alarm's going off.")
 		end
 		Machines.openTrunk(who, car.trunk)
+	end)
+
+	-- the hidden compartment (Shared.Smuggle): only there if Nando built one. Its prompt is only on for
+	-- the owner and their crew (Client.Drive), on the passenger side, not the trunk.
+	local secret = Use.prompt(right, "Compartment", "", 1.2, Enum.KeyCode.R)
+	secret.Name, secret.MaxActivationDistance, secret.Enabled = "Stash", 6, false
+	function car.hide(level) -- build it, or make it bigger
+		local size = Smuggle.Compartments[level]
+		record.Stash = record.Stash or { Level = level, S = { Items = {}, Cash = 0, Guns = {} } }
+		record.Stash.Level = level
+		secret.ObjectText = size.Name
+		model:SetAttribute("Stash", level)
+		if car.stash then
+			car.stash.def.Name, car.stash.def.Holds = "Compartment: " .. size.Name:lower(), size.Holds
+		else
+			car.stash = Machines.trunk(player, right, { Name = "Compartment: " .. size.Name:lower(), Holds = size.Holds, Trunk = true }, record.Stash.S, function(who)
+				return speedOf(car) < 4 and mine(who, car)
+			end, function(who)
+				return mine(who, car)
+			end)
+		end
+	end
+	if record.Stash and Smuggle.Compartments[record.Stash.Level] then
+		car.hide(record.Stash.Level)
+	end
+	Use.on(secret, right, function(who)
+		if car.stash and mine(who, car) and speedOf(car) < 4 then
+			Machines.openTrunk(who, car.stash)
+		end
 	end)
 
 	for i, seat in car.seats do -- knocked out, dead, or the device let go by itself

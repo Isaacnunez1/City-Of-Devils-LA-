@@ -177,7 +177,7 @@ local function label(car)
 	local ours = friendly(model)
 	local driver = (model:GetAttribute("Driver") or 0) ~= 0
 	local stranger = model:GetAttribute("Driver") == -1 -- somebody who lives here is at the wheel
-	local slow = car.root.AssemblyLinearVelocity.Magnitude < 7 and not model:GetAttribute("Strip")
+	local slow = (car.root.Anchored or car.root.AssemblyLinearVelocity.Magnitude < 7) and not model:GetAttribute("Strip") -- a parked car can keep a stale speed here
 	local open, thief = model:GetAttribute("Open"), model:GetAttribute("Holder") == model:GetAttribute("Driver")
 	local function set(part, name, on)
 		local handle = model:FindFirstChild(part)
@@ -195,6 +195,7 @@ local function label(car)
 	set("Right", "Ride", (ours or driver) and not stranger and slow and not model:GetAttribute("Full"))
 	set("Hatch", "Trunk", ours and slow)
 	set("Hatch", "Pry", not ours and slow)
+	set("Right", "Stash", ours and slow and model:GetAttribute("Stash") ~= nil) -- the hidden compartment
 end
 
 local function add(model)

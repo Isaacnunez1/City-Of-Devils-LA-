@@ -4,10 +4,11 @@
 	The long line comes north into the city on the east lane, a short one goes south on the west.
 	The front car stops at the booth, waits, the arm goes up, it drives off and turns onto Hwy 66,
 	the rest creep up. Cars going south come off Hwy 66 and join their line.
-	The real cars (truck runs) use the same lanes later: this stays out of their way by being local.
+	Real cars use the same lanes: the pretend ones wait behind them, and one that would be inside a real car is not drawn.
 ]]
 
 local Lighting = game:GetService("Lighting")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -22,6 +23,8 @@ local LINES = {
 }
 local GAP = 16.2 -- front of one to the front of the next, standing still
 local CREEP, DRIVE = 7, 34 -- how fast they move up in the line, and drive on the road
+local CLEAR = 8.5 -- a pretend car this close to a real one isn't drawn (it would be inside it)
+local real = {} -- where the players' and the city's real cars are by the booths, found every frame
 
 local shelf = ReplicatedStorage:WaitForChild("FreewayCars", 10)
 if not shelf then
@@ -144,7 +147,7 @@ local function findArms()
 				end
 				local side = math.sign(far[2].Position.X - lane)
 				local hinge = far[2] * CFrame.new(side * far[1].Size.X / 2, 0, 0)
-				arms[m] = { lane = lane, pieces = pieces, hinge = CFrame.new(hinge.Position), side = side, up = 0 }
+				arms[m] = { model = m, lane = lane, pieces = pieces, hinge = CFrame.new(hinge.Position), side = side, up = 0 }
 			end
 		end
 	end
@@ -164,6 +167,11 @@ local function step(line, dt)
 	for i, car in list do
 		local ahead = list[i - 1]
 		local limit = ahead and ahead.z - line.dir * GAP or line.stop
+		for _, at in real do -- a real car in this lane, in front: wait behind it
+			if math.abs(at.X - line.x) < 3.5 and (at.Z - car.z) * line.dir > 3 and (at.Z - line.dir * GAP - limit) * line.dir < 0 then
+				limit = at.Z - line.dir * GAP
+			end
+		end
 		local room = (limit - car.z) * line.dir
 		if room > 0.3 then
 			car.speed = math.min(CREEP, car.speed + 6 * dt, room * 1.6)
@@ -228,9 +236,19 @@ RunService.Heartbeat:Connect(function(dt)
 		findArms()
 	end
 	dt = math.min(dt, 0.1)
+	table.clear(real)
+	for _, model in CollectionService:GetTagged("Car") do
+		local root = model.PrimaryPart
+		if root and (V3(root.Position.X, 0, root.Position.Z) - CENTER).Magnitude < 260 then
+			table.insert(real, root.Position)
+		end
+	end
 	for _, line in LINES do
 		local open = step(line, dt)
 		local arm = armFor(line.x)
+		if arm and (arm.model:GetAttribute("Clear") or 0) > workspace:GetServerTimeNow() then
+			open = true -- a real car or person the agents waved through (Server.Checkpoint)
+		end
 		if arm then
 			arm.up = math.clamp(arm.up + (open and 1 or -1) * dt * 1.2, 0, 1)
 		end
@@ -253,6 +271,16 @@ RunService.Heartbeat:Connect(function(dt)
 		local cf = CFrame.lookAt(V3(where.X, height(where.X, where.Z) + car.lift, where.Z), V3(where.X, height(where.X, where.Z) + car.lift, where.Z) + look)
 		table.insert(parts, car.body)
 		table.insert(frames, cf)
+		local inside = false
+		for _, at in real do
+			if (V3(at.X, 0, at.Z) - V3(where.X, 0, where.Z)).Magnitude < CLEAR then
+				inside = true
+			end
+		end
+		local hide = inside and 1 or 0
+		if car.body.LocalTransparencyModifier ~= hide then
+			car.body.LocalTransparencyModifier, car.front.LocalTransparencyModifier, car.back.LocalTransparencyModifier = hide, hide, hide
+		end
 		if dark then
 			table.insert(parts, car.front)
 			table.insert(frames, cf * CFrame.new(0, -0.3, -car.long))

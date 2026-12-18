@@ -56,6 +56,8 @@ local Deliveries = require(script.Parent.Deliveries)
 local Drones = require(script.Parent.Drones)
 local Crossing = require(script.Parent.Crossing)
 local BorderWatch = require(script.Parent.BorderWatch)
+local Checkpoint = require(script.Parent.Checkpoint)
+local Fausto = require(script.Parent.Fausto)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -111,6 +113,9 @@ Deliveries.init()
 Drones.init()
 Crossing.init()
 BorderWatch.init() -- after Patrol: it adds its trucks to what police cars see
+Checkpoint.init()
+Fausto.init()
+Drones.onDrop = Fausto.dropped
 Death.onDeath(Wanted.drop)
 
 local function onPlayerAdded(player)

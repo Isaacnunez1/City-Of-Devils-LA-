@@ -17,6 +17,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] The Flats' home streets re-laid tight (see Round 45: the blocks are already full of rentable homes, their yards and shop parking, so this means rebuilding those blocks around the homes, not filling gaps)
    - [x] ~~The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it~~ (Round 46)
    - [x] ~~Border patrol and county sheriffs watching the border area for smugglers and anything suspicious~~ (Round 47)
+   - [x] ~~Hidden compartments, searches at the checkpoint, Fausto on the other side paying 3 times the city~~ (Round 48)
    - [ ] Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks (the port's own step moves up)
    - [ ] More rentable homes in the packed-in houses (they're shut for now)
 
@@ -34,6 +35,33 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 48 (Dec 17, 2026): running Redline over the border
+
+**What's new**
+- **Hidden compartments.** Drive your own car onto Nando's pad at the chop shop and talk to him: he builds a hidden compartment into it, cash only. Three sizes: *under the seats* (holds 20 lb, $1,800), *behind the door panels* (40 lb, $4,500) and *a false floor* (70 lb, $9,500). A bigger one later costs less: what you already have counts for half. It takes him 6 seconds. You open it from the passenger side of the car with **R** (only you and your crew see that prompt). It stays with the car for good, like the trunk.
+- **Every car gets searched at the checkpoint, both ways.** Stop in the booth lane and an agent at the booth tells you to stop ("Pull up to the line. Engine off."), walks round your car, asks a question and searches for 7 seconds. Each place is its own roll: your pockets are found 85% of the time, the trunk 80%, a compartment 40% / 25% / 12% depending on its size. Redline, guns and anything illegal get taken; coming north, so does cash over $1,500 in any one place. Caught: they take it, tell you what they found ("They found a hidden compartment with 5 cans of Redline."), and you're wanted for smuggling (level 2 with 8 cans or more). Clean: "You're good. Move along.", and the arm lifts for you. **Drive through without stopping and you're wanted for running the checkpoint.** People on foot get searched the same way.
+- **Fausto, your buyer on the other side.** Once you're in the Redline business (you know the supplier or you carry cans), about 5 minutes later an unknown number texts you: "Una amiga me dio tu número. They say you make the good fuel..." He's saved as *Fausto (other side)*. From then on he texts an order every 20 to 35 minutes: 6 to 14 cans, and a pin on your map to the alley. You have 45 minutes before he finds somebody else.
+- **The alley.** Past the checkpoint, behind the row of shops on the other side: a narrow dead-end alley with graffiti, dumpsters, a burnt-out car, junk, wires overhead and a few weak lamps. Fausto waits at the far end with his arms crossed. Talk to him and he takes the cans (best octane first) and pays **$180 a can at 90 octane, three times the city**, more for better octane. 10 cans at 94 paid $2,020 in the test.
+- **The money has to come back.** It's cash in your hand, and over $1,500 gets taken at the line going north. Put it in the compartment before you queue.
+- **Drone drops count for his orders too** (at the drone's own pay, twice the city).
+- **The line of cars at the crossing makes room for real cars now:** the pretend cars wait behind yours instead of driving through it.
+
+**How to test**
+- Get a car (Ray's lot), drive it onto Nando's pad and talk to him with some cash on you. Pick a compartment.
+- Put cans in it from the passenger side, drive south down the checkpoint road and stop at a booth. Watch the agent come over. Try again with cans in your pockets: they'll almost always be found.
+- Fausto texts you on his own, but it takes about 5 minutes after you first touch Redline. When he does, follow the map pin through the checkpoint to the alley.
+- Drive back north with his cash in the compartment.
+- Tested: searched clean going south, found going north (with the find chance forced to 100%), Fausto's text, his order and paying, Nando building a compartment, running the line. A06 phone: 60 fps, no errors.
+
+**Choices I made**
+- **Fausto's pay is 3 times the city price** as you asked, and he can only be reached through the checkpoint or by drone. How much he asks for and how often are guesses: tell me if it should be more or less often.
+- **The find chances and compartment prices are guesses.** With a false floor you'll get through about 7 times out of 8. Tell me if it should feel riskier.
+- **Passengers only get their pockets searched.** The driver answers for the trunk and the compartment.
+- **Cash under $1,500 going north is fine:** people carry money. More than that is "undeclared" and gets taken.
+- **Being caught is a level-2 chase with 8 cans or more, otherwise level 1.** The agents at the booths act like the border agents from Round 47 (hands up, taser, cuffs, bribe).
+- **The hand-off is a talk prompt, not a cutscene.** He takes what you have up to what he asked for; if you're short he tells you to bring the rest.
+- **Fixed on the way:** car doors could stay locked if the car stopped while still falling a little (its speed got stuck on your phone), and taking things out of a car trunk from the server crashed the step that refreshes the trunk screen.
 
 ## Round 47 (Dec 17, 2026): border patrol and county sheriffs
 

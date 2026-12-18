@@ -678,7 +678,10 @@ end
 
 function Machines.touch(live)
 	if not live.gone then
-		KINDS[live.record.K].look(live)
+		local kind = KINDS[live.record.K] -- a trunk or a compartment (Machines.trunk) has no kind
+		if kind then
+			kind.look(live)
+		end
 		refreshStore(live)
 	end
 end

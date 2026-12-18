@@ -132,6 +132,7 @@ return {
 		Cass = { Name = "Cass", Asks = { "You need anything?" } },
 		Rey = { Name = "Rey", Asks = { "You need anything?" } },
 		Dee = { Name = "Dee", Asks = { "You need anything?" } },
+		Fausto = { Name = "Fausto (other side)", Asks = { "What you need?", "Where you at?" } }, -- Server.Fausto
 	},
 
 	-- The corner

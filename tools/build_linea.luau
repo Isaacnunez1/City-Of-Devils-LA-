@@ -511,9 +511,111 @@ function L.crossing()
 	end)
 end
 
+-- Fausto's alley (Server.Fausto, Shared.Smuggle.Alley): the checkpoint road's west fence opens at its
+-- south end onto a short street, and the street onto an alley between the backs of the shop rows and
+-- another row of backs. Dumpsters, a burnt-out car, tags, one bulb. Run after L.crossing.
+L.ALLEY = { x0 = 778, x1 = 830, z0 = 556, z1 = 796, street = 822 }
+function L.alley()
+	local a = L.ALLEY
+	local r = Random.new(5150)
+	local Kit = require(script.Parent.KitBuilder)
+	-- the gap in the road's west fence
+	local check = workspace.City:FindFirstChild("L_Checkpoint")
+	for _, m in check and check:GetChildren() or {} do
+		if m.Name == "Fence" and math.abs(m:GetPivot().Position.X - 870) < 2 then
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					local z0, z1 = p.Position.Z - p.Size.Z / 2, p.Position.Z + p.Size.Z / 2
+					if p.Size.Z > 40 and z1 > a.z1 - 2 then -- the long pieces: cut short
+						local keep = a.z1 - 2 - z0
+						p.Size = V(p.Size.X, p.Size.Y, keep)
+						p.CFrame = CFrame.new(p.Position.X, p.Position.Y, z0 + keep / 2)
+					elseif p.Position.Z > a.z1 - 2 then
+						p:Destroy()
+					end
+				end
+			end
+		end
+	end
+	return stage("L_Alley", function(f)
+		local top = 0.9
+		-- the street and the alley floor
+		local street = solid(f, V(896 - a.x0, 1.6, a.street - a.z1), at((896 + a.x0) / 2, top - 0.8, (a.z1 + a.street) / 2), rgb(58, 58, 60), M.Asphalt) -- to the checkpoint road
+		picture(street, "GroundGrime", Enum.NormalId.Top, 30, 30, 0.1)
+		litter(f, V(896 - a.x0, 0.02, a.street - a.z1), at((896 + a.x0) / 2, top + 0.01, (a.z1 + a.street) / 2))
+		local floor = solid(f, V(a.x1 - a.x0 + 2, 1.6, a.z1 - a.z0), at((a.x0 + a.x1) / 2 + 1, top - 0.8, (a.z0 + a.z1) / 2), rgb(118, 112, 104), M.Concrete)
+		picture(floor, "GroundGrime", Enum.NormalId.Top, 24, 24, 0.05)
+		litter(f, V(22, 0.02, a.z1 - a.z0), at(818, top + 0.01, (a.z0 + a.z1) / 2))
+		for _ = 1, 9 do -- stains, oil, old water
+			paint(f, V(r:NextNumber(3, 8), 0.04, r:NextNumber(3, 10)), at(r:NextNumber(810, 827), top + 0.02, r:NextNumber(a.z0 + 10, a.z1 - 4)), rgb(40, 38, 36), r:NextNumber(0.35, 0.6))
+		end
+		-- the backs on the west side: two-storey shop rows turned round, their back doors and stairs on the alley
+		local z = a.z0 + 22
+		while z < a.z1 - 16 do
+			local m = Kit.place("ShopRow", f, CFrame.lookAt(V(794, top, z), V(793, top, z)), r:NextInteger(1, #Kit.Looks.ShopRow))
+			Kit.reSign(m, r, { "TALLER", "LLANTERA", "BODEGA", "SE RENTA", "HERRERIA", "ABARROTES" })
+			m:SetAttribute("Shut", true)
+			z += 40
+		end
+		for wz = a.z0 + 40, a.z1 - 20, 40 do -- cinder block between them, wire on top
+			solid(f, V(1, 10, 4.4), at(806, top + 5, wz), rgb(150, 142, 132), M.Concrete)
+		end
+		-- the dead end
+		local wall = solid(f, V(a.x1 - a.x0, 11, 1), at((a.x0 + a.x1) / 2, top + 5.5, a.z0), rgb(160, 150, 136), M.Concrete)
+		picture(wall, "WallGrime", Enum.NormalId.Back, 16, 11, 0.2)
+		T.scrawl(f, CFrame.lookAt(V((a.x0 + a.x1) / 2, top, a.z0 + 0.5), V((a.x0 + a.x1) / 2, top, a.z0 - 1)) * SOUTH, a.x1 - a.x0 - 2, 4)
+		for x = a.x0 + 1, a.x1 - 1, 1.6 do -- razor wire
+			deco(f, V(1.4, 0.8, 0.8), at(x, top + 11.4, a.z0) * CFrame.Angles(r:NextNumber(0, 3), 0, 0), rgb(120, 116, 110), M.DiamondPlate)
+		end
+		-- what's back here
+		for _, d in { { 826, 612, false }, { 826, 668, true }, { 811, 742, false } } do
+			T.dumpster(f, CFrame.lookAt(V(d[1], top, d[2]), V(d[1] + (d[1] > 820 and -1 or 1), top, d[2])), d[3])
+		end
+		for _ = 1, 6 do
+			T.trashCan(f, at(r:NextNumber(808, 828), top, r:NextNumber(a.z0 + 8, a.z1 - 10)))
+		end
+		for _ = 1, 4 do
+			T.junk(f, at(r:NextNumber(808, 828), top, r:NextNumber(a.z0 + 8, a.z1 - 10)))
+		end
+		for _, c in { { 812, 640 }, { 828, 724 }, { 813, 690 } } do -- pallets and crates
+			local cf = at(c[1], top, c[2]) * turn(r:NextNumber(-0.4, 0.4))
+			solid(f, V(4, 0.5, 4), cf * at(0, 0.25, 0), rgb(122, 96, 66), M.WoodPlanks)
+			solid(f, V(2.4, 2.2, 2.4), cf * at(0.4, 1.6, 0.3), rgb(140, 112, 76), M.Wood)
+		end
+		local mattress = deco(f, V(4.4, 0.7, 6.4), at(809.5, top + 2.6, 600) * CFrame.Angles(0, 0.2, 1.1), rgb(176, 164, 140), M.Fabric)
+		mattress.CanCollide = false
+		local burnt = model(f, "CurbCar") -- somebody's car that didn't make it back
+		T.prop(burnt, "Beater3", CFrame.lookAt(V(814, top - 0.8, 668), V(814, top - 0.8, 660)) * CFrame.Angles(0, 0, 0.03), nil, true)
+		for _, p in burnt:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Color = rgb(44, 40, 38)
+				if p:IsA("MeshPart") then
+					p.TextureID = ""
+				end
+				p.Material = M.CorrodedMetal
+			end
+		end
+		-- wires overhead, one bulb, a lamp at the mouth
+		for wz = a.z0 + 30, a.z1, 34 do
+			T.wire(f, V(806, top + 18, wz), V(831, top + 17, wz + r:NextNumber(-8, 8)))
+		end
+		T.wallLamp(f, at(806.6, top + 9, 700) * turn(-pi / 2))
+		T.wallLamp(f, at(829.6, top + 8, 640) * turn(pi / 2))
+		T.streetLamp(f, CFrame.lookAt(V(a.x1 + 4, top, a.z1 + 4), V(a.x1 + 4, top, a.z1 - 4)))
+		T.streetLamp(f, CFrame.lookAt(V(850, top, a.street - 1), V(850, top, a.street - 9)))
+		-- tags on the backs of the shop rows (east side)
+		for wz = a.z0 + 30, a.z1 - 30, 43 do
+			T.graffiti(f, CFrame.lookAt(V(830.4, top + 5, wz + 8), V(829, top + 5, wz + 8)), r:NextNumber(8, 13), ({ "ThrowSnoe", "ThrowDvls", "ThrowHek", "ThrowAsh" })[r:NextInteger(1, 4)])
+		end
+		local spot = deco(f, V(2, 0.1, 2), at(L.ALLEY_SPOT.X, top + 0.01, L.ALLEY_SPOT.Z), WHITE)
+		spot.Name, spot.Transparency = "FaustoSpot", 1
+	end)
+end
+L.ALLEY_SPOT = V(821, 0.9, 700) -- Shared.Smuggle.Alley
+
 function L.all()
 	local out = {}
-	for _, step in { L.ground, L.homes, L.strip, L.under, L.checkpoint, L.crossing } do
+	for _, step in { L.ground, L.homes, L.strip, L.under, L.checkpoint, L.crossing, L.alley } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

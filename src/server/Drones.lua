@@ -33,6 +33,7 @@ local D = Config.Drone
 local V3 = Vector3.new
 
 local Drones = {}
+Drones.onDrop = function() end -- (player, cans) a drop made it (Server.Fausto)
 local runs = {} -- [player] = the flight
 local folder
 
@@ -154,6 +155,7 @@ local function deliver(run)
 	run.model:SetAttribute("Load", 0)
 	run.model.Cargo.Transparency = 1
 	Inventory.addCash(run.player, pay, "Drone drop", "crime")
+	task.spawn(Drones.onDrop, run.player, count) -- Server.Fausto counts it toward his order
 	Moderation.log("Drone", ("Dropped %d cans over the border for $%d"):format(count, pay), run.player)
 	Remotes.Waypoint:FireClient(run.player, run.pad.Position + V3(0, 3, 0), "Your yard", 180)
 end

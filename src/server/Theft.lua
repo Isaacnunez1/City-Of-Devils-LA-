@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Motors = require(ReplicatedStorage.Shared.Motors)
+local Smuggle = require(ReplicatedStorage.Shared.Smuggle)
 local Cars = require(script.Parent.Cars)
 local Data = require(script.Parent.Data)
 local Dialog = require(script.Parent.Dialog)
@@ -436,6 +437,51 @@ local function strip(player, car, pay)
 	end
 end
 
+-- Your own car on his pad: he'll build a hidden compartment into it (Shared.Smuggle), or a bigger one.
+local function compartment(player, car)
+	local torso = nando.HumanoidRootPart
+	local sizes = Smuggle.Compartments
+	local level = car.record.Stash and car.record.Stash.Level or 0
+	if level >= #sizes then
+		nandoSays(Smuggle.Lines.Best)
+		return
+	end
+	local choices = {}
+	local prices = {}
+	for l = level + 1, #sizes do
+		prices[l] = sizes[l].Price - (level > 0 and math.floor(sizes[level].Price / 2) or 0) -- what's there already counts for half
+		table.insert(choices, { "build" .. l, ("%s. Holds %d lb. $%d"):format(sizes[l].Name, sizes[l].Holds, prices[l]) })
+	end
+	table.insert(choices, { "leave", "Not now" })
+	local line = level == 0 and "Yours, huh. I don't take those apart. But I can put a place in it nobody finds. Cash only." or "You want more room? I can do that."
+	Dialog.open(player, torso, "Nando", line, choices, function(key)
+		local l = tonumber(tostring(key):match("^build(%d)$"))
+		if not l or stripping then
+			return
+		end
+		local _, now = parked(player)
+		if now ~= car or car.owner ~= player or Cars.busy(car) then
+			nandoSays(Hot.Nando.Out)
+			return
+		elseif not Inventory.takeCash(player, prices[l], "Nando: hidden compartment") then
+			nandoSays(Smuggle.Lines.Broke)
+			return
+		end
+		stripping = true -- one job at a time
+		nandoSays(pick(Smuggle.Lines.Build))
+		Remotes.WorldSound:FireAllClients("Pry", car.root.Position)
+		task.wait(Smuggle.Build)
+		stripping = false
+		if car.gone then
+			return
+		end
+		car.hide(l)
+		nandoSays(Smuggle.Lines.Built)
+		Remotes.notify(player, "Hidden compartment: " .. sizes[l].Name:lower() .. ". Open it from the passenger side.")
+		Moderation.log("Cars", ("Nando built a compartment (%s) for $%d"):format(sizes[l].Name, prices[l]), player)
+	end)
+end
+
 local function talk(player)
 	local torso = nando.HumanoidRootPart
 	if stripping then
@@ -443,7 +489,10 @@ local function talk(player)
 		return
 	end
 	local car, own = parked(player)
-	if not car then
+	if not car and own and own.owner == player and not Cars.busy(own) then
+		compartment(player, own)
+		return
+	elseif not car then
 		nandoSays(own and Hot.Nando.Own or pick(Hot.Nando.None) .. " I need a " .. Motors.Kinds[wanting()].Plain .. ".")
 		return
 	elseif Cars.busy(car) then

@@ -31,7 +31,7 @@ local V3 = Vector3.new
 local FLAT = V3(1, 0, 1)
 local FENCE_Z = 500 -- W.FENCE.Z in tools/build_world.luau
 local FENCE_WEST, FENCE_EAST = -925, 1820
-local CROSSING = { 830, 1010, 830 } -- x from, x to, z to: the checkpoint, the walkway and the shops past it
+local CROSSING = { 790, 1010, 830 } -- x from, x to, z to: the checkpoint, the walkway, the shops past it and Fausto's alley
 local rng = Random.new()
 
 -- Two stretches of border. Agents walk the fence line, deputies the street behind it.
@@ -267,7 +267,7 @@ function BorderWatch.init()
 		return cars(player, root, character) or truckSees(player, root, character)
 	end
 	Protection.onCrime(function(player, kind)
-		if kind ~= "Smuggling" then
+		if kind ~= "Smuggling" or not player:GetAttribute("Flying") then -- a drone in the lights (the checkpoint has its own agents)
 			return
 		end
 		local root = rootOf(player) or player.Character and player.Character:FindFirstChild("HumanoidRootPart")
