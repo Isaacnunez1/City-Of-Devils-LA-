@@ -74,7 +74,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)~~ (Round 144)
    - [x] ~~The hole~~ (Round 145)
    - [x] ~~Visits and calls from the phone~~ (Round 146)
-   - [ ] Bigger escapes (the laundry truck, a transfer from the infirmary)
+   - [x] ~~Bigger escapes: the laundry truck~~ (Round 147)
+   - [ ] Bigger escapes: a transfer from the infirmary
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
@@ -133,6 +134,34 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 147 (Dec 18, 2026): County Jail, step 15: the laundry truck
+
+**What I did**
+- A laundry dock in the cell block's north wall, past the last cell by the washers. Inside there's a canvas cart full of sheets ("COUNTY LINEN"). Outside there's a concrete apron with bumpers.
+- Three times a day by the jail clock (10:00, 15:00, 19:30), a box truck backs up to the dock and waits about a minute and a half. Everyone inside gets a line about it.
+- Hold E on the cart for 3 seconds to climb in under the sheets. A CO who can see you pulls you out on the spot. Once you're in, the screen goes dark: the cart gets pushed, the truck stops at the gate, and somebody pokes the load.
+- At the gate they find 60% of people, 35% of trustees, and 8% if the driver was paid.
+- Caught: 10 minutes are added to your time and you do 5 minutes in the hole.
+- Not caught: the doors open in a city alley. You're out of County with a 3-star warrant for "breaking out of County".
+- Help from outside: Nando has a new answer on the phone, "Get my people out of County." If a crewmate (or a Roblox friend) is inside and you have $3000 cash, he pays off the driver, and your person gets a kite telling them to get in the cart.
+
+**Tested in Studio**
+- Synced, and checked the dock and cart from both sides.
+- The truck backs in and parks at the apron.
+- With no truck at the dock, the cart only says there's no truck.
+- Caught at the gate: time went up 600 s and the player went to the hole for Escape (300 s).
+- With the driver paid: escaped to the city, wanted level 3, out of jail.
+- Nando's new answer with nobody inside gives "Nobody of yours is in County", and his old answers still work.
+- The console is clean.
+
+**What to test (needs two players)**
+- Pay Nando for a crewmate who's inside, check that they get the kite, and let them try the cart.
+
+**Decisions**
+- The truck only comes when someone is in County. It stays 75 s.
+- I used the box truck model we already have.
+- The price ($3000) and the chances are guesses, waiting for your say. They're in `County.Breakout.Laundry`.
 
 ## Round 146 (Dec 18, 2026): County Jail, step 14: calls and visits
 **What I did**

@@ -1069,6 +1069,48 @@ function J.visits(f)
 	return m
 end
 
+-- The laundry dock, in the block's north wall by the laundry: a shutter that stays down (the truck
+-- backs up to it outside, spot TruckDock), and a canvas cart by it on the inside (part CartBin,
+-- where Server.Breakout's "Climb in" prompt goes).
+J.DOCK = { x = -45, wide = 8 }
+function J.laundry(f)
+	local d = J.DOCK
+	local m, _, mark = fresh(f, "LaundryDock", "Dock")
+	for _, side in { 1, -1 } do -- the shutter, both faces of the wall
+		local z = FAR + side * 0.56
+		deco(m, V(d.wide, 9, 0.1), C * at(d.x, 4.5, z), rgb(96, 100, 98), M.CorrodedMetal)
+		for k = 0, 13 do
+			deco(m, V(d.wide, 0.08, 0.14), C * at(d.x, 0.4 + k * 0.62, z + side * 0.05), rgb(70, 74, 72), M.Metal)
+		end
+		for _, sx in { -1, 1 } do
+			deco(m, V(0.3, 9.4, 0.3), C * at(d.x + sx * (d.wide / 2 + 0.15), 4.7, z), rgb(150, 140, 60), M.Metal) -- yellow guides
+		end
+	end
+	words(deco(m, V(6, 1, 0.08), C * at(d.x, 10.2, FAR + 0.58) * turn(pi), rgb(52, 58, 56), M.Metal), "LAUNDRY DOCK", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	-- outside: the concrete apron and the dirt track the truck comes up
+	solid(m, V(14, 0.3, 12), C * at(d.x, -0.1, FAR - 7), rgb(126, 122, 112), M.Concrete)
+	for _, sx in { -1, 1 } do
+		deco(m, V(1.2, 1.6, 0.5), C * at(d.x + sx * 5, 0.8, FAR - 0.9), rgb(30, 30, 30), M.Rubber) -- bumpers
+	end
+	mark("TruckDock", C * at(d.x, 0, FAR - 9))
+	-- the cart: a canvas bin on a steel frame, full of sheets
+	local cf = C * at(d.x + 1, 0, FAR + 4) * turn(0.15)
+	local cart = model(m, "LaundryCart")
+	for _, x in { -1.4, 1.4 } do
+		for _, z in { -2.4, 2.4 } do
+			cyl(cart, 0.3, 0.5, cf * at(x, 0.3, z) * CFrame.Angles(0, 0, pi / 2), rgb(30, 30, 32), M.Rubber)
+			deco(cart, V(0.12, 3, 0.12), cf * at(x, 1.9, z), STEEL, M.Metal)
+		end
+	end
+	local bin = solid(cart, V(3, 2.6, 5), cf * at(0, 2, 0), rgb(92, 104, 116), M.Fabric)
+	bin.Name = "CartBin"
+	for k = 0, 4 do
+		deco(cart, V(rng:NextNumber(1.6, 2.6), 0.5, rng:NextNumber(1.2, 2)), cf * at(rng:NextNumber(-0.5, 0.5), 3.35, -1.8 + k * 0.9) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), 0), k % 2 == 0 and rgb(196, 190, 176) or rgb(176, 112, 62), M.Fabric)
+	end
+	words(deco(cart, V(2, 0.6, 0.05), cf * at(0, 2.4, -2.53), rgb(92, 104, 116), M.Fabric), "COUNTY LINEN", rgb(210, 206, 190), Enum.Font.SpecialElite)
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -1086,6 +1128,7 @@ function J.build()
 		J.stash(f)
 		J.hole(f)
 		J.visits(f)
+		J.laundry(f)
 	end)
 end
 

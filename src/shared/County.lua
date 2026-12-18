@@ -314,7 +314,7 @@ return {
 	-- to it. No phone (they strip you on the way in), no yard, no jobs, no table: a tray through the
 	-- slot at chow and voices through the vent. Doing it quiet earns a little respect.
 	Hole = {
-		Time = { Blade = 240, Fight = 150, Riot = 200 }, -- seconds in the box, by why
+		Time = { Blade = 240, Fight = 150, Riot = 200, Escape = 300 }, -- seconds in the box, by why
 		Respect = 4, -- for doing your time in it
 		Walk = 2.5, -- seconds of "cuff up" before they move you
 		Leash = 5, -- studs from the middle of your box before you're put back (you can't really leave)
@@ -325,6 +325,7 @@ return {
 				Blade = "They found the blade. Strip search, paper gown, and the hole for %s.",
 				Fight = "A CO saw you put him down. The hole for %s.",
 				Riot = "You were in it when it went off. The hole for %s.",
+				Escape = "You tried to walk out of County. The hole for %s.",
 			},
 			Phone = "They found the phone on the strip search.",
 			Tray = { "The slot drops open. A tray slides in: cold, but it's food.", "Tray through the slot. The CO doesn't look at you.", "The slot bangs. Chow, if you can call it that." },
@@ -389,6 +390,44 @@ return {
 			Over = "Time. Visit's over.",
 			Left = "They walked away from the glass. Visit's over.",
 			Home = "The County 9 stops out front if you need a ride back.",
+		},
+	},
+
+	-- Breaking out (Server.Breakout). The laundry truck backs up to the dock in the block's north
+	-- wall a few times a day (Hours, by the jail clock) and waits there. Climb in the canvas cart
+	-- by the door while no CO is looking and you go out under the sheets. The gate searches the
+	-- load: they find most people, a trustee less, and almost nobody if somebody outside paid the
+	-- driver (Nando, $Price, for somebody in their crew or a friend). Caught: time added and the
+	-- hole. Out: dropped in the city with every cop looking (crime Escape).
+	Breakout = {
+		Laundry = {
+			Hours = { 10, 15, 19.5 },
+			Stay = 75, -- seconds at the dock
+			Hold = 3, -- seconds to climb in
+			Search = 0.6, -- chance they find you at the gate
+			Trustee = 0.35, -- a trustee's carts don't get looked at as hard
+			Fixed = 0.08, -- the driver's been paid
+			Ride = 14,
+			Adds = 600, -- seconds added when they catch you
+			Price = 3000, -- what Nando wants
+			Lines = {
+				Here = "The laundry truck's backing up to the dock. Beep. Beep. Beep.",
+				Gone = "The laundry truck pulls out.",
+				NoTruck = "Just dirty sheets. No truck at the dock.",
+				Seen = "A CO's looking right at you. \"Out of the cart. Now.\"",
+				In = "You're under the sheets. It stinks. Somebody pushes the cart.",
+				Gate = "The truck stops at the gate. Voices. Somebody's poking the load with a stick.",
+				Found = "\"Got one!\" The sheets come off. A flashlight in your face.",
+				Caught = { "Out of the cart! Hands where I can see them!", "You think you're the first one to try that?" },
+				Out = "The truck rolls. A long time. When the doors open, it's an alley in the city.",
+				Escaped = "You're out. They know it. Every cop in the city has your face.",
+				Kite = "A kite, folded small: \"The laundry man's been taken care of. Get in the cart when the truck's at the dock.\"",
+				Ask = "Who you getting out?",
+				Nobody = "Nobody of yours is in County. Ask me when somebody is.",
+				Done = "Done. The laundry driver owes me. %s gets in the cart when the truck's at the dock. That's on him.",
+				Short = "$%d. Cash. The driver don't take promises.",
+				Already = "That one's already set up. Tell him to move.",
+			},
 		},
 	},
 

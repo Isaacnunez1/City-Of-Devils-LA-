@@ -62,6 +62,10 @@ function Phone.onAsk(contact, handler)
 	handlers[contact] = handler
 end
 
+function Phone.handlerOf(contact) -- so another module can add to a contact's answers
+	return handlers[contact]
+end
+
 function Phone.setup(player)
 	publish(player)
 end

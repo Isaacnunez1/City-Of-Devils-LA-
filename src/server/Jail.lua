@@ -1483,6 +1483,11 @@ function Jail.toCell(player)
 	move(player, cell(player))
 end
 Jail.move = move -- (player, cf), lets the anti-cheat know first
+function Jail.escape(player, title, text) -- (Server.Breakout) gone, sentence and all, with a warrant
+	Moderation.log("Police", "Broke out of County", player)
+	out(player, title, text)
+	Wanted.add(player, "Escape")
+end
 function Jail.spotsOf(name) -- the CFrames of every spot with that name
 	return spots[name] or {}
 end
