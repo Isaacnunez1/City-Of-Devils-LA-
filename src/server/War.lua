@@ -207,6 +207,7 @@ function acts.declare(player, who)
 				Remotes.notify(other, side == org and "It's war with " .. name .. ". Here, for now." or us .. " is coming for you. Watch your back.")
 			end
 		end
+		require(script.Parent.Radio).news("Two crews are going at it again. If you hear shots, get inside.")
 		return
 	end
 	local ours, theirs = note("war", org.id, org.id, id, us, name, org.record.Ties[id])

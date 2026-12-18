@@ -164,6 +164,7 @@ local function carFire()
 		return false
 	end
 	it.strip = true -- nobody's driving this one anywhere
+	require(script.Parent.Radio).news("There's a car on fire over in " .. tostring(Hoods.at(it.root.Position) or "the Flats") .. ". Fire department's taking their time, as usual.")
 	car:SetAttribute("Strip", true)
 	burnt[car] = { paint, paint.Color, os.clock(), it }
 	local size, middle = body.Size, body.Position
@@ -247,6 +248,7 @@ local function powerCut()
 	local at = pick(watching)
 	local hood = Hoods.at(at)
 	workspace:SetAttribute("Blackout", hood) -- Client.CityLights turns everything off
+	require(script.Parent.Radio).news("The lights just went out over in " .. tostring(hood or "the Flats") .. ". Check on your people.")
 	Remotes.WorldSound:FireAllClients("PowerCut", at + V3(0, 25, 0))
 	task.wait(1.5)
 	Residents.remark(at, 70, Lives.Dark, 2)

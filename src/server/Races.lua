@@ -125,6 +125,7 @@ local function start(def)
 		ends = os.clock() + Street.Last, copsAt = rng:NextNumber() < Street.CopOdds and os.clock() + rng:NextNumber(Street.Cops[1], Street.Cops[2]) or nil,
 		people = {}, props = {}, sold = {}, id = HttpService:GenerateGUID(false),
 	}
+	require(script.Parent.Radio).news("Word is there's a takeover going on out at " .. def.Where .. ". You didn't hear it from me.")
 	-- where they run to when it's over: back up the streets around the crossing
 	local away = {}
 	for _, way in { first, -first, first:Cross(V(0, 1, 0)), -first:Cross(V(0, 1, 0)) } do
@@ -178,6 +179,7 @@ local function stop(cops)
 	meet = nil
 	nextMeet = os.clock() + rng:NextNumber(Street.Gap[1], Street.Gap[2])
 	if cops then
+		require(script.Parent.Radio).news("Cops broke up the street meet out at " .. m.def.Where .. ". Everybody scattered.")
 		Remotes.WorldSound:FireAllClients("Siren", m.center + m.first * 120)
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)

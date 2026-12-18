@@ -582,6 +582,9 @@ local function start(d)
 		end
 	end
 	car.model:SetAttribute("Running", true)
+	if not car.def.Police and rng:NextNumber() < 0.35 then -- some of them have the radio on (Client.Radio)
+		car.model:SetAttribute("Radio", rng:NextInteger(1, #require(ReplicatedStorage.Shared.Radio).Stations))
+	end
 	Cars.show(car)
 	d.chassis = Chassis.new(car.model)
 	local ignore = { workspace.People } -- the springs don't push off anybody's head
@@ -604,6 +607,7 @@ local function stop(d) -- the engine's off and nobody's in it
 	d.driving = false
 	car.npc = nil
 	car.model:SetAttribute("Running", nil)
+	car.model:SetAttribute("Radio", nil)
 	Cars.show(car)
 	if not car.seats[1].who then
 		car.root.AssemblyLinearVelocity, car.root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero

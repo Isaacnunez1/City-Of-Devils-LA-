@@ -616,6 +616,7 @@ function Raids.start(place, why, lead)
 	end
 	local raid = { place = place, owner = place.owner, phase = "signed", team = {}, into = { Items = {}, Cash = 0 }, lead = lead }
 	now = raid
+	require(script.Parent.Radio).news("Somebody called in: police kicked in a door on " .. require(script.Parent.Radio).street(place.address) .. ". Stay safe out there.")
 	Moderation.log("Police", "Warrant for " .. place.address .. " (" .. why .. ")", place.owner)
 	task.spawn(function()
 		local ok, result = pcall(run, raid)

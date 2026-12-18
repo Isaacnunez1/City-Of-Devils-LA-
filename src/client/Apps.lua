@@ -4,7 +4,6 @@
 	comes with a later phase).
 ]]
 
-local CaptureService = game:GetService("CaptureService")
 local Players = game:GetService("Players")
 
 local Guide = require(script.Parent.Guide)
@@ -259,24 +258,19 @@ jobs = Phone.app("Jobs", { "clipboard", Color3.fromRGB(190, 46, 40), 8 }, functi
 end)
 jobs.list = UIKit.list(jobs.page, { ScrollBarThickness = 3 })
 
--- Camera: everything off the screen for a second, and a picture -----------------------------------
+-- Camera: photo mode (Client.Photo) -----------------------------------------------------------------------
 local photo = Phone.app("Camera", { "photo", Color3.fromRGB(74, 80, 92), 9 })
-label("Puts the phone away and takes one of whatever you're looking at.", photo.page, { Size = UDim2.new(1, -20, 0, 60), Position = UDim2.fromOffset(10, 20), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 17, TextColor3 = UIKit.GREY })
+label("Puts the phone away and leaves you the street. Tilt it, zoom, pick a filter, and save the picture to your captures to share it.", photo.page, { Size = UDim2.new(1, -20, 0, 90), Position = UDim2.fromOffset(10, 20), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 17, TextColor3 = UIKit.GREY })
 local shutter = round(make("TextButton", { Text = "", Size = UDim2.fromOffset(84, 84), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), BackgroundColor3 = UIKit.WHITE }, photo.page), 42)
 make("UIStroke", { Color = Color3.fromRGB(60, 60, 64), Thickness = 5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, shutter)
 shutter.Activated:Connect(function()
 	Phone.toggle()
-	UIKit.hud.Enabled, UIKit.gui.Enabled = false, false
-	task.wait(0.25)
-	pcall(function()
-		CaptureService:CaptureScreenshot(function(id)
-			pcall(function()
-				CaptureService:PromptSaveCapturesToGallery({ id }, function() end)
-			end)
-		end)
-	end)
-	task.wait(0.4)
-	UIKit.hud.Enabled, UIKit.gui.Enabled = true, true
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:UnequipTools() -- a click takes a picture, it doesn't fire a gun
+	end
+	task.wait(0.2)
+	require(script.Parent.Photo).open()
 end)
 
 -- Settings opens the window ---------------------------------------------------------------------------

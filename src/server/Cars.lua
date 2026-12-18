@@ -1535,6 +1535,14 @@ function Cars.init()
 		end
 	end)
 
+	Security.on(Remotes.Radio, { rate = 4, burst = 6, types = { "number" } }, function(player, station) -- Client.Radio
+		local ride = riding[player]
+		local count = #require(ReplicatedStorage.Shared.Radio).Stations
+		if ride and ride.seat.index == 1 and station == station and station % 1 == 0 and station >= 0 and station <= count then
+			ride.car.model:SetAttribute("Radio", station > 0 and station or nil)
+		end
+	end)
+
 	Security.on(Remotes.Boost, { rate = 6, burst = 8, types = { "boolean" } }, function(player, on)
 		local ride = riding[player]
 		local car = ride and ride.seat.index == 1 and ride.car

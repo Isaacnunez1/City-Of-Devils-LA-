@@ -75,12 +75,45 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Dirty cash and clean cash, front businesses~~ (clean cash in Round 70, crews fighting over fronts in Round 97)
    - [x] ~~Decorating your home~~ (Round 98)
    - [x] ~~Legit side jobs~~ (Round 99: dockworker, cook, mechanic; the tow truck comes later)
-   - [ ] Camera app and car radio
+   - [x] ~~Camera app and car radio~~ (Round 100)
    - [ ] Crew tags and colors on held blocks
    - [ ] Crew heists (armored truck, port container, warehouse safe)
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 100 (Dec 18, 2026): the camera app and the car radio
+
+**Camera.** The Camera app on the phone now opens a photo mode. The phone goes away and everything on the screen disappears, except one thin line of controls at the bottom (it isn't in the picture). You can still walk around and turn the camera as usual.
+- **F:** the filter. Street (none), Film, Sodium (the orange streetlight look), Faded, Noir (black and white) and Cold.
+- **Q / E:** tilt the camera. **Z / C:** zoom in and out.
+- **Click or Enter:** take the picture. The screen flashes and Roblox asks whether to save it to your captures, where you can share it.
+- **X:** done.
+- On a phone you get buttons for the same things.
+- Your gun goes away while the camera is out, so a click never fires.
+
+**Car radio.** Press **R** in the driver's seat (right on the d-pad, or the Radio button on a phone) to go through four stations and off. The station name shows over the dash for a moment.
+- **89.1 The Block** with Cuete: rap beats.
+- **106.3 Lowrider Oldies** with Old Man Ruben: soul and funk.
+- **101.5 Radio Ceniza** with La Guera: cumbia.
+- **94.7 Night Shift** with Mona: late-night chill.
+- The music comes out of the car itself. Inside it's clear; from the sidewalk you hear it muffled, mostly the bass, and it fades out about 70 feet away. About a third of the traffic cars have their radio on too.
+- Every station runs on the server clock. Everyone in the car, and anyone it drives past, hears the same second of the same song.
+- After every two songs the DJ talks, in a computer voice (Roblox's text-to-speech). The DJ reads city news: a raid on a street, a takeover going on or broken up by cops, a block changing hands, a crew war, a car fire, a blackout. Otherwise it's the weather, the hour, or the DJ's own talk. Only people inside the car hear the DJ.
+- The DJs never say a player's or a crew's name, because those are typed by players. Only place names.
+
+**What to test:**
+- Take a few pictures with different filters and save one.
+- Drive with the radio on: change stations, wait for a DJ break, and listen to a traffic car going past.
+
+**Choices I made (change any of them):**
+- **The music:** only tracks from Roblox's own licensed library (APM Music and DistroKid in the Creator Store), so it's properly licensed, as DESIGN.md asks. If you'd rather have music made just for the game, it can replace these track by track.
+- **The DJ voice:** it's Roblox's text-to-speech, so it sounds a bit robotic. Real recorded DJ lines would sound better later.
+- **Two songs between DJ breaks**, and about a third of the traffic cars playing a radio.
+- **Only the driver changes the station.** When you get out the radio stops; the car remembers the station.
+- **Enter instead of Space for the camera,** because Space also makes you jump.
 
 ---
 

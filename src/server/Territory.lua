@@ -106,6 +106,7 @@ local function take(hood, org, player)
 	hood.owner, hood.ownerName, hood.claim, hood.alone = org.id, Orgs.name(org), nil, nil
 	Territory.feel(org, hood.name, 4, 3)
 	Orgs.news(org, 1, hood.name .. " is yours.")
+	require(script.Parent.Radio).news(hood.name .. " has new people running it. Keep your head down over there.")
 	Protection.crime(player, "took over a block")
 end
 
