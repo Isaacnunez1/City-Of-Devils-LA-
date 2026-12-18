@@ -318,6 +318,14 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
 - **Deliveries stay inside The Flats** (owner, 2026-12-18). It's the beginner job, done on foot by players without cars, so drop-offs never go to La Línea, Frontera West or other districts, even as the map grows. Longer or out-of-town runs belong to later, higher-paying jobs.
 - What's delivered must stay within the rules in section 14 (packages, parcels or Redline cans; never anything drug-like).
 
+**Beto's trust (owner, 2026-12-18):** the more deliveries you finish for Beto, the more he trusts you, and he moves you up to bigger jobs. Suggested levels (numbers can be tuned):
+- **New face (start):** on foot, 3 boxes at a time, drop-offs only in The Flats.
+- **Regular (about 15 deliveries):** 5 boxes at a time, a little more pay, and he texts you first when he has work.
+- **Trusted (about 40 deliveries):** he **lends you his old van** for van runs: a load of 8 to 12 boxes and several drop-offs in other districts (La Línea, Frontera West, the port, and new districts as they're built). Much better pay. The van stays his: bring it back to his spot when the run is done. Once you own a car you can use your own car for these runs too.
+- Trust goes down when you lose boxes (death, robbed), let orders time out, or wreck or abandon the van. Wreck it and the repair comes out of your pay; abandon it and he won't lend it again for a while. Fall far enough and you're back to walking.
+- The boxes are hot goods ("fell off a truck"), so cops who search the van can find them, the same as any trunk search.
+- Later, a top level can lead into bigger rank jobs (box trucks, warehouse and port runs).
+
 ## 13. Also planned (approved)
 
 - **Suggestions/Bugs tool** in the game, with player priority, constant fixes and updates.
