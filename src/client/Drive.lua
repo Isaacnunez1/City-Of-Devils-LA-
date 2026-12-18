@@ -606,10 +606,32 @@ local function watch(character)
 			end)
 		end
 	end)
+	-- Climbing in or out (Server.Cars walks the body): the humanoid must not fight it or fall over
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+	character:GetAttributeChangedSignal("Boarding"):Connect(function()
+		if character:GetAttribute("Boarding") then
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+			humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+		else
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+			for _, wait in { 0.1, 0.4 } do -- in the seat by now, or standing in the street
+				task.delay(wait, function()
+					if humanoid.Parent and humanoid:GetState() == Enum.HumanoidStateType.Physics and not character:GetAttribute("Boarding") then
+						humanoid:ChangeState(humanoid.Sit and Enum.HumanoidStateType.Seated or Enum.HumanoidStateType.GettingUp)
+					end
+				end)
+			end
+		end
+	end)
 end
 player.CharacterAdded:Connect(watch)
 if player.Character then
-	watch(player.Character)
+	task.spawn(watch, player.Character)
 end
 
 return {}

@@ -230,9 +230,89 @@ local function park(car) -- nobody's driving: the server rolls it to a stop
 	end
 end
 
-local function getOut(player)
+-- Climbing in and out: the server walks the body between the street and the seat (in the car's
+-- own frame, so it follows if the car rocks), ducking through the door, while every device
+-- swings that door open and shut (model attribute Door = the seat, Client.CarFx).
+local CLIMB = { -- seconds into it, and where: 1 = standing at the door, 2 = ducked in the doorway, 3 = in the seat
+	In = { { 0, 1 }, { 0.32, 1.25 }, { 0.62, 2 }, { 0.95, 3 } },
+	Out = { { 0, 3 }, { 0.3, 2 }, { 0.62, 1.2 }, { 0.85, 1 } },
+}
+local function smooth(t)
+	return t * t * (3 - 2 * t)
+end
+local function climbSpots(car, seat, character)
+	local low = car.def.Low
+	local side = seat.index % 2 == 1 and -1 or 1
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local tall = character:GetAttribute("StandHeight") or humanoid.HipHeight + root.Size.Y / 2
+	local here = car.root.CFrame:ToObjectSpace(seat.part.CFrame).Position
+	local ground = -low[4] -- the root sits low[4] above the ground
+	local door = V(side * (low[1] / 2 + 1.5), ground + tall, here.Z + 0.3)
+	return {
+		CFrame.lookAlong(door, V(-side, 0, 0)), -- facing the door
+		at(side * (low[1] / 2 - 0.1), math.max(ground + tall - 0.9, here.Y + 1.2), here.Z + 0.2), -- ducked in the doorway, facing forward
+		at(here + V(0, 1.55, 0)), -- in the seat
+	}
+end
+local function climb(player, car, seat, keys, ride, finish)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local spots = climbSpots(car, seat, character)
+	local function spot(k)
+		local i = math.floor(k)
+		local a, b = spots[i], spots[math.min(i + 1, 3)]
+		return a:Lerp(b, k - i)
+	end
+	Security.allowTeleport(player, keys[#keys][1] + 1.5)
+	root.Anchored = true
+	character:SetAttribute("Boarding", true)
+	car.model:SetAttribute("Door", seat.index)
+	Remotes.WorldSound:FireAllClients("CarDoor", car.root.Position)
+	local began = os.clock()
+	local connection
+	connection = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - began
+		local broken = ride.cancel or not character.Parent or not humanoid or humanoid.Health <= 0 or car.gone or not car.root.Parent
+		if not broken then
+			local k = keys[#keys][2]
+			for i = 1, #keys - 1 do
+				local a, b = keys[i], keys[i + 1]
+				if t < b[1] then
+					k = a[2] + (b[2] - a[2]) * smooth((t - a[1]) / (b[1] - a[1]))
+					break
+				end
+			end
+			root.CFrame = car.root.CFrame * spot(k)
+		end
+		if broken or t >= keys[#keys][1] then
+			connection:Disconnect()
+			character:SetAttribute("Boarding", nil)
+			if car.model.Parent and car.model:GetAttribute("Door") == seat.index then
+				car.model:SetAttribute("Door", nil)
+				Remotes.WorldSound:FireAllClients("CarDoor", car.root.Position) -- shut
+			end
+			if character.Parent then
+				root.Anchored = false
+			end
+			finish(not broken)
+		end
+	end)
+end
+local function clearOf(car, cf, character) -- nothing solid where they'd stand
+	local params = OverlapParams.new()
+	params.RespectCanCollide = true
+	params.FilterDescendantsInstances = { car.model, character }
+	return #workspace:GetPartBoundsInBox(cf, V(1.8, 4.2, 1.8), params) == 0
+end
+
+local function getOut(player, quick)
 	local ride = riding[player]
 	if not ride then
+		return
+	elseif ride.boarding then -- still climbing in: stop where they are
+		ride.cancel = true
 		return
 	end
 	local car, seat = ride.car, ride.seat
@@ -265,6 +345,14 @@ local function getOut(player)
 	if humanoid then
 		humanoid.Sit = false
 	end
+	-- climbing out, if there's time and room: back through the door to the street
+	local door = not quick and speed < 4 and humanoid and humanoid.Health > 0 and character:FindFirstChild("HumanoidRootPart") and car.root.Parent
+		and car.root.CFrame * climbSpots(car, seat, character)[1]
+	if door and clearOf(car, door, character) then
+		character:SetAttribute("InCar", nil)
+		climb(player, car, seat, CLIMB.Out, {}, function() end)
+		return
+	end
 	Security.allowTeleport(player, 2)
 	character:PivotTo(spot)
 	task.delay(0.12, function() -- their own device has to let go first
@@ -290,11 +378,40 @@ local function getIn(player, car, index)
 		return
 	end
 	humanoid:UnequipTools()
-	riding[player] = { car = car, seat = seat, at = os.clock() }
+	local ride = { car = car, seat = seat, at = os.clock() }
+	riding[player] = ride
 	seat.who = player
 	player:SetAttribute("InCar", car.model.Name)
-	character:SetAttribute("InCar", true)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local door = root and car.root.CFrame * climbSpots(car, seat, character)[1]
+	if door and (root.Position - door.Position).Magnitude < 14 and clearOf(car, door, character) then
+		ride.boarding = true
+		climb(player, car, seat, CLIMB.In, ride, function(made)
+			ride.boarding = nil
+			if made and riding[player] == ride and not ride.cancel then
+				ride.at = os.clock()
+				Cars.seat(player, car, seat, index)
+			elseif riding[player] == ride then -- shot, stunned or the car left: back out on the street
+				riding[player], seat.who = nil, nil
+				if player.Parent then
+					player:SetAttribute("InCar", nil)
+				end
+			end
+		end)
+		return
+	end
 	Remotes.WorldSound:FireAllClients("CarDoor", car.root.Position)
+	Cars.seat(player, car, seat, index)
+end
+
+-- The moment they're in the seat
+function Cars.seat(player, car, seat, index)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	character:SetAttribute("InCar", true)
 	if index == 1 then
 		car.rolling = nil
 		car.root.Anchored = false
@@ -324,7 +441,7 @@ local function remove(car)
 	end
 	for _, seat in car.seats do
 		if seat.who then
-			getOut(seat.who)
+			getOut(seat.who, true)
 		end
 	end
 	car.gone = true
@@ -529,7 +646,7 @@ local function spawnCar(player, record, cf)
 	for i, seat in car.seats do -- knocked out, dead, or the device let go by itself
 		seat.part:GetPropertyChangedSignal("Occupant"):Connect(function()
 			local who = seat.who
-			if who and not seat.part.Occupant and riding[who] and os.clock() - riding[who].at > 0.5 then
+			if who and not seat.part.Occupant and riding[who] and not riding[who].boarding and os.clock() - riding[who].at > 0.5 then
 				getOut(who)
 			end
 		end)
@@ -1091,7 +1208,7 @@ function Cars.setup(player)
 	for _, name in { "Stunned", "Jailed" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if player:GetAttribute(name) then
-				getOut(player)
+				getOut(player, true)
 			end
 		end)
 	end
@@ -1120,7 +1237,7 @@ function Cars.setup(player)
 end
 
 function Cars.leaving(player)
-	getOut(player)
+	getOut(player, true)
 	towing[player], lately[player] = nil, nil
 	if out[player] then
 		remove(out[player])

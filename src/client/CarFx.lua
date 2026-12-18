@@ -214,6 +214,87 @@ local function signs(car, fresh)
 	folder.Parent = root
 end
 
+-- A door swinging open while somebody climbs in or out (model attribute Door = the seat, from
+-- Server.Cars). The body is one piece, so for that second we cover its door with the dark opening
+-- and swing a door of the same paint out on its hinge.
+local DARK = rgb(16, 16, 18)
+local function doorPiece(size, color, material, see)
+	local p = Instance.new("Part")
+	p.Size, p.Color, p.Material, p.Transparency = size, color, material or Enum.Material.SmoothPlastic, see or 0
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, true
+	return p
+end
+local function swing(car)
+	local model, def = car.model, car.def
+	local index = model:GetAttribute("Door")
+	if index then
+		car.doorIndex = index
+	end
+	car.doorWant = index and 1 or 0
+	if car.doorRun or not index then
+		return
+	end
+	local low, cabin = def.Low, def.Cabin
+	local side = index % 2 == 1 and -1 or 1
+	local seatZ = def.Door.Z + (index > 2 and 3.8 or 0.2)
+	local L = index > 2 and 3 or 3.4
+	local front = seatZ + 0.1 - L / 2
+	local sill, belt, roof = low[4] - low[2] / 2 + 0.45, low[4] + low[2] / 2 - 0.05, cabin[4] + cabin[2] / 2 - 0.2
+	local skin, glassX = low[1] / 2 + 0.03, cabin[1] / 2 + 0.03
+	local body = model:FindFirstChild("Body")
+	local look = body and body:FindFirstChildOfClass("SurfaceAppearance")
+	local paint = (look and look.Color or rgb(120, 120, 120)):Lerp(rgb(20, 20, 20), 0.5)
+	local folder = Instance.new("Folder")
+	folder.Name = "Door"
+	local hole = { -- { part, where in the car's ground frame }
+		{ doorPiece(V3(0.05, belt - sill, L), DARK), CFrame.new(side * skin, (sill + belt) / 2, front + L / 2) },
+		{ doorPiece(V3(0.05, roof - belt, L * 0.92), DARK), CFrame.new(side * glassX, (belt + roof) / 2, front + L / 2) },
+	}
+	local hinge = CFrame.new(side * (skin + 0.06), 0, front)
+	local leaf = { -- swings: where in the hinge's frame
+		{ doorPiece(V3(0.14, belt - sill, L), paint, Enum.Material.Metal), CFrame.new(0, (sill + belt) / 2, L / 2) },
+		{ doorPiece(V3(0.06, roof - belt - 0.15, L * 0.86), rgb(22, 26, 30), Enum.Material.SmoothPlastic, 0.45), CFrame.new(side * (glassX - skin) * 0.6, (belt + roof) / 2 - 0.05, L * 0.5) },
+		{ doorPiece(V3(0.1, 0.14, L * 0.9), paint, Enum.Material.Metal), CFrame.new(side * (glassX - skin) * 0.7, roof - 0.07, L * 0.48) },
+		{ doorPiece(V3(0.1, roof - belt, 0.14), paint, Enum.Material.Metal), CFrame.new(side * (glassX - skin) * 0.6, (belt + roof) / 2, L * 0.93) },
+		{ doorPiece(V3(0.08, 0.1, 0.5), rgb(30, 30, 30)), CFrame.new(side * 0.08, belt - 0.35, L * 0.8) }, -- the handle
+	}
+	for _, piece in hole do
+		piece[1].Parent = folder
+	end
+	for _, piece in leaf do
+		piece[1].Parent = folder
+	end
+	folder.Parent = workspace
+	car.doorRun = true
+	local open = 0
+	local connection
+	connection = RunService.RenderStepped:Connect(function(dt)
+		local root = car.root
+		if not root.Parent or not model.Parent then
+			open = 0
+			car.doorWant = 0
+		end
+		open += math.clamp(car.doorWant - open, -dt * 4.5, dt * 3.4)
+		if open <= 0 and car.doorWant == 0 then
+			connection:Disconnect()
+			folder:Destroy()
+			car.doorRun = nil
+			if model:GetAttribute("Door") then -- opened again while it was shutting
+				swing(car)
+			end
+			return
+		end
+		local ground = root.CFrame * CFrame.new(0, -low[4], -low[5])
+		for _, piece in hole do
+			piece[1].CFrame = ground * piece[2]
+		end
+		local turned = ground * hinge * CFrame.Angles(0, side * 1.1 * math.sin(open * math.pi / 2), 0)
+		for _, piece in leaf do
+			piece[1].CFrame = turned * piece[2]
+		end
+	end)
+end
+
 local function add(model)
 	task.spawn(function()
 		local root = model:WaitForChild("Chassis", 10)
@@ -233,6 +314,10 @@ local function add(model)
 		model:GetAttributeChangedSignal("Siren"):Connect(function()
 			bar(car)
 		end)
+		model:GetAttributeChangedSignal("Door"):Connect(function()
+			swing(car)
+		end)
+		swing(car)
 		signs(car, false)
 		for _, name in { "Smashed", "Wired" } do
 			model:GetAttributeChangedSignal(name):Connect(function()

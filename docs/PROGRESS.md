@@ -13,7 +13,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
    - [x] ~~Every car can be stolen: lockpick or smash the window, then hotwire it, and you can tell it's stolen~~ (Round 52)
    - [x] ~~Gunfire up close: the death whistle, impact sounds, bullets skipping off the ground~~ (Round 53)
-   - [ ] Getting in and out of cars shows you opening the door, sliding in and shutting it (and climbing out)
+   - [x] ~~Getting in and out of cars shows you opening the door, sliding in and shutting it (and climbing out)~~ (Round 54)
    - [ ] Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price. Box trucks fit in warehouse bays
    - [ ] Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record
    - [ ] Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline
@@ -43,6 +43,26 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 54 (Dec 17, 2026): getting in and out of cars
+
+**What's new**
+- **Getting in a car is now something you see happen.** You walk to the door, it swings open on its hinge, you duck down and slide into the seat, and the door shuts behind you with a thunk. It takes about a second. Other players see the same thing.
+- **Getting out is the same in reverse.** The door opens, you climb out ducking, stand up beside the car, and it shuts.
+- It works for every seat: driver, passenger and both back doors, on the correct side of the car.
+- **When there's no room** (a wall, another car or a pole right at the door) or the car is still rolling, you get in or out straight away like before, so you never get stuck.
+- If you're arrested, tased, sent to jail or the car is destroyed, you're pulled out at once with no animation.
+- Changing your mind halfway in (pressing to get out while climbing in) stops the climb safely.
+
+**What to test**
+- Get in and out of a few cars from each door, alone and with a friend watching from outside.
+- Try getting out with the door against a wall: you should still get out, just instantly.
+
+**Choices I made (please check)**
+- The car models are one solid piece, so the door you see swing is a matching panel drawn over the body for that second, with a dark doorway behind it. Up close it looks right. If you'd rather model real separate doors, I can switch to them.
+- Getting in from further than about 14 studs from the door skips the walk-up, so nobody slides across the street.
 
 ---
 

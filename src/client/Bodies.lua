@@ -430,7 +430,7 @@ RunService.PreSimulation:Connect(function(dt)
 			local ahead = clamp(flat:Dot(look) / 20, -1, 1)
 			person.lean = ease(person.lean, rad(ahead * 7 + gaining * 0.08), 8, dt)
 			person.bank = ease(person.bank, rad(turning * 2.2) * clamp(speed / 12, 0, 1), 7, dt)
-			person.crouch = ease(person.crouch, character:GetAttribute("Crouching") and 1 or 0, 11, dt)
+			person.crouch = ease(person.crouch, (character:GetAttribute("Crouching") or character:GetAttribute("Boarding")) and 1 or 0, 11, dt)
 			person.sit = ease(person.sit, character:GetAttribute("Seated") and 1 or 0, 9, dt)
 			-- climbing, landing, sidestepping
 			local climbing = character:GetAttribute("Climbing") == true
