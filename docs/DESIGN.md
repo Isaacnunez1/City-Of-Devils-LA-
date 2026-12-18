@@ -351,6 +351,7 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
    - **Getting out fast:** pressing the key to get out while cops are on you is quick (no slow door animation), and you can have your gun out as you step out.
    - **Hands up is only ever on purpose:** it only goes up when you press H (or tap its button). Nothing else (number keys, the cop's order, getting out of the car) raises your hands for you, and the cop's order never takes control away from you: you choose to give up, run or fight.
    - **The mouse is never left free by mistake:** when the hands-up card or any prompt closes, aiming and the camera come straight back. Test the whole scene: driving wanted, cops box you in, try to shoot, try to give up, try to run, on PC, phone and controller.
+12. **The Flats are finished as a layout (owner, 2026-12-18):** "exactly how I envisioned." Don't rebuild, re-lay, pack tighter or move anything in The Flats. Only the fixes above (like moving ATMs off doorways) and new small things players use (signs, icons, the guide) may go in, without changing the streets, buildings or homes.
 
 ## 13. Also planned (approved)
 

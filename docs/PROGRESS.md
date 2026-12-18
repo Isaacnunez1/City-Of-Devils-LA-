@@ -6,7 +6,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
-- **Packing The Flats tighter:** almost every block in The Flats is already full of rentable homes. What spreads it out is the wide street grid (a block every 140 studs, streets 52 wide). Making it tighter means narrower streets, which moves every home, and that would break the saved homes. Do you want me to rebuild The Flats tighter anyway (people would lose the homes they rent there), or leave The Flats as it is and pack the new districts tighter instead?
+- ~~**Packing The Flats tighter**~~: answered Dec 18. The owner says The Flats are exactly how they pictured them: leave the layout as it is (only the playtest fixes in item 000 touch it).
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
@@ -63,7 +63,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Cars along every curb, trees and palms, La Línea's north row packed with small houses~~ (Round 44)
    - [x] ~~Two-storey shop rows with roll-up shutters, signs, flats upstairs and a fire escape~~ (Round 45). ~~Painted murals~~ (Round 51: 24 of them). Still to come: narrow alleys
    - [x] ~~The LA side of the border populated: Frontera West, from Fence Row to the river~~ (Round 45)
-   - [ ] The Flats' home streets re-laid tight (see Round 45: the blocks are already full of rentable homes, their yards and shop parking, so this means rebuilding those blocks around the homes, not filling gaps)
+   - [x] ~~The Flats' home streets re-laid tight~~: not doing it. The owner said on Dec 18 The Flats are perfect, don't change the layout
    - [x] ~~The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it~~ (Round 46)
    - [x] ~~Border patrol and county sheriffs watching the border area for smugglers and anything suspicious~~ (Round 47)
    - [x] ~~Hidden compartments, searches at the checkpoint, Fausto on the other side paying 3 times the city~~ (Round 48)
