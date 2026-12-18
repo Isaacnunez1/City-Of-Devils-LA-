@@ -1,7 +1,7 @@
 --[[
 	World: the places on the map you interact with.
 
-	  * ATM: deposit (E) / withdraw (R).
+	  * ATM: E opens the machine's screen (deposit, withdraw, the log).
 	  * Black Market dealer: guns (E) / ammo (R). After your first
 	    buy his contact saves in your phone. He moves every few in-game days
 	    and texts you his new address when you ask "Where you stay at?".
@@ -26,28 +26,90 @@ local Use = require(script.Parent.Use)
 
 local makePrompt, onUse = Use.prompt, Use.on
 
+local function dollars(n) -- $1,234
+	local text, done = tostring(math.floor(n)), 0
+	repeat
+		text, done = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+	until done == 0
+	return "$" .. text
+end
+
 local World = {}
 
 -- ATM -------------------------------------------------------------------------
-local function oneATM(atm)
-	onUse(makePrompt(atm, "Deposit all", "ATM", 1, Enum.KeyCode.E), atm, function(player)
-		local amount, held = Inventory.deposit(player)
-		if held > 0 then -- past the week's dirty cash, the machine spits the rest back
-			Remotes.notify(player, (amount > 0 and "$" .. amount .. " in. " or "") .. "It won't take the other $" .. held .. ": too much dirty cash through this account this week. Clean it first.")
-		elseif amount > 0 then
-			Remotes.notify(player, "$" .. amount .. " in the bank. That's safe.")
-		else
-			Remotes.notify(player, "You have no cash to deposit.")
+-- ATM: the prompt opens the machine's screen (Client.ATM); the screen only asks, through
+-- Remotes.ATM, and only while you stand at the machine you opened.
+local atmOf = {} -- player -> the ATM part they're using
+
+-- What the screen shows: balances, this week's room for dirty cash, and the bank's side of the ledger.
+local function atmState(player)
+	local data = Data.get(player)
+	if not data then
+		return nil
+	end
+	local log, last = {}, nil
+	for _, entry in data.Ledger do
+		if last and entry.bank and entry.bank ~= last then
+			table.insert(log, 1, { t = entry.t, r = entry.r, d = entry.bank - last, b = entry.bank })
 		end
+		last = entry.bank or last
+	end
+	while #log > 25 do
+		table.remove(log)
+	end
+	return {
+		Bank = data.Bank, Cash = data.Cash, Dirty = math.min(data.Dirty or 0, data.Cash),
+		Left = Inventory.weekLeft(player), Week = Config.Clean.Week, Log = log,
+	}
+end
+
+local function atmOK(player)
+	local atm = atmOf[player]
+	return atm ~= nil and Use.alive(player) and not player:GetAttribute("Cuffed") and not player:GetAttribute("HandsUp")
+		and not player:GetAttribute("Stunned") and not player:GetAttribute("InCar") and Use.near(player, atm, Config.PromptDistance + 3)
+end
+
+local function oneATM(atm)
+	onUse(makePrompt(atm, "Use ATM", "ATM", 0, Enum.KeyCode.E), atm, function(player)
+		atmOf[player] = atm
+		Remotes.ATM:FireClient(player, atmState(player), true)
 	end)
-	onUse(makePrompt(atm, "Withdraw $" .. Config.WithdrawAmount, "ATM", 1, Enum.KeyCode.R), atm, function(player)
-		local amount = Inventory.withdraw(player, Config.WithdrawAmount)
-		Remotes.notify(player, amount > 0 and ("Withdrew $" .. amount) or "Your bank is empty.")
+end
+
+local function atmRemote()
+	Security.on(Remotes.ATM, { rate = 3, burst = 6, types = { "string", "number" } }, function(player, what, amount)
+		if not atmOK(player) then
+			atmOf[player] = nil
+			Remotes.ATM:FireClient(player, nil, false) -- walked off: the screen shuts
+			return
+		end
+		amount = math.floor(math.clamp(amount, 0, 1e9))
+		local said
+		if what == "deposit" then
+			local put, held = Inventory.deposit(player, amount > 0 and amount or nil)
+			if held > 0 then -- past the week's dirty cash, the machine spits the rest back
+				said = (put > 0 and dollars(put) .. " deposited. " or "") .. dollars(held) .. " returned: this account is over its weekly limit. Clean it first."
+			elseif put > 0 then
+				said = dollars(put) .. " deposited."
+			else
+				said = "No cash to deposit."
+			end
+		elseif what == "withdraw" then
+			local got = Inventory.withdraw(player, amount)
+			said = got > 0 and ("Take your cash: " .. dollars(got) .. ".") or "Insufficient funds."
+		elseif what ~= "log" then
+			return
+		end
+		Remotes.ATM:FireClient(player, atmState(player), false, said)
+	end)
+	game:GetService("Players").PlayerRemoving:Connect(function(player)
+		atmOf[player] = nil
 	end)
 end
 
 -- Every cash machine in the city: the plaza's, and the ones CityBuilder.atms() put up (tag ATM).
 local function setupATM()
+	atmRemote()
 	local done = {}
 	local function add(atm)
 		if not done[atm] and atm:IsA("BasePart") then

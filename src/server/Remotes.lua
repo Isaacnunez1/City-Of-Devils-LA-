@@ -19,7 +19,7 @@ local EVENTS = {
 	"Org", "OrgDo", "Dialog", "DialogPick", "WorldSound",
 	"StockOpen", "StockBuy", "Closet", "ClosetWear", "Mirror", "UseItem",
 	"LootOpen", "LootTake", "LootClose",
-	"Hands", "CarOut", "Horn", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings", "Drone",
+	"Hands", "ATM", "CarOut", "Horn", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings", "Drone",
 }
 for _, name in EVENTS do
 	local remote = Instance.new("RemoteEvent")

@@ -18,6 +18,7 @@ local BLOOD, BREATH, WATER, FOOD = Color3.fromRGB(158, 34, 28), Color3.fromRGB(1
 local BAD = Color3.fromRGB(206, 52, 36)
 
 local corner = make("Frame", { Name = "Body", AnchorPoint = Vector2.new(0, 1), Size = UDim2.fromOffset(236, 92), BackgroundTransparency = 1 }, UIKit.stage)
+make("UIScale", { Scale = 1.25 }, corner) -- the owner asked for the bars 25% bigger (Dec 17); grows out from the anchored corner
 UIKit.onInput(function(touch) -- thumbs need the bottom corner
 	corner.AnchorPoint = Vector2.new(0, touch and 0 or 1)
 	corner.Position = touch and UDim2.fromOffset(18, 12) or UDim2.new(0, 20, 1, -16)

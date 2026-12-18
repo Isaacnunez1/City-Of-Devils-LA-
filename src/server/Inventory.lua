@@ -125,30 +125,44 @@ function Inventory.takeCash(player, amount, reason)
 end
 
 -- Clean cash into the bank, and dirty cash up to what an account can take in a week without the
--- bank asking questions (Config.Clean.Week, all ATMs together). Returns what went in, the dirty
--- money that stays in your pocket, and how much more dirty cash this week's limit still takes.
-function Inventory.deposit(player)
+-- bank asking questions (Config.Clean.Week, all ATMs together). want = how much (nil = all of it):
+-- clean bills go in first. Returns what went in, the part of what you asked for the machine
+-- refused (dirty, past the week), and how much more dirty cash this week's limit still takes.
+function Inventory.weekLeft(player)
 	local data = Data.get(player)
 	if not data then
-		return 0, 0, 0
+		return 0
 	end
 	local week = os.date("!%Y-%W")
 	if not data.Quiet or data.Quiet.W ~= week then
 		data.Quiet = { W = week, N = 0 }
 	end
+	return math.max(Config.Clean.Week - data.Quiet.N, 0)
+end
+
+function Inventory.deposit(player, want)
+	local data = Data.get(player)
+	if not data then
+		return 0, 0, 0
+	end
+	local room = Inventory.weekLeft(player)
 	local dirty = math.min(data.Dirty or 0, data.Cash)
-	local quiet = math.clamp(Config.Clean.Week - data.Quiet.N, 0, dirty)
-	local held = dirty - quiet
-	local amount = data.Cash - held
+	want = math.min(math.floor(want or data.Cash), data.Cash)
+	if want <= 0 then
+		return 0, 0, room
+	end
+	local cleanIn = math.min(data.Cash - dirty, want)
+	local dirtyIn = math.min(room, dirty, want - cleanIn)
+	local amount = cleanIn + dirtyIn
 	if amount > 0 then
-		data.Quiet.N += quiet
-		data.Cash = held
-		data.Dirty = held
+		data.Quiet.N += dirtyIn
+		data.Cash -= amount
+		data.Dirty = dirty - dirtyIn
 		data.Bank += amount
 		Data.ledger(player, 0, "Deposited $" .. amount)
 		Inventory.refresh(player)
 	end
-	return math.max(amount, 0), held, Config.Clean.Week - data.Quiet.N
+	return amount, want - amount, room - dirtyIn
 end
 
 function Inventory.withdraw(player, amount)

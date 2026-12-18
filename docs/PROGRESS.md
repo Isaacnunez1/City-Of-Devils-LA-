@@ -88,7 +88,9 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **What's new**
 - **Cash is now dirty or clean.** Money from crime (robbing, looting bodies, the crew Vault, holdups, Beto's packages) is dirty. Your inventory shows "$X of it dirty" under your cash. Dirty money spends fine on the street, but some things only take clean money.
 - **Things that need clean money:** cars at Ray's ("Title goes on paper, so the money's gotta be clean. Bank it first.") and warehouse rent. Homes still take any cash.
-- **ATMs all over the city.** Besides the plaza one there are now 11 more, in front of shops in every part of The Flats, La Línea's alley and Frontera West. Any ATM takes all your clean cash, but **only $5,000 of dirty cash a week per player** (your idea). The rest it hands back: "It won't take the other $X: too much dirty cash through this account this week. Clean it first." The Bank app's "Find an ATM" points to the nearest one.
+- **ATMs all over the city.** Besides the plaza one there are now 11 more, in front of shops in every part of The Flats, La Línea's alley and Frontera West. Any ATM takes all your clean cash, but **only $10,000 of dirty cash a week per player** (your idea; raised from $5,000 when you asked). The Bank app's "Find an ATM" points to the nearest one.
+- **The ATM has its own screen (your ask).** Press E at any ATM and an old bank-machine screen opens ("Diablo Savings & Loan"): your balance and the cash on you (how much of it is dirty), then **Deposit**, **Withdraw** and **Transaction Log**. Deposit and Withdraw have quick amounts ($100/$500/$1,000/All cash, and $20/$100/$500/$1,000) and a box for any other amount; clean bills go in first. Past the weekly limit it says "$2,000 returned: this account is over its weekly limit. Clean it first." The log lists every time your bank balance moved (date, what, amount, balance after). At the bottom, in small print: "NOTICE: Under federal reporting rules this machine accepts no more than $10,000 in unverified cash per account each week… This week: $X left." Walk away or press Escape and it closes.
+- **The health, stamina, thirst and hunger bars are 25% bigger** (your ask).
 - **Front businesses (cleaning money).** At Palmera Laundromat, Suds & Duds Laundry and the Taco Spot, the owner offers two new things when you talk to them:
   - **"Something you need cleaned?"**: they take up to $2,000 an hour of dirty cash, keep 30%, and about 5 minutes later text you that the rest is clean in your bank.
   - **Buy in for $25,000 clean**: you become a partner. Then you can load up to $15,000 at a time; it runs through the books at $150 a minute and only 10% is kept. Clean money lands in your bank as it goes, while you're online.
@@ -98,14 +100,15 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 - All cash people already had counts as clean, so nobody is suddenly short.
 - Homes take dirty cash (it's the hood, landlords don't ask), but warehouses and cars need clean money.
 - Beto's package pay is dirty, as DESIGN 13b says.
-- I first made big ATM deposits "flagged" so a cop would come. In testing that got me arrested for a $500 deposit, which was far too harsh, so I replaced it with your hard $5,000 weekly limit.
+- I first made big ATM deposits "flagged" so a cop would come. In testing that got me arrested for a $500 deposit, which was far too harsh, so I replaced it with your hard weekly limit (now $10,000).
 - Buying in isn't exclusive: several players can be partners in the same front. Crews fighting over fronts comes later.
 - The wash timer counts play time, so jail time counts too.
 - I dropped three ATM spots on the La Línea strip (no room in front) and one behind the checkpoint fence (you couldn't reach it).
 
 **To test**
 - Rob someone or loot a body, open your inventory and look for "of it dirty". Try buying a car with it: Ray should send you to the bank.
-- Deposit more than $5,000 dirty cash at any ATM: $5,000 goes in, the rest comes back.
+- Use an ATM with more than $10,000 dirty cash: deposit "All cash", then look at the Transaction Log and the notice at the bottom ("$0 left").
+- Check the bigger bars in the bottom left, on a computer and on a phone.
 - Talk to Auntie Pearl at Palmera Laundromat with dirty cash and pick the cleaning choice, then wait 5 minutes for her text.
 - Get wanted and try a bribe: it should sting now.
 

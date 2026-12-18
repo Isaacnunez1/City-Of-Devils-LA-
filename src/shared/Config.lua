@@ -21,7 +21,7 @@ return {
 
 	WithdrawAmount = 100,
 	Clean = { -- dirty and clean cash (Server.Fronts)
-		Week = 5000, -- dirty cash an account takes in a week (every ATM together); past that it won't
+		Week = 10000, -- dirty cash an account takes in a week (every ATM together); past that it won't
 		Fronts = { "Palmera Laundromat", "Suds & Duds Laundry", "Taco Spot" }, -- the owners who'll run your money
 		Walk = { Cut = 0.3, Hour = 2000, Minutes = 5 }, -- as a favor: their slice, the most an hour, how long it takes
 		Own = { Price = 25000, Cut = 0.1, Cap = 15000, PerMinute = 150 }, -- once you've bought in
