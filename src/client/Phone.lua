@@ -347,6 +347,16 @@ for _, name in { "Wanted", "OnDuty" } do
 end
 task.defer(police)
 
+-- Your first crime: no big message (owner, Dec 18), just this on the lock screen (and the mark on the health bar cracks, Client.HUD).
+local safe = player:GetAttribute("Protected")
+player:GetAttributeChangedSignal("Protected"):Connect(function()
+	local now = player:GetAttribute("Protected")
+	if safe == true and now == false then
+		App.notify("Street", "You're in it now. People can come for you.", { "shield", Color3.fromRGB(150, 112, 60) }, "Fair")
+	end
+	safe = now
+end)
+
 -- Contacts and messages --------------------------------------------------------------------------------------
 local threads = {} -- [contact] = { page, list, unread, count, lastAsk, last }
 local chat

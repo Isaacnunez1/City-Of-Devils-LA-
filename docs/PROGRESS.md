@@ -32,7 +32,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)~~ (Round 127)
    - [x] ~~Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)~~ (Round 128)
    - [x] ~~Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)~~ (Round 129)
-   - [ ] "You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)
+   - [x] ~~"You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)~~ (Round 130)
    - [ ] Carjacking with someone inside: a scene you see (door yanked, hands up or dragged out); no gun, they mostly drive off, lock up or fight; gun out, they mostly comply; a player driver chooses to comply or floor it (DESIGN.md 12b item 17)
    - [ ] Aim and shoot in first or third person, your choice: scroll the wheel (pinch on phones) to go from the sights out to over the shoulder and further back; a small dim dot only while aiming in third person
 
@@ -118,6 +118,28 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 130 (Dec 18, 2026): your first crime, without the big message
+
+**What I did**
+- The full-screen "You've chosen this life" message is gone. Nothing covers the screen or stops you.
+- While you're new and protected, a small pale shield sits on the end of your health bar, and the bar has a faint cold edge.
+- On your first crime, the shield flashes, cracks down the middle with a small glass sound, and the two halves fall away and fade while you keep playing.
+- The phone shows a lock-screen notice: "You're in it now. People can come for you."
+- 6 to 11 seconds later Beto texts it in his own words ("Heard what you did. You're out here for real now. Watch your back."). If you haven't met Beto yet, your cousin Nene texts instead.
+- The Guide app gets a new page, "Protection": what it was, what ends it, and what changes.
+
+**Tested in Studio**
+- The shield shows at the end of the bar on a new player.
+- A test crime cracked it: the halves moved apart and faded, then it hid. The notice and Nene's text both arrived, and the Guide page opened.
+- The console had no errors.
+
+**What to test**
+- Start as a new player and do something illegal, like shooting near someone or stealing a car. Watch the end of the health bar, then check your phone.
+
+**Decisions**
+- The Guide page opens quietly (no "I put something in your Guide" text), because Beto or Nene already texts you about it.
+- The blue tag over protected players' heads that others see stays as it was.
 
 ## Round 129 (Dec 18, 2026): Beto's clients are real people
 

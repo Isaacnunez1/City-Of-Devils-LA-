@@ -80,6 +80,11 @@ Primer.Pages = {
 		"Caught: a fine, they take what's illegal, and you do time in County. Sal bails people out.",
 		"Stay out of sight long enough and they lose interest. A mask keeps your face off cameras.",
 	} },
+	{ Id = "fair", Title = "Protection", Open = "fair", Quiet = true, Text = { -- (Server.Protection already texts)
+		"When you're new, nobody can hurt or rob you. That's the small shield on the end of your health bar.",
+		"Your first crime ends it for good: shooting at someone, robbing, stealing a car, anything a cop would call a crime.",
+		"From then on other players can fight you, rob you and loot you when you go down. Keep your money in the bank.",
+	} },
 	{ Id = "guns", Title = "Guns", Open = "guns", Text = {
 		"The dealer moves around and texts you where he is. Text him \"Where you stay at?\" to find him.",
 		"Three guns at most on you. Right click to aim down the sights.",

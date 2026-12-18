@@ -68,6 +68,9 @@ local OPENS = {
 	guns = function(player)
 		return Phone.has(player, "BlackMarket")
 	end,
+	fair = function(player)
+		return player:GetAttribute("Protected") == false
+	end,
 	crew = function(player)
 		return player:GetAttribute("OrgId") ~= nil
 	end,
@@ -114,7 +117,7 @@ local function check(player, quiet)
 	end
 	if opened then
 		publish(player, s)
-		if not quiet and Phone.has(player, CONTACT) then
+		if not quiet and not opened.Quiet and Phone.has(player, CONTACT) then
 			Phone.text(player, CONTACT, Primer.Unlocked:format(opened.Title:lower()))
 		end
 	end

@@ -2,13 +2,16 @@
 	HUD: the only things always on the screen are your body and what it needs.
 	Health shows what you just lost, where it left you, and flashes when you're
 	hit. Under it: breath, water and food. Above it, only while a security camera can see you:
-	a small red recording mark (player attribute OnCamera, Server.Wanted). Money is in your pockets and the Bank
+	a small red recording mark (player attribute OnCamera, Server.Wanted). While you're new
+	(attribute Protected), a small shield sits on the end of the health bar; your first crime cracks it. Money is in your pockets and the Bank
 	app, the police are on your phone. The server decides all of these numbers.
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Audio)
 local Movement = require(script.Parent.Movement)
 local UIKit = require(script.Parent.UIKit)
 
@@ -143,6 +146,66 @@ RunService.Heartbeat:Connect(function(dt)
 		dot.BackgroundTransparency = 1 - shown * (1 - blink)
 		lens.ImageTransparency, recText.TextTransparency = 1 - shown, 1 - shown
 	end
+end)
+
+-- Protected: a small shield on the end of the bar until your first crime; then it cracks and falls away
+-- while you keep playing (owner, Dec 18: no big message, no pause). Client.Phone shows the notice.
+local SAFE, EDGE = Color3.fromRGB(168, 186, 200), Color3.fromRGB(8, 7, 7)
+local healthStroke = health.track:FindFirstChildOfClass("UIStroke")
+local guard = make("Frame", { Name = "Protected", Size = UDim2.fromOffset(17, 17), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(242, 27.5), BackgroundTransparency = 1, Visible = false }, corner)
+local halves = {}
+for side = 0, 1 do -- two halves, so it can split down the middle
+	local clip = make("Frame", { Size = UDim2.fromScale(0.5, 1), Position = UDim2.fromScale(side * 0.5, 0), BackgroundTransparency = 1, ClipsDescendants = true }, guard)
+	local img = UIKit.icon("shield", clip, { Size = UDim2.fromOffset(17, 17), Position = UDim2.fromOffset(-side * 8.5, 0), ImageColor3 = SAFE, ImageTransparency = 0.15 })
+	make("UIStroke", { Color = Color3.new(), Transparency = 0.55 }, img)
+	table.insert(halves, { clip = clip, img = img, side = side, way = side * 2 - 1 })
+end
+local split = make("Frame", { Size = UDim2.fromOffset(2, 16), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = 14, BackgroundColor3 = Color3.fromRGB(22, 19, 18), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3 }, guard)
+
+local function showGuard(on)
+	guard.Visible = on
+	if healthStroke then
+		healthStroke.Color = on and SAFE:Lerp(EDGE, 0.55) or EDGE -- a faint cold edge on the bar while you're covered
+	end
+end
+local function breakGuard()
+	guard.Visible = true
+	split.BackgroundTransparency = 0.05
+	for _, h in halves do
+		h.img.ImageColor3 = Color3.fromRGB(236, 240, 244) -- a quick flash
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Audio.play("HitGlass", root, { Vol = 0.45 })
+	end
+	task.wait(0.14)
+	local fall = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for _, h in halves do
+		h.img.ImageColor3 = SAFE
+		TweenService:Create(h.clip, fall, { Position = UDim2.new(h.side * 0.5, h.way * 5, 0, 10) }):Play()
+		TweenService:Create(h.img, fall, { ImageTransparency = 1 }):Play()
+	end
+	TweenService:Create(split, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+	if healthStroke then
+		TweenService:Create(healthStroke, TweenInfo.new(1.3), { Color = EDGE }):Play()
+	end
+	task.wait(1.3)
+	guard.Visible = player:GetAttribute("Protected") == true
+	for _, h in halves do -- whole again, in case it's ever given back (admin)
+		h.clip.Position = UDim2.fromScale(h.side * 0.5, 0)
+		h.img.ImageTransparency = 0.15
+	end
+end
+local covered = player:GetAttribute("Protected")
+showGuard(covered == true)
+player:GetAttributeChangedSignal("Protected"):Connect(function()
+	local now = player:GetAttribute("Protected")
+	if covered == true and now == false then
+		task.spawn(breakGuard)
+	else
+		showGuard(now == true)
+	end
+	covered = now
 end)
 
 -- Nothing on the screen while they take your picture, or while the screen's black.

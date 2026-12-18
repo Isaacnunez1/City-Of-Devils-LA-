@@ -5,10 +5,20 @@
 ]]
 
 local Data = require(script.Parent.Data)
-local Remotes = require(script.Parent.Remotes)
 local Moderation = require(script.Parent.Moderation)
 
 local Protection = {}
+
+local HEARD = { -- the text after your first crime, in their own words
+	Beto = {
+		"Heard what you did. You're out here for real now. Watch your back.",
+		"Word gets around fast. People know your face now, so keep your head up.",
+	},
+	Cousin = {
+		"people talking about you already. you're in it now, anybody can try you. be careful",
+		"heard what you did. that's it, no more easy days. watch your back out there",
+	},
+}
 
 
 function Protection.isProtected(player)
@@ -44,7 +54,17 @@ function Protection.crime(player, what, kind)
 	end
 	data.Protected = false
 	player:SetAttribute("Protected", false)
-	Remotes.big(player, "You've chosen this life.", "Now deal with the consequences...")
+	-- No big message (owner, Dec 18): the mark on the health bar cracks (Client.HUD), the phone buzzes (Client.Phone), somebody texts.
+	task.delay(math.random(6, 11), function()
+		if player.Parent then
+			local Phone = require(script.Parent.Phone)
+			local who = Phone.has(player, "Beto") and "Beto" or Phone.has(player, "Cousin") and "Cousin"
+			local lines = who and HEARD[who]
+			if lines then
+				Phone.text(player, who, lines[math.random(#lines)])
+			end
+		end
+	end)
 	Moderation.log("Crime", "First crime (" .. what .. "): protection ended", player)
 end
 
