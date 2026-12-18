@@ -11,6 +11,8 @@
 	             Pot / Stacks, plus RoleBonus for each role that's in place right then
 	  then the safe stays empty until Reset (per server). The crew can't do it again for Crew
 	  seconds (saved as record.Heists[job]).
+The port container (Kind = "Box", model tagged HeistBox): "Cut the seal" (tracker: the police
+come), the doors swing, "Take a crate" gives item Crate (heavy), Nando buys them (Theft.fence).
 The armored truck (Kind = "Truck"): planning it sends a cash truck out into The Flats' traffic
 (Traffic.join with the Armored paint; car.armored, so nobody can pull the guard out or steal it).
 	rolling -> "Set the charge" at the back, only while it stands still (a light, boxed in, a pickup):
@@ -35,6 +37,9 @@ local Remotes = require(script.Parent.Remotes)
 local Cars = require(script.Parent.Cars)
 local Use = require(script.Parent.Use)
 local Traffic = require(script.Parent.Traffic)
+local Theft = require(script.Parent.Theft)
+local Dialog = require(script.Parent.Dialog)
+local Goods = require(ReplicatedStorage.Shared.Goods)
 
 local Server = {}
 
@@ -68,7 +73,7 @@ local function site(t)
 end
 
 local function crimeOf(t)
-	return t.truck and "robbing an armored truck" or "robbing a safe"
+	return t.truck and "robbing an armored truck" or t.box and "breaking into a container" or "robbing a safe"
 end
 
 local function phase(t, name)
@@ -93,7 +98,7 @@ local function swing(part, open, seconds)
 		part:SetAttribute("Shut", part.CFrame)
 	end
 	local shut = part:GetAttribute("Shut")
-	local goal = open and hinge * CFrame.Angles(0, 1.9, 0) * hinge:Inverse() * shut or shut
+	local goal = open and hinge * CFrame.Angles(0, 1.9 * (part:GetAttribute("Way") or 1), 0) * hinge:Inverse() * shut or shut
 	TweenService:Create(part, TweenInfo.new(seconds or 1.2, Enum.EasingStyle.Quad), { CFrame = goal }):Play()
 	part.CanCollide = not open
 end
@@ -757,6 +762,169 @@ function Server.charge(t, player)
 	end)
 end
 
+-- The port container ------------------------------------------------------------------------
+local function crates(t, shown) -- the first so many crates are there, the rest are gone
+	for _, c in t.crates do
+		local on = c:GetAttribute("Order") <= shown
+		c.Transparency = on and 0 or 1
+		c.CanCollide = on
+	end
+end
+
+local function resetBox(t)
+	swing(t.doorL, false, 0.1)
+	swing(t.doorR, false, 0.1)
+	t.sdoor.Transparency = 0
+	crates(t, #t.crates)
+	t.by, t.copsAt, t.stacks, t.progress = nil, nil, 0, 0
+	phase(t, "shut")
+end
+
+-- After the seal's cut: the police on the tracker's say, and nobody left working it.
+local function watchBox(t, plan)
+	task.spawn(function()
+		local warned, arrived, since = false, false, os.clock()
+		while t.phase == "open" or (t.phase == "empty" and not arrived) do
+			task.wait(0.5)
+			local now = os.clock()
+			if t.phase == "open" then
+				for _, other in Orgs.here(plan.org) do
+					if near(other, t.sdoor.Position, 40) then
+						since = now
+					end
+				end
+				if now - since > 600 then -- walked off and left it open
+					phase(t, "empty")
+					endPlan(plan, L.Off)
+					task.delay(t.def.Reset, function()
+						if t.phase == "empty" then
+							resetBox(t)
+						end
+					end)
+				end
+			end
+			local left = t.copsAt - now
+			if not warned and left <= 15 then
+				warned = true
+				local lookout = plan.roles.Lookout
+				if lookout and lookout.Parent then
+					Remotes.notify(lookout, L.Close:format(math.max(math.floor(left), 1)))
+				end
+			end
+			if not arrived and left <= 0 then
+				arrived = true
+				copsArrive(t)
+			end
+		end
+	end)
+end
+
+local function cutSeal(t, player)
+	local plan = onJob(player, t)
+	if not plan or t.phase ~= "shut" then
+		return
+	end
+	local def = t.def
+	t.by = plan.org.id
+	t.sdoor.Transparency = 1
+	Remotes.WorldSound:FireAllClients("Pry", t.sdoor.Position)
+	swing(t.doorL, true, 1.6)
+	swing(t.doorR, true, 1.6)
+	t.stacks = math.min(def.Stacks + inPlace(plan, t), #t.crates)
+	crates(t, t.stacks)
+	phase(t, "open")
+	Orgs.news(plan.org, 1, L.Crates:format(t.stacks))
+	Protection.crime(player, crimeOf(t), nil)
+	local wait = rng:NextInteger(def.Response[1], def.Response[2])
+	t.copsAt = os.clock() + wait
+	if plan.roles.Lookout and plan.roles.Lookout.Parent then
+		Remotes.notify(plan.roles.Lookout, L.Tracker:format(wait))
+	end
+	task.spawn(Orgs.write, plan.org, function(record)
+		record.Heists = record.Heists or {}
+		record.Heists[t.job] = os.time()
+		return true
+	end)
+	watchBox(t, plan)
+end
+
+local function takeCrate(t, player)
+	local plan = onJob(player, t)
+	if not plan or t.phase ~= "open" or t.stacks <= 0 then
+		return
+	elseif Inventory.addGoods(player, "Crate", 1) < 1 then
+		Remotes.notify(player, L.Full)
+		return
+	end
+	t.stacks -= 1
+	crates(t, t.stacks)
+	Protection.crime(player, crimeOf(t), "Heist")
+	if t.stacks <= 0 then
+		phase(t, "empty")
+		endPlan(plan, L.Done)
+		require(script.Parent.Radio).news(t.def.Radio:format(t.def.Where))
+		task.delay(t.def.Reset, function()
+			if t.phase == "empty" then
+				resetBox(t)
+			end
+		end)
+	end
+end
+
+local function setupBox(model)
+	local job = model:GetAttribute("Job")
+	local def = Heists.Jobs[job]
+	if not def or targets[job] then
+		return
+	end
+	local t = {
+		job = job, def = def, model = model, box = true, shed = model.Parent:FindFirstChild("HoldPen"),
+		doorL = model:FindFirstChild("DoorL"), doorR = model:FindFirstChild("DoorR"), sdoor = model:FindFirstChild("Seal"),
+		crates = {}, progress = 0, stacks = 0,
+	}
+	for _, c in model:GetChildren() do
+		if c.Name == "Crate" then
+			table.insert(t.crates, c)
+		end
+	end
+	if not (t.doorL and t.doorR and t.sdoor) then
+		warn("Heists: " .. job .. " is missing its doors or seal")
+		return
+	end
+	targets[job] = t
+	resetBox(t)
+	Use.on(prompt(t.sdoor, job, "shut", "Cut the seal", "Container", def.Lock), t.sdoor, function(player)
+		cutSeal(t, player)
+	end)
+	Use.on(prompt(t.sdoor, job, "open", "Take a crate", "Container", def.Take), t.sdoor, function(player)
+		takeCrate(t, player)
+	end)
+end
+
+-- Nando buys the crates (Server.Theft asks before anything else when you talk to him).
+local function fence(player, torso)
+	local have = Goods.count(Inventory.goods(player), "Crate")
+	local def = Heists.Jobs.Box
+	if have <= 0 or not def then
+		return false
+	end
+	local price = def.Fence
+	Dialog.open(player, torso, "Nando", L.Fence[rng:NextInteger(1, #L.Fence)]:format(price), {
+		{ "crates", ("Sell %d crate%s. $%d"):format(have, have == 1 and "" or "s", have * price) },
+		{ "leave", "Not now" },
+	}, function(key)
+		if key ~= "crates" then
+			return
+		end
+		local n = Inventory.takeGoods(player, "Crate", have)
+		if n > 0 then
+			Inventory.addCash(player, n * price, "Nando: crates", "crime")
+			Remotes.Say:FireAllClients(torso.Parent, L.Fenced)
+		end
+	end)
+	return true
+end
+
 -- Planning on the phone -------------------------------------------------------------------
 local function waitFor(org, job)
 	local def = Heists.Jobs[job]
@@ -829,6 +997,11 @@ function Server.init()
 		setupSafe(model)
 	end
 	CollectionService:GetInstanceAddedSignal("HeistSafe"):Connect(setupSafe)
+	for _, model in CollectionService:GetTagged("HeistBox") do
+		setupBox(model)
+	end
+	CollectionService:GetInstanceAddedSignal("HeistBox"):Connect(setupBox)
+	Theft.fence = fence
 	for job, def in Heists.Jobs do
 		if def.Kind == "Truck" then
 			targets[job] = { job = job, def = def, truck = true, progress = 0, stacks = 0 }

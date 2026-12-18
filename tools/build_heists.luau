@@ -5,6 +5,8 @@
 	    (part OfficeDoor, its hinge on the left), a wall safe (model tagged HeistSafe, attribute
 	    Job = "Safe", part SafeDoor with its hinge on the left, Cash stacks inside) and an alarm
 	    bell on the wall outside (part AlarmBell). Stage H_Safe.
+	  H.container(): the customs hold at Terminal 4 (Port Diablo): a fenced pen, one hollow box
+	    in it (model tagged HeistBox, Job = "Box", doors DoorL/DoorR on their Hinge, part Seal, Crate parts). Stage H_Container.
 	Only runs in Studio:
 	  require(ServerStorage.HeistBuilder).all()
 ]]
@@ -144,8 +146,102 @@ function H.safe()
 	end)
 end
 
+-- The customs hold at Terminal 4 (Port Diablo, tools/build_port.luau): a fenced pen on the open
+-- asphalt by the truck gate, one 40 foot box in it on blocks, its doors facing the pen's gate (-Z).
+-- The box is hollow: floor, roof, walls, two door leaves that swing on their Hinge (the right one
+-- has Way = -1), a yellow seal on the locking bars (part Seal, where the prompts go) and crates
+-- inside (parts Crate). Model tagged HeistBox, attribute Job = "Box". Stage H_Container.
+H.BOX = { x = -1150, z = 300, ground = 0.5 } -- the middle of the box on the ground
+local SIDE, DOORS = "129248126495321", "95982957552461" -- the port's container pictures (tools/art/port.js)
+
+local function skin(p, id, face, u, v, offset)
+	local t = Instance.new("Texture")
+	t.Texture = "rbxassetid://" .. id
+	t.Face = face
+	t.StudsPerTileU, t.StudsPerTileV = u, v
+	t.OffsetStudsU = offset or 0
+	t.Color3 = p.Color
+	t.Parent = p
+end
+
+function H.container()
+	local o = H.BOX
+	local T = B.tools
+	return stage("H_Container", function(f)
+		local WIDE, HIGH, LONG, T0 = 7.7, 8.5, 39.6, 0.2
+		local paint = rgb(46, 84, 88) -- faded teal
+		local y0 = o.ground + 0.6 -- on blocks
+		local base = CFrame.new(o.x, y0, o.z) -- the middle of its floor; doors at -Z
+		local m = Instance.new("Model")
+		m.Name = "HoldBox"
+		m.Parent = f
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part(m, "Block", V(1.6, 0.6, 1.6), base * CFrame.new(sx * (WIDE / 2 - 0.9), -0.3, sz * (LONG / 2 - 1.5)), rgb(150, 146, 138), M.Concrete)
+			end
+		end
+		part(m, "Floor", V(WIDE, T0, LONG), base * CFrame.new(0, T0 / 2, 0), rgb(92, 70, 52), M.WoodPlanks)
+		local roof = part(m, "Roof", V(WIDE, T0, LONG), base * CFrame.new(0, HIGH - T0 / 2, 0), paint, M.Metal)
+		for _, sx in { -1, 1 } do
+			local wall = part(m, "Wall", V(T0, HIGH, LONG), base * CFrame.new(sx * (WIDE / 2 - T0 / 2), HIGH / 2, 0), paint, M.Metal)
+			skin(wall, SIDE, sx > 0 and Enum.NormalId.Right or Enum.NormalId.Left, LONG, HIGH, 3)
+			wall:SetAttribute("Solid", true)
+		end
+		local back = part(m, "Wall", V(WIDE, HIGH, T0), base * CFrame.new(0, HIGH / 2, LONG / 2 - T0 / 2), paint, M.Metal)
+		skin(back, DOORS, Enum.NormalId.Back, WIDE, HIGH)
+		local lamp = Instance.new("PointLight") -- a work light somebody left hanging inside
+		lamp.Range, lamp.Brightness, lamp.Color = 12, 0.35, rgb(255, 220, 170)
+		lamp.Parent = roof
+		-- the doors
+		local leaf = WIDE / 2 - 0.02
+		local front = base * CFrame.new(0, HIGH / 2, -LONG / 2 + 0.12)
+		for _, sx in { -1, 1 } do
+			local d = part(m, sx < 0 and "DoorL" or "DoorR", V(leaf, HIGH - 0.1, 0.2), front * CFrame.new(sx * leaf / 2, 0, 0), paint, M.Metal)
+			skin(d, DOORS, Enum.NormalId.Front, WIDE, HIGH, sx < 0 and 0 or WIDE / 2)
+			d:SetAttribute("Hinge", d.CFrame * CFrame.new(sx * leaf / 2, 0, 0))
+			d:SetAttribute("Way", sx < 0 and 1 or -1)
+			for _, x in { 0.9, 2.4 } do -- the locking bars
+				local bar = part(m, "Bar", V(0.16, HIGH - 0.6, 0.16), d.CFrame * CFrame.new(-sx * (leaf / 2 - x), 0, -0.2), rgb(120, 122, 120), M.Metal, { CanCollide = false, Anchored = false })
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1, w.Parent = d, bar, bar
+			end
+		end
+		-- the seal: a yellow tag through the handles in the middle, and a hold notice
+		local seal = part(m, "Seal", V(0.5, 0.9, 0.2), front * CFrame.new(0.15, -0.6, -0.35), rgb(214, 170, 40), M.SmoothPlastic, { CanCollide = false })
+		local notice = part(m, "Notice", V(2.6, 1.6, 0.05), front * CFrame.new(-1.9, 0.9, -0.12), rgb(226, 220, 200), M.SmoothPlastic, { CanCollide = false, Anchored = false })
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1, w.Parent = m.DoorL, notice, notice
+		T.words(notice, "HOLD\nCUSTOMS", rgb(150, 36, 30), Enum.Font.GothamBold, Enum.NormalId.Front)
+		-- the crates inside, near the doors: two rows of four, three more behind
+		local wood = rgb(150, 118, 78)
+		local k = 0
+		for _, spot in { { -1.9, 0, -16 }, { 1.9, 0, -16 }, { -1.9, 2.5, -16 }, { 1.9, 2.5, -16 }, { -1.9, 0, -13.4 }, { 1.9, 0, -13.4 }, { -1.9, 2.5, -13.4 }, { 1.9, 2.5, -13.4 }, { -1.9, 0, -10.8 }, { 1.9, 0, -10.8 }, { 0, 0, -8.2 } } do
+			k += 1
+			local c = part(m, "Crate", V(3.3, 2.4, 2.4), base * CFrame.new(spot[1], T0 + 1.2 + spot[2], spot[3]) * CFrame.Angles(0, (k % 3 - 1) * 0.04, 0), wood:Lerp(rgb(110, 90, 64), (k % 4) / 6), M.WoodPlanks)
+			c:SetAttribute("Order", k)
+		end
+		m:SetAttribute("Job", "Box")
+		m:AddTag("HeistBox")
+		-- the pen: chain-link round it, a gap at the front
+		local pen = Instance.new("Model")
+		pen.Name = "HoldPen"
+		pen.Parent = f
+		local x0, x1, z0, z1 = o.x - 11, o.x + 11, o.z - 30, o.z + 24
+		local g = o.ground
+		T.fence(pen, V(x0, g, z0), V(o.x - 4, g, z0), 9)
+		T.fence(pen, V(o.x + 4, g, z0), V(x1, g, z0), 9)
+		T.fence(pen, V(x1, g, z0), V(x1, g, z1), 9)
+		T.fence(pen, V(x1, g, z1), V(x0, g, z1), 9)
+		T.fence(pen, V(x0, g, z1), V(x0, g, z0), 9)
+		local sign = part(pen, "Sign", V(6, 2.2, 0.1), CFrame.new(o.x - 7.5, g + 5.5, z0 - 0.15), rgb(214, 208, 190), M.Metal, { CanCollide = false })
+		T.words(sign, "CUSTOMS HOLD - NO ENTRY", rgb(40, 40, 44), Enum.Font.GothamBold, Enum.NormalId.Front)
+		pen:SetAttribute("Bounds", Vector3.new(x1 - x0, 12, z1 - z0))
+	end)
+end
+
 function H.all()
-	return H.safe()
+	H.safe()
+	return H.container()
 end
 
 return H

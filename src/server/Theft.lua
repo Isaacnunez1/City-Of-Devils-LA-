@@ -588,6 +588,8 @@ local function talk(player)
 	if stripping then
 		nandoSays(Hot.Nando.Busy)
 		return
+	elseif Theft.fence and Theft.fence(player, torso) then -- crates off the port (Server.Heists)
+		return
 	end
 	local car, own = parked(player)
 	if not car and own and own.owner == player and not Cars.busy(own) then

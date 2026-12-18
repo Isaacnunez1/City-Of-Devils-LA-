@@ -60,6 +60,26 @@ Heists.Jobs = {
 		Reset = 1800, -- per server: no new truck out before this
 		Radio = "An armored truck got hit %s. Police are looking for the crew.",
 	},
+	-- A box held by customs at Terminal 4 (tools/build_heists.luau H.container). The seal is cut quietly, but it
+	-- has a tracker in it: the police come, slower than the others. Inside, crates of electronics (item Crate,
+	-- heavy: bring a car) that Nando on Rust St buys for dirty cash. One more crate for each role in place.
+	Box = {
+		Order = 3,
+		Kind = "Box",
+		Name = "The port container",
+		Where = "the customs hold at Terminal 4",
+		Hood = "Port Diablo",
+		Stacks = 8, -- crates, plus one for each role in place when it opens (11 in the box at most)
+		Lock = 6, -- seconds to cut the seal
+		Take = 1.5,
+		Near = 14,
+		Response = { 70, 100 },
+		Seen = 90,
+		Fence = 2600, -- what Nando pays a crate (dirty)
+		Crew = 4 * 3600,
+		Reset = 2700,
+		Radio = "Somebody emptied a container in %s. Police are asking around.",
+	},
 }
 
 -- Lines -------------------------------------------------------------------------------
@@ -78,6 +98,11 @@ Heists.Lines = {
 	Gone = "The truck went back to the depot. Job's off.",
 	Guards = { "Back off the truck!", "Get away from the truck!", "I'm calling it in. Back off!" },
 	Locked = "It's locked from the inside. Steel doors.",
+	Tracker = "The seal had a tracker in it. Cops in about %d seconds.",
+	Crates = "%d crates. Load them up. Nando on Rust St takes them.",
+	Full = "You can't carry another one. Put it in a car.",
+	Fence = { "Crates off a ship? I know a guy. $%d a crate.", "Electronics? Sure. $%d each, no questions." },
+	Fenced = "Pleasure. Don't bring them here in daylight again.",
 }
 
 return Heists

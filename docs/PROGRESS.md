@@ -77,12 +77,31 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Legit side jobs~~ (Round 99: dockworker, cook, mechanic; the tow truck comes later)
    - [x] ~~Camera app and car radio~~ (Round 100)
    - [x] ~~Crew tags and colors on held blocks~~ (Round 101)
-   - [ ] Crew heists: ~~the warehouse safe~~ (Round 102), ~~the armored truck~~ (Round 103), then the port container
+   - [x] ~~Crew heists~~: the warehouse safe (Round 102), the armored truck (Round 103), the port container (Round 104)
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 104 (Dec 18, 2026): crew heists, part 3, the port container
+
+The third and last heist on the list: **The port container**.
+
+- **The place:** a fenced "CUSTOMS HOLD - NO ENTRY" pen on the open asphalt at Terminal 4, by the truck gate. One teal container stands in it on blocks, with a yellow seal on its doors and a HOLD notice.
+- **How it goes:** plan it on the Crew app like the others. Hold E on the seal for 6 seconds to cut it. It's quiet, but the seal has a tracker in it: the police come in 70 to 100 seconds (slower than the other two jobs, because loading takes longer). The doors swing open on their hinges.
+- **The take:** crates of electronics, not cash. There are 8 crates, plus 1 more for each role that's in place when it opens (11 at most). A crate weighs 10, so you can carry two or three at most. Bring a car and fill the trunk: the Driver role finally matters.
+- **Selling:** Nando on Rust St buys them for $2,600 a crate (dirty cash). When you have crates and talk to him, he asks about them first.
+- After it's emptied, the container fills again after 45 minutes in that server. Each crew can do it once every 4 hours.
+
+**Tested in Studio:** I planned it, cut the seal and the doors swung open with 8 crates inside. I carried 2 crates until I was full ("Put it in a car") and sold them to Nando for $5,200 in dirty cash. No errors.
+
+**Decisions for you to check:**
+- The goods are crates of plain "electronics" with no brand, and they're sold to Nando because he's the only fence in the game so far.
+- When you carry crates, Nando talks about the crates first. To sell him a car, sell the crates first or come back without them.
+- All numbers are first guesses.
+
+**To test:** plan it with a friend, bring a car to the pen's gate, cut the seal, load the trunk, get out before the cops come, and sell at Nando's.
 
 ## Round 103 (Dec 18, 2026): crew heists, part 2, the armored truck
 
