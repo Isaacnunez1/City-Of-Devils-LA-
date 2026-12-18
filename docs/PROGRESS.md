@@ -77,10 +77,45 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Legit side jobs~~ (Round 99: dockworker, cook, mechanic; the tow truck comes later)
    - [x] ~~Camera app and car radio~~ (Round 100)
    - [x] ~~Crew tags and colors on held blocks~~ (Round 101)
-   - [ ] Crew heists (armored truck, port container, warehouse safe)
+   - [ ] Crew heists: ~~the warehouse safe~~ (Round 102), then the armored truck, then the port container
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 102 (Dec 18, 2026): crew heists, part 1, the payroll safe
+
+Crews can now plan jobs together. This first one is a payroll safe in the back office of Diablo Steel & Iron (Industrial Belt, Rivet St). The armored truck and the port container come next, using the same planning, roles, alarm and police.
+
+**Planning (phone, Crew app, new "Heists" page):**
+- A Captain or higher sets a job up. At least 2 people from the crew have to be in the server.
+- Everyone in the crew gets a text and the spot on their map.
+- Each person picks a role:
+  - **Driver:** waits outside in the driver's seat.
+  - **Lookout:** stays outside and gets texts: when the alarm goes off and how long until the cops come, when a patrol car is 15 seconds out, and when they've arrived.
+  - **Muscle:** stands by the drill, which makes it go half again as fast.
+- Each role that's in place when the safe opens adds 10% to the take.
+- Only the crew on the job sees its prompts. To everyone else it's just an office.
+
+**The job:**
+1. **Cut the lock** on the steel office door: hold E for 6 seconds. It's quiet.
+2. **Drill it:** hold E for 2 seconds to set the drill on the safe. This sets off the alarm bell, which can be heard a long way off. The police show up 45 to 70 seconds later. The drill takes 75 seconds (50 with the Muscle) and only runs while someone from the crew stands next to it. A small bar over the safe shows how far it's got.
+3. **Grab the cash:** the door swings open and there are 6 stacks, about $16,000 to $24,000 all together, plus the role bonus. It's all dirty cash in hand, so you lose it if you die.
+4. When the police arrive, anyone from the crew within about 90 feet is wanted for "robbing a safe" (level 3, the level where they shoot). A mask keeps your face off the record.
+5. The radio DJs mention it: "Somebody cracked the payroll safe at Diablo Steel & Iron."
+
+**Limits:** a crew can do this job once every 4 hours. This is saved, so it carries across servers. After a hit, the safe stays empty for 45 minutes in that server. A job nobody starts runs out after 30 minutes. If the crew walks away from the drill for 5 minutes, the job is off.
+
+**What I tested myself:** the whole job alone (I skipped the 2-person rule with a test hook). Cut the lock, drilled with the Muscle bonus, took all 6 stacks ($20,046 of dirty cash), got wanted at level 3 when the police came, heard the radio line, and saw the phone's 4-hour wait. There were no errors.
+
+**What to test:** do it with 2 or 3 friends, each in a different role. The Driver and Lookout bonuses haven't been tested with real players.
+
+**Choices I made (change any of them):**
+- **The numbers:** the take, the times, and the 4-hour wait.
+- **You don't need tools.** No drill or cutter to buy. You could later have to buy a drill from the hardware store.
+- **The drill is plain blocks for now.** It could use a real model.
+- **Payroll cash is dirty**, so it needs washing like any other crime money.
 
 ---
 

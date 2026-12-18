@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Marks = require(ReplicatedStorage.Shared:WaitForChild("Marks"))
+local Heists = require(ReplicatedStorage.Shared:WaitForChild("Heists"))
 local UIKit = require(script.Parent.UIKit)
 local Phone = require(script.Parent.Phone)
 
@@ -222,6 +223,10 @@ function pages.home()
 	end
 	if view.log then
 		button("What happened", to("log"))
+	end
+	if view.heists then
+		local plan = view.heists.plan
+		button(plan and "Heists, " .. Heists.Jobs[plan.job].Name:lower() .. " is on" or "Heists", to("heists"), plan and UIKit.RED or nil)
 	end
 	if view.mark then
 		button("Our tag: " .. Marks.Tags[view.mark.t].Word .. ", " .. Marks.Colors[view.mark.c].Name, to("tag"))
@@ -462,6 +467,44 @@ function pages.invite()
 	end
 	if not some then
 		small("Nobody else is around.")
+	end
+end
+
+-- Heists (Server.Heists): Captains and up set one up, everybody picks a role.
+function pages.heists()
+	app.title("Heists")
+	local h = view.heists
+	if not h then
+		return pages.home()
+	end
+	local plan = h.plan
+	if plan then
+		local def = Heists.Jobs[plan.job]
+		words(def.Name .. ", " .. def.Where, { FontFace = UIKit.BOLD })
+		small("It's on your map. Pick a role, then get over there.")
+		for _, role in Heists.Roles do
+			local who = plan.roles[role.Id]
+			line(role.Name, who or "Nobody")
+			small(role.Does)
+			button(who == "You" and "Drop " .. role.Name or "Take " .. role.Name, function() act("heist", "role|" .. role.Id) end, who == "You" and UIKit.GREEN or nil)
+		end
+		if h.can then
+			sure("Call it off", function() act("heist", "drop|") end)
+		end
+		return
+	end
+	small(("Bigger jobs for the crew. You need %d of your people around. Each role that's in place when it pays adds %d%% to the take."):format(Heists.Need, Heists.RoleBonus * 100))
+	for _, job in h.jobs do
+		words(job.n .. ", " .. job.w, { FontFace = UIKit.BOLD })
+		if job.wait > 0 then
+			small(("Your crew hit it lately. Ready in %.1f hours."):format(job.wait / 3600))
+		elseif job.hit then
+			small("Somebody already got to it. Give it time.")
+		elseif h.can then
+			button("Set it up", function() act("heist", "plan|" .. job.id) end, UIKit.GREEN)
+		else
+			small("A Captain or higher sets it up.")
+		end
 	end
 end
 

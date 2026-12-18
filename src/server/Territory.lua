@@ -110,10 +110,11 @@ local function take(hood, org, player)
 	Protection.crime(player, "took over a block")
 end
 
--- Test hook: hand a block to a crew at once.
-function Territory.force(name, org, player)
-	local hood = hoods[name]
-	if hood then
+-- Test hook: hand a block to the player's crew at once (pass the player: a table sent through a
+-- BindableFunction arrives as a copy).
+function Territory.force(name, player)
+	local hood, org = hoods[name], Orgs.of(player)
+	if hood and org then
 		take(hood, org, player)
 		show(hood)
 	end
