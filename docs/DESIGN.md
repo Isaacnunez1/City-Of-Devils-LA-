@@ -315,6 +315,7 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
 - A new player meets an NPC on the street who has product he needs to move. He hands it over, and his number saves in your phone.
 - Delivery requests from people and contacts then come in through the phone. **Accept** one and the drop-off is automatically marked in the Maps app. Walk or drive there and hand it over to get paid.
 - No arrows on the ground and no tutorial: the phone and the people in the world are the guidance.
+- **Deliveries stay inside The Flats** (owner, 2026-12-18). It's the beginner job, done on foot by players without cars, so drop-offs never go to La Línea, Frontera West or other districts, even as the map grows. Longer or out-of-town runs belong to later, higher-paying jobs.
 - What's delivered must stay within the rules in section 14 (packages, parcels or Redline cans; never anything drug-like).
 
 ## 13. Also planned (approved)
