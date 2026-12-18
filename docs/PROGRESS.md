@@ -25,7 +25,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Every packed cottage and fourplex opens: furnished inside, some empty and open, the rest lived in and locked~~ (Round 62)
    - [x] ~~The shop rows: shops you can walk into behind the shutters, and the flats upstairs~~ (Round 63)
    - [x] ~~Take the old underground rooms out~~ (Round 64): the 10 old solid houses with homes in them were rebuilt from the kit first
-   - [ ] The last 10 small solid houses in the packed streets (scenery, nobody rents them): a smaller kit house for the tight gaps
+   - [x] ~~The last 10 small solid houses in the packed streets: a smaller kit house for the tight gaps~~ (Round 65)
+   - [ ] The other solid buildings you can walk up to (from the Round 57 survey): the plaza's two shops, the 5 shops on Calle Ceniza, the Ash Tower and Diablo Arms, the motel, Diablo Freight, the checkpoint office, the port sheds and the shed under the freeway
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -75,6 +76,24 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 65 (Dec 17, 2026): the casita
+
+**What's new**
+- **A new building in the kit: the casita.** One room in a stucco box with a flat roof and a low wall round it, a cooler on top, a barred window, an iron security door, a tin awning and one step down to the sidewalk. About 16 by 14 studs, for the gaps too tight for a cottage. Six colors.
+- **The last 10 solid houses are casitas now** (7 duplexes and 3 craftsman houses in La Línea, Frontera West and the packed Flats streets). Inside: a kitchen, a mattress on the floor, a bulb. 4 stand empty and open, 6 are lived in and locked.
+- There are no solid whole-house models left in the city. Rebuilding the packed streets now uses the casita for the small gaps too.
+
+**What to test**
+- Walk into an empty casita: one is on Frontera West's north side, near where the shop rows are; another is behind the auto salvage yard north of The Flats.
+
+**Checks I ran**
+- Opened the door of an empty casita in Frontera West and walked in with the W key: kitchen, mattress, light. No errors. Checked that none of the 10 overlaps anything.
+
+**Choices I made (please check)**
+- A flat roof with a low wall instead of a pitched roof, so it doesn't look like a small copy of the cottage. If you'd like it different, it's one piece of the kit to change.
 
 ---
 

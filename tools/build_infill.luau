@@ -28,9 +28,9 @@ local SIZES = {
 	-- packed tight: no front yard, the steps come right down to the sidewalk
 	CottageTight = { 21, 29, 16.5, kit = "Cottage", skip = { Front = true } },
 	FourplexTight = { 40, 29.5, 16, kit = "Fourplex", skip = { Front = true } },
-	-- whole houses as one model each (CityAssets), for the small gaps: cheapest of all
-	Craftsman = { 20.5, 24.5, 12.2, mesh = "Craftsman" },
-	Duplex = { 18.5, 16.5, 8.2, mesh = "Duplex" },
+	-- the casita (one room, flat roof) for the small gaps; these were solid whole-house models until Round 65
+	Craftsman = { 20.5, 24.5, 12.2, kit = "Casita" },
+	Duplex = { 18.5, 16.5, 8.8, kit = "Casita" },
 	-- on the street side of a big parking lot: shops below, flats above (the lot behind stays parking)
 	ShopRow = { 41, 25.5, 12.5, shop = true },
 }
@@ -630,8 +630,8 @@ end
 -- that can't be hollowed out. Each one with rentable doors becomes a kit building in the same spot,
 -- with its front on the same line: one door, a Cottage; two, a Fourplex. The doors in workspace.Homes
 -- move onto the kit's front doors and keep their address (the saves are keyed by it). Tags and lamps
--- that hung on the old walls go with them. Run after CityBuilder.homes() and I.rentable(), then
--- Kit.insides() and Kit.numbers().
+-- that hung on the old walls go with them. Ones nobody rents become a Casita (Round 65). Run after
+-- CityBuilder.homes() and I.rentable(), then Kit.insides(), Kit.openAll() and Kit.numbers().
 local SOLID = { Bungalow = true, Craftsman = true, Duplex = true, Dingbat = true, BrickWalkup = true }
 local KIT_HALF = { Cottage = 13.5, Fourplex = 14 } -- from the middle to the front wall
 function I.solids()
@@ -643,7 +643,7 @@ function I.solids()
 			table.insert(doors, d)
 		end
 	end
-	local made, moved, n = 0, 0, 0
+	local made, moved, n, small = 0, 0, 0, 0
 	for _, mesh in workspace.City:GetDescendants() do
 		if not (mesh:IsA("MeshPart") and SOLID[mesh.Name]) then
 			continue
@@ -655,8 +655,23 @@ function I.solids()
 				table.insert(mine, d)
 			end
 		end
-		if #mine == 0 then
-			continue -- scenery in the infill gaps: its turn comes with a smaller kit house
+		if #mine == 0 then -- scenery in the packed streets: a casita, shut (Kit.openAll gives it its inside)
+			local f = mesh.CFrame.LookVector
+			f = math.abs(f.X) > math.abs(f.Z) and V(math.sign(f.X), 0, 0) or V(0, 0, math.sign(f.Z))
+			local ground = mesh.Position.Y - mesh.Size.Y / 2
+			local mid = V(mesh.Position.X, ground, mesh.Position.Z) - f * 0.5
+			local holder = mesh.Parent
+			local folder = #holder:GetChildren() == 1 and holder.Parent or holder
+			mesh:Destroy()
+			if holder ~= folder then
+				holder:Destroy()
+			end
+			n += 1
+			local m = Kit.place("Casita", folder, CFrame.lookAt(mid, mid + f), (n % #Kit.Looks.Casita) + 1)
+			m:SetAttribute("Shut", true)
+			m:SetAttribute("Rebuilt", true)
+			small += 1
+			continue
 		end
 		-- which way it faces: where its doors look, or where the model looks if they disagree
 		local f = mine[1].CFrame.LookVector
@@ -752,7 +767,7 @@ function I.solids()
 			end
 		end
 	end
-	return ("%d old houses rebuilt from the kit, %d doors moved onto them"):format(made, moved)
+	return ("%d old houses rebuilt from the kit, %d doors moved onto them, %d casitas"):format(made, moved, small)
 end
 
 return I

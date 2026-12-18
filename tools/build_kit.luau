@@ -30,6 +30,7 @@ Kit.Looks = {
 	StripMall = { { rgb(214, 174, 124), RED }, { CREAM, TERRACOTTA }, { GREY, RED } },
 	Cottage = { { SAGE, CREAM }, { TERRACOTTA, CREAM }, { rgb(176, 186, 196), rgb(224, 216, 202) }, { TAN, rgb(122, 96, 78) }, { rgb(214, 196, 150), RED }, { rgb(160, 120, 140), CREAM }, { CREAM, rgb(90, 110, 96) } },
 	ShopRow = { { rgb(206, 184, 150), rgb(150, 140, 128) }, { rgb(180, 196, 186), rgb(120, 126, 118) }, { rgb(222, 196, 120), rgb(160, 80, 60) }, { rgb(196, 120, 96), rgb(140, 132, 120) }, { rgb(200, 200, 196), rgb(70, 90, 120) }, { rgb(214, 170, 160), rgb(130, 120, 110) } },
+	Casita = { { rgb(214, 196, 150), rgb(122, 96, 78) }, { rgb(176, 186, 196), CREAM }, { TERRACOTTA, CREAM }, { rgb(200, 196, 184), RED }, { rgb(160, 120, 140), CREAM }, { SAGE, rgb(90, 110, 96) } },
 	Fourplex = { { OCHRE, CREAM }, { rgb(194, 144, 114), CREAM }, { rgb(200, 196, 184), RED }, { rgb(150, 170, 160), CREAM }, { TAN, TERRACOTTA } },
 }
 
@@ -892,6 +893,53 @@ local function cottage(f)
 	prop(yard, "TrashCan", at(W / 2 - 1.6, 0.2, -D / 2 - 2), 1, true)
 end
 
+-- 5b. The casita: one room in a stucco box with a flat roof, 4.6 x 4 m, for the gaps too tight for a
+-- cottage (owner, Dec 17: every building you can walk into). Built shut, like the cottage.
+local function casita(f)
+	local W, D, UP, EAVE = 16, 14, 0.8, 9.6
+	local shell = model(f, "House")
+	local bands = { { 0, EAVE, SAGE, "Main" } }
+	box(shell, V(W - 0.4, UP, D - 0.4), at(0, UP / 2, 0), SLAB, M.Concrete)
+	box(shell, V(W - 1.6, EAVE - 1, D - 1.6), at(0, (EAVE - 1) / 2 + UP, 0), rgb(40, 36, 34), M.Plaster).Name = "Dark"
+	local front, back = at(0, 0, -D / 2), turn(pi) * at(0, 0, -D / 2)
+	local left, right = turn(pi / 2) * at(0, 0, -W / 2), turn(-pi / 2) * at(0, 0, -W / 2)
+	wall(shell, front, W, bands, { { -4, UP + 4.1, 4, 8.2 }, { 3.4, 5.8, 4.4, 3.8 } })
+	wall(shell, back, W, bands, { { 3, 6, 3.4, 3 } })
+	wall(shell, left, D - WALL * 2, bands, { { 0, 6, 3.6, 3.4 } })
+	wall(shell, right, D - WALL * 2, bands, {})
+	cracks(shell, front, W, EAVE, 2)
+	cracks(shell, right, D, EAVE, 2)
+	window(shell, front * at(3.4, 5.8, 0), 4.4, 3.8, { paint = "Trim", trim = CREAM, cheap = true, bars = true, ac = rng:NextNumber() < 0.5 })
+	window(shell, back * at(3, 6, 0), 3.4, 3, { paint = "Trim", trim = CREAM, cheap = true, bare = true })
+	window(shell, left * at(0, 6, 0), 3.6, 3.4, { paint = "Trim", trim = CREAM, cheap = true, bars = true })
+	door(shell, front * at(-4, UP, 0), 4, 8.2, rgb(96, 70, 52), true)
+	pipes(shell, right * at(3, 0, 0), EAVE, 1)
+	T.scrawl(shell, right, D - 2, 1)
+	-- the flat roof behind a low wall, a cooler on it
+	box(shell, V(W, 0.5, D), at(0, EAVE + 0.25, 0), TAR, M.Concrete)
+	for _, s in { { V(W + 0.3, 1.4, 0.6), at(0, EAVE + 0.7, -D / 2 + 0.3) }, { V(W + 0.3, 1.4, 0.6), at(0, EAVE + 0.7, D / 2 - 0.3) }, { V(0.6, 1.4, D), at(-W / 2 + 0.3, EAVE + 0.7, 0) }, { V(0.6, 1.4, D), at(W / 2 - 0.3, EAVE + 0.7, 0) } } do
+		box(shell, s[1], s[2], SAGE, M.Plaster, "Main")
+	end
+	deco(shell, V(W + 0.7, 0.3, 0.9), at(0, EAVE + 1.45, -D / 2 + 0.3), rgb(120, 112, 104), M.Concrete)
+	roofUnit(shell, at(3, EAVE + 0.5, 2))
+	-- inside (Kit.openAll / Kit.insides take the Dark out and put this in)
+	local home = model(f, "Inside")
+	deco(home, V(W - 1.6, 0.08, D - 1.6), at(0, UP + 0.04, 0), rgb(122, 96, 70), M.WoodPlanks)
+	deco(home, V(W - 1.6, 0.1, D - 1.6), at(0, EAVE - 0.05, 0), rgb(186, 176, 156), M.Plaster)
+	prop(home, "Kitchenette", at(2.4, UP + 0.1, D / 2 - 2.2), nil, true)
+	prop(home, "Mattress", at(-4.9, UP + 0.1, 1.6), nil, true)
+	bulb(home, at(0, EAVE - 0.4, 0), nil, 20, 0.8)
+	room(home, at(2.6, UP + 0.1, -1.6), 8, 6.4, "Casita")
+	local yard = model(f, "Yard")
+	box(yard, V(5.4, UP, 1.6), at(-4, UP / 2, -D / 2 - 0.8), SLAB, M.Concrete) -- one step down to the sidewalk
+	box(yard, V(6, 0.4, 3), at(-4, EAVE - 1.4, -D / 2 - 1.3), rgb(96, 92, 88), M.Metal) -- a tin awning
+	lantern(yard, front * at(-1.3, 7.2, 0))
+	local number = deco(yard, V(1.8, 0.8, 0.12), front * at(-1.3, 5.6, -0.08), rgb(70, 60, 50), M.Wood)
+	number.Name = "HouseNumber"
+	words(number, tostring(rng:NextInteger(1100, 1990)), rgb(226, 206, 160), Enum.Font.Oswald)
+	prop(yard, "TrashCan", at(W / 2 - 1.2, 0.2, -D / 2 - 1.2), 1, true)
+end
+
 -- 6. The fourplex: two floors, four small flats, the stairs outside. 8.5 x 7.5 m, about 150 parts. Shut.
 local function fourplex(f)
 	local W, D, UP, MID, TOP = 30, 26, 1, 10.5, 20.5
@@ -1112,7 +1160,7 @@ local function shopRow(f)
 	prop(yard, "TrashCan", at(-4.4, 0.2, D / 2 + 1.6), 0.95, true)
 end
 
-local BUILD = { Bungalow = bungalow, Apartments = apartments, CornerStore = cornerStore, StripMall = stripMall, Cottage = cottage, Fourplex = fourplex, ShopRow = shopRow }
+local BUILD = { Casita = casita, Bungalow = bungalow, Apartments = apartments, CornerStore = cornerStore, StripMall = stripMall, Cottage = cottage, Fourplex = fourplex, ShopRow = shopRow }
 
 -- The front faces -Z, so the sheet's left is our +X: flip everything once, at the end.
 local function mirror(m)
@@ -1137,7 +1185,7 @@ function Kit.paint(m, colors)
 	end
 end
 
-function Kit.build()
+function Kit.build(only) -- only = one name: build just that one
 	local shelf = ServerStorage:FindFirstChild("CityKit")
 	if not shelf then
 		shelf = Instance.new("Folder")
@@ -1145,6 +1193,9 @@ function Kit.build()
 	end
 	local said = {}
 	for name, make in BUILD do
+		if only and name ~= only then
+			continue
+		end
 		local old = shelf:FindFirstChild(name)
 		if old then
 			old:Destroy()
@@ -1326,6 +1377,8 @@ local function kindOf(m)
 		return "Fourplex"
 	elseif m.Name == "Cottage" and m:FindFirstChild("House") then
 		return "Cottage"
+	elseif m.Name == "Casita" and m:FindFirstChild("House") then
+		return "Casita"
 	end
 	return nil
 end
@@ -1414,7 +1467,11 @@ function Kit.openAll()
 	for _, m in workspace:GetDescendants() do
 		local kind = m:IsA("Model") and kindOf(m)
 		local kit = kind and ServerStorage.CityKit[kind]:FindFirstChild("Inside")
-		if kit and not m:FindFirstChild("Inside") then
+		if kit and (not m:FindFirstChild("Inside") or m:FindFirstChild("Dark", true)) then -- (a placed casita comes with its inside, and the Dark block)
+			local old = m:FindFirstChild("Inside")
+			if old then
+				old:Destroy()
+			end
 			local dark = m:FindFirstChild("Dark", true)
 			if dark then
 				dark:Destroy()
