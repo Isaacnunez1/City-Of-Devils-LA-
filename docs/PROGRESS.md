@@ -73,7 +73,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~People you knew outside: residents you robbed, shot at or snitched on hold a grudge, people you helped or paid owe you. Some of them get arrested and are inside when you are (from `Known`): grudges come at you, favors look out for you~~ (Round 143)
    - [x] ~~The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)~~ (Round 144)
    - [x] ~~The hole~~ (Round 145)
-   - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary)
+   - [x] ~~Visits and calls from the phone~~ (Round 146)
+   - [ ] Bigger escapes (the laundry truck, a transfer from the infirmary)
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
@@ -132,6 +133,48 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 146 (Dec 18, 2026): County Jail, step 14: calls and visits
+**What I did**
+- **Collect calls.** The payphones by the release window have a new choice, "Call somebody collect".
+  - It lists people outside you know: your crew, your Roblox friends, and anybody who visited you this stay.
+  - Their phone gets a text from the new "County Jail" contact, with the real recording wording ("This call may be monitored and recorded").
+  - They text back "Accept the call." and pay $2, bank first.
+  - Then you both talk in chat on a private line: only the two of you see it, and Roblox filters it like normal chat.
+  - A call lasts 90 seconds, with a warning at 30 seconds left. Walk away from the phone and the call drops.
+- **Visits.** Anybody outside can text the County Jail contact: "Who can I visit?" lists who's inside, and "Book me a visit." books one.
+  - Booking picks the inmate you're closest to: crew first, then someone who already called you, then a friend.
+  - Refused if you have a warrant, are in a car, or the inmate is in the hole.
+  - The County 9 bus takes you out (a dark ride) and drops you at the new visiting building.
+  - Inside, Officer Ochoa checks you in at the window and gives you a booth number.
+  - The inmate gets called ("Visit! ... you got a visitor") and is brought to the other side of the glass.
+  - You talk on the booth phone (the same private chat line) for 150 seconds.
+  - Leaving the room ends the visit. A lockdown or the hole ends it too.
+  - Afterward the inmate goes back to their cell and can call you collect. The County 9 stop out front takes you home.
+- **The visiting building:** outside the yard's east wall. Four booths with thick glass, a phone and a stool on each side, a "NO CONTACT VISITS" sign, the check-in window and a bench.
+- Being at the glass during a count doesn't count as missing count.
+- **Fix:** the border fence alarm treated anyone at the jail as having crossed the border, because the jail sits past the fence line on the map. Visitors (and people walking out after release) were charged with "climbing the border fence". It now ignores anyone that far south.
+
+**Tested in Studio**
+- Booking with nobody inside: "Nobody's in County right now".
+- Booking with a warrant: refused.
+- Accepting with no call waiting: "There's no call waiting for you".
+- The private chat line: the chat bar switched to it, a message sent on it, and it switched back to normal chat when the line closed.
+- The visitor drop point, and checking in without a booking ("You're not on the list today").
+- The fence fix: dropping at the visitor door no longer charges you.
+- The console was clean.
+- **Not tested** (needs two players): a real call between an inmate and someone outside, and a full visit.
+
+**What to test (with a friend)**
+- One of you gets arrested. The other texts County Jail "Book me a visit.", rides out, checks in, and you talk through the glass.
+- From inside, use the payphone to call the friend collect; they accept on their phone and you chat.
+- Walk away from the phone or the glass mid-call: it should drop.
+
+**Decisions**
+- Calls and visits use the normal Roblox chat on a private line, so everything is filtered the way Roblox requires. No voice.
+- Calls cost the person outside $2 (bank first), like a real collect call.
+- Anybody can visit anybody (that's how LA County works: you need the name). You can only call people you know, so the payphone can't be used to bother strangers.
+- No contact visits only (glass and phones), like LA County's main jails. Nothing can be passed through.
 
 ## Round 145 (Dec 18, 2026): County Jail, step 13: the hole
 **What I did**

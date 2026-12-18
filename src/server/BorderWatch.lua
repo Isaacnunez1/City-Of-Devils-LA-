@@ -185,7 +185,7 @@ local function watchFence()
 		local root = rootOf(player)
 		local p = root and root.Position
 		local state = fence[player]
-		if not p or player:GetAttribute("OnDuty") or player:GetAttribute("Flying") or player:GetAttribute("Cuffed") or p.X < FENCE_WEST or p.X > FENCE_EAST or atCrossing(p) then
+		if not p or player:GetAttribute("OnDuty") or player:GetAttribute("Flying") or player:GetAttribute("Cuffed") or p.X < FENCE_WEST or p.X > FENCE_EAST or atCrossing(p) or p.Z > 2000 then -- (z 2000 on: County, off the map)
 			fence[player] = nil
 		elseif p.Z > FENCE_Z + 1.5 then -- over it
 			if not state or not state.over then

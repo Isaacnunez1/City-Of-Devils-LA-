@@ -999,6 +999,76 @@ function J.hole(f)
 	return m
 end
 
+-- Visiting, a low block outside the yard's east wall: the visitor side (east, a door off the road
+-- and the check-in window, part VisitDesk) and the inmate side (west, closed, the COs bring you)
+-- with thick glass between, four booths with a phone on each side. Spots VisitIn / VisitOut (Booth
+-- = 1 to 4, looking at the glass), VisitDrop (where the bus lets visitors off), VisitCO.
+J.VISIT = { x0 = 56, x1 = 92, z0 = -26, z1 = -6, glass = 72, high = 10, door = -16 }
+function J.visits(f)
+	local v = J.VISIT
+	local m, _, mark = fresh(f, "Visiting", "Visiting")
+	local floor = solid(m, V(v.x1 - v.x0, 0.4, v.z1 - v.z0), C * at((v.x0 + v.x1) / 2, -0.14, (v.z0 + v.z1) / 2), rgb(118, 116, 108), M.Concrete)
+	floor.MaterialVariant = "CityConcrete"
+	solid(m, V(v.x1 - v.x0 + 2, 1, v.z1 - v.z0 + 2), C * at((v.x0 + v.x1) / 2, v.high + 0.5, (v.z0 + v.z1) / 2), rgb(104, 104, 100), M.Concrete)
+	local function side(ax, az, bx, bz, into, y1)
+		grime(wall(m, ax, az, bx, bz, y1 or 0, v.high, BLOCK, nil, 1), 0.15)
+		if not y1 then
+			deco(m, V(math.max(math.abs(bx - ax), 0.06), 4.6, math.max(math.abs(bz - az), 0.06)), C * at((ax + bx) / 2 + into.X * 0.52, 2.3, (az + bz) / 2 + into.Z * 0.52), TRIM, M.Plaster).CastShadow = false
+		end
+	end
+	side(v.x0, v.z0, v.x1, v.z0, V(0, 0, 1))
+	side(v.x0, v.z1, v.x1, v.z1, V(0, 0, -1))
+	side(v.x0, v.z0, v.x0, v.z1, V(1, 0, 0))
+	side(v.x1, v.z0, v.x1, v.door - 2, V(-1, 0, 0))
+	side(v.x1, v.door + 2, v.x1, v.z1, V(-1, 0, 0))
+	side(v.x1, v.door - 2, v.x1, v.door + 2, nil, 7.6)
+	-- the glass: a counter, thick panes, block above, a divider between booths on both sides
+	local g = v.glass
+	solid(m, V(1.4, 3.2, v.z1 - v.z0), C * at(g, 1.6, (v.z0 + v.z1) / 2), rgb(96, 100, 96), M.Concrete)
+	solid(m, V(3.4, 0.2, v.z1 - v.z0), C * at(g, 3.3, (v.z0 + v.z1) / 2), STEEL, M.Metal)
+	local pane = solid(m, V(0.4, 4.2, v.z1 - v.z0), C * at(g, 5.5, (v.z0 + v.z1) / 2), rgb(150, 166, 162), M.Glass)
+	pane.Transparency = 0.6
+	grime(wall(m, g, v.z0, g, v.z1, 7.6, v.high, BLOCK, nil, 1), 0.15)
+	local width = (v.z1 - v.z0) / 4
+	for i = 0, 3 do
+		local z0 = v.z0 + i * width
+		local cz = z0 + width / 2
+		if i > 0 then
+			for _, sx in { -1, 1 } do
+				solid(m, V(2.4, 6.2, 0.2), C * at(g + sx * 1.9, 3.8, z0), rgb(92, 96, 92), M.Metal)
+			end
+		end
+		for _, sx in { -1, 1 } do -- the phone on each side, and a stool bolted down
+			local box = deco(m, V(0.2, 0.9, 0.6), C * at(g + sx * 0.75, 5.1, cz + 1.4), rgb(36, 38, 40), M.Metal)
+			deco(m, V(0.3, 1.1, 0.3), C * at(g + sx * 0.82, 4.4, cz + 1.75) * CFrame.Angles(0.25, 0, 0), rgb(22, 22, 24), M.SmoothPlastic)
+			box.CastShadow = false
+			cyl(m, 1.7, 0.3, C * at(g + sx * 2.6, 0.85, cz), BAR, M.Metal)
+			cyl(m, 0.24, 1.5, C * at(g + sx * 2.6, 1.8, cz), rgb(70, 74, 72), M.Metal)
+		end
+		words(deco(m, V(1, 0.7, 0.08), C * at(g + 0.62, 7.95, cz) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), tostring(i + 1), rgb(200, 198, 184), Enum.Font.SpecialElite)
+		mark("VisitIn", C * at(g - 2.6, 0, cz) * turn(-pi / 2)):SetAttribute("Booth", i + 1)
+		mark("VisitOut", C * at(g + 2.6, 0, cz) * turn(pi / 2)):SetAttribute("Booth", i + 1)
+	end
+	for _, z in { -21, -11 } do
+		tube(m, (v.x0 + g) / 2, v.high - 0.2, z, 4, 14, 0.55)
+		tube(m, (g + v.x1) / 2, v.high - 0.2, z, 4, 18, 0.8)
+	end
+	deco(m, V(0.3, 7.4, 3.2), C * at(v.x0 + 0.6, 3.7, -16), rgb(78, 84, 82), M.DiamondPlate) -- where they bring you in
+	words(deco(m, V(8, 1, 0.08), C * at(g + 0.62, 9.15, -16) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "NO CONTACT VISITS", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	-- the visitor window
+	local desk = solid(m, V(2, 3.6, 6), C * at(v.x1 - 4, 1.8, v.z0 + 4), rgb(92, 96, 92), M.Metal)
+	desk.Name = "VisitDesk"
+	solid(m, V(0.2, 3.4, 6), C * at(v.x1 - 4.6, 5.3, v.z0 + 4), rgb(150, 166, 162), M.Glass).Transparency = 0.55
+	words(deco(m, V(5, 0.8, 0.08), C * at(v.x1 - 4.6, 7.6, v.z0 + 4) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "VISITOR CHECK-IN", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	mark("VisitCO", C * at(v.x1 - 2.2, 0, v.z0 + 4) * turn(pi / 2))
+	solid(m, V(8, 0.4, 1.6), C * at(v.x1 - 2, 1.7, v.z1 - 1.3), rgb(92, 96, 92), M.Metal) -- a bench to wait on
+	-- outside: the walk from the road, the sign
+	solid(m, V(J.WING.road - 7 - v.x1, 0.4, 5), C * at((v.x1 + J.WING.road - 7) / 2, -0.1, v.door), rgb(132, 128, 118), M.Concrete)
+	words(deco(m, V(7, 1.4, 0.1), C * at(v.x1 + 0.6, 8.6, v.door) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "VISITING", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	mark("VisitDrop", C * at(J.WING.road - 9, 0, v.door) * turn(pi / 2))
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -1015,6 +1085,7 @@ function J.build()
 		J.tables(f)
 		J.stash(f)
 		J.hole(f)
+		J.visits(f)
 	end)
 end
 

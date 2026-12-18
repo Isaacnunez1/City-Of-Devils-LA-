@@ -342,6 +342,56 @@ return {
 		},
 	},
 
+	-- Calls and visits (Server.Visits). Calls: collect, from the payphones by the release window, to
+	-- your crew, your friends, or anybody who visited you. It rings on their phone (contact County);
+	-- they pay to accept, and then the two of you talk in a private chat line while you hold the
+	-- receiver. Visits: anybody outside can book one through the same contact (nobody with a
+	-- warrant). The County 9 bus drops them at the visitor door; they check in at the window,
+	-- and the CO brings you to the other side of the glass. No contact: you talk through the phone.
+	Calls = {
+		Cost = 2, -- what accepting costs the one outside
+		Seconds = 90, -- how long a call lasts
+		Ring = 45, -- seconds they have to accept
+		Reach = 7, -- studs from the payphone the cord lets you go
+		Lines = {
+			Pick = "Collect calls only. Who are you calling?",
+			Nobody = "There's nobody to call. Your crew, your friends and anybody who came to see you would be on the list.",
+			Busy = "Somebody's already on a call with them.",
+			Ring = "Collect call from an inmate at Los Diablos County Jail: %s. This call may be monitored and recorded. To accept the charges ($%d), text back \"Accept the call.\"",
+			Waiting = "It rings. A recording tells them who's calling.",
+			NoAnswer = "Nobody accepted. The line clicks dead.",
+			Start = "You're on the line with %s. Talk in the chat; only the two of you hear it. %d seconds.",
+			Warn = "\"You have thirty seconds remaining.\"",
+			Over = "\"This call has ended.\" The line goes dead.",
+			Cord = "You let go of the receiver. The call drops.",
+			Broke = "You need $%d to accept the charges.",
+			Stale = "There's no call waiting for you.",
+		},
+	},
+	Visit = {
+		Seconds = 150, -- the visit, once you're both at the glass
+		Window = 300, -- seconds to check in after booking
+		Ride = 12, -- the bus ride out
+		Lines = {
+			Who = "Inmates you can see today: %s.",
+			NoOne = "Nobody's in County right now. Check back.",
+			Booked = "Visit booked with %s. The County 9 bus will drop you at the visitor door. Check in at the window inside within five minutes.",
+			Warrant = "You have an active warrant. Visiting is denied. (Don't come here.)",
+			Hole = "%s is in discipline. No visits right now.",
+			Already = "You already have a visit booked.",
+			Ride = "The County 9 bus. A long ride out past the city.",
+			Gone = "%s isn't here anymore. Visit cancelled.",
+			Check = "Name? ... Booth %d. Have a seat. They'll bring him out.",
+			NotBooked = "You're not on the list today. Book through the County number.",
+			Late = "Your visit window closed. Book again.",
+			Called = "Visit! %s, you got a visitor. Let's go.",
+			Start = "Booth %d. Pick up the phone: talk in the chat, only the two of you hear it. %d seconds.",
+			Over = "Time. Visit's over.",
+			Left = "They walked away from the glass. Visit's over.",
+			Home = "The County 9 stops out front if you need a ride back.",
+		},
+	},
+
 	-- Faces from outside (Server.Faces): somebody from the street who remembers you (data.Known,
 	-- L = how much they like you) got picked up too. A grudge comes at you when no CO is looking;
 	-- a friend looks out for you. One per stay at most, never a woman (this is the men's block).
@@ -479,6 +529,7 @@ return {
 		{ Key = "Dunbar", Name = "Ms. Dunbar", Seed = 188, Post = "BookClerk", Her = true, Lines = { "Your things stay in the bag till you leave. Don't ask me for them before then.", "I don't make the rules, baby. I just sign the forms.", "Next." } },
 		{ Key = "Lou", Name = "Big Lou", Seed = 203, Post = "Cook", Kind = "Inmate", Lines = { "Line moves when it moves.", "Six years on this spoon. I know what you want before you do.", "Extra scoop costs a soup. Don't look at me like that." } },
 		{ Key = "Reyes", Name = "Ms. Reyes", Seed = 214, Post = "Commissary", Her = true, Lines = { "Window's open. Books only, no IOUs.", "You want soups, you need money on your books.", "I count every soup. Don't test me." } },
+		{ Key = "Ochoa", Name = "Officer Ochoa", Seed = 226, Post = "VisitCO", Lines = { "ID and the name of who you're seeing.", "No touching the glass. No passing anything. Nothing.", "Sit where I tell you." } },
 	},
 	-- Your books: a jail account (data.Jail.Books). Laundry pays into it, people outside put money on it
 	-- from the Bank app (Remotes.Books), you can put your own cash on it at the window. What's left comes

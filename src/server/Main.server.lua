@@ -134,6 +134,7 @@ require(script.Parent.Hustle).init() -- after Inside: it wraps Jail.onRelease
 require(script.Parent.Faces).init() -- after Inside: it wraps Jail.onEnter, onRelease and Brawl.onKnock
 require(script.Parent.Trouble).init() -- after Faces: it wraps Brawl.onKnock
 require(script.Parent.Hole).init() -- after Trouble: it wraps Brawl.onKnock, Jail.onPhase and Jail.onRelease
+require(script.Parent.Visits).init() -- after Hole: it wraps Jail.onRelease
 Suspicion.init()
 Raids.init()
 require(script.Parent.Help).init()

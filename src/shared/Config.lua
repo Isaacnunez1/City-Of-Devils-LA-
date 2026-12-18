@@ -194,6 +194,7 @@ return {
 		Ray = { Name = "Ray's Autos", Asks = { "Where's my car?", "Bring me my car.", "Bring me my other one.", "What you got on the lot?" } },
 		Nando = { Name = "Nando", Asks = { "What you looking for?", "Where you at?" } },
 		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },
+		County = { Name = "County Jail", Asks = { "Who can I visit?", "Book me a visit.", "Accept the call." } },
 		Tino = { Name = "Tino", Asks = { "You need anything?" } },
 		Marv = { Name = "Big Marv", Asks = { "You need anything?" } },
 		Lupe = { Name = "Lupe", Asks = { "You need anything?" } },

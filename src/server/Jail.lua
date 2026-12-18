@@ -354,8 +354,13 @@ local function payphone(part)
 		end
 		Dialog.open(player, part, "Payphone", "Dial tone. Somebody scratched WIRES SELLS PHONES into the paint.", {
 			{ "crew", "Call your crew about bail" },
+			{ "collect", "Call somebody collect" },
 			{ "leave", "Hang up" },
 		}, function(key)
+			if key == "collect" and of(player) and Jail.collect then -- (Server.Visits)
+				task.defer(Jail.collect, player, part)
+				return
+			end
 			if key ~= "crew" or not of(player) then
 				return
 			end
@@ -834,6 +839,9 @@ local function atCell(player)
 		return true -- not standing anywhere: don't punish a respawn
 	end
 	if Jail.holeAt and Jail.holeAt(player) then -- counted through the slot
+		return true
+	end
+	if Jail.excused and Jail.excused(player) then -- (Server.Visits: at the glass, a CO with them)
 		return true
 	end
 	for _, cf in spots.Cell or {} do
