@@ -37,6 +37,8 @@ local War = require(script.Parent.War)
 
 local Gigs = {}
 
+Gigs.extras = {} -- other things Night Shift shows: fn(player, view) (Server.Tips)
+
 local L = G.Lines
 local FLAT = Vector3.new(1, 0, 1)
 local gigs = {} -- [id] = gig (see post)
@@ -101,7 +103,11 @@ local function viewFor(player)
 		need = G.Kinds[gig.kind].Seconds,
 		left = gig.ends and math.max(0, math.floor(gig.ends - os.clock())) or nil,
 	}
-	return { list = list, doing = current }
+	local view = { list = list, doing = current }
+	for _, fn in Gigs.extras do
+		fn(player, view)
+	end
+	return view
 end
 
 local function send(player)
@@ -109,6 +115,8 @@ local function send(player)
 		Remotes.Gigs:FireClient(player, viewFor(player))
 	end
 end
+
+Gigs.send = send
 
 local function sendAll()
 	for _, player in Players:GetPlayers() do

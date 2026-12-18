@@ -83,10 +83,36 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md):
    - [x] ~~Gun running~~ (Round 106)
    - [x] ~~Gigs crews post on the phone (drive a car to the port, hold a package, watch a corner)~~ (Round 107)
-   - [ ] Selling information to crews (rival shoe spots, grow houses)
+   - [x] Selling information to crews (rival shoe spots, grow houses)
    - [ ] Trial period: money made with a crew earns a recruitment offer the Kingpin approves
 
 ---
+
+## Round 108 (Dec 18, 2026): selling what you know to crews
+
+Anybody can now sell what they know about one crew to another crew.
+
+- **Learning things:**
+  - **Asking around:** asking around on a block a crew runs (paying, scaring or just asking a local) can tell you their shoes, who pays them and when the envelope gets picked up, where one of them stays, and who calls it. Each of those is now something you remember.
+  - **Your nose:** stand on the street within about 20 studs of the door of a place where somebody from a crew is growing or running machines. After a few seconds you text yourself "You can smell it from the street. Somebody's growing in ...". Filters and foam inside make it harder, the same as with the neighbors.
+  - The first time, you're told it's worth money on Night Shift. You never learn anything about your own crew.
+- **Selling:** Night Shift (Underground browser) has a new part, "What you know". For each thing it shows the words, the price and how long it stays good (15 minutes). Then there's a "Sell to ..." button for every crew in the server with a Crew Chief or higher around, except the crew it's about.
+- **Prices:** where their shoes are $150, when they pick up $200, where one of them stays $250, who calls it $300, a place they grow $450.
+- **Buying:** the crew's Crew Chiefs and up get "Word for sale" on the lock screen, plus a green "Word for sale" button in the Crew app. They see what it's about, which crew and the price, but not the words and not who's selling. "Buy it" pays from their cash (or the Street Fund if they're running things), and they get the words plus a mark on the map. "Pass" says no. After 5 minutes the offer goes away.
+- **The seller** gets paid in dirty cash and never learns who bought it. You can sell the same thing to several crews, but each crew only once. Up to 3 offers out at once.
+
+**Tested in Studio:** I stood next to a pretend grow house owned by a pretend crew ("Las Ratas") and learned it by smell. Then I started a crew and sold myself a tip about Las Ratas. To do that, a test helper made the server think I had no crew while I was selling. As the crew boss I saw "Word for sale" on the lock screen and in the Crew app, and pressed "Buy it". The crew paid $300, the seller got $300 dirty, and the words came up on the lock screen. Selling it to the same crew again was refused, "Pass" closed another offer, and Night Shift showed what I know. No errors.
+
+**Not checked by hand:** what you learn by really asking around on a rival block (it needs a second crew), and the "Sell to" button with a real second crew (it uses the same server code I tested).
+
+**Decisions for you to check:**
+- Prices are fixed by what kind of thing it is; the seller doesn't name a price.
+- Tips and offers only live in one server, like gigs.
+- The buyer doesn't see the words before paying, and the seller stays anonymous.
+- Selling counts like a gig: dirty cash, and it ends new-player protection.
+- All numbers are first guesses (`Shared.Tips`).
+
+**To test:** with friends in two crews: ask around on one crew's block (pay $ or scare someone), then open Underground > Night Shift and sell it to the other crew. A Crew Chief in that crew buys it from the Crew app.
 
 ## Round 107 (Dec 18, 2026): gigs crews post for strangers
 

@@ -25,6 +25,7 @@ local Use = require(script.Parent.Use)
 local Street = {}
 
 Street.police = function() end -- (person, player) -> true if they answered a cop (Server.Badge)
+Street.heard = function() end -- (player, org, kind, words, where) somebody told you something worth money (Server.Tips)
 
 local rng = Random.new()
 local quiet = {} -- [org id .. hood] = don't warn them again before this
@@ -34,11 +35,15 @@ local function pick(list)
 end
 
 -- What there is to know about a block, from what everybody knows to what gets people hurt.
+-- tips[i] = { kind, words, where } when list[i] is worth money to another crew (Shared.Tips).
 local function facts(hood, org)
 	local list = { Orgs.name(org) .. " runs " .. hood .. ". Everybody knows that." }
+	local tips = {}
 	local holder = Corner.holder(hood)
 	if holder then
-		table.insert(list, "They got shoes up. " .. Corner.spot(hood):GetAttribute("Address") .. ".")
+		local spot = Corner.spot(hood)
+		table.insert(list, "They got shoes up. " .. spot:GetAttribute("Address") .. ".")
+		tips[#list] = { "Shoes", "Shoes up on " .. hood .. ", " .. spot:GetAttribute("Address") .. ".", spot.Position }
 	end
 	local paying, soonest
 	for _, shop in Shops.all() do
@@ -55,6 +60,8 @@ local function facts(hood, org)
 		local minutes = math.ceil(soonest[1] / 60)
 		table.insert(list, soonest[1] <= 0 and soonest[2] .. " got an envelope waiting right now."
 			or ("Somebody picks up at %s in about %d minutes."):format(soonest[2], minutes))
+		tips[#list] = { "Pickup", paying .. " pay them. " .. (soonest[1] <= 0 and "An envelope's waiting at " .. soonest[2] .. " right now."
+			or ("Next pickup at %s in about %d minutes."):format(soonest[2], minutes)) }
 	end
 	local top
 	for _, member in Orgs.here(org) do
@@ -65,13 +72,15 @@ local function facts(hood, org)
 	for _, member in Orgs.here(org) do
 		if member:GetAttribute("Home") then
 			table.insert(list, "One of them stays at " .. member:GetAttribute("Home") .. ". You didn't hear it from me.")
+			tips[#list] = { "Home", "One of them stays at " .. member:GetAttribute("Home") .. ".", member:GetAttribute("Home") }
 			break
 		end
 	end
 	if top then
 		table.insert(list, top.DisplayName .. " calls it around here. " .. Looks.describe(top) .. ".")
+		tips[#list] = { "Boss", top.DisplayName .. " calls it on " .. hood .. ". " .. Looks.describe(top) .. "." }
 	end
-	return list
+	return list, tips
 end
 
 local function tipOff(org, hood, player, chance)
@@ -208,7 +217,7 @@ local function talk(person, player, line, told)
 			end
 		end
 		tipOff(org, hood, player, chance)
-		local list = facts(hood, org)
+		local list, tips = facts(hood, org)
 		local upTo = math.clamp(math.floor(depth + rng:NextNumber()), 0, #list)
 		if upTo <= told.n then
 			return talk(person, player, respect > 45 and "They look out for us. I ain't telling you nothing."
@@ -217,6 +226,9 @@ local function talk(person, player, line, told)
 		local said = {}
 		for i = math.max(told.n + 1, upTo - 1), upTo do
 			table.insert(said, list[i])
+			if tips[i] then
+				Street.heard(player, org, tips[i][1], tips[i][2], tips[i][3])
+			end
 		end
 		told.n = upTo
 		talk(person, player, table.concat(said, " "), told)

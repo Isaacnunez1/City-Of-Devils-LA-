@@ -7,11 +7,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local G = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Gigs"))
+local T = require(ReplicatedStorage.Shared:WaitForChild("Tips"))
 local Phone = require(script.Parent.Phone)
 local UIKit = require(script.Parent.UIKit)
 
 local make, round, label, money = UIKit.make, UIKit.round, UIKit.label, UIKit.money
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Gigs")
+local tipRemote = ReplicatedStorage.Remotes:WaitForChild("Tips")
 
 local ONION, TOOL = Color3.fromRGB(150, 92, 214), Color3.fromRGB(43, 31, 66)
 local PALE = Color3.fromRGB(196, 182, 220)
@@ -87,6 +89,40 @@ local function draw()
 			round(UIKit.button("Take it", Color3.fromRGB(98, 54, 158), card, { Size = UDim2.new(1, 0, 0, 30), TextSize = 14, LayoutOrder = 4 }), 8).Activated:Connect(function()
 				remote:FireServer("take", gig.id)
 			end)
+		end
+	end
+	-- what you know about crews, and who here would pay for it (Server.Tips)
+	local tips = state.tips
+	if tips and #tips.list > 0 then
+		text("What you know", { FontFace = UIKit.BOLD, TextSize = 18, TextColor3 = UIKit.WHITE })
+		text("Word on a crew, for another crew. They never hear who sold it.")
+		for _, tip in tips.list do
+			order += 1
+			local def = T.Kinds[tip.k]
+			local card = round(make("Frame", { Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(34, 40, 58), LayoutOrder = order }, list), 10)
+			UIKit.pad(card, 10)
+			make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }, card)
+			local top = make("Frame", { Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, LayoutOrder = 1 }, card)
+			label(def.Name .. ", " .. tip.c, top, { Size = UDim2.new(1, -70, 1, 0), FontFace = UIKit.BOLD, TextSize = 15, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+			label(money(def.Price), top, { Size = UDim2.new(0, 70, 1, 0), Position = UDim2.new(1, -70, 0, 0), FontFace = UIKit.BOLD, TextSize = 15, TextColor3 = UIKit.MONEY, TextXAlignment = Enum.TextXAlignment.Right })
+			label(tip.t, card, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 13, TextColor3 = PALE, LayoutOrder = 2 })
+			local bits = { "Good for " .. minutes(tip.left) }
+			if #tip.out > 0 then
+				table.insert(bits, "waiting on " .. table.concat(tip.out, ", "))
+			end
+			label(table.concat(bits, ", ") .. ".", card, { Size = UDim2.new(1, 0, 0, 16), TextSize = 12, TextColor3 = Color3.fromRGB(140, 150, 190), LayoutOrder = 3 })
+			local any = false
+			for i, crew in tips.crews do
+				if crew.id ~= tip.o and not tip.sold[crew.id] and not table.find(tip.out, crew.n) then
+					any = true
+					round(UIKit.button("Sell to " .. crew.n, Color3.fromRGB(52, 70, 120), card, { Size = UDim2.new(1, 0, 0, 30), TextSize = 14, LayoutOrder = 3 + i }), 8).Activated:Connect(function()
+						tipRemote:FireServer("sell", tip.id, crew.id)
+					end)
+				end
+			end
+			if not any and #tip.out == 0 then
+				label("No crew around to sell it to right now.", card, { Size = UDim2.new(1, 0, 0, 16), TextSize = 13, TextColor3 = UIKit.GREY, LayoutOrder = 4 })
+			end
 		end
 	end
 	order += 1

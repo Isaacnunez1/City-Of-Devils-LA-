@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Marks = require(ReplicatedStorage.Shared:WaitForChild("Marks"))
 local Heists = require(ReplicatedStorage.Shared:WaitForChild("Heists"))
 local Gigs = require(ReplicatedStorage.Shared:WaitForChild("Gigs"))
+local Tips = require(ReplicatedStorage.Shared:WaitForChild("Tips"))
 local UIKit = require(script.Parent.UIKit)
 local Phone = require(script.Parent.Phone)
 
@@ -228,6 +229,9 @@ function pages.home()
 	if view.heists then
 		local plan = view.heists.plan
 		button(plan and "Heists, " .. Heists.Jobs[plan.job].Name:lower() .. " is on" or "Heists", to("heists"), plan and UIKit.RED or nil)
+	end
+	if view.tips then
+		button("Word for sale, " .. #view.tips.list, to("word"), UIKit.GREEN)
 	end
 	if view.gigs then
 		local out = #view.gigs.list
@@ -510,6 +514,30 @@ function pages.heists()
 		else
 			small("A Captain or higher sets it up.")
 		end
+	end
+end
+
+-- Word for sale (Server.Tips): somebody knows something about another crew. You see what it's about
+-- and the price; the words come after you pay.
+function pages.word()
+	app.title("Word for sale")
+	local w = view.tips
+	if not w then
+		return pages.home()
+	end
+	small("Somebody on the street knows something. You don't get a name, and you don't get the words until you pay.")
+	for _, offer in w.list do
+		line(Tips.Kinds[offer.k].Name .. ", " .. offer.c, money(offer.p))
+		small(("Answer in %d:%02d."):format(offer.left // 60, offer.left % 60))
+		if w.can then
+			pair({
+				{ "Buy it", function() act("word", "buy|" .. offer.id) end },
+				{ "Pass", function() act("word", "pass|" .. offer.id) end },
+			})
+		end
+	end
+	if not w.can then
+		small("A Crew Chief or higher buys word.")
 	end
 end
 
