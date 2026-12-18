@@ -65,7 +65,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
    - [x] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87), ~~its shops that pay, sneaker wires and murals~~ (Round 88)
-   - [ ] Step 8: Downtown
+   - [ ] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89). Next: lofts to rent, shops that pay, people, sneaker wires and murals
    - [ ] Step 9: The Hills and the north desert
 
 **2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
@@ -83,6 +83,28 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 89 (Dec 18, 2026): Downtown
+
+Downtown Los Diablos is built: 18 blocks north of Diablo Fwy (D1), from Ledger St east to River Fwy (R7). The far shapes that stood there are gone.
+
+- **The skyline:** three glass towers (Diablo Tower is the tallest building in the city at about 260 studs, then One Pacific and Crown Plaza), each with a red light on top that glows at night. Six old stone office buildings and hotels from the 1920s, with closed-down shops behind roll-up shutters at street level: the Ledger, Mercantile Trust, Hotel Sereno (with a lit blade sign), Kessler, Riverside and Orpheus buildings. Their windows light up at night.
+- **City Hall:** a stone hall with six columns and wide steps, and a stepped tower with a red light on top. Across Flats Ave is the Civic Plaza: a dry fountain, palms, benches and tents.
+- **First Diablo Bank,** the main branch on Civic Blvd: columns, a pediment with its name, a clock, and an armored truck bay down the side (ready for crew heists later).
+- **Diablo Motors:** a glass showroom with two cars inside, a lot of newer cars facing the street, flags strung over it and a tall lit sign. Next door, a buy-here-pay-here used lot with beaters and a trailer office. The lot cars are like curb cars: they turn into real, stealable cars when you get close.
+- **A parking structure,** four decks with cars on them, "PARK $12 ALL DAY".
+- **Two brick loft buildings** with fire escapes and "LOFTS NOW LEASING" banners, and a low block of shops (bail bonds, checks cashed, pawn, wigs) with a line of tents on the sidewalk.
+- Streets with crosswalks on every corner, street lights on all sides, bus stops on Civic Blvd, curb cars and palms, and a wall along the north edge of the map.
+- **Getting there:** each street now has a gap in D1's north barrier, so you can drive straight off the freeway into Downtown (and from R7 on the east side).
+- **Seen from far away:** The Flats is too far away for Downtown to load, so every tall building has a plain stand-in that is always there (with lit windows at night). The old fake towers standing on the hills are gone.
+- Downtown is a district now: 18 blocks you can take, with names on the Maps app (City Hall, Civic Plaza, Bank Block, Diablo Motors and so on).
+- **Tested:** in a play test on Civic Blvd, 6 people were walking Downtown, cars near me woke up into real cars, and there were no errors.
+- **Decisions:**
+  - Downtown keeps The Flats' avenue names (Kingsdale Ave, Rust St, Flats Ave, Diablo Ave, Palmera Blvd) because they're the same avenues running north over the hills. The new streets are Ledger St, Riverside Dr, Summit St, Mercantile St and Civic Blvd.
+  - Downtown is run-down like the rest of the city, not shiny: closed shops, tents on the sidewalks, grime on the stone.
+  - The towers are walk-in at street level only (lobbies); the floors above are solid for now, to keep phones smooth.
+  - I didn't use Roblox's SLIM (a beta for showing far-away buildings): these buildings have doors that move, which SLIM doesn't handle. The stand-ins do the job instead.
+- **To test:** drive from The Flats up D1 and turn off into Downtown, look at the skyline at night from The Flats, and walk through City Hall's doors and the bank's.
 
 ## Round 88 (Dec 18, 2026): Jade Row comes alive
 

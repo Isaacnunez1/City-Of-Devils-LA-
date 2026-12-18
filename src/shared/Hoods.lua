@@ -63,6 +63,15 @@ Hoods.DISTRICTS = {
 			{ "Hillside Courts", "Lantern Row", "Bamboo Lots", "Orchid Towers" },
 		},
 	},
+	{
+		-- tools/build_downtown.luau: north of Diablo Fwy (D1), west of River Fwy (R7)
+		Name = "Downtown", West = -3, North = -9, Box = { -509, 369, -1312, -929 },
+		Grid = {
+			{ "Ledger Row", "Crown Plaza", "Mercantile", "Diablo Tower", "Hotel Row", "The Garage" },
+			{ "Ledger Lofts", "Kessler Block", "City Hall", "Civic Plaza", "One Pacific", "Riverside" },
+			{ "Artists Lofts", "The Row", "Bank Block", "Orpheus", "Diablo Motors", "Car Row" },
+		},
+	},
 }
 
 local function inside(d, position)

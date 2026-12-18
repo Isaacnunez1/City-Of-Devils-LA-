@@ -556,7 +556,9 @@ function I.curbs()
 		local c5, t5 = grid(f, rng, { -910, -770, -630, -490 }, Kd.Z, -922, -372, -362, 222, { palms = true })
 		local Jd = require(script.Parent.JadeBuilder) -- Jade Row (after Kingsdale)
 		local c6, t6 = grid(f, rng, Jd.X, { -1190, -1050, -910 }, Jd.AREA[1] + 2, Jd.AREA[2] - 2, Jd.AREA[3] + 2, -894)
-		said = (c1 + c2 + c3 + c4 + c5 + c6) .. " cars, " .. (t1 + t2 + t3 + t4 + t5 + t6) .. " trees"
+		local Dt = require(script.Parent.DowntownBuilder) -- Downtown (after Jade Row)
+		local c7, t7 = grid(f, rng, Dt.X, { -1330, -1190, -1050 }, Dt.X[1] - 18, Dt.X[#Dt.X] + 20, -1348, -931, { palms = true })
+		said = (c1 + c2 + c3 + c4 + c5 + c6 + c7) .. " cars, " .. (t1 + t2 + t3 + t4 + t5 + t6 + t7) .. " trees"
 	end)
 	return tostring(r) .. " | " .. tostring(said)
 end

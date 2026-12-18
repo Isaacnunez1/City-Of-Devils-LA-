@@ -91,7 +91,7 @@ Each step can be played when it's done.
 5. **The Industrial Belt.** Warehouses, chop shop, junkyard. *Opens car theft.*
 6. **Port Diablo.** *Opens smuggling by sea, and the dealer's container yard spot.*
 7. **Kingsdale**, then **Jade Row.** (built, Rounds 85 to 88)
-8. **Downtown.**
+8. **Downtown.** (streets and buildings: Round 89)
 9. **The Hills and the north desert.**
 
 ## Smuggling routes this map has to support

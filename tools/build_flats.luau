@@ -870,6 +870,8 @@ function F.shops()
 	return table.concat(said, "; ")
 end
 
+-- (Retired, Round 89: Downtown is built, and DowntownBuilder D.far() takes this away and draws the real
+-- buildings from far off instead. Kept for the record; don't run it again.)
 -- Downtown, from far away: shapes in the smog where it's going to be (docs/MAP.md). By day they
 -- have rows of dark windows, at night some are lit (tag "SkyWindows", Client.CityLights).
 local FAR_WINDOWS, FAR_LIGHTS = "rbxassetid://121459613550688", "rbxassetid://78328967013213"
@@ -1935,9 +1937,8 @@ end
 local FAR = {
 	-- name, x from / to, z from / to, what's there
 	-- (map version 2, Dec 17: a smaller city, everything closer)
-	{ "Downtown", -490, 350, -1380, -960, "towers" },
-	-- (the Industrial Belt, Kingsdale and Jade Row are built now: tools/build_belt.luau, tools/build_kingsdale.luau,
-	-- tools/build_jade.luau)
+	-- (the Industrial Belt, Kingsdale, Jade Row and Downtown are built now: tools/build_belt.luau,
+	-- tools/build_kingsdale.luau, tools/build_jade.luau, tools/build_downtown.luau)
 }
 F.FAR = FAR
 
