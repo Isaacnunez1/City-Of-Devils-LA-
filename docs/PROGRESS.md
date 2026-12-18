@@ -77,12 +77,33 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Legit side jobs~~ (Round 99: dockworker, cook, mechanic; the tow truck comes later)
    - [x] ~~Camera app and car radio~~ (Round 100)
    - [x] ~~Crew tags and colors on held blocks~~ (Round 101)
-   - [ ] Crew heists: ~~the warehouse safe~~ (Round 102), then the armored truck, then the port container
+   - [ ] Crew heists: ~~the warehouse safe~~ (Round 102), ~~the armored truck~~ (Round 103), then the port container
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 103 (Dec 18, 2026): crew heists, part 2, the armored truck
+
+A second job on the Crew app's Heists page: **The armored truck**.
+
+- **How it goes:** a Captain or higher plans it. A dark grey box truck with BASTION ARMORED on its sides (a made-up company) goes out into The Flats' traffic. Your crew sees it on the map, and the mark follows it every few seconds.
+- **When you can hit it:** it does its rounds and stops at a shop after every block or so, while the guard goes inside on a pickup. It also stops at red lights, or when you box it in with cars.
+- **Robbing it:** while it stands still, hold E at the back for 5 seconds to set a charge. The truck stays put, the guard yells and radios it in, and the police come in 30 to 50 seconds (faster than the safe). The charge blinks and beeps for 9 seconds, then blows: smoke, a flash, and the back doors open. Standing right at the doors when it goes hurts (10 to 50 damage).
+- **The take:** 8 stacks inside, $22,000 to $32,000 in all (dirty), plus 10% for each role in place. Grab them one at a time, then run.
+- **The guard stays in:** nobody can pull the guard out (gun or not: "It's locked from the inside. Steel doors."), steal the truck, or hotwire it.
+- **If nobody hits it:** after 25 minutes it goes back to the depot and the job's off. If it gets wrecked, another truck goes out. After a hit, the wreck is towed once nobody's around, and no new truck goes out for 30 minutes in that server. Each crew can do it once every 4 hours (saved).
+- The radio DJs mention it ("An armored truck got hit on its rounds in The Flats"). The wanted reason for both jobs is now "a heist".
+
+**Tested in Studio:** I planned it, the truck drove off and the mark followed it. I set the charge while it was stopped; it blew, the back opened and there was $30,016 inside. The police arrived while I was taking the stacks and arrested me. No errors.
+
+**Decisions for you to check:**
+- It only drives in The Flats, because that's the only place with traffic so far. The bank's truck bay downtown waits for traffic there.
+- The guard never comes out to fight. It's simpler, and the police are the danger.
+- All the numbers (take, fuse, police time, how often) are first guesses, like the safe's.
+
+**To test:** plan the truck with a friend, follow it on the map, box it in at a light, set the charge, step back, and grab the stacks before the cops come.
 
 ## Round 102 (Dec 18, 2026): crew heists, part 1, the payroll safe
 

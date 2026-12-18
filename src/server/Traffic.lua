@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Chassis = require(ReplicatedStorage.Shared.Chassis)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local Heists = require(ReplicatedStorage.Shared.Heists)
 local Motors = require(ReplicatedStorage.Shared.Motors)
 local Signals = require(ReplicatedStorage.Shared.Signals)
 local Cars = require(script.Parent.Cars)
@@ -151,7 +152,7 @@ end
 
 -- Where they're headed, and what for.
 local function errand(d)
-	local roll = rng:NextNumber()
+	local roll = d.armored and 0 or rng:NextNumber() -- the cash truck only stops at shops (pickups)
 	local near, what
 	if roll < 0.5 then
 		local inside, counter = People.places()
@@ -243,7 +244,7 @@ local function onward(d)
 		straight(d, b, finish)
 		d.trips -= 1
 		if d.trips <= 0 and not d.police and not d.goal and not errand(d) then
-			d.trips = 3
+			d.trips = d.armored and 1 or 3
 		end
 	end
 end
@@ -632,7 +633,7 @@ end
 
 local function taken(d, from)
 	local car = d.car
-	return car.gone or car.holder ~= nil or car.seats[1].who ~= nil or car.strip or (car.root.Position - from).Magnitude > 7
+	return car.gone or car.heist ~= nil or car.holder ~= nil or car.seats[1].who ~= nil or car.strip or (car.root.Position - from).Magnitude > 7
 end
 
 -- Parked: go do what they came for, come back, drive off.
@@ -671,7 +672,9 @@ local function visit(d)
 	if person then
 		if not person:alive() or person.leaving then -- ran for it, or worse: the car stays where it is
 			car.traffic = nil
-			Theft.adopt(car)
+			if not car.armored then -- the cash truck is never left for anybody to take (Server.Heists)
+				Theft.adopt(car)
+			end
 			forget(d)
 			return
 		elseif not car.gone then
@@ -692,7 +695,9 @@ local function visit(d)
 		end
 		if not car.gone then
 			car.traffic = nil
-			Theft.adopt(car)
+			if not car.armored then -- the cash truck is never left for anybody to take (Server.Heists)
+				Theft.adopt(car)
+			end
 		end
 		forget(d)
 		return
@@ -700,7 +705,9 @@ local function visit(d)
 	if person then
 		if not person:alive() or person.leaving then
 			car.traffic = nil
-			Theft.adopt(car)
+			if not car.armored then -- the cash truck is never left for anybody to take (Server.Heists)
+				Theft.adopt(car)
+			end
 			forget(d)
 			return
 		end
@@ -746,6 +753,12 @@ end
 local function quit(d)
 	local car = d.car
 	local p = car.root.Position
+	if car.armored then -- the cash truck goes back to the depot (Server.Heists sends another)
+		forget(d)
+		car.npc = nil
+		Cars.remove(car)
+		return
+	end
 	table.insert(Traffic.quits, ("%s (%d, %d) way %d stuck %.1f lost %.1f off %s wants %.1f, %s in front, up %.2f, height %.1f, ground %d, touching %s"):format(d.kind, p.X, p.Z, d.way, d.stuck, d.lost, tostring(d.off), d.want, tostring(d.behind), car.root.CFrame.UpVector.Y, p.Y, d.chassis.ground, touching(car)))
 	if watcher(car.root.Position) > 110 then
 		forget(d)
@@ -780,6 +793,14 @@ end
 -- Somebody grabbed the door: they freeze up, or they floor it.
 function Cars.grab(who, car, armed)
 	local d = driverOf(car)
+	if car.armored then -- the guard won't open up, gun or not
+		if d and os.clock() > (d.said or 0) then
+			d.said = os.clock() + 4
+			Remotes.Say:FireAllClients(car.model, pick(Heists.Lines.Guards))
+		end
+		Remotes.notify(who, Heists.Lines.Locked)
+		return
+	end
 	if not d or os.clock() < (d.frozen or 0) or os.clock() < d.panic then
 		return
 	elseif not armed and rng:NextNumber() < T.Run then
@@ -793,7 +814,7 @@ end
 
 function Cars.yank(who, car)
 	local d = driverOf(car)
-	if not d or os.clock() > (d.frozen or 0) + 1 then
+	if not d or car.armored or os.clock() > (d.frozen or 0) + 1 then
 		return
 	end
 	stop(d)
@@ -859,7 +880,7 @@ function Traffic.crossing(position) -- is that in the middle of one?
 end
 
 -- Keeping enough of them out there --------------------------------------------------------------------------
-local function join(police, near)
+local function join(police, near, kind, tint) -- kind and tint: a set one (Server.Heists' cash truck)
 	local best, far
 	for _ = 1, near and 40 or 10 do -- somewhere nobody's looking
 		local ix, iz, way = rng:NextInteger(1, 4), rng:NextInteger(1, 4), rng:NextInteger(0, 3)
@@ -884,8 +905,8 @@ local function join(police, near)
 	if not best then
 		return
 	end
-	local kind = police and "Cruiser" or Theft.kind()
-	local car = Theft.make(kind, CFrame.lookAlong(best.at, WAYS[best.way]))
+	kind = kind or police and "Cruiser" or Theft.kind()
+	local car = Theft.make(kind, CFrame.lookAlong(best.at, WAYS[best.way]), tint)
 	local d = { car = car, kind = kind, face = People.face(), ix = best.ix, iz = best.iz, way = best.way, panic = 0, honked = 0, police = police }
 	start(d)
 	straight(d, best.at, lane(crossing(d.ix, d.iz), d.way, -HALF))

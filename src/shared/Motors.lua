@@ -48,7 +48,7 @@ local Motors = {
 		Hatch = V(0, 4, 8.2), Door = V(-4.5, 4, -5), Lamp = V(3.2, 3, -7.9), Tail = V(3.6, 2.6, 8), Eye = 12.4, Far = 29,
 		-- the cargo box (Server.Cars): inside it, and where each drum stands, back row first. Body "<Body>Open" has no back panel
 		Cargo = { Floor = 3.95, Roof = 11.35, Wide = 3.85, Front = -3.3, Back = 7.85, Across = { -2, 0, 2 }, Rows = { 6.85, 4.95, 3.05, 1.15 } },
-		Tints = { rgb(182, 178, 168), rgb(140, 136, 124), rgb(112, 122, 134), rgb(152, 120, 92) },
+		Tints = { rgb(182, 178, 168), rgb(140, 136, 124), rgb(112, 122, 134), rgb(152, 120, 92), Armored = rgb(62, 66, 64) }, -- Armored: never picked at random, only the cash truck (Server.Heists)
 	},
 	-- What everybody around here really drives. Not for sale: you take these (Server.Theft).
 	Beater = {

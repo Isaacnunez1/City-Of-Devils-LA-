@@ -12,9 +12,9 @@ Heists.Expire = 1800 -- a plan nobody acts on runs out (seconds)
 Heists.RoleBonus = 0.1 -- each role filled and in place when it pays adds this much to the take
 
 Heists.Roles = {
-	{ Id = "Driver", Name = "Driver", Does = "Waits outside behind the wheel. Counts if they're in the driver's seat close by when the safe opens." },
+	{ Id = "Driver", Name = "Driver", Does = "Waits close by behind the wheel. Counts if they're in the driver's seat near it when it opens." },
 	{ Id = "Lookout", Name = "Lookout", Does = "Stays outside. Gets a text when the cops are on the way and how far out they are." },
-	{ Id = "Muscle", Name = "Muscle", Does = "Works the drill. It goes half again as fast with them standing by it." },
+	{ Id = "Muscle", Name = "Muscle", Does = "Does the heavy work: the drill goes half again as fast with them by it. Counts if they're right there when it opens." },
 }
 
 Heists.Jobs = {
@@ -35,6 +35,30 @@ Heists.Jobs = {
 		Seen = 90, -- studs from the safe the police take notice of you when they arrive
 		Crew = 4 * 3600, -- a crew does this once in so many seconds (saved)
 		Reset = 2700, -- the safe is full again after this long (per server)
+		Radio = "Somebody cracked the payroll safe at %s. Police are asking around.",
+	},
+	-- A cash truck on its rounds in The Flats (a Server.Traffic truck that stops at shops). Planning it sends one
+	-- out; the crew follows it on the map and hits it when it stands still: at a light, boxed in, or while the
+	-- guard is inside on a pickup. The charge blows the back doors open.
+	Truck = {
+		Order = 2,
+		Kind = "Truck",
+		Name = "The armored truck",
+		Where = "on its rounds in The Flats",
+		Hood = "The Flats",
+		Brand = "BASTION ARMORED", -- painted on its sides (made up)
+		Pot = { 22000, 32000 },
+		Stacks = 8,
+		Set = 5, -- seconds holding E at the back to set the charge (the truck has to be standing still)
+		Fuse = 9, -- seconds until it blows
+		Near = 14,
+		Take = 1.2,
+		Response = { 30, 50 }, -- the guard is on the radio: faster than the safe
+		Seen = 90,
+		Out = 1500, -- the truck goes back to the depot after this long on the road
+		Crew = 4 * 3600,
+		Reset = 1800, -- per server: no new truck out before this
+		Radio = "An armored truck got hit %s. Police are looking for the crew.",
 	},
 }
 
@@ -48,7 +72,12 @@ Heists.Lines = {
 	Jam = "The drill stopped. Somebody has to stay with it.",
 	Open = "It's open. Grab the cash and go.",
 	Done = "Clean job.",
-	Radio = "Somebody cracked the payroll safe at %s. Police are asking around.",
+	Truck = "The truck's out. It's on your map. Hit it when it stops.",
+	Charge = "Charge is set. Get back from the doors.",
+	Guard = "The guard's on the radio. Cops in about %d seconds.",
+	Gone = "The truck went back to the depot. Job's off.",
+	Guards = { "Back off the truck!", "Get away from the truck!", "I'm calling it in. Back off!" },
+	Locked = "It's locked from the inside. Steel doors.",
 }
 
 return Heists

@@ -267,7 +267,7 @@ local function working(prompt, part, sound, every)
 end
 
 local function canSteal(who, car)
-	if Cars.mine(who, car) or car.seats[1].who or car.npc or car.strip or car.gone or Cars.speedOf(car) > 4 then
+	if Cars.mine(who, car) or car.seats[1].who or car.npc or car.armored or car.strip or car.gone or Cars.speedOf(car) > 4 then
 		return false
 	elseif car.owner and Protection.isProtected(car.owner) then
 		Remotes.notify(who, "Won't budge.") -- new players keep their cars

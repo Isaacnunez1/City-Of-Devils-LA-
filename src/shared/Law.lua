@@ -43,7 +43,7 @@ Law.Crimes = {
 	Picking = { Name = "picking wild Diablo Thorn", Heat = 20, Every = 30 },
 	StreetRace = { Name = "street racing", Heat = 30, Every = 60 },
 	Tagging = { Name = "tagging a wall", Heat = 8, Every = 60 },
-	Heist = { Name = "robbing a safe", Heat = 110, Every = 120 },
+	Heist = { Name = "a heist", Heat = 110, Every = 120 },
 	Takeover = { Name = "a street takeover", Heat = 22, Every = 120 },
 	Checkpoint = { Name = "running the border checkpoint", Heat = 70, Every = 30 },
 	CopDown = { Name = "killing a cop", Heat = 170 },

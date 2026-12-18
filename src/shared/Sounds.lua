@@ -108,6 +108,7 @@ return {
 	CarHit = { Ids = { 9113481220 }, Vol = 1.8, Reach = 140, Speed = { 0.8, 0.95 }, Region = { 0, 0.6 } },
 	Crunch = { Ids = { 9116546326, 9116546593, 9116547037 }, Vol = 0.9, Reach = 240, Speed = { 1.05, 1.25 }, Region = { 0, 2.4 } },
 	CarAlarm = { Ids = { 9113719335 }, Vol = 0.8, Reach = 300, Region = { 0, 4 } },
+	Blast = { Ids = { 138533090376585 }, Vol = 1, Reach = 700 }, -- a charge on the armored truck's doors (Server.Heists)
 	Wrench = { Ids = { 9117707273, 9117706213, 9117706848, 9117705811 }, Vol = 0.6, Reach = 90 },
 	Backfire = { Ids = { 9114694481 }, Vol = 0.8, Reach = 240, Speed = { 0.6, 0.7 }, Cut = 1500 },
 	Scrape = { Ids = { 9113634065, 9113634061 }, Vol = 0.6, Reach = 90, Speed = { 0.7, 0.9 } },
