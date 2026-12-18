@@ -20,7 +20,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
      - **Rooms change size.** A real kit house is about 40 by 17 inside, where today's house room is 36 by 28. Machines are placed by where they stand in the room, so a saved machine that doesn't fit the real room goes into your moving boxes.
    - [x] ~~Real doors that swing open~~ (Round 57). Roll-up gates work the same way, and the first real ones come with the warehouse. Locks for renters and kicking doors in come with the homes step
    - [x] ~~Rented homes inside their own buildings~~ (Round 58): 121 of the 139 homes. The 18 in the old solid buildings still use the rooms under the map until those buildings are rebuilt
-   - [ ] Warehouse bays inside the Rust St Warehouse: the roll-up door lifts and you really drive the box truck in (this replaces Round 56's drive-in, which still moved you)
+   - [x] ~~Warehouse bays inside the Rust St Warehouse~~ (Round 60): the gate lifts and you really drive the box truck in
    - [ ] Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing
    - [ ] Every other building in the playable city opens: the packed cottages and fourplexes, the flats over the shop rows. Some are lived in and locked, some empty
    - [ ] Take the old underground rooms out
@@ -73,6 +73,33 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 60 (Dec 17, 2026): the Rust St Warehouse, hollow, with gates you drive through
+
+**What's new**
+- **The warehouse is rebuilt as a real building**: three bays side by side, each behind its own steel roll-up gate with slats, a drum box over it, guide rails and yellow bollards. Inside: a concrete floor with oil stains and a drain, rusty corrugated walls, and two tube lights hanging in each bay. The "RUST ST WAREHOUSE" sign and the bay numbers are over the gates.
+- **Rent a bay and its gate rolls up.** Walk in, or drive in. Nobody is moved anywhere.
+- **Drive up to your own gate and it lifts for you**, like a clicker on the visor. Roll up slowly and square to it in any car, and you can drive straight in.
+- **Inside or outside is worked out from where you sit or stand**, in the truck too. Back out and you're outside.
+- **Your gate**: E on it says "Pull the gate down", "Unlock the gate" or "Fix the gate". From inside, anyone can lift it to get out.
+- **The yard is open to Rust St** so a truck can swing in. The old Diablo Freight truck is parked along the fence.
+- **Gates and doors no longer get stuck.** If a door model loaded on your screen before its slab or curtain did, it never moved. Now it waits for the piece to arrive.
+
+**What to test**
+- Rent a bay at the Rust St Warehouse. Drive a box truck up to the gate slowly: it lifts. Drive in, get out, load drums, back out.
+- Pull the gate down from inside and lift it again.
+
+**Checks I ran**
+- Rented bay #2 and the gate rolled up. Put a box truck in the yard with the gate down and drove up to it with the keys: the gate lifted when the truck got close. Drove in 14 studs and parked, and the game counted me inside. Backed out into the yard and it counted me outside. No errors.
+
+**Choices I made (please check)**
+- **Bays are 18 wide by 38 deep** (the old rooms under the map were 60 by 44). That's room for the box truck with space down both sides and at the back. The power limit stays 40 and rent stays $320 a day. The warehouse couldn't grow: the police substation is behind it and the chop shop is in the yard.
+- **Gates are 11 wide by 14 tall** (the box truck is 8.4 wide and about 12 tall). Inside the gate you can't place machines across its full width.
+- **The gate stays up after you drive out.** Pull it down on foot. A gate that shuts by itself behind you could trap a hand truck or a friend.
+- **The dealer's "Behind the warehouse on Rust St" spot moved** from in front of the middle gate to the real back wall, next to the substation, with his car round the side. Same name, so his texts still read right.
+- Saved gear from the old, bigger bay goes where it fits, and anything that doesn't fit goes into the boxes by the gate (Round 58).
 
 ---
 

@@ -989,48 +989,125 @@ function B.blockNorthEast() -- big apartment blocks with Ash Alley between them
 	end)
 end
 
+-- The Rust St Warehouse: three bays you rent, each behind its own roll-up gate (Server.Doors lifts it,
+-- Server.Property opens it for the renter). Hollow, at street level: you drive the box truck in.
+-- WAREHOUSE is the frame (front = -Z, out to the yard); BAYS are the bay centres along X, #1 first.
+local WAREHOUSE = at(-151.5, CURB, -147.5) * SOUTH
+local WH = { W = 58, D = 40, H = 20, Wall = 0.8, GateW = 11, GateH = 14, Floor = 0.14 }
+local BAYS = { -18.87, 0, 18.87 }
+B.WAREHOUSE, B.WH, B.BAYS = WAREHOUSE, WH, BAYS
+
 function B.blockNorthWest() -- the warehouse where the box job starts
 	return stage("NW_Warehouse", function(f)
 		local c = at(-140, CURB, -140)
 		ground(f, c, rgb(158, 154, 148), M.Asphalt)
-		local w = c * at(-8, 0, -6) * SOUTH
+		local w, W, D, H, T = WAREHOUSE, WH.W, WH.D, WH.H, WH.Wall
 		local metal = rgb(122, 132, 138)
-		grime(solid(f, V(60, 24, 42), w * at(0, 12, 0), metal, M.CorrodedMetal), 0)
-		for i = 2, 4 do
-			local s, len = side(w, 60, 42, i)
-			scrawl(f, s, len, 4)
-			weeds(f, s, len)
+		local inner = metal:Lerp(rgb(70, 66, 60), 0.35)
+		local function wall(size, cf) -- corrugated steel, grimy outside, dark rust inside
+			local p = solid(f, size, cf, metal, M.CorrodedMetal)
+			grime(p, 0.12)
+			return p
 		end
-		deco(f, V(60.4, 4, 42.4), w * at(0, 2, 0), rgb(134, 130, 122), M.Concrete)
+		-- the floor: one cracked slab, flush with the yard so a truck rolls straight in
+		local slab = solid(f, V(W, 0.2, D), w * at(0, WH.Floor - 0.1, 0), rgb(122, 118, 112), M.Concrete)
+		picture(slab, "GroundGrime", Enum.NormalId.Top, 23, 23, 0.05)
+		-- side and back walls, the two walls between the bays
+		wall(V(T, H, D), w * at(-W / 2 + T / 2, H / 2, 0))
+		wall(V(T, H, D), w * at(W / 2 - T / 2, H / 2, 0))
+		wall(V(W, H, T), w * at(0, H / 2, D / 2 - T / 2))
+		local between = (BAYS[2] + BAYS[1]) / 2
+		for _, x in { between, -between } do
+			solid(f, V(T, H, D - 2 * T), w * at(x, H / 2, 0), inner, M.CorrodedMetal)
+		end
+		-- the front: posts between the gates and a deep header over them
+		local edges = { -W / 2 }
+		for _, x in BAYS do
+			table.insert(edges, x - WH.GateW / 2)
+			table.insert(edges, x + WH.GateW / 2)
+		end
+		table.insert(edges, W / 2)
+		for k = 1, #edges, 2 do
+			local a, b = edges[k], edges[k + 1]
+			wall(V(b - a, WH.GateH, T), w * at((a + b) / 2, WH.GateH / 2, -D / 2 + T / 2))
+		end
+		wall(V(W, H - WH.GateH, T), w * at(0, (H + WH.GateH) / 2, -D / 2 + T / 2))
+		-- the roof: flat tar deck with a low pitch on top, a lip all round
+		solid(f, V(W + 0.6, 0.6, D + 0.6), w * at(0, H + 0.3, 0), rgb(70, 66, 64), M.Concrete)
+		solid(f, V(W + 2, 3, D / 2 + 0.6), w * at(0, H + 2.1, -D / 4), rgb(104, 92, 84), M.Metal, "WedgePart")
+		solid(f, V(W + 2, 3, D / 2 + 0.6), w * at(0, H + 2.1, D / 4) * turn(pi), rgb(104, 92, 84), M.Metal, "WedgePart")
+		deco(f, V(W, 0.4, D), w * at(0, H - 0.2, 0), rgb(54, 52, 50), M.Metal) -- the underside you see from inside
+		-- outside: ribs, high windows, tags and weeds on the long walls
 		for i = 1, 4 do
-			local s, len = side(w, 60, 42, i)
+			local s, len = side(w, W, D, i)
 			for x = -len / 2 + 1.5, len / 2 - 1, 4 do
-				deco(f, V(0.5, 20, 0.4), s * at(x, 14, 0), metal:Lerp(WHITE, 0.12), M.Metal)
+				if i ~= 1 then
+					deco(f, V(0.5, H - 2, 0.4), s * at(x, H / 2 + 1, -0.1), metal:Lerp(WHITE, 0.12), M.Metal)
+				end
 			end
-			for x = -len / 2 + 8, len / 2 - 7, 10 do
-				window(f, s * at(x, 20, 0), 7, 2.6, DARK)
+			if i ~= 1 then
+				for x = -len / 2 + 8, len / 2 - 7, 10 do
+					window(f, s * at(x, H - 4, 0), 7, 2.6, DARK)
+				end
+				scrawl(f, s, len, i == 2 and 3 or 2)
+				weeds(f, s, len)
 			end
 		end
-		solid(f, V(62, 5, 22), w * at(0, 26.5, -11), rgb(104, 92, 84), M.Metal, "WedgePart")
-		solid(f, V(62, 5, 22), w * at(0, 26.5, 11) * turn(pi), rgb(104, 92, 84), M.Metal, "WedgePart")
-		local front = side(w, 60, 42, 1)
-		for i, x in { -18, 0, 18 } do
-			deco(f, V(13, 12, 0.5), front * at(x, 6.2, -0.1), rgb(60, 62, 66), M.Metal)
-			for y = 1.4, 11, 1.6 do
-				deco(f, V(12, 0.2, 0.7), front * at(x, y, -0.15), rgb(150, 152, 152), M.Metal)
-			end
-			deco(f, V(12, 11.4, 0.6), front * at(x, 6, -0.1), rgb(176, 174, 168), M.Metal)
-			words(deco(f, V(3, 2.4, 0.2), front * at(x, 14, -0.4), rgb(222, 176, 40), M.Metal), tostring(i), DARK)
+		local front = side(w, W, D, 1)
+		for x = -W / 2 + 1, W / 2 - 1, 3.4 do
+			deco(f, V(0.4, H - WH.GateH - 0.6, 0.4), front * at(x, (H + WH.GateH) / 2, -0.1), metal:Lerp(WHITE, 0.12), M.Metal)
 		end
-		words(deco(f, V(34, 4, 0.4), front * at(0, 17.2, -0.3), rgb(40, 44, 52), M.Metal), "RUST ST WAREHOUSE", rgb(240, 190, 70), Enum.Font.GothamBlack, nil, true)
-		truck(f, c * at(-26, 0, 30) * turn(0), rgb(156, 44, 36), "DIABLO FREIGHT")
+		words(deco(f, V(30, 3.4, 0.4), front * at(0, H - 2.2, -0.35), rgb(40, 44, 52), M.Metal), "RUST ST WAREHOUSE", rgb(240, 190, 70), Enum.Font.GothamBlack, nil, true)
+		for i, x in BAYS do
+			-- the gate: a steel curtain that rolls up into the drum box over it (tag RollUp: Server.Doors)
+			local gate = model(f, "Gate")
+			local steel = rgb(128, 136, 138)
+			local face = w * at(x, WH.Floor, -D / 2 + T / 2)
+			local curtain = solid(gate, V(WH.GateW, WH.GateH, 0.3), face * at(0, WH.GateH / 2, 0), steel, M.Metal)
+			curtain.Name = "Curtain"
+			picture(curtain, "WallGrime", Enum.NormalId.Back, 11, WH.GateH, 0.2)
+			for y = WH.GateH - 0.7, 0.9, -1.1 do -- the slats ride up with it (Client.Doors)
+				deco(gate, V(WH.GateW - 0.2, 0.14, 0.1), face * at(0, y, -0.18), steel:Lerp(DARK, 0.35), M.Metal)
+			end
+			deco(gate, V(WH.GateW, 0.4, 0.4), face * at(0, 0.25, -0.1), steel:Lerp(DARK, 0.4), M.Metal) -- the bottom bar
+			tag(gate, "RollUp")
+			gate.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the curtain and its slats arrive together
+			deco(f, V(WH.GateW + 1.4, 2.2, 1.8), w * at(x, WH.GateH + 1.1, -D / 2 + T + 0.9), rgb(84, 86, 90), M.Metal) -- the drum, inside
+			for _, s in { -1, 1 } do
+				deco(f, V(0.5, WH.GateH, 0.6), w * at(x + s * (WH.GateW / 2 + 0.25), WH.Floor + WH.GateH / 2, -D / 2 - 0.25), rgb(60, 62, 66), M.Metal) -- the guide rails
+				solid(f, V(0.9, 3.2, 0.9), w * at(x + s * (WH.GateW / 2 + 1.1), 1.6, -D / 2 - 0.7), rgb(206, 166, 40), M.Metal) -- bollards
+			end
+			words(deco(f, V(3, 2.4, 0.2), front * at(x, WH.GateH + 2.2, -0.4), rgb(222, 176, 40), M.Metal), tostring(i), DARK)
+			wallLamp(f, front * at(x + WH.GateW / 2 + 2.2, WH.GateH + 1.2, -0.5))
+			-- inside the bay: two tube lights, oil stains, a drain, the floor you rent (Room: Server.Property)
+			for _, z in { -6, 9 } do
+				local tube = deco(f, V(1.2, 0.4, 7), w * at(x, H - 2.6, z), rgb(220, 222, 210), M.Neon)
+				deco(f, V(0.1, 2, 0.1), w * at(x, H - 1.4, z - 3), DARK, M.Metal)
+				deco(f, V(0.1, 2, 0.1), w * at(x, H - 1.4, z + 3), DARK, M.Metal)
+				local light = Instance.new("PointLight")
+				light.Range, light.Brightness, light.Color, light.Shadows = 26, 0.75, rgb(236, 240, 214), true
+				light.Parent = tube
+			end
+			for k = 1, 3 do
+				local stain = deco(f, V(rng:NextNumber(3, 6), 0.05, rng:NextNumber(2, 5)), w * at(x + rng:NextNumber(-4, 4), WH.Floor + 0.03, rng:NextNumber(-10, 12)) * turn(rng:NextNumber(0, 3)), rgb(46, 44, 42), M.SmoothPlastic)
+				stain.Transparency = 0.45
+			end
+			deco(f, V(1.6, 0.06, 1.6), w * at(x, WH.Floor + 0.03, 4), rgb(40, 40, 42), M.DiamondPlate)
+			local room = deco(f, V(BAYS[2] - BAYS[1] - T, 0.2, D - 2 * T), w * at(x, WH.Floor + 0.1, 0), DARK)
+			room.Name, room.Transparency = "Room", 1
+			room:SetAttribute("Kind", "Warehouse")
+			room:SetAttribute("Address", "Rust St Warehouse #" .. i)
+			tag(room, "HomeRoom")
+		end
+		-- the yard: the box job's corner, containers, the old freight truck parked along the fence
+		truck(f, c * at(-28, 0, 37) * turn(-pi / 2), rgb(156, 44, 36), "DIABLO FREIGHT")
 		container(f, c * at(34, 0, -28), rgb(148, 62, 44))
 		container(f, c * at(34, 8.5, -27) * turn(0.04), rgb(46, 92, 122))
 		container(f, c * at(34, 0, -4), rgb(186, 146, 50))
 		local function p(x, z)
 			return (c * at(x, 0, z)).Position
 		end
-		fence(f, p(-42, 42), p(8, 42), 8)
+		fence(f, p(-42, 42), p(-38, 42), 8) -- the yard's open to Rust St, so trucks can swing in
 		fence(f, p(42, -42), p(42, 12), 8)
 		fence(f, p(-20, -42), p(42, -42), 8)
 		-- pickup corner: crates on a pallet under a work light
@@ -1046,8 +1123,7 @@ function B.blockNorthWest() -- the warehouse where the box job starts
 		words(board, "BOX RUNS\n$50 CASH", DARK)
 		words(board, "BOX RUNS\n$50 CASH", DARK, nil, Enum.NormalId.Back)
 		dumpster(f, c * at(16, 0, -34) * turn(pi), rgb(86, 88, 92))
-		wreck(f, c * at(-10, 0, 37.4) * turn(pi / 2)) -- out of the way, so you can back a truck up to the doors
-		junk(f, c * at(-38, 0, 12) * turn(pi / 2))
+		junk(f, c * at(-39, 0, 31) * turn(pi / 2))
 	end)
 end
 
@@ -1622,7 +1698,7 @@ function B.gameplay()
 	local spots = {
 		["1187 Calle Ceniza (back alley)"] = { at(16.5, y, -148.5) * SOUTH, V(0, 4, -140), "in the alley behind 1187 Calle Ceniza, between the pawn shop and the laundromat" },
 		["Under the Ceniza Overpass"] = { at(438, 0.3, -241.2) * SOUTH, V(430, 4, -232), "under the freeway, where Calle Ceniza goes under R7. Look for his car", V(-14, 0, 4), 90 },
-		["Behind the warehouse on Rust St"] = { at(-157, y, -123.5) * SOUTH, V(-150, 4, -112), "by the loading doors of the warehouse on Rust St. Keep it down, the cops are right around the corner", V(12, 0, 5), 270 },
+		["Behind the warehouse on Rust St"] = { at(-134, y, -169) * NORTH, V(-126, 4, -176), "round the back of the warehouse on Rust St, against the back wall. Keep it down, the police substation is right next door", V(12, 0, -7.5), 270 },
 		["42 Ash Alley"] = { at(132.6, y, -158) * EAST, V(140, 4, -150), "in Ash Alley, between the big apartment blocks" },
 		["Behind 900 Flats Ave"] = { at(-134.4, y, 150) * WEST, V(-140, 4, 146), "in the lot behind 900 Flats Ave, by the Palm Motel" },
 	}
@@ -1751,11 +1827,10 @@ function B.homes()
 			words(sign, "FOR RENT", rgb(176, 44, 36), Enum.Font.Oswald)
 		end
 	end
-	-- the three bays at the warehouse: you rent the whole roll-up door
-	local front = side(at(-140, CURB, -140) * at(-8, 0, -6) * SOUTH, 60, 42, 1)
-	for i, x in { -18, 0, 18 } do
-		local ground = front * at(x, 0, -0.5)
-		local door = deco(folder, V(4, 7.6, 0.6), ground * at(0, 3.8, -0.2), DARK, M.SmoothPlastic)
+	-- the three bays at the warehouse: you rent the whole roll-up gate (B.WAREHOUSE, the bay's Room is behind it)
+	for i, x in BAYS do
+		local ground = WAREHOUSE * at(x, WH.Floor, -WH.D / 2 - 0.35)
+		local door = deco(folder, V(4, 7.6, 0.6), ground * at(0, 3.8, 0), DARK, M.SmoothPlastic)
 		door.Name, door.Transparency = "Rust St Warehouse #" .. i, 1
 		door:SetAttribute("Address", door.Name)
 		door:SetAttribute("Size", "Warehouse")

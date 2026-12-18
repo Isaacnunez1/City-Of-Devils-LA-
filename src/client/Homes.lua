@@ -20,16 +20,17 @@ local function describe(door, prompt)
 	local owner = door:GetAttribute("OwnerId") or 0
 	local address = door:GetAttribute("Address")
 	local action, object, hold
+	local gate = door:GetAttribute("Size") == "Warehouse" -- a roll-up gate, not a door
 	if inner(door) and (owner ~= player.UserId or door:GetAttribute("Sealed")) then
-		action, object, hold = door:GetAttribute("Open") and "Shut the door" or "Open the door", "", 0.15
+		action, object, hold = door:GetAttribute("Open") and (gate and "Pull the gate down" or "Shut the door") or (gate and "Lift the gate" or "Open the door"), "", 0.15
 	elseif owner == 0 then
 		action, object, hold = "Rent this place", address .. "  $" .. (door:GetAttribute("Rent") or 0) .. " a day", 1
 	elseif door:GetAttribute("Sealed") then
 		action, object, hold = "Cut the tape", "Sealed by the police", Config.BreakInSeconds
 	elseif owner == player.UserId and door:GetAttribute("Real") then
-		action, object, hold = door:GetAttribute("Open") and "Shut the door" or "Unlock the door", address, 0.15
+		action, object, hold = door:GetAttribute("Open") and (gate and "Pull the gate down" or "Shut the door") or (gate and "Unlock the gate" or "Unlock the door"), address, 0.15
 		if door:GetAttribute("Broken") then
-			action = "Fix the door"
+			action = gate and "Fix the gate" or "Fix the door"
 		end
 	elseif owner == player.UserId then
 		action, object, hold = "Go in", address, 0.15

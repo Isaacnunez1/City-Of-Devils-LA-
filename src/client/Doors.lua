@@ -13,6 +13,7 @@ local SWING_TIME, ROLL_TIME = 0.75, 2.6
 
 local doors = {} -- [model] = { kind, base = { [part] = cf }, hinge, at = 0..1, goal = 0 or 1, ... }
 local moving = {}
+local waiting = {} -- [model] = connection: its slab or curtain hasn't streamed in yet
 
 local function ease(t)
 	return t * t * (3 - 2 * t)
@@ -45,7 +46,15 @@ local function pose(model, d)
 end
 
 local function track(model, kind)
-	if doors[model] then
+	if doors[model] or waiting[model] then
+		return
+	end
+	if not model:FindFirstChild(kind == "swing" and "Slab" or "Curtain") then -- still arriving: try again when it does
+		waiting[model] = model.DescendantAdded:Connect(function()
+			waiting[model]:Disconnect()
+			waiting[model] = nil
+			task.defer(track, model, kind)
+		end)
 		return
 	end
 	local d = { kind = kind, base = {}, at = 0, goal = 0 }
@@ -85,6 +94,10 @@ local function track(model, kind)
 end
 
 local function forget(model)
+	if waiting[model] then
+		waiting[model]:Disconnect()
+		waiting[model] = nil
+	end
 	local d = doors[model]
 	if d then
 		d.conn:Disconnect()

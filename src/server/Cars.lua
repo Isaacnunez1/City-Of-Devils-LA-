@@ -1319,8 +1319,10 @@ local function check(car, dt)
 end
 
 -- Warehouse bays ---------------------------------------------------------------------------------------------------------
--- The renter drives slowly into the roll-up door of their bay (Rooms Warehouse), nose first or backing in, and the car
--- and everybody in it are inside, parked square to the door. Driving back up to the door from inside takes it out again.
+-- A real bay (the Rust St Warehouse, CityBuilder.blockNorthWest) is a room in the city: the renter rolls up slowly and
+-- square to their own gate and it lifts, like a clicker on the visor; then they just drive in. Who's inside comes from
+-- where they sit (Server.Property). The older rooms under the map still work the Round 56 way, below: drive into the
+-- door and the car and everybody in it are moved inside, parked square to the door, and back out again.
 -- One car at a time (place.car), and only if the floor by the door is clear of machines.
 local BAY = { Out = 16, Wide = 6, Slow = 16, Room = 6, Leave = 1.8 }
 -- (how far out the door starts noticing you, how far either side, how fast; room left behind it to load the back,
@@ -1404,9 +1406,29 @@ local function pullOut(car, place)
 	Remotes.WorldSound:FireAllClients("TrunkOpen", door.Position)
 end
 
+local function clicker(place) -- a real bay: the gate lifts for its renter's car rolling up to it
+	if place.door:GetAttribute("Open") or place.home.Sealed then
+		return
+	end
+	for _, car in byModel do
+		local driver = car.seats[1].who
+		if driver == place.owner and not car.gone and speedOf(car) < BAY.Slow then
+			local spot = place.door.CFrame:PointToObjectSpace(groundOf(car).Position)
+			if math.abs(spot.X) < BAY.Wide and spot.Z < 0 and spot.Z > -(BAY.Out + car.def.Low[3] / 2) then
+				if math.abs(place.door.CFrame:VectorToObjectSpace(car.root.CFrame.LookVector).Z) > 0.8 then
+					Property.setOpen(place, true)
+					return
+				end
+			end
+		end
+	end
+end
+
 local function bays()
 	for _, place in Property.all() do
-		if place.size == "Warehouse" and place.owner and place.room and place.door then
+		if place.real and place.owner and place.home then
+			clicker(place)
+		elseif place.size == "Warehouse" and place.owner and place.room and place.door then
 			local inside = place.car
 			if inside and (inside.gone or inside.bay ~= place) then
 				place.car, inside = nil, nil

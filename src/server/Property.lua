@@ -737,6 +737,14 @@ function Property.all()
 	return ordered
 end
 
+-- A real place's door opened or shut for its renter by something else (the gate clicker in Server.Cars).
+function Property.setOpen(place, open)
+	if place.real and place.owner and not place.home.Sealed then
+		place.doorOpen = open == true
+		showDoor(place)
+	end
+end
+
 -- The room's size: Rooms.Sizes for the old rooms under the map, measured for a real one.
 function Property.shape(place)
 	return place.shape or Rooms.Sizes[place.size]
@@ -878,7 +886,7 @@ function measure(place, part)
 	local doorX = math.clamp(origin:PointToObjectSpace(place.door.Position).X, -w / 2 + 2.5, w / 2 - 2.5)
 	place.shape = {
 		Name = base.Name, Width = math.floor(w), Depth = math.floor(d), Height = 10, Power = base.Power, Rent = base.Rent,
-		DoorX = doorX, Blocks = { { doorX, -math.floor(d) / 2 + 2.2, 5, 4.4 } }, -- where the door swings
+		DoorX = doorX, Blocks = { { doorX, -math.floor(d) / 2 + 2.2, place.size == "Warehouse" and 11 or 5, 4.4 } }, -- where the door swings (a gate: its whole width)
 	}
 	place.origin, place.real = origin, part
 	-- how far the walls are, from a few spots on the floor
