@@ -63,7 +63,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
-   - [ ] Step 6: Port Diablo: ~~cranes that work, dock workers, the dealer's container yard spot~~ (Round 83). Next: smuggling by sea
+   - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
    - [ ] Step 7: Kingsdale, then Jade Row
    - [ ] Step 8: Downtown
    - [ ] Step 9: The Hills and the north desert
@@ -83,6 +83,19 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 84 (Dec 18, 2026): Smuggling by sea
+
+Map step 6 is done. The port now has its own way to move drums.
+
+- **Teo, the bosun of the Estrella del Sur.** Once you know Ozzie (the drum buyer at Terminal 4), Teo texts you: the old freighter at Pier 9 sails south, and the captain doesn't count every drum that comes aboard. From then on he sends an order every 40 to 60 minutes (3 to 8 drums, due within the hour). His contact has three questions: what he needs, where to bring it (puts a mark on your map), and when he's there.
+- **The hand-off.** After dark only (8 pm to 5 am on the game clock), Teo waits at the north end of Pier 9 by the freighter's bow. Back a box truck with drums up to him, open the back and talk to him: his crew rolls the drums aboard one by one, best first and only as many as he asked for. You're paid on the spot in dirty cash. In the day he isn't there. If the truck is shut, empty or too far away, he tells you.
+- **The truck gate.** Driving a box truck with drums in through the Terminal 4 truck gate has a 1 in 5 chance that a port cop writes down your plate. That's a new crime, "smuggling through the port" (40 heat).
+- **Tested:** at night in a play test, Teo stood at Pier 9 when I came near. With an order for 3 drums, I parked a box truck with 3 drums next to him, opened the back and pressed E on him. All 3 drums went aboard, I was paid $12,610 in dirty cash, and the order closed. I drove a loaded truck in through the gate three times without being noticed (the 1 in 5 chance never hit). No errors.
+- **Decisions:**
+  - Teo pays 1.6 times what Ozzie pays per drum (about $4,200 a drum at 92 octane), because it's riskier: night only, and the gate. Both pay dirty cash.
+  - Nothing comes back in by sea yet (parts or guns on the ship). That fits with gun running later on the roadmap.
+- **To test:** meet Ozzie first, wait for Teo's order, fill a box truck with drums, drive in through the truck gate at night and sell to him at Pier 9.
 
 ## Round 83 (Dec 18, 2026): Terminal 4 at work
 

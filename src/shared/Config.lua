@@ -165,6 +165,7 @@ return {
 		Dee = { Name = "Dee", Asks = { "You need anything?" } },
 		Fausto = { Name = "Fausto (other side)", Asks = { "What you need?", "Where you at?" } }, -- Server.Fausto
 		Ozzie = { Name = "Ozzie (Terminal 4)", Asks = { "What are you paying?", "Where do I bring it?" } }, -- Server.Dock
+		Teo = { Name = "Teo (Estrella del Sur)", Asks = { "What do you need?", "Where do I bring it?", "When are you there?" } }, -- Server.ShipRun
 	},
 
 	-- The corner

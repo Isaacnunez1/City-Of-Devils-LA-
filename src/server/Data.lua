@@ -29,6 +29,7 @@ local function defaults()
 		Dirty = 0, -- how much of Cash is dirty: crime money that hasn't been cleaned (Fronts)
 		Hideouts = {}, -- { [spot id] = { Until, S } } rented from Nestor (Hideouts)
 		Wallet = {}, -- { [coin id] = how many } from Silvio the broker (Broker, Shared.Coins)
+		Ship = {}, -- { Next, Met, Order = { N, Left, Until } } Teo's drum orders by sea (ShipRun)
 		Fronts = {}, -- { [shop] = { N = dirty cash being cleaned there, T, Own, D, U } } (Fronts)
 		Weapons = {}, -- { { Id, Kind, Ammo } }
 		Protected = true, -- new-player protection until the first crime

@@ -37,6 +37,7 @@ Law.Crimes = {
 	Cop = { Name = "attacking the police", Heat = 90 },
 	Escape = { Name = "breaking out of County", Heat = 120 },
 	Smuggling = { Name = "smuggling over the border", Heat = 40, Every = 60 },
+	Docks = { Name = "smuggling through the port", Heat = 40, Every = 60 },
 	Fence = { Name = "hanging around the border fence", Heat = 14, Every = 90 },
 	Crossing = { Name = "climbing the border fence", Heat = 48, Every = 30 },
 	Checkpoint = { Name = "running the border checkpoint", Heat = 70, Every = 30 },

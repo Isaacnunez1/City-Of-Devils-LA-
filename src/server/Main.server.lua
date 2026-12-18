@@ -65,6 +65,7 @@ local Fausto = require(script.Parent.Fausto)
 local Haul = require(script.Parent.Haul)
 local Dock = require(script.Parent.Dock)
 local TruckRun = require(script.Parent.TruckRun)
+local ShipRun = require(script.Parent.ShipRun)
 local Doors = require(script.Parent.Doors)
 
 -- The server decides when you spawn (after your save has loaded).
@@ -131,6 +132,7 @@ Fausto.init()
 Haul.init()
 Dock.init()
 TruckRun.init()
+ShipRun.init()
 Doors.init()
 Drones.onDrop = Fausto.dropped
 Death.onDeath(Wanted.drop)

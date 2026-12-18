@@ -105,4 +105,44 @@ Smuggle.Lines = {
 	Broke = "Come back with the money. Cash only.",
 }
 
+-- By sea (Server.ShipRun): Teo, the bosun of the Estrella del Sur, the old freighter at Pier 9 (PortBuilder).
+-- He takes drums aboard at night, hidden among the ship's own cargo, and they sail south before sunrise.
+Smuggle.Ship = {
+	Meet = Vector3.new(-1330, 0.5, 140), -- where Teo waits: the quay at the north end of Pier 9, the ship's bow beside him
+	Near = 34, -- the truck's back this close to him
+	Pay = 1.6, -- a drum pays this many times what Ozzie gives (more than Ozzie, less than the long desert run)
+	Want = { 3, 8 }, -- drums he asks for: a ship takes more than a pickup
+	Every = { 2400, 3600 }, -- seconds between orders
+	First = 420, -- after you first know Ozzie, before Teo texts
+	Within = 3600, -- seconds you get
+	Unload = 1.4, -- seconds a drum for his crew
+	Night = { 20, 5 }, -- he's on the quay from this hour to this one (game clock); in the day customs walk the quay
+	Port = { -1352, -1114, -372, 420 }, -- Terminal 4 (x from / to, z from / to)
+	Spotted = 0.2, -- chance a port cop at the gate notes a truck with drums in it coming in
+	Lines = {
+		Hello = "Ozzie gave me your number. I'm the bosun on the Estrella del Sur, the old freighter at Pier 9. We sail south, and the captain doesn't count every drum that comes aboard. I'll text you.",
+		Order = {
+			"We sail before sunrise. %d drums, Pier 9, after dark. Back the truck up to the bow.",
+			"%d drums tonight. North end of Pier 9, by the bow. Nights only, the day shift has customs on the quay.",
+			"The hold has room for %d drums. Come after dark, Pier 9.",
+		},
+		Late = "We sailed without you. Next time.",
+		Where = "Terminal 4, in through the truck gate off Port Fwy. All the way to the water, north end of Pier 9, where the old freighter's bow is. After dark only.",
+		When = "After dark. I'm on the quay from 8 at night until 5. In the day customs walk the quay and I'm not there.",
+		Status = "%d drums, Pier 9, after dark. %d minutes before we sail.",
+		None = "Nothing right now. The hold's full. I'll text you.",
+		Gate = "A port cop at the truck gate wrote down your plate.",
+		Teo = {
+			Idle = { "I don't know you.", "Keep walking, this is a working ship.", "You lost, friend?" },
+			Day = { "Not in daylight. Come back after dark.", "Customs is all over the quay. Tonight." },
+			NoTruck = { "Where's the truck?", "Back the truck up to the bow first." },
+			Shut = { "Open the back.", "The doors, friend." },
+			Empty = { "Your truck's empty.", "Nothing in there." },
+			Start = { "Quick, into the sling. Don't look at the bridge.", "Vamos, roll them over. The derrick takes them up." },
+			Paid = { "All aboard. The captain will never know. Go.", "That's the lot. Get the truck out of here before the gate changes shift." },
+			Short = "That's all? I said %d. Bring the rest before we sail.",
+		},
+	},
+}
+
 return Smuggle
