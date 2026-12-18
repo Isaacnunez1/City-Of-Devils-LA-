@@ -3,7 +3,7 @@
 	the engine goes, and the lights and siren on a police car. The server says
 	what state it's in (the attributes Hurt, Burning and Siren on the car).
 	Stalled = steam pouring out of the hood (Server.TruckRun). Dust: a cloud behind any car going
-	fast on dirt or sand, seen from far off.
+	fast on dirt or sand, seen from far off. Blown = it just went up (blast below).
 	A stolen car shows it: Smashed = the driver's window is broken out (glass hanging in
 	the frame, bits on the seat and the road), Wired = the plastic is off the steering
 	column and a bundle of wires hangs under the dash.
@@ -314,6 +314,213 @@ local function swing(car)
 	end)
 end
 
+-- A burning car going up (model attribute Blown = server time, Server.Cars.explode). Layered so it
+-- doesn't look cheap: a white flash, a fireball that rolls up into black smoke, a dust ring along
+-- the ground, sparks and burning pieces of the car, the glass blown out, the car jumping on its
+-- wheels, and the camera shaking for anybody close.
+local TweenService = game:GetService("TweenService")
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local shaking = {} -- { at, strength, until }
+
+local function seq(points) -- { { time, value } } -> NumberSequence
+	local list = {}
+	for _, p in points do
+		table.insert(list, NumberSequenceKeypoint.new(p[1], p[2]))
+	end
+	return NumberSequence.new(list)
+end
+
+local function shake(center)
+	local camera = workspace.CurrentCamera
+	local away = (camera.CFrame.Position - center).Magnitude
+	if away > 140 then
+		return
+	end
+	local strength = math.clamp(1 - away / 140, 0, 1) ^ 1.6 * 2.2
+	table.insert(shaking, { os.clock(), strength, os.clock() + 0.6 + strength * 0.5 })
+end
+RunService:BindToRenderStep("CarBlastShake", Enum.RenderPriority.Camera.Value + 2, function()
+	if #shaking == 0 then
+		return
+	end
+	local now, pitch, yaw = os.clock(), 0, 0
+	for i = #shaking, 1, -1 do
+		local s = shaking[i]
+		if now > s[3] then
+			table.remove(shaking, i)
+		else
+			local left = 1 - (now - s[1]) / (s[3] - s[1])
+			pitch += math.noise(now * 22, 1.3) * s[2] * left * left
+			yaw += math.noise(now * 22, 7.9) * s[2] * left * left
+		end
+	end
+	local camera = workspace.CurrentCamera
+	camera.CFrame *= CFrame.Angles(math.rad(pitch), math.rad(yaw), 0)
+end)
+
+local function anchor(cf, size)
+	local part = Instance.new("Part")
+	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency = "Blast", true, false, false, false, 1
+	part.Size, part.CFrame = size or V3(1, 1, 1), cf
+	part.Parent = workspace
+	return part
+end
+
+local function piece(at, color, size, material, way, fire)
+	local bit = Instance.new("Part")
+	bit.Name, bit.Size, bit.Color, bit.Material = "Wreckage", size, color, material
+	bit.CanQuery, bit.CanTouch, bit.CollisionGroup = false, false, "Cars"
+	bit.CFrame = CFrame.new(at) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+	bit.Parent = workspace
+	bit.AssemblyLinearVelocity = way
+	bit.AssemblyAngularVelocity = V3(math.random(-14, 14), math.random(-14, 14), math.random(-14, 14))
+	if fire then
+		emitter(bit, {
+			Texture = FIRE, Color = ColorSequence.new(rgb(255, 200, 120), rgb(220, 80, 30)), LightEmission = 0.8, LightInfluence = 0,
+			Size = NumberSequence.new(1.1, 0.2), Transparency = fade(0.1), Rate = 40, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(0.5, 2),
+		})
+		emitter(bit, {
+			Texture = SMOKE, Color = ColorSequence.new(rgb(40, 38, 36)), Size = NumberSequence.new(0.8, 3), Transparency = fade(0.6),
+			Rate = 14, Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(0.5, 1.5),
+		})
+	end
+	task.delay(7, function()
+		for _, e in bit:GetChildren() do
+			if e:IsA("ParticleEmitter") then
+				e.Enabled = false
+			end
+		end
+		TweenService:Create(bit, TweenInfo.new(3), { Transparency = 1 }):Play()
+		task.wait(3.2)
+		bit:Destroy()
+	end)
+end
+
+local function blast(car)
+	local model, root, def = car.model, car.root, car.def
+	local blown = model:GetAttribute("Blown")
+	if not blown or workspace:GetServerTimeNow() - blown > 3 or car.blown == blown or not root.Parent then
+		return -- old news (it streamed in after)
+	end
+	car.blown = blown
+	local low = def.Low
+	local ground = root.CFrame * CFrame.new(0, -low[4], -low[5])
+	local center = (ground * CFrame.new(0, low[2] * 0.55, 0)).Position
+	local level = Settings.level().Particles
+	local function emit(e, n)
+		e:Emit(math.max(1, math.round(n * level)))
+	end
+	shake(center)
+
+	-- the flash
+	local core = anchor(CFrame.new(center), V3(1, 1, 1))
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = rgb(255, 196, 120), 70, 14, true
+	light.Parent = core
+	TweenService:Create(light, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0, Range = 30 }):Play()
+	local flash = emitter(core, { -- the first instant: white-hot, big, gone
+		Texture = FIRE, Enabled = false, LightEmission = 1, LightInfluence = 0, Brightness = 8,
+		Color = ColorSequence.new(rgb(255, 250, 236), rgb(255, 200, 120)), Size = seq({ { 0, 10 }, { 1, 16 } }),
+		Transparency = seq({ { 0, 0.1 }, { 1, 1 } }), Lifetime = NumberRange.new(0.12, 0.22), Speed = NumberRange.new(0, 4), SpreadAngle = Vector2.new(180, 180),
+	})
+	emit(flash, 8)
+
+	-- the fireball: one burst every way, one rolling up out of it
+	local ball = emitter(core, {
+		Texture = FIRE, Enabled = false, LightEmission = 0.9, LightInfluence = 0, Brightness = 5,
+		Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 246, 214)), ColorSequenceKeypoint.new(0.25, rgb(255, 178, 74)), ColorSequenceKeypoint.new(0.7, rgb(206, 64, 18)), ColorSequenceKeypoint.new(1, rgb(60, 24, 14)) }),
+		Size = seq({ { 0, 3 }, { 0.3, 11 }, { 1, 15 } }), Transparency = seq({ { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(16, 34), SpreadAngle = Vector2.new(180, 180), Drag = 5,
+		Acceleration = V3(0, 22, 0),
+	})
+	emit(ball, 46)
+	local rise = emitter(core, {
+		Texture = FIRE, Enabled = false, LightEmission = 0.8, LightInfluence = 0, Brightness = 4, EmissionDirection = Enum.NormalId.Top,
+		Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 214, 140)), ColorSequenceKeypoint.new(0.5, rgb(232, 96, 30)), ColorSequenceKeypoint.new(1, rgb(50, 22, 14)) }),
+		Size = seq({ { 0, 5 }, { 0.4, 13 }, { 1, 18 } }), Transparency = seq({ { 0, 0.05 }, { 0.7, 0.35 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(1.2, 1.9), Speed = NumberRange.new(24, 42), SpreadAngle = Vector2.new(22, 22), Drag = 2.6,
+	})
+	emit(rise, 22)
+	-- black smoke that the fireball turns into, climbing for a while
+	local smoke = emitter(core, {
+		Texture = SMOKE, Enabled = false, EmissionDirection = Enum.NormalId.Top, LightInfluence = 0.5,
+		Color = ColorSequence.new(rgb(26, 24, 23), rgb(56, 52, 49)), Size = seq({ { 0, 7 }, { 0.4, 18 }, { 1, 30 } }),
+		Transparency = seq({ { 0, 1 }, { 0.08, 0.15 }, { 0.6, 0.4 }, { 1, 1 } }), Lifetime = NumberRange.new(6, 10),
+		Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(32, 32), Drag = 1.1, Acceleration = V3(0, 9, 0), WindAffectsDrag = true,
+	})
+	task.delay(0.12, emit, smoke, 30)
+	task.delay(0.6, function() -- then a black column that keeps climbing a while
+		smoke.Speed, smoke.Rate, smoke.Enabled = NumberRange.new(8, 14), 4 * level, true
+		task.wait(18)
+		smoke.Enabled = false
+	end)
+	-- the dust ring along the ground: eight puffs pointing out all around
+	local floor = anchor(ground * CFrame.new(0, 0.6, 0))
+	for i = 1, 8 do
+		local at = Instance.new("Attachment")
+		at.CFrame = CFrame.Angles(0, i * math.pi / 4, 0)
+		at.Parent = floor
+		local ring = emitter(at, {
+			Texture = SMOKE, Enabled = false, EmissionDirection = Enum.NormalId.Front,
+			Color = ColorSequence.new(rgb(96, 88, 78)), Size = seq({ { 0, 2.5 }, { 1, 8 } }), Transparency = seq({ { 0, 0.55 }, { 1, 1 } }),
+			Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(38, 58), SpreadAngle = Vector2.new(4, 20), Drag = 3.6,
+		})
+		emit(ring, 8)
+	end
+	-- sparks and glowing bits
+	local sparks = emitter(core, {
+		Texture = SPARK, Enabled = false, LightEmission = 1, LightInfluence = 0, Brightness = 6,
+		Color = ColorSequence.new(rgb(255, 210, 130), rgb(255, 110, 40)), Size = seq({ { 0, 0.35 }, { 1, 0 } }),
+		Lifetime = NumberRange.new(1, 2.4), Speed = NumberRange.new(40, 95), SpreadAngle = Vector2.new(70, 70),
+		EmissionDirection = Enum.NormalId.Top, Acceleration = V3(0, -70, 0), Drag = 0.6,
+	})
+	emit(sparks, 140)
+
+	-- the glass goes, and pieces of the car fly
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and (part.Material == Enum.Material.Glass or part.Name:find("Glass") or part.Name:find("Window")) and part.Transparency < 1 then
+			Fx.burst("Glass", part.CFrame * CFrame.Angles(math.rad(-90), 0, 0), 2.2, 2)
+			part.LocalTransparencyModifier = 1
+		end
+	end
+	local body = model:FindFirstChild("Body")
+	local paint = body and body.Color or rgb(40, 38, 36)
+	local pieces = math.max(3, math.round(10 * level))
+	for i = 1, pieces do
+		local out = CFrame.Angles(0, math.random() * math.pi * 2, 0).LookVector
+		local big = i <= 2
+		piece(center + out * 1.5 + V3(0, 1, 0), i % 3 == 0 and paint:Lerp(rgb(30, 28, 26), 0.6) or rgb(38, 36, 34),
+			big and V3(2.6, 0.18, 2) or V3(math.random(4, 14) / 10, math.random(2, 8) / 10, math.random(4, 14) / 10),
+			big and Enum.Material.Metal or Enum.Material.CorrodedMetal,
+			out * math.random(18, 42) + V3(0, math.random(40, 75), 0), i <= 5)
+	end
+
+	-- the car jumps on its wheels and comes down hard
+	local base = model:GetPivot()
+	local side = math.random() < 0.5 and -1 or 1
+	local started = os.clock()
+	local hop
+	hop = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - started
+		if not model.Parent or not root.Anchored then
+			hop:Disconnect()
+			return
+		end
+		if t > 0.7 then
+			model:PivotTo(base)
+			hop:Disconnect()
+			return
+		end
+		local up = math.sin(math.min(t / 0.7, 1) * math.pi)
+		model:PivotTo(base * CFrame.new(0, up * 2.6, 0) * CFrame.Angles(math.rad(up * 7), 0, math.rad(up * 9 * side)))
+	end)
+
+	task.delay(32, function()
+		core:Destroy()
+		floor:Destroy()
+	end)
+end
+
 local function add(model)
 	task.spawn(function()
 		local root = model:WaitForChild("Chassis", 10)
@@ -332,6 +539,9 @@ local function add(model)
 		end
 		model:GetAttributeChangedSignal("Siren"):Connect(function()
 			bar(car)
+		end)
+		model:GetAttributeChangedSignal("Blown"):Connect(function()
+			blast(car)
 		end)
 		model:GetAttributeChangedSignal("Door"):Connect(function()
 			swing(car)

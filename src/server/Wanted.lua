@@ -222,6 +222,19 @@ function Wanted.init()
 			onCrime(player, "Firing")
 		end
 	end)
+	task.spawn(function() -- who's on camera right now: player attribute OnCamera = where (Client.HUD shows a mark, owner Dec 18)
+		while true do
+			task.wait(0.4)
+			for _, player in Players:GetPlayers() do
+				local root = rootOf(player)
+				local camera = root and not player:GetAttribute("Inside") and not player:GetAttribute("Jailed") and Wanted.camera(root.Position + Vector3.yAxis * 2)
+				local seen = camera and (camera.name or "a camera") or nil
+				if player:GetAttribute("OnCamera") ~= seen then
+					player:SetAttribute("OnCamera", seen)
+				end
+			end
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(1)

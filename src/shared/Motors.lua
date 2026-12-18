@@ -129,7 +129,9 @@ return {
 		Bullet = 0.22, -- of what the same bullet does to a person
 		Dent = 42, Smoke = 55, Weak = 50, -- when it looks crashed, when it smokes, when it starts losing power
 		Hurts = 27, Body = 0.55, -- past this the people inside feel it
-		Fire = 0.55, Burns = 38, -- odds it catches fire when it dies, and for how long
+		Fire = 0.55, Burns = 95, -- odds it catches fire when it dies, and for how long
+		Blow = { 50, 66 }, -- a burning car goes up after this many seconds (owner, Dec 18)
+		Blast = { Reach = 26, Most = 95, Down = 0.35, Throw = 42, Cars = 45, Cover = 0.35 }, -- how far it hurts, the most it does right next to it, how close knocks you down, how hard, what it does to cars around it, and what's left behind a wall
 		Fix = 0.22, Least = 25, -- of the price, for Ray to fix all of it, and the least he'll get up for
 	},
 	Patrol = { -- police cars (Server.Patrol)

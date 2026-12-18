@@ -110,6 +110,32 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 ---
 
+## Round 116 (Dec 18, 2026): ATMs inside, the camera warning, cars that blow up
+
+Your three new asks, done before the rest of the list.
+
+**ATMs are inside the shops.** All 14 ATMs that stood on the sidewalk now stand inside a shop, against the front wall or a side wall, screen facing into the shop, never in front of a door or a shelf. Walk in, press E, it works the same as before. The ones that stood in front of a building with no shop you can walk into (the shop rows in La Línea and Frontera West, the strip malls in Kingsdale and Jade Row, two in The Flats) moved into the nearest real shop that didn't have one yet. Where they are now: Kwik Phones, Diablo Mart, Crown Threads, Lucky Devil Pawn, La Esquina Market, Palmera Phone Repair, Fade Kings Barber, Flats Donuts, Carnicería San Miguel, Uptown Cuts, Kingsdale Market, Miss Odessa's Soul Food, Lucky Star Market and Civic Donuts.
+
+**"On camera" warning.** When a security camera can see you, a small chip shows just above your health bar: a blinking red dot, a little camera and "ON CAMERA". It fades in when a camera picks you up and fades out when you leave its view. It's the same check the cameras use to report crimes, so if the chip is on, a crime there will be seen. It never shows inside homes or in jail.
+
+**Cars blow up.** A car that catches fire burns for about a minute (50 to 66 seconds), then explodes:
+- A big white flash that lights up the street, a fireball that rolls up into a black smoke column, a ring of dust along the ground, sparks, the windows blown out, burning pieces thrown around, the car jumping on its wheels, and the screen shaking if you're close. One loud blast you hear across the map.
+- Everyone within about 26 studs gets hurt: right next to it almost kills you, at the edge it's a scratch, and behind a wall much less. If you're close you're thrown down, dazed for a few seconds and limp for a while after. Anyone sitting in the car is thrown out. People on the street get knocked down too, and cars nearby get damaged.
+- What's left keeps burning a while, then goes out.
+- A car you set on fire with a gas can counts as yours when it blows (hurting people with it is on you).
+
+**Tested in Studio:** walked into Flats Donuts and used the ATM inside (the bank screen opened). Checked every ATM's spot and took pictures of two. Stood 9 studs from a car and blew it up: I lost 68 health, got thrown, dazed and limped. A street car fire blew up on its own. Stood in front of the Diablo Mart camera and the chip showed. No errors.
+
+**Decisions for you to check:**
+- The ATM kiosk in the middle of the plaza stays where it is: it's its own little booth, not outside a shop.
+- La Línea and Frontera West have no ATM of their own any more (none of their buildings has a shop you can walk into). The nearest ones are in Barrio Ceniza and Kingsdale.
+- Blast numbers (in `Motors.Damage.Blast`): 26 studs reach, 95 damage at most, cover from a wall cuts it to a third.
+- The camera chip sits just above the health bar on computers; on phones it sits in another spot near the bars so it stays clear of the touch buttons.
+
+**To test:** walk into a shop and use its ATM. Walk past a shop with a camera and watch the chip. Set a parked car on fire with a gas can, run, and watch it blow from a safe distance (then try standing closer).
+
+---
+
 ## Round 115 (Dec 18, 2026): car fires are set by somebody
 
 **No car catches fire by itself any more** (your playtest note). Two ways a car burns:

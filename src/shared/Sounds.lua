@@ -87,6 +87,7 @@ return {
 	Hit = { Ids = { 9119330371 }, Vol = 1, Reach = 60 },
 	Drink = { Ids = { 9114172109, 9114172114 }, Vol = 0.5, Reach = 25 },
 	Pour = { Ids = { 9117864897 }, Vol = 0.7, Reach = 30, Speed = { 0.7, 0.8 } }, -- gas out of a can (Server.Happenings)
+	CarBlast = { Ids = { 138533090376585 }, Vol = 1.5, Reach = 900, Speed = { 0.72, 0.84 } }, -- a burning car going up (Client.CarFx)
 	Ignite = { Ids = { 103911273184692 }, Vol = 1.2, Reach = 120 }, -- the gas going up
 	Rummage = { Ids = { 9113579462, 9113578871 }, Vol = 0.8, Reach = 35, Speed = { 0.8, 1 } },
 	PowerCut = { Ids = { 9116357621 }, Vol = 1.6, Reach = 260, Speed = { 0.3, 0.36 }, Cut = 1800 },

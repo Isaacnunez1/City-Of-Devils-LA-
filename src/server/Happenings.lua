@@ -217,10 +217,12 @@ local function burn(it, by)
 	require(script.Parent.Radio).news("Somebody set a car on fire over in " .. tostring(Hoods.at(middle) or "the Flats") .. ". Fire department's taking their time, as usual.")
 	Residents.remark(middle, 60, Lives.Fire, 2)
 	Residents.gather(middle, 110, 17, 60)
-	if it.owner then -- somebody's own car: it's done, and Ray hears about it (Server.Cars)
+	if it.owner then -- somebody's own car: it's done, and Ray hears about it (Server.Cars), then it goes up
 		it.record.Hurt = 99.9
 		Cars.hurt(it, 1, "shot")
-		it.burning = os.clock() + Motors.Damage.Burns * 2
+		it.burning = os.clock() + Motors.Damage.Burns
+		it.blowAt = os.clock() + rng:NextNumber(Motors.Damage.Blow[1], Motors.Damage.Blow[2])
+		it.lighter = by
 		car:SetAttribute("Burning", true)
 		Residents.happened("fire", "somebody burned up a car on " .. Hoods.at(middle) .. ".", middle, by, 110)
 		return
@@ -262,7 +264,8 @@ local function burn(it, by)
 	sound.Parent, speaker.Parent, wire.Parent = hood, hood, hood
 	sound:Play()
 
-	local long = rng:NextNumber(60, 85)
+	local blowAt = rng:NextNumber(Motors.Damage.Blow[1], Motors.Damage.Blow[2]) -- then it goes up (Cars.explode)
+	local long = blowAt + rng:NextNumber(25, 40)
 	local started = os.clock()
 	while os.clock() - started < long do
 		local at = math.min((os.clock() - started) / 20, 1) -- it spreads to all of it
@@ -280,6 +283,11 @@ local function burn(it, by)
 					player.Character.Humanoid:TakeDamage(3)
 				end
 			end
+		end
+		if blowAt and os.clock() - started > blowAt then
+			blowAt = nil
+			Cars.explode(it, by)
+			flames.Rate, smoke.Rate = 120, 30
 		end
 		if Weather.raining() then
 			long -= 0.15 -- rain puts it out sooner

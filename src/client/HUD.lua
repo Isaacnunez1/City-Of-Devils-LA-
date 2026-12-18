@@ -1,7 +1,8 @@
 --[[
 	HUD: the only things always on the screen are your body and what it needs.
 	Health shows what you just lost, where it left you, and flashes when you're
-	hit. Under it: breath, water and food. Money is in your pockets and the Bank
+	hit. Under it: breath, water and food. Above it, only while a security camera can see you:
+	a small red recording mark (player attribute OnCamera, Server.Wanted). Money is in your pockets and the Bank
 	app, the police are on your phone. The server decides all of these numbers.
 ]]
 
@@ -114,6 +115,34 @@ RunService.Heartbeat:Connect(function(dt)
 		made.sign.ImageColor3 = Color3.fromRGB(206, 200, 188):Lerp(BAD, pulse)
 	end
 	spent.Size = UDim2.fromScale(1 - Movement.cap, 1)
+end)
+
+-- On camera: a small red recording mark over the bars, so you think twice (owner, Dec 18) --------
+local rec = make("Frame", { Name = "OnCamera", Size = UDim2.fromOffset(118, 20), Position = UDim2.fromOffset(26, -24), BackgroundColor3 = Color3.fromRGB(14, 12, 12), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false }, corner)
+UIKit.round(rec, 4)
+local recStroke = make("UIStroke", { Color = Color3.fromRGB(150, 30, 24), Transparency = 1, Thickness = 1 }, rec)
+local dot = make("Frame", { Size = UDim2.fromOffset(8, 8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(11, 10), BackgroundColor3 = Color3.fromRGB(226, 40, 30), BorderSizePixel = 0 }, rec)
+UIKit.round(dot, 4)
+local lens = UIKit.icon("camera", rec, { Size = UDim2.fromOffset(15, 15), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(20, 10), ImageColor3 = Color3.fromRGB(222, 206, 190) })
+local recText = UIKit.label("ON CAMERA", rec, { Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(39, 0), FontFace = UIKit.BOLD, TextSize = 12, TextColor3 = Color3.fromRGB(232, 214, 200), TextWrapped = false })
+UIKit.onInput(function(touch) -- under the bars when they sit at the top of the screen
+	rec.Position = touch and UDim2.fromOffset(26, 96) or UDim2.fromOffset(26, -24)
+end)
+local shown, since = 0, 0
+RunService.Heartbeat:Connect(function(dt)
+	local on = player:GetAttribute("OnCamera") ~= nil
+	if on and shown == 0 then
+		since = os.clock()
+	end
+	shown = math.clamp(shown + (on and dt * 6 or -dt * 2.5), 0, 1)
+	rec.Visible = shown > 0
+	if shown > 0 then
+		local blink = (os.clock() - since) % 1.1 < 0.75 and 0 or 0.85 -- the light on a recorder
+		rec.BackgroundTransparency = 1 - shown * 0.62
+		recStroke.Transparency = 1 - shown * 0.7
+		dot.BackgroundTransparency = 1 - shown * (1 - blink)
+		lens.ImageTransparency, recText.TextTransparency = 1 - shown, 1 - shown
+	end
 end)
 
 -- Nothing on the screen while they take your picture, or while the screen's black.

@@ -939,6 +939,7 @@ function Cars.hurt(car, amount, how) -- how = "shot" or "crash"
 	car.model:SetAttribute("Boost", nil)
 	if rng:NextNumber() < Motors.Damage.Fire * (how == "shot" and 1.3 or 1) then
 		car.burning = os.clock() + Motors.Damage.Burns
+		car.blowAt = os.clock() + rng:NextNumber(Motors.Damage.Blow[1], Motors.Damage.Blow[2])
 		car.model:SetAttribute("Burning", true)
 		People.danger(car.root.Position, 45)
 	end
@@ -1328,7 +1329,103 @@ local function crash(car)
 	task.spawn(Cars.onCrash, car, lost)
 end
 
+-- Burning long enough, it goes up (owner, Dec 18): everybody close gets hurt and thrown, the cars
+-- next to it take a hit (and can catch too), and the husk keeps burning. Client.CarFx draws it
+-- (model attribute Blown = server time). by = whoever lit it, if anybody.
+function Cars.explode(car, by)
+	local model = car.model
+	if car.gone or not model.Parent or model:GetAttribute("Blown") then
+		return
+	end
+	local B = Motors.Damage.Blast
+	local body = model:FindFirstChild("Body")
+	local center = (body or car.root).Position
+	model:SetAttribute("Blown", workspace:GetServerTimeNow())
+	if car.record then
+		car.record.Hurt = 100
+	end
+	model:SetAttribute("Hurt", 100)
+	model:SetAttribute("Boost", nil)
+	if not car.burning and not car.strip then -- what's left keeps burning a while
+		car.burning = os.clock() + 40
+		model:SetAttribute("Burning", true)
+	end
+	Remotes.WorldSound:FireAllClients("CarBlast", center)
+	People.danger(center, 80)
+	local look = RaycastParams.new()
+	look.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { model }
+	for _, player in Players:GetPlayers() do
+		table.insert(skip, player.Character)
+	end
+	for other in People.each() do
+		table.insert(skip, other)
+	end
+	look.FilterDescendantsInstances = skip
+	local from = center + Vector3.yAxis * 2
+	local function share(position) -- 1 right next to it, 0 at the edge, less behind a wall
+		local away = (position - center).Magnitude
+		if away > B.Reach then
+			return 0
+		end
+		local s = (1 - away / B.Reach) ^ 0.8
+		if workspace:Raycast(from, position - from, look) then
+			s *= B.Cover
+		end
+		return s
+	end
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local ride = riding[player]
+		local s = root and humanoid and (ride and ride.car == car and 1 or share(root.Position)) or 0
+		if s > 0 then
+			if ride then
+				getOut(player, true)
+			end
+			humanoid:TakeDamage(B.Most * s)
+			if s > B.Down and humanoid.Health > 0 and not player:GetAttribute("Downed") then
+				local way = ((root.Position - center) * FLAT)
+				way = way.Magnitude > 0.1 and way.Unit or Vector3.xAxis
+				character:SetAttribute("Thrown", way * B.Throw * s + Vector3.yAxis * (14 + 20 * s))
+				character:SetAttribute("LimpUntil", workspace:GetServerTimeNow() + 30 * s)
+				Police.stun(player, 2 + 3 * s)
+				task.delay(1, function()
+					if character.Parent then
+						character:SetAttribute("Thrown", nil)
+					end
+				end)
+			end
+		end
+	end
+	for other, person in table.clone(People.each()) do
+		local s = person:alive() and person.root and share(person.root.Position) or 0
+		if s > 0 then
+			if s > B.Down then
+				person:knock(2 + 3 * s)
+				local way = ((person.root.Position - center) * FLAT)
+				way = way.Magnitude > 0.1 and way.Unit or Vector3.xAxis
+				person.root:ApplyImpulse((way * B.Throw * s + Vector3.yAxis * (14 + 20 * s)) * person.root.AssemblyMass)
+			end
+			People.hit(other, B.Most * s * 0.8, by)
+		end
+	end
+	for _, near in byModel do -- the cars around it
+		if near ~= car and not near.gone then
+			local s = share(near.root.Position)
+			if s > 0 then
+				Cars.hurt(near, B.Cars * s, "crash")
+			end
+		end
+	end
+end
+
 local function burn(car)
+	if car.blowAt and os.clock() > car.blowAt then
+		car.blowAt = nil
+		Cars.explode(car, car.lighter)
+	end
 	if os.clock() > car.burning then
 		car.burning = nil
 		car.model:SetAttribute("Burning", nil)

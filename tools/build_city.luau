@@ -2759,7 +2759,7 @@ function B.atms()
 			table.insert(made, e.name .. ": no room")
 		end
 	end
-	return table.concat(made, ", ") .. " | " .. B.atmsClear()
+	return table.concat(made, ", ") .. " | " .. B.atmsClear() .. " | " .. B.atmsInside()
 end
 
 -- Owner's playtest (Dec 18): ATMs stood in shop doorways. Slide each one along its wall to the nearest
@@ -2849,6 +2849,232 @@ function B.atmsClear()
 		p.CanQuery = false
 	end
 	return table.concat(report, ", ")
+end
+
+-- Owner (Dec 18, changed his mind): every ATM goes inside its shop. Each one goes through the wall
+-- behind it and stands against the inside of that front wall, screen into the shop, beside the
+-- door and clear of shelves and counters. One with no room inside (a shop you can't walk into)
+-- stays where it is, and the report says so. Safe to run again.
+function B.atmsInside()
+	local folder = workspace.City:FindFirstChild("ATMs")
+	if not folder then
+		return "no ATMs"
+	end
+	local list = folder:GetChildren()
+	local plaza = workspace:FindFirstChild("ATM")
+	if plaza and plaza:IsA("BasePart") then
+		table.insert(list, plaza)
+	end
+	local glass = {}
+	for _, p in workspace:GetDescendants() do
+		if p:IsA("BasePart") and p.Name == "ShopGlass" and not p.CanQuery then
+			p.CanQuery = true
+			table.insert(glass, p)
+		end
+	end
+	local skip = { folder, workspace:FindFirstChild("Cars"), workspace:FindFirstChild("People") }
+	if plaza then
+		table.insert(skip, plaza)
+	end
+	local openings = { folder }
+	for _, m in workspace:GetDescendants() do
+		if m:IsA("Model") and (m.Name == "Door" or m.Name == "Gate" or CollectionService:HasTag(m, "RollUp")) then
+			table.insert(openings, m)
+		end
+	end
+	local hard = RaycastParams.new()
+	hard.FilterDescendantsInstances = skip
+	local soft = RaycastParams.new() -- doors don't count as wall
+	soft.FilterDescendantsInstances = openings
+	local box = OverlapParams.new()
+	box.FilterDescendantsInstances = skip
+	box.FilterType = Enum.RaycastFilterType.Exclude
+	local function empty(cf, size)
+		for _, p in workspace:GetPartBoundsInBox(cf, size, box) do
+			if p.CanCollide and p.Transparency < 0.95 then
+				return false
+			end
+		end
+		return true
+	end
+	-- only on a real shop's floor: a shop spot stands at the front, its room runs back from it
+	local rooms = {} -- each shop's room, in its spot's frame: its width and 20 deep, grown to hold what's inside it
+	for _, s in workspace.Shops:GetChildren() do
+		if s:IsA("BasePart") then
+			local w = (s:GetAttribute("Width") or 20) / 2 - 1
+			local lo, hi = V(-w, 0, -0.5), V(w, 0, 20)
+			local inside = s:FindFirstChild("Inside")
+			for _, p in (inside and inside:GetDescendants() or {}) do
+				if p:IsA("BasePart") then
+					local r = s.CFrame:PointToObjectSpace(p.Position)
+					lo, hi = lo:Min(V(r.X - 1.5, 0, r.Z - 1.5)), hi:Max(V(r.X + 1.5, 0, r.Z + 1.5))
+				end
+			end
+			rooms[s] = { lo, hi }
+		end
+	end
+	local function inShop(pos)
+		for s, room in rooms do
+			local r = s.CFrame:PointToObjectSpace(pos)
+			if r.X > room[1].X and r.X < room[2].X and r.Z > room[1].Z and r.Z < room[2].Z then
+				return s.Name
+			end
+		end
+		return nil
+	end
+	-- from a point `ground` outside a front wall (out = the way the wall faces), find a spot just inside
+	local function spotIn(ground, out)
+		local wall = workspace:Raycast(ground.Position + V(0, 3, 0), -out * 6, hard)
+		if not wall then
+			return nil
+		end
+		-- from inside the shop, look back at the same wall: where its inner face is
+		local best
+		for _, deep in { 7, 9, 12, 5 } do
+			local from = wall.Position - out * deep
+			if empty(CFrame.new(from), V(1, 1, 1)) then
+				local inner = workspace:Raycast(from, out * (deep + 0.5), hard)
+				local floor = workspace:Raycast(from, V(0, -8, 0), hard)
+				local roof = workspace:Raycast(from, V(0, 30, 0), hard)
+				if inner and floor and roof and inner.Distance > 2.5 and (inner.Position - wall.Position).Magnitude < 3 then
+					best = { face = inner.Position, floorY = math.abs(floor.Position.Y - ground.Position.Y) < 1.6 and floor.Position.Y or ground.Position.Y } -- a box on the floor is not the floor
+					break
+				end
+			end
+		end
+		if not best then
+			return nil
+		end
+		-- can an ATM stand at `at` (its -Z into the room), its back to a wall in direction `back`?
+		local function fits(at, back)
+			local down = workspace:Raycast(at.Position + V(0, 3, 0), V(0, -6, 0), hard)
+			if not down or math.abs(down.Position.Y - best.floorY) >= 1.2 or not inShop(down.Position) then
+				return nil
+			end
+			for dx = -2, 2, 0.5 do -- wall behind it all the way across, so no doorway is blocked
+				for _, y in { 1.5, 4.5 } do
+					if not workspace:Raycast((at * CFrame.new(dx, y, 0)).Position, back * 3, soft) then
+						return nil
+					end
+				end
+			end
+			local stand = CFrame.new(V(at.X, down.Position.Y, at.Z)) * at.Rotation
+			if empty(stand * CFrame.new(0, 3.3, -0.6), V(3, 5.4, 1.6)) and empty(stand * CFrame.new(0, 3, -3), V(3, 4, 2.5)) then -- room to stand at it
+				return stand
+			end
+			return nil
+		end
+		local turn = CFrame.lookAt(V(best.face.X, best.floorY, best.face.Z), V(best.face.X, best.floorY, best.face.Z) - out) -- screen into the shop
+		for step = 0, 60 do
+			local x = (step % 2 == 0 and 1 or -1) * math.ceil(step / 2) * 0.5
+			local stand = fits(turn * CFrame.new(x, 0, -1.25), out)
+			if stand then
+				return stand, ("inside %s, %.1f along"):format(inShop(stand.Position), x)
+			end
+		end
+		-- no room along the front: against a side wall of the same room, a few steps in
+		for d = 4, 14 do
+			for _, side in { 1, -1 } do
+				local p = (turn * CFrame.new(0, 0, -d)).Position + V(0, 3, 0)
+				local dir = turn.RightVector * side
+				local hit = workspace:Raycast(p, dir * 14, hard)
+				if hit and math.abs(hit.Normal:Dot(dir)) > 0.95 then
+					local face = V(hit.Position.X, best.floorY, hit.Position.Z)
+					local stand = fits(CFrame.lookAt(face, face - dir) * CFrame.new(0, 0, -1.25), dir)
+					if stand then
+						return stand, ("inside %s, side wall %d in"):format(inShop(stand.Position), d)
+					end
+				end
+			end
+		end
+		return nil
+	end
+	local taken = {} -- shops that already have one
+	for _, a in list do
+		if a:GetAttribute("Indoors") then
+			taken[inShop(a.Position) or ""] = true
+		end
+	end
+	local function move(a, stand)
+		local kids = {} -- the 3D model is a separate anchored part: it moves along
+		for _, k in a:GetDescendants() do
+			if k:IsA("BasePart") then
+				kids[k] = a.CFrame:ToObjectSpace(k.CFrame)
+			end
+		end
+		a.CFrame = stand * CFrame.new(0, 3, 0)
+		for k, rel in kids do
+			k.CFrame = a.CFrame * rel
+		end
+		a:SetAttribute("Indoors", true)
+		taken[inShop(stand.Position) or ""] = true
+	end
+	local said, left = {}, {}
+	for _, a in list do -- first each one goes into the shop it stands at
+		local ground = a.CFrame * CFrame.new(0, -3, 0)
+		if a:GetAttribute("Indoors") then
+			said[a] = "already inside"
+		elseif a == plaza then
+			said[a] = "stays outside (the plaza kiosk is its own booth)"
+		else
+			local stand, how = spotIn(ground, ground.LookVector)
+			if stand then
+				move(a, stand)
+				said[a] = how
+			else
+				table.insert(left, a)
+			end
+		end
+	end
+	for _, a in left do -- a building with no shop you can walk into: the nearest real shop without one takes it
+		said[a] = "stays outside (no room in)"
+		local shops = {}
+		for _, s in workspace.Shops:GetChildren() do
+			if s:IsA("BasePart") and not taken[s.Name] and (s.Position - a.Position).Magnitude < 720 then
+				table.insert(shops, s)
+			end
+		end
+		table.sort(shops, function(p, q)
+			return (p.Position - a.Position).Magnitude < (q.Position - a.Position).Magnitude
+		end)
+		for _, s in shops do
+			local stand, how
+			local w = (s:GetAttribute("Width") or 20) / 2
+			for _, x in { 0, -w / 2, w / 2, -w * 0.8, w * 0.8 } do -- along the front, past the door
+				local at = s.CFrame * CFrame.new(x, 3, 0)
+				local wall = workspace:Raycast(at.Position, -s.CFrame.LookVector * 15, hard) -- the shop front, from its spot
+				local front = (wall and V(wall.Position.X, s.Position.Y, wall.Position.Z) or at.Position) + s.CFrame.LookVector * 2.5
+				local down = workspace:Raycast(front + V(0, 4, 0), V(0, -10, 0), hard)
+				if down and not stand then
+					stand, how = spotIn(CFrame.new(down.Position) * s.CFrame.Rotation, s.CFrame.LookVector)
+				end
+			end
+			if stand then
+				move(a, stand)
+				said[a] = how .. " (its own building has no shop)"
+				break
+			end
+		end
+	end
+	local report = {}
+	for _, a in list do
+		table.insert(report, ("(%.0f,%.0f) %s"):format(a.Position.X, a.Position.Z, said[a]))
+	end
+	for _, p in glass do
+		p.CanQuery = false
+	end
+	-- the 3D model sits on its part the same way the plaza one does (atmsClear moves only the part)
+	local model = plaza and plaza:FindFirstChild("ATMMesh")
+	if model then
+		local rel = plaza.CFrame:ToObjectSpace(model.CFrame)
+		for _, a in list do
+			local m = a:FindFirstChild("ATMMesh")
+			if m then
+				m.CFrame = a.CFrame * rel
+			end
+		end
+	end
+	return table.concat(report, "\n")
 end
 
 return B
