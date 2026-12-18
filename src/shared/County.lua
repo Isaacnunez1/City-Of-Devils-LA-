@@ -272,6 +272,40 @@ return {
 		},
 	},
 
+	-- Faces from outside (Server.Faces): somebody from the street who remembers you (data.Known,
+	-- L = how much they like you) got picked up too. A grudge comes at you when no CO is looking;
+	-- a friend looks out for you. One per stay at most, never a woman (this is the men's block).
+	Faces = {
+		Grudge = -25, -- like at or under this: they want you
+		Friend = 30, -- at or over this: they owe you
+		Chance = 0.65, -- that somebody you know is inside when you are
+		Wait = { 15, 40 }, -- seconds after booking before you see them
+		Jump = { After = { 40, 110 }, Range = 30, When = { Free = true, Yard = true, Chow = true } },
+		Squash = { Pay = "Soup", Price = 3, Respect = 25 }, -- what ends it without a fight
+		Gift = { { "Soup", 2 }, { "Coffee", 1 } },
+		Lines = {
+			SawGrudge = "A face from the street: %s. He's already looking at you.",
+			SawFriend = "A face from the street: %s. He nods at you like family.",
+			Grudge = { "You remember me? 'Cause I remember you.", "Not so tough without your people, huh?", "I been waiting on this since the day you ran up on me." },
+			Talk = "You got some nerve walking up on me.",
+			Sorry = "\"My bad. It was business.\"",
+			Pay = "Give him three soups",
+			Square = "\"Then let's handle it.\"",
+			SorryNo = "Business. Yeah. Here's mine.",
+			SorryYes = "Everybody in here knows your name. Fine. We're done. Don't let me see you twice.",
+			Paid = "Three soups. That's what I'm worth to you? Fine. We're even.",
+			Broke = "You ain't even got it. Figures.",
+			Squashed = "It's squashed with %s.",
+			Won = "%s won't look at you anymore.",
+			Lost = "%s got his back. He's done with you now.",
+			Friend = { "You looked out for me outside. In here, I look out for you.", "Anybody gives you problems, you tell me.", "I don't forget who was good to me." },
+			Ask = "\"You good? Need anything?\"",
+			Gift = "Here. Don't say I never gave you nothing.",
+			Gave = "We're good. I'm watching your back, that's what I got.",
+			Vouched = "%s told the rent man you're with him. He walked off.",
+		},
+	},
+
 	-- Hustles (Server.Hustle). Ink and haircuts are paid in soups (goods), so they cost what the
 	-- commissary does. Tattoos stay on you outside (data.Closet.Me.Ink, drawn by Looks). A shank is a
 	-- toothbrush ground down on your cell floor: carrying one is fine until somebody finds it. Your

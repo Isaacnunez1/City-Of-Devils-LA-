@@ -297,6 +297,10 @@ local function collect(player)
 	if player:GetAttribute("Protected") then -- (fists can't touch a new player, so nobody asks)
 		return
 	end
+	if Jail.vouch and Jail.vouch(player) then -- (Server.Faces: somebody from outside speaks for you)
+		jail.Rent = true
+		return
+	end
 	local one = collector(root.Position)
 	if not one then
 		return

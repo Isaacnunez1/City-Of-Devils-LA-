@@ -1448,6 +1448,32 @@ end
 
 -- For Server.Yard: who's inside, what the day is doing, and an inmate to play against.
 Jail.inside = of
+-- Somebody who isn't one of the regulars (Server.Faces). who = { Key, Name, Seed, Lines }.
+function Jail.bring(who)
+	if not open or not spots.Stand then
+		return nil
+	end
+	if not templates[who] then
+		local ok, model = pcall(Looks.npc, "Inmate", who.Seed, "him")
+		templates[who] = ok and model or nil
+	end
+	if not templates[who] then
+		return nil
+	end
+	add(who, false, pick(spots.Stand).Position)
+	for _, one in crowd do
+		if one.who == who then
+			return one
+		end
+	end
+	return nil
+end
+function Jail.drop(one)
+	templates[one.who] = nil
+	if one.person:alive() then
+		one.person:remove()
+	end
+end
 Jail.hustle = {} -- [inmate key] = function(player, one, say, rest): somebody with something to sell
 Jail.cellOf = cellOf -- (player) the index of their cell, for the stash
 function Jail.cellAt(index) -- where that cell's bunk is

@@ -70,7 +70,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out~~ (Round 140)
    - [x] ~~Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns~~ (Round 141)
    - [x] ~~Politics inside (owner, Dec 18): your name on the street walks in before you do. Street reputation and your crew set how each group treats you at booking ("Where you from?"): somebody gets looked after, a nobody gets tested. Groups stay made up and by neighborhood (no real gangs, no race), following how LA County jail really runs: shot-callers, your own people looking after you, keep-aways, paying rent, kites~~ (Round 142)
-   - [ ] People you knew outside: residents you robbed, shot at or snitched on hold a grudge, people you helped or paid owe you. Some of them get arrested and are inside when you are (from `Known`): grudges come at you, favors look out for you
+   - [x] ~~People you knew outside: residents you robbed, shot at or snitched on hold a grudge, people you helped or paid owe you. Some of them get arrested and are inside when you are (from `Known`): grudges come at you, favors look out for you~~ (Round 143)
    - [ ] The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)
    - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
 
@@ -131,6 +131,28 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 143 (Dec 18, 2026): County Jail, step 11: faces from the street
+
+**What I did**
+- The people on the street remember you (they already did: robbing, scaring or pushing somebody for info makes them dislike you; paying them, being on time with deliveries makes them like you). Now, when you're booked, there's a good chance (65%) that one of them got picked up too. It's the one who feels the strongest about you, and somebody with a grudge comes first.
+- About 15 to 40 seconds after booking you get a line on your lock screen: "A face from the street: Cisco. He's already looking at you." He's in the county's clothes, with his own name and face.
+- **A grudge** waits. Once you're inside together for a bit, during free time, the yard or chow, and within about 30 studs, he comes at you the moment no CO can see you: one line ("You remember me? 'Cause I remember you.") and he swings. You can end it first by talking to him: say "It was business" (only works if people inside respect you, 25 or more; otherwise that starts the fight), give him three soups, or tell him to handle it. Knock him out and he won't look at you again (and he's scared of you on the street now). If he knocks you out, he's even with you.
+- **A friend** nods at you, gives you 2 soups and a coffee once when you ask if he needs anything, and tells the rent man you're with him, so you never pay rent that stay.
+- What happens inside counts outside: squashing it or giving him his win makes him think better of you, beating him makes him fear you.
+
+**Tested in Studio**
+- Grudge: set a resident (Cisco) to really dislike me, booked in. He showed up with the right message, waited while a guard could see me, then walked up and fought the moment no guard could. He won, and the line "Cisco got his back. He's done with you now." came; his grudge went from -60 to -35.
+- Friend: released, set another resident (Trey) to like me, booked again. Trey showed up ("He nods at you like family"), gave 2 soups and 1 coffee when asked, and when the rent man came: "Trey told the rent man you're with him. He walked off."
+- Console clean apart from my own test script.
+
+**What to test**
+- Rob a few people in The Flats, then get arrested: see if one of them is inside.
+- Do a few of Beto's deliveries for the same people (or pay people when you ask around), get arrested, and look for a friendly face.
+
+**Decisions**
+- Only men show up (the jail block is men only). Only one face per stay, so it stays rare and personal.
+- A grudge only uses fists for now. Knives and planned hits come next round ("the paranoia stays").
 
 ## Round 142 (Dec 18, 2026): County Jail, step 10: politics inside, and stamina for everybody
 
