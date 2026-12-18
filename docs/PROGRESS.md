@@ -13,7 +13,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
    - [x] ~~FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place~~ (Round 111)
    - [x] ~~ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district~~ (Round 112)
-   - [ ] NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up
+   - [x] ~~NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up~~ (Round 113)
    - [ ] A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)
    - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
    - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
@@ -109,6 +109,29 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 113 (Dec 18, 2026): drivers who see you, and getting hit
+
+**Drivers:**
+- They already braked for anybody standing in their lane. Now they also see you **walking** toward their lane: they look about a second ahead of where you're going, so they brake for somebody stepping off the curb, not only for somebody already in the road.
+- They **honk as they brake** for somebody on foot, not only after waiting. The horn waits a few seconds before it goes again.
+- If you **stand still** in their lane in the middle of a block, they wait about five seconds, honk, then go around you over the middle line when the other lane is clear. They won't swerve into an intersection or into oncoming cars: there they wait and honk.
+
+**Getting hit** (only above about 17 studs a second; slower than that a car only nudges you):
+- You get **thrown** in the direction the car was going, and lie on the ground for **2.5 to 6 seconds** (longer the faster it was). Then you get up.
+- It hurts: the same damage as before, more for trucks.
+- Then you **limp for 45 seconds** whatever your health: slower (7 instead of 9) and with the limp walk, which other players see too.
+- A player driving into you is still the crime it was (hit and run).
+
+**Tested in Studio:**
+- A car going 24 braked and stopped about 4 studs short of me, honked, and waited, because I was near an intersection.
+- In the middle of a block, a car slowed, crept up and drove around me.
+- A car going 32 hit me: down for about 4 seconds, 20 health lost, then up, limping at 7 speed for 45 seconds.
+- No errors.
+
+**Decisions for you to check:** how long you're down and how long you limp are in `Config.CarHit`. Drivers never swerve into a crossing to get around you, they wait.
+
+**To test:** stand in a lane on a quiet street, then step out in front of a car.
 
 ## Round 112 (Dec 18, 2026): ATMs out of the doorways
 

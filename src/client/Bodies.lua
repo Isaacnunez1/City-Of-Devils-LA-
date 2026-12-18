@@ -453,7 +453,7 @@ RunService.PreSimulation:Connect(function(dt)
 			end
 			person.twist = ease(person.twist, side, 9, dt)
 			person.stride += speed * dt * 1.05
-			local hurt = humanoid.Health / humanoid.MaxHealth < Config.LimpBelow
+			local hurt = humanoid.Health / humanoid.MaxHealth < Config.LimpBelow or (character:GetAttribute("LimpUntil") or 0) > workspace:GetServerTimeNow()
 			person.limp = ease(person.limp, hurt and 1 or 0, 4, dt)
 			person.effort = ease(person.effort, (character:GetAttribute("Winded") or character:GetAttribute("Sprinting")) and 1 or 0, 0.8, dt)
 

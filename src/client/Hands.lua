@@ -93,7 +93,8 @@ local function shocked()
 			Name = "TipOver", Mode = Enum.OrientationAlignmentMode.OneAttachment, Attachment0 = hinge, Responsiveness = 9, MaxTorque = 1e7,
 			CFrame = CFrame.lookAlong(Vector3.zero, look) * CFrame.Angles(math.rad(-88), 0, math.rad(6)),
 		}, root)
-		root:ApplyImpulse((look * 6 + Vector3.yAxis * 3) * root.AssemblyMass)
+		local thrown = character:GetAttribute("Thrown") -- hit by a car (Server.Cars): off your feet
+		root:ApplyImpulse((typeof(thrown) == "Vector3" and thrown or look * 6 + Vector3.yAxis * 3) * root.AssemblyMass)
 	elseif humanoid.PlatformStand then
 		if tip then
 			tip.Attachment0:Destroy()

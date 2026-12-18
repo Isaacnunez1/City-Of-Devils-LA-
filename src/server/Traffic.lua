@@ -272,7 +272,11 @@ local function look()
 	for _, player in Players:GetPlayers() do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and not player:GetAttribute("InCar") and not player:GetAttribute("Inside") then
-			table.insert(things, { root.Position, 4.8, Vector3.zero, player })
+			local moving = root.AssemblyLinearVelocity * FLAT
+			table.insert(things, { root.Position, 4.8, moving * 0.4, player })
+			if moving.Magnitude > 3 then -- where they'll be in a second: drivers see somebody stepping out
+				table.insert(things, { root.Position + moving * 0.9, 4.2, moving * 0.4, player })
+			end
 		end
 	end
 end
@@ -478,6 +482,10 @@ local function think(d)
 		local along = math.max(thing[3]:Dot(car.root.CFrame.LookVector), 0)
 		local left = gap - 3.5
 		want = math.min(want, left <= 0 and along * 0.7 or math.sqrt(2 * brake * left) + along * 0.8)
+		local onFoot = typeof(thing[4]) == "Instance" or thing[4].model and not thing[4].def -- a player, or one of the people
+		if onFoot and speed > 6 and gap < 10 + speed * 0.9 then
+			honk(d) -- leaning on the horn as they brake
+		end
 		if want < 2 and speed < 2 then
 			d.stuck += 0.1
 			local other = typeof(thing[4]) ~= "Instance" and thing[4] or {} -- empty = a player on foot
@@ -485,7 +493,8 @@ local function think(d)
 			if d.stuck > 2.5 and still then
 				honk(d)
 			end
-			if d.stuck > 3.5 and still and other.model and other.root.Anchored and not d.tried then
+			local standing = typeof(thing[4]) == "Instance" and thing[3].Magnitude < 0.6 -- a player who won't move
+			if d.stuck > 3.5 and still and (other.model and other.root.Anchored or standing and d.stuck > 5) and not d.tried then
 				d.tried = true
 				task.delay(6, function()
 					d.tried = nil

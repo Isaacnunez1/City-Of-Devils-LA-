@@ -1239,13 +1239,26 @@ local function runOver(car, driver) -- no driver = one of the people who live he
 		return true
 	end
 	local damage = (speed - Motors.Hurts) * 1.5 * (car.def.Heavy and 1.5 or 1) + 12
+	-- thrown, down on the ground for a few seconds, then up and limping for a while (Config.CarHit)
+	local function knocked(player)
+		local hit, character = Config.CarHit, player.Character
+		local share = math.clamp((speed - Motors.Hurts) / (hit.Fast - Motors.Hurts), 0, 1)
+		character:SetAttribute("Thrown", velocity * hit.Throw + Vector3.yAxis * (10 + share * 14))
+		character:SetAttribute("LimpUntil", workspace:GetServerTimeNow() + hit.Limp)
+		Police.stun(player, hit.Down[1] + (hit.Down[2] - hit.Down[1]) * share)
+		task.delay(1, function()
+			if character.Parent then
+				character:SetAttribute("Thrown", nil)
+			end
+		end)
+	end
 	for _, player in Players:GetPlayers() do
 		local body = not riding[player] and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if body and hurts and not driver and struck(body) then
 			player.Character.Humanoid:TakeDamage(damage * 0.6)
-			Police.stun(player, 1.6)
+			knocked(player)
 		elseif body and hurts and driver and struck(body) and Combat.hurt(driver, player, damage, "ran over ", player:GetAttribute("OnDuty") and "Cop" or "HitRun") then
-			Police.stun(player, 1.6)
+			knocked(player)
 		end
 	end
 	for model, person in table.clone(People.each()) do

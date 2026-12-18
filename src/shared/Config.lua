@@ -99,6 +99,9 @@ return {
 	SprintGrip = 3, -- the same at a full run
 	LimpBelow = 0.35, -- this much health left and you limp
 	LimpSpeed = 0.78,
+	-- Hit by a car (Server.Cars): thrown and on the ground this long (more the faster it was going),
+	-- then you limp for Limp seconds (character attribute LimpUntil), whatever your health
+	CarHit = { Down = { 2.5, 6 }, Fast = 50, Limp = 45, Throw = 0.5 },
 	Jump = 32, -- about two and a half studs: a person, not a superhero
 	TiredJump = 22,
 	JumpBreath = 0.07, -- share of your breath

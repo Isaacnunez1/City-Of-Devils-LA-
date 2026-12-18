@@ -178,7 +178,7 @@ RunService.Heartbeat:Connect(function(dt)
 		character:SetAttribute("Sprinting", running)
 	end
 	local goal = running and Config.SprintSpeed or crouching and Config.CrouchSpeed or Guns.aiming and Config.AimWalkSpeed or Config.WalkSpeed
-	local hurt = humanoid.Health / humanoid.MaxHealth < Config.LimpBelow
+	local hurt = humanoid.Health / humanoid.MaxHealth < Config.LimpBelow or (character:GetAttribute("LimpUntil") or 0) > workspace:GetServerTimeNow()
 	stumble = math.max(stumble - dt * 1.8, 0)
 	if player:GetAttribute("HandsUp") then
 		goal = math.min(goal, Stickup.Walk)
