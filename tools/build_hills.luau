@@ -394,9 +394,79 @@ function H.mansions()
 	end) .. " | " .. #H.MANSIONS .. " mansions"
 end
 
+-- Wild Diablo Thorn (Server.Wild): bushes in patches on the open slopes, away from the road, the sign,
+-- the mansions and the lookout. Each is an invisible base part tagged WildThorn on the ground; the server
+-- puts the bush on it. Picking them is a crime, so they're where people can see you, but not on the road.
+H.THORN = { -880, 680, -860, -440 } -- x from / to, z from / to
+H.PATCHES = 14
+function H.thorn()
+	local line = H.last or H.line()
+	local r = Random.new(5150)
+	local anyHit = RaycastParams.new()
+	anyHit.FilterType = Enum.RaycastFilterType.Exclude
+	anyHit.FilterDescendantsInstances = {}
+	local gates = {}
+	for _, spot in H.MANSIONS do
+		table.insert(gates, frameAt(line, gateAt(line, spot[1])).Position)
+	end
+	local function okAt(x, z)
+		local s = H.SIGN
+		if x > s[1] - 20 and x < s[2] + 20 and z > s[3] - 20 and z < s[4] + 20 then
+			return nil
+		end
+		local here = V(x, 0, z)
+		if (here - H.POINT * V(1, 0, 1)).Magnitude < 60 then
+			return nil
+		end
+		for _, g in gates do
+			if (here - g * V(1, 0, 1)).Magnitude < 80 then
+				return nil
+			end
+		end
+		for i = 1, #line, 2 do
+			if (here - line[i] * V(1, 0, 1)).Magnitude < 18 then
+				return nil
+			end
+		end
+		local hit = workspace:Raycast(V(x, 700, z), V(0, -1000, 0), anyHit)
+		if not hit or hit.Instance ~= workspace.Terrain or hit.Normal.Y < 0.75 then
+			return nil -- under something, or too steep to stand on
+		end
+		if hit.Material == Enum.Material.Water or hit.Position.Y < 4 then
+			return nil
+		end
+		return hit
+	end
+	return stage("H_Thorn", function(f)
+		local made, tries = 0, 0
+		while made < H.PATCHES * 3 and tries < 4000 do
+			tries += 1
+			local cx = r:NextNumber(H.THORN[1], H.THORN[2])
+			local cz = r:NextNumber(H.THORN[3], H.THORN[4])
+			if okAt(cx, cz) then
+				local n = r:NextInteger(2, 4)
+				for _ = 1, n do
+					local a, d = r:NextNumber(0, 2 * pi), r:NextNumber(2, 9)
+					local x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
+					local hit = okAt(x, z)
+					if hit then
+						local p = solid(f, V(1.5, 0.4, 1.5), CFrame.new(hit.Position + V(0, 0.2, 0)), DARK, M.Ground)
+						p.Name = "WildThorn"
+						p.Transparency, p.CanCollide, p.CanTouch = 1, false, false
+						p:SetAttribute("Scale", r:NextNumber(0.8, 1.15))
+						p:SetAttribute("Turn", r:NextNumber(0, 2 * pi))
+						tag(p, "WildThorn")
+						made += 1
+					end
+				end
+			end
+		end
+	end) .. " | wild thorn"
+end
+
 function H.all()
 	local out = {}
-	for _, step in { H.road, H.mansions } do
+	for _, step in { H.road, H.mansions, H.thorn } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

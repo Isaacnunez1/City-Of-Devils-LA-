@@ -66,7 +66,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
    - [x] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87), ~~its shops that pay, sneaker wires and murals~~ (Round 88)
    - [x] Step 8: Downtown: ~~the streets, towers, City Hall, the bank, the car lots~~ (Round 89), ~~lofts to rent~~ (Round 90), ~~shops that pay, sneaker wires, murals and a cash machine~~ (Round 91)
-   - [ ] Step 9: The Hills and the north desert: ~~Cresta Rd, the mansions and Diablo Point~~ (Round 92). Next: wild Diablo Thorn on the slopes, then the north desert
+   - [ ] Step 9: The Hills and the north desert: ~~Cresta Rd, the mansions and Diablo Point~~ (Round 92), ~~wild Diablo Thorn on the slopes~~ (Round 93). Next: the north desert
 
 **2. Right after the map: Beto's trust** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
 
@@ -83,6 +83,17 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 93 (Dec 18, 2026): Wild Diablo Thorn on The Hills
+
+Diablo Thorn grows wild on the hills now, like the design says: a free but risky start for someone with no money.
+
+- **Where:** 43 bushes in small patches all over the slopes of The Hills, on both sides. They stay off the road, away from the LOS DIABLOS sign, the mansions and Diablo Point. Some are on the side you can see from The Flats, some on the side over Downtown.
+- **Picking:** walk up to a bush and hold E. You get 2 or 3 pods of poor octane (74 to 84; a plant you look after at home starts at 86). The bush is cut back to a small plant, grows over about 7 minutes, and has pods again after 15 minutes. You need room in your pockets.
+- **It's a crime:** if somebody sees you picking (a camera, a cop, someone walking by), you get heat, like any other crime ("picking wild Diablo Thorn", small heat).
+- **Tested:** in a play test I stood by a patch on the west slope and held E: 2 pods at 75 octane went into my pockets and the bush shrank. No errors.
+- **Decisions for you:** the amounts (2 to 3 pods, 74 to 84 octane, 15 minutes to grow back, 43 bushes) are my guesses. It's meant to be enough to start, but slower and worse than growing your own.
+- **To test:** go up Cresta Rd, find the red bushes on the slopes, pick a few and take the pods to the press.
 
 ## Round 92 (Dec 18, 2026): The Hills: Cresta Rd and the mansions
 

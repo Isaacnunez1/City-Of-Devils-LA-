@@ -121,6 +121,12 @@ return {
 	WholesalePrice = 30, -- per can at 90 octane
 	-- Bulk: 55-gallon drums on a hand truck (Server.Haul), in the back of a box truck (Server.Cars),
 	-- sold to Ozzie at the Terminal 4 workshop (Server.Dock)
+	Wild = { -- Diablo Thorn growing wild on The Hills (Server.Wild)
+		Pods = { 2, 3 }, -- picked from one bush
+		Octane = { 74, 84 }, -- worse than a looked-after plant (BaseOctane 86 and up)
+		Regrow = 900, -- seconds until it has pods again
+		Hold = 1.5, -- seconds to pick
+	},
 	Port = {
 		Gallons = 55, -- one drum holds this many cans' worth
 		Load = 12, -- drums in a box truck. A 14 ft box truck carries about 4,500 lb and a full drum weighs
