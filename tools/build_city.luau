@@ -2012,6 +2012,13 @@ local SHOE_SPOTS = { -- address, which way the street runs, the street, how far 
 	{ "Calle San Miguel, by the carnicería", "H", -70, 745, 1 },
 	{ "Calle San Miguel, by the strip mall", "H", -70, 885, 1 },
 	{ "Calle San Miguel, by the mercado", "H", -70, 1025, 1 },
+	-- the Industrial Belt (BeltBuilder)
+	{ "Boxcar St, by the warehouse", "H", -1190, -1290, -1 },
+	{ "Tallow St, by the loading docks", "H", -1050, -1226, 1 },
+	{ "Seawall Rd, by D1", "V", -1330, -985, 1 },
+	{ "Rivet St, by Pacific Scrap", "H", -770, -1286, -1 },
+	{ "Cinder St, by the truck yard", "H", -630, -1100, 1 },
+	{ "Gantry St, by the recycler", "H", -490, -1280, 1 },
 }
 function B.shoeSpots()
 	local old = workspace:FindFirstChild("ShoeSpots")

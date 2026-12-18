@@ -31,6 +31,19 @@ Hoods.DISTRICTS = {
 			{ "Panadería Row", "Calle San Miguel", "Mercado Ceniza", "Envíos Corner" },
 		},
 	},
+	{
+		-- tools/build_belt.luau: between the sea and the river, D1 across row 4's north edge, P4 down the middle below it
+		Name = "Industrial Belt", West = -9, North = -9, Box = { -1372, -1047, -1375, -392 },
+		Grid = {
+			{ "Boxcar Yard", "North Rails" },
+			{ "Seawall Salvage", "Rail Yard" },
+			{ "Tallow Lots", "Switchyard" },
+			{ "Pacific Scrap", "Rivet Row" },
+			{ "Steel & Iron", "Machine Works" },
+			{ "Cinder Row", "Truck Yard" },
+			{ "Gantry Row", "Under P4" },
+		},
+	},
 }
 
 local function inside(d, position)

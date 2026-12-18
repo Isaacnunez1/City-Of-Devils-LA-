@@ -1937,9 +1937,19 @@ function F.farCity()
 		-- (La Línea is built now: tools/build_linea.luau)
 		-- (Port Diablo is built now: tools/build_port.luau)
 		-- The Hills behind Downtown, and the observatory on top
+		-- each hill is a few lumps run together, so the line on the sky is broken, not a row of domes; behind the
+		-- Industrial Belt (the closest anyone gets) they stand further back (their own dice)
+		local rh = Random.new(1939)
 		for k = 0, 15 do
-			local x = -1500 + k * 220 + rr:NextNumber(-60, 60)
-			lump(x, rr:NextNumber(-1800, -1620), rr:NextNumber(380, 640), rr:NextNumber(140, 300), rr:NextNumber(300, 420), rgb(98, 92, 70):Lerp(rgb(120, 104, 78), rr:NextNumber()))
+			local x = -1500 + k * 220 + rh:NextNumber(-60, 60)
+			local z = rh:NextNumber(-1800, -1620) - (x < -950 and 170 or 0)
+			local w, h, d = rh:NextNumber(380, 640), rh:NextNumber(140, 300), rh:NextNumber(300, 420)
+			local color = rgb(98, 92, 70):Lerp(rgb(120, 104, 78), rh:NextNumber())
+			lump(x, z, w, h, d, color)
+			for _ = 1, 3 do -- shoulders and spurs
+				local s = rh:NextNumber(0.35, 0.65)
+				lump(x + rh:NextNumber(-0.55, 0.55) * w, z - rh:NextNumber(0, 0.4) * d, w * rh:NextNumber(0.4, 0.7), h * s, d * rh:NextNumber(0.5, 0.8), color:Lerp(rgb(84, 80, 64), rh:NextNumber(0, 0.5)))
+			end
 		end
 		lump(-300, -1700, 520, 260, 380, rgb(104, 96, 72))
 		box(V(30, 14, 18), at(-300, 263, -1700), rgb(226, 222, 212), M.Plaster)

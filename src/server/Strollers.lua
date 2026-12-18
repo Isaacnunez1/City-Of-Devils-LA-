@@ -1,6 +1,6 @@
 --[[
 	Strollers: people out on the sidewalks of the districts that have no residents of their own yet
-	(Barrio Ceniza, Hoods.DISTRICTS). Nobody here remembers you, the way The Flats' residents do
+	(Barrio Ceniza, the Industrial Belt: Hoods.DISTRICTS). Nobody here remembers you, the way The Flats' residents do
 	(Server.Residents): they walk corner to corner, stop for a while, go into the shops on their
 	streets, and run from gunfire like everybody else (People.danger). They only have bodies while
 	a player is in or near the district, so an empty barrio costs nothing.
@@ -22,13 +22,60 @@ local rng = Random.new()
 
 local districts = {} -- { name, box, corners, walking = { person, ... } }
 
+-- Somewhere a person can stand: on a block's slab (a model named "Block"), with nothing solid in the way.
+-- Freeways cut some blocks short (the Industrial Belt), so a corner may have to move in toward the middle.
+local slabs
+local function standable(p)
+	if not slabs then
+		slabs = RaycastParams.new()
+		slabs.FilterType = Enum.RaycastFilterType.Include
+		local list = {}
+		for _, m in workspace:GetDescendants() do
+			if m:IsA("Model") and m.Name == "Block" then
+				table.insert(list, m)
+			end
+		end
+		slabs.FilterDescendantsInstances = list
+	end
+	local hit = workspace:Raycast(p + Vector3.new(0, 20, 0), Vector3.new(0, -40, 0), slabs)
+	if not hit or hit.Position.Y > 1.5 then
+		return false
+	end
+	for _, part in workspace:GetPartBoundsInBox(CFrame.new(hit.Position + Vector3.new(0, 3.4, 0)), Vector3.new(3, 5, 3)) do
+		local body = part:FindFirstAncestorOfClass("Model")
+		if part.CanCollide and not (body and body:FindFirstChildOfClass("Humanoid")) then
+			return false
+		end
+	end
+	return true
+end
+
 local function cornersOf(name)
 	local list = {}
 	for _, block in Hoods.all() do
 		if block.district == name then
+			local middle = Vector3.new(block.middle.X, 0.6, block.middle.Y)
 			for _, sx in { -1, 1 } do
 				for _, sz in { -1, 1 } do
-					table.insert(list, Vector3.new(block.middle.X + sx * CORNER, 0.6, block.middle.Y + sz * CORNER))
+					local corner = Vector3.new(block.middle.X + sx * CORNER, 0.6, block.middle.Y + sz * CORNER)
+					for step = 0, 10 do
+						local tries = { corner + (middle - corner).Unit * step * 4 }
+						if step > 0 then
+							table.insert(tries, corner - Vector3.xAxis * sx * step * 4)
+							table.insert(tries, corner - Vector3.zAxis * sz * step * 4)
+						end
+						local found
+						for _, try in tries do
+							if standable(try) then
+								found = try
+								break
+							end
+						end
+						if found then
+							table.insert(list, found)
+							break
+						end
+					end
 				end
 			end
 		end

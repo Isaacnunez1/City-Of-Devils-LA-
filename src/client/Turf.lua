@@ -42,6 +42,12 @@ UIKit.edge(view)
 local picture = make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = UIKit.ART.Map }, view)
 local pins = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 }, view)
 local cells = {}
+local REACH = { X = NumberRange.new(-505, 505), Y = NumberRange.new(-505, 505) } -- how far the map can scroll: every block, and a bit
+for _, block in Hoods.all() do
+	local m = block.middle
+	REACH.X = NumberRange.new(math.min(REACH.X.Min, m.X - 75), math.max(REACH.X.Max, m.X + 75))
+	REACH.Y = NumberRange.new(math.min(REACH.Y.Min, m.Y - 75), math.max(REACH.Y.Max, m.Y + 75))
+end
 for _, block in Hoods.all() do
 	local name = block.name
 	do -- (one cell)
@@ -113,11 +119,11 @@ local function draw()
 		middle = Vector2.new(Guide.position.X, Guide.position.Z)
 	end
 	local wide, tall = span, span * size.Y
-	-- the map reaches past the picture (which is The Flats, x and z -512 to 512) out to Barrio Ceniza
+	-- the map reaches past the picture (which is The Flats, x and z -512 to 512) out to every district's blocks
 	local function hold(v, lo, hi)
 		return lo > hi and (lo + hi) / 2 or math.clamp(v, lo, hi)
 	end
-	middle = Vector2.new(hold(middle.X, -505 + wide / 2, 1080 - wide / 2), hold(middle.Y, -505 + tall / 2, 505 - tall / 2))
+	middle = Vector2.new(hold(middle.X, REACH.X.Min + wide / 2, REACH.X.Max - wide / 2), hold(middle.Y, REACH.Y.Min + tall / 2, REACH.Y.Max - tall / 2))
 	local function place(p)
 		return UDim2.fromScale((p.X - middle.X) / wide + 0.5, (p.Y - middle.Y) / tall + 0.5)
 	end

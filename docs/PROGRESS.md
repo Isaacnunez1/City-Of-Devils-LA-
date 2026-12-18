@@ -62,7 +62,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
-   - [ ] Step 5: The Industrial Belt: ~~streets, warehouses to rent, rail yard, junkyard, sheds~~ (Round 80). Next: blocks to take, people, more buildings
+   - [ ] Step 5: The Industrial Belt: ~~streets, warehouses to rent, rail yard, junkyard, sheds~~ (Round 80), ~~blocks to take, people, sneaker wires~~ (Round 81). Next: more buildings, so it's packed
    - [ ] Step 6: Port Diablo
    - [ ] Step 7: Kingsdale, then Jade Row
    - [ ] Step 8: Downtown
@@ -83,6 +83,17 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 81 (Dec 17, 2026): The Industrial Belt can be taken
+
+- **13 blocks to take, with their own names:** Boxcar Yard, North Rails, Seawall Salvage, Rail Yard, Tallow Lots, Switchyard, Pacific Scrap, Rivet Row, Steel & Iron, Machine Works, Cinder Row, Truck Yard, Gantry Row. The dirt lot under P4 is a 14th name ("Under P4"). Claiming, holding and the Crew tab work the same as in The Flats and Barrio Ceniza.
+- **The Maps app** now scrolls out as far as any block reaches. Before, it stopped at Barrio Ceniza, so the belt's far-west blocks could never be seen.
+- **People on the street:** about 12 people walk the belt's sidewalks while somebody is near, like in Barrio Ceniza. The freeways cut some blocks short, so before using a corner the game checks that a person can stand there. If not, the corner moves in toward the middle of the block, and nobody ends up standing on P4 or D1.
+- **Six sneaker-wire corners:** Boxcar St, Tallow St, Seawall Rd, Rivet St, Cinder St and Gantry St.
+- **The hills past the north edge** used to look like a row of smooth green domes from the belt. Now each hill is a few lumps run together, and the ones behind the belt stand further back. From the street they read as a hazy ridgeline.
+- **Tested:** a play test standing on Tallow St. 12 people came out, all 12 were walking a few seconds later, none fell, and none were on a freeway. The block name read "Tallow Lots". The phone's map has the belt's blocks. All six wire poles stand clear of lamps and buildings. No errors.
+- **Decision:** the belt has no residents, only passersby, since nobody lives there.
+- **To test:** stand in the belt and open Maps, then scroll west. Try to take a belt block with a crew. Look north from Smelter St at the hills.
 
 ## Round 80 (Dec 17, 2026): The Industrial Belt
 
