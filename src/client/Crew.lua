@@ -587,6 +587,15 @@ function pages.tag()
 		Image = "rbxassetid://" .. Marks.Tags[picking.t].Id, ImageColor3 = Marks.Colors[picking.c].Color,
 	}, wall)
 	small("Your people put it up on the blocks you hold. A rival tag has to be painted out first.")
+	if mark.wear then
+		button("Take it off your clothes", function()
+			act("wear", "off")
+		end)
+	else
+		button("Wear it on your clothes", function()
+			act("wear", "on")
+		end, UIKit.GREEN)
+	end
 	if not mark.can then
 		small("The Kingpin or Underboss picks it.")
 		return

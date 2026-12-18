@@ -10,6 +10,10 @@
 	The Kingpin or Underboss picks the crew's tag and colour on the phone (Crew app, Orgs.acts.mark),
 	saved as record.Mark = { T, C, At }. Shoes on the wire hang from laces in the crew's colour.
 	Player attribute OrgId = your crew's id (for the client).
+	Crew prints (Round 150): anyone in a crew can wear the tag on their clothes (Crew app, act "wear",
+	saved as data.Closet.Print): a small print on the chest and a big one across the back, in the
+	crew's colour. Character attribute Print = "tag|color"; the two parts are CrewPrint and CrewBack.
+	Never in a jail or duty uniform.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -22,6 +26,7 @@ local Territory = require(script.Parent.Territory)
 local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
 local Use = require(script.Parent.Use)
+local Data = require(script.Parent.Data)
 
 local Server = {}
 
@@ -84,6 +89,95 @@ local function use(spot, player)
 	paint(spot, org.id, tag, color)
 	Territory.feel(org, spot.hood, 0, Marks.Respect)
 	Protection.crime(player, "tagging a wall", "Tagging")
+end
+
+-- Prints on clothes -------------------------------------------------------------------
+local CLOTHES = { Shirt = true, TShirt = true, Jacket = true, Sweater = true }
+
+-- How far in front of (side = -1) or behind (side = 1) the middle of the chest the clothes reach.
+local function reach(character, torso, side)
+	local far = torso.Size.Z / 2 + 0.03
+	for _, accessory in character:GetChildren() do
+		local handle = accessory:IsA("Accessory") and CLOTHES[accessory.AccessoryType.Name] and accessory:FindFirstChild("Handle")
+		if handle and handle:IsA("BasePart") then
+			local size = handle.Size
+			for _, z in { -0.5, 0.5 } do
+				local point = torso.CFrame:PointToObjectSpace(handle.CFrame:PointToWorldSpace(Vector3.new(0, 0, z * size.Z)))
+				if point.Z * side > 0 and math.abs(point.Z) < torso.Size.Z / 2 + 0.6 then
+					far = math.max(far, math.abs(point.Z))
+				end
+			end
+		end
+	end
+	return far
+end
+
+local function stamp(character, torso, name, size, at, face, tag, color)
+	local part = character:FindFirstChild(name)
+	if not part then
+		part = Instance.new("Part")
+		part.Name = name
+		part.Transparency, part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = 1, false, false, false, true
+		part.CastShadow = false
+		local decal = Instance.new("Decal")
+		decal.Name = "Ink"
+		decal.Face = face
+		decal.Parent = part
+		local weld = Instance.new("Weld")
+		weld.Name = "Stick"
+		weld.Part0, weld.Part1 = torso, part
+		weld.Parent = part
+		part.Parent = character
+	end
+	part.Size = size
+	part.Stick.Part0, part.Stick.C0 = torso, at
+	part.Ink.Texture = "rbxassetid://" .. Marks.Tags[tag].Id
+	part.Ink.Color3 = Marks.Colors[color].Color:Lerp(Color3.fromRGB(120, 116, 108), 0.18) -- printed on cloth, a bit washed
+	part.Ink.Transparency = 0.12
+end
+
+-- Puts the crew print on a player's clothes, or takes it off.
+function Server.dress(player)
+	local character = player.Character
+	local torso = character and character:FindFirstChild("UpperTorso")
+	if not torso then
+		return
+	end
+	local data = Data.get(player)
+	local org = Orgs.of(player)
+	local want
+	if org and data and data.Closet and data.Closet.Print and not data.Jail and not player:GetAttribute("OnDuty") then
+		local tag, color = Server.of(org)
+		want = tag .. "|" .. color
+	end
+	local names = {} -- what they have on: when it changes, it's measured again
+	for _, accessory in character:GetChildren() do
+		if accessory:IsA("Accessory") and CLOTHES[accessory.AccessoryType.Name] then
+			table.insert(names, accessory.Name)
+		end
+	end
+	table.sort(names)
+	local fits = table.concat(names, ",")
+	if character:GetAttribute("Print") == want and character:GetAttribute("PrintFit") == (want and fits) and (not want or character:FindFirstChild("CrewPrint")) then
+		return
+	end
+	character:SetAttribute("Print", want)
+	character:SetAttribute("PrintFit", want and fits)
+	if not want then
+		for _, name in { "CrewPrint", "CrewBack" } do
+			local part = character:FindFirstChild(name)
+			if part then
+				part:Destroy()
+			end
+		end
+		return
+	end
+	local tag, color = string.match(want, "^(%d+)|(%d+)$")
+	tag, color = tonumber(tag), tonumber(color)
+	local w, h = torso.Size.X, torso.Size.Y
+	local front, back = reach(character, torso, -1), reach(character, torso, 1)
+	stamp(character, torso, "CrewPrint", Vector3.new(w * 0.4, w * 0.2, 0.05), CFrame.new(-w * 0.18, h * 0.22, -front - 0.02), Enum.NormalId.Front, tag, color)
+	stamp(character, torso, "CrewBack", Vector3.new(w * 0.84, w * 0.42, 0.05), CFrame.new(0, h * 0.12, back + 0.02), Enum.NormalId.Back, tag, color)
 end
 
 local function add(part)
@@ -149,11 +243,23 @@ function Server.init()
 		local org = Orgs.of(player)
 		if org then
 			local t, c = Server.of(org)
-			view.mark = { t = t, c = c, can = view.rank >= 6 }
+			local data = Data.get(player)
+			view.mark = { t = t, c = c, can = view.rank >= 6, wear = data and data.Closet and data.Closet.Print == true }
 		end
 	end)
 
-	-- who's in what, for the client
+	-- wearing the tag ("on" or "off")
+	Orgs.acts.wear = function(player, value)
+		local data = Data.get(player)
+		if not data or not Orgs.of(player) then
+			return
+		end
+		data.Closet = data.Closet or { Own = {}, Wear = {} }
+		data.Closet.Print = value == "on" or nil
+		Server.dress(player)
+	end
+
+	-- who's in what, for the client, and the prints on their clothes
 	task.spawn(function()
 		while true do
 			for _, player in Players:GetPlayers() do
@@ -161,6 +267,10 @@ function Server.init()
 				local id = org and org.id or nil
 				if player:GetAttribute("OrgId") ~= id then
 					player:SetAttribute("OrgId", id)
+				end
+				local ok, err = pcall(Server.dress, player)
+				if not ok then
+					warn("Marks.dress: " .. tostring(err))
 				end
 			end
 			task.wait(2)

@@ -7,6 +7,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
 - ~~**Packing The Flats tighter**~~: answered Dec 18. The owner says The Flats are exactly how they pictured them: leave the layout as it is (only the playtest fixes in item 000 touch it).
+- **The last three roadmap items** (voice chat, AI conversations, monetization) each need your choice: see "Where the roadmap stands" under Round 150.
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
@@ -137,12 +138,48 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~City events~~ (Round 110)
    - [x] ~~Tattoos~~ (Round 141)
    - [x] ~~The laptop~~ (Round 149: crew pages on a big screen, plus home cameras)
-   - [ ] Crew logos on clothes
-   - [ ] Proximity voice chat
-   - [ ] AI conversations with people
-   - [ ] Monetization
+   - [x] ~~Crew logos on clothes~~ (Round 150)
+   - [ ] Proximity voice chat (needs you: see "Where the roadmap stands")
+   - [ ] AI conversations with people (needs you)
+   - [ ] Monetization (needs you)
 
 ---
+
+## Round 150 (Dec 18, 2026): crew logos on clothes
+
+**What I did**
+- **Wear your crew's tag.** In the phone's Crew app, "Our tag" now has a button for everyone in the crew: **Wear it on your clothes** (and **Take it off your clothes**).
+- When it's on, your crew's tag (the same word and colour as on the walls) is printed on your top:
+  - a small print on the left of the chest,
+  - a big print across the back.
+- The colour is a little washed out, like a print on cloth. It sits on whatever top you have on (tee, hoodie or jacket), and is measured again when you change clothes.
+- When the Kingpin changes the tag or colour, everyone's prints change with it. Leave the crew and it comes off.
+- Never on a jail or duty uniform. The setting is saved with your clothes, so it's there when you come back.
+
+**Tested in Studio**
+- Started a crew from the phone ("Night Shift Test"), then turned the print on.
+- Checked both prints on a tee (ECHO in Rust): the back print reads well. The chest print was on the right side of the chest, so I moved it to the left, like a real shirt logo.
+- Turned it off: both prints came off.
+- The console is clean.
+
+**What to test**
+- Turn it on with a hoodie and with a jacket. Tell me if the print sinks into the cloth or floats off it.
+- With a friend in your crew: check you both show the print, and that a new tag colour from the Kingpin changes both shirts.
+
+**Decisions**
+- Only the crew's tag goes on clothes, not anything drawn freely. That keeps to section 14: no real gang signs or colours.
+- It's a choice for each member (off by default), because some people won't want to show who they run with to cops and rivals.
+
+---
+
+## Where the roadmap stands (Round 150): the rest needs you
+
+Every item I can build alone is done. The three left on the roadmap need a decision or an account setting from you:
+1. **Proximity voice chat.** Roblox voice is turned on in Game Settings > Communication, and only works for players who have verified their age with Roblox. It also changes who can play and how the game is moderated. Tell me if you want it. Once it's on, I can make people only hear those nearby (walls, cars, the jail glass, phone calls).
+2. **AI conversations with people.** This needs an AI service the game talks to over the internet. That means an account, a key and a monthly cost, plus a filter on everything it says, because Roblox requires filtering. Tell me which service you want to pay for, or whether to try Roblox's own text AI tools if your account has them.
+3. **Monetization.** This is what you sell for Robux (game passes, things to buy, a VIP server price), the prices, and what stays free so it isn't pay-to-win. Making the products also needs your Roblox account. Give me a list, or say "suggest one" and I'll write one up for you to approve before anything is made.
+
+Also still open from before: turning on Studio API access so saving can be tested, approving the weapon numbers, and a playtest with friends (see "Needs you" at the top).
 
 ## Round 149 (Dec 18, 2026): the laptop and home cameras
 
