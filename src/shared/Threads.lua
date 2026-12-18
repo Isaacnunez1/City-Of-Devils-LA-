@@ -103,6 +103,10 @@ local Threads = {
 		-- Halcón Security, the private guards in Cresta Heights (Server.HeightsWatch)
 		GuardShirt = { Slot = "Top", Name = "Security shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(38, 48, 74), Duty = true },
 		GuardPants = { Slot = "Bottom", Name = "Security pants", Price = 0, Parts = one(107677980027566, "Pants"), Tint = rgb(44, 46, 52), Duty = true },
+		-- County Corrections: khaki shirt, dark green pants and cap (DESIGN.md 12b item 14)
+		COShirt = { Slot = "Top", Name = "Corrections shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(158, 146, 108), Duty = true },
+		COPants = { Slot = "Bottom", Name = "Corrections pants", Price = 0, Parts = one(107677980027566, "Pants"), Tint = rgb(58, 70, 52), Duty = true },
+		COCap = { Slot = "Hat", Name = "Corrections cap", Price = 0, Parts = one(10715773961, "Hat"), Tint = rgb(54, 66, 48), Duty = true },
 		GuardCap = { Slot = "Hat", Name = "Security cap", Price = 0, Parts = one(10715773961, "Hat"), Tint = rgb(36, 44, 68), Duty = true },
 		-- what the longshoremen at Terminal 4 wear
 		DockTee = { Slot = "Top", Name = "Hi-vis work shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(232, 124, 38), Duty = true },

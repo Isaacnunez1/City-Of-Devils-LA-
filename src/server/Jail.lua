@@ -2,6 +2,10 @@
 	Jail: what happens after you're booked. You do your time in County, and it only
 	counts while you're playing. Fold laundry to make it shorter, pay bail at the
 	window, let your crew pay it, or find the drain. Numbers and people: Shared.County.
+	The staff are correctional officers (Looks kind "CO"). The day runs on the city's clock
+	(County.Schedule): count, chow, yard, dayroom, lockdown. The officers call it out, the people
+	inside follow it, the board on the wall shows it (workspace attribute JailPhase), and missing
+	a count adds time.
 	Saved as data.Jail = { Left, Of, L = level, Why, Phone, Cutters, Asked, Loads, Worked = seconds laundry took off }.
 ]]
 
@@ -33,6 +37,9 @@ local parts = {} -- [name] = { the parts }
 local crowd = {} -- who's in there right now: { person, who, guard }
 local templates = {}
 local open = false -- somebody's locked up, so the place is running
+local phase = nil -- the County.Schedule entry running now
+local board = nil -- the rows on the schedule board
+local tubes = {} -- [light] = how bright it is in the day
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -99,6 +106,7 @@ local function enter(player)
 		return
 	end
 	open = true
+	jail.since = os.clock() -- a count doesn't catch somebody who just got here
 	show(player)
 	move(player, cell())
 	task.spawn(Looks.change, player)
@@ -381,7 +389,7 @@ end
 function TALK.Tito(player, one, say)
 	local jail = of(player)
 	if jail.Cutters then
-		say("Behind the handball wall. Wait until the deputy turns around.")
+		say("Behind the handball wall. Wait until the CO turns around.")
 		return
 	end
 	Dialog.open(player, one.person.root, one.who.Name, "I got bolt cutters. Don't ask me how I got bolt cutters. $" .. County.Cutters .. ".", {
@@ -451,21 +459,51 @@ local function talk(player, one)
 	end
 end
 
-local function live(one) -- walks around, stands around
+local function where(one) -- where the schedule has them now
+	local now = phase and County.Phases[phase.Is]
+	if one.guard then
+		if now and now.Where == "Cell" and spots.Cell then -- walking the tier, counting heads
+			local cell = pick(spots.Cell)
+			return cell * CFrame.new(0, 0, -8), cell.Position
+		end
+		return pick(spots.Guard)
+	end
+	if now and now.Where == "Cell" and one.cell then
+		return one.cell
+	end
+	local list = now and spots[now.Where] or (rng:NextNumber() < 0.6 and spots.Yard or spots.Stand)
+	if now and now.Is == "Free" then
+		list = rng:NextNumber() < 0.75 and spots.Stand or spots.Yard
+	end
+	return pick(list)
+end
+
+local function live(one) -- walks around, stands around, goes where the schedule says
 	local person = one.person
 	while person:alive() and open do
-		local list = one.guard and spots.Guard or rng:NextNumber() < 0.6 and spots.Yard or spots.Stand
-		local goal = pick(list)
-		person:go(goal.Position + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)), one.guard and 6 or 5.4)
+		local goal, look = where(one)
+		local seen = phase
+		local home = one.cell and goal == one.cell
+		if home and (person.root.Position - goal.Position).Magnitude > 9 then
+			-- a cell door is too narrow to find a way through: walk up to it, then step in
+			person:go((goal * CFrame.new(-1.45, 0, -7)).Position, 5.4)
+		end
+		person:go(goal.Position + (home and Vector3.zero or Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))), one.guard and 6 or 5.4)
 		if not person:alive() then
 			return
 		end
 		if one.guard then
-			person:face(person.root.Position + Vector3.new(rng:NextNumber(-9, 9), 0, rng:NextNumber(-9, 9)))
+			person:face(look or person.root.Position + Vector3.new(rng:NextNumber(-9, 9), 0, rng:NextNumber(-9, 9)))
+		elseif home then
+			person:face((goal * CFrame.new(0, 0, -6)).Position)
+			person.model:SetAttribute("Act", seen and seen.Is == "Count" and nil or rng:NextNumber() < 0.5 and "Arms" or nil)
 		else
 			person.model:SetAttribute("Act", rng:NextNumber() < 0.45 and "Arms" or nil)
 		end
-		task.wait(one.guard and rng:NextNumber(4, 9) or rng:NextNumber(9, 26))
+		local stay = os.clock() + (one.guard and rng:NextNumber(4, 9) or home and rng:NextNumber(20, 40) or rng:NextNumber(9, 26))
+		while os.clock() < stay and phase == seen do -- the schedule moving on moves them at once
+			task.wait(0.5)
+		end
 		person.model:SetAttribute("Act", nil)
 		while one.until_ and os.clock() < one.until_ do -- somebody's talking to them
 			task.wait(0.5)
@@ -478,6 +516,9 @@ local function add(who, guard, at)
 	local person = People.make(at, templates[who])
 	person.brave = true
 	local one = { person = person, who = who, guard = guard }
+	if not guard and spots.Cell then -- everybody has a bunk
+		one.cell = spots.Cell[(table.find(County.Inmates, who) or 1) % #spots.Cell + 1]
+	end
 	table.insert(crowd, one)
 	local prompt = Use.prompt(person.root, "Talk", "")
 	prompt.MaxActivationDistance = 5
@@ -512,6 +553,152 @@ local function fill()
 	end
 end
 
+-- The day ----------------------------------------------------------------------------------------
+local function phaseAt(hour)
+	local now = County.Schedule[1]
+	for _, entry in County.Schedule do
+		if hour >= entry.From then
+			now = entry
+		end
+	end
+	return now
+end
+
+local function hourText(hour)
+	local h, m = math.floor(hour), math.floor((hour % 1) * 60 + 0.5)
+	return ("%d:%02d %s"):format((h - 1) % 12 + 1, m, h < 12 and "AM" or "PM")
+end
+
+-- The sheet pinned up in the block: today's times, the one running now picked out.
+local function drawBoard(part)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name, gui.Face, gui.CanvasSize, gui.LightInfluence = "Schedule", Enum.NormalId.Front, Vector2.new(360, 300), 1
+	local paper = Instance.new("Frame")
+	paper.Size, paper.Position, paper.BackgroundColor3, paper.BorderSizePixel = UDim2.new(1, -24, 1, -24), UDim2.fromOffset(12, 12), Color3.fromRGB(208, 202, 184), 0
+	paper.Rotation = -1.2
+	paper.Parent = gui
+	local function label(text, y, height, size, color)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency, l.Size, l.Position = 1, UDim2.new(1, -28, 0, height), UDim2.fromOffset(14, y)
+		l.Font, l.TextSize, l.TextColor3, l.TextXAlignment, l.Text = Enum.Font.SpecialElite, size, color or Color3.fromRGB(46, 44, 40), Enum.TextXAlignment.Left, text
+		l.Parent = paper
+		return l
+	end
+	label("COUNTY CORRECTIONS - DAILY SCHEDULE", 8, 22, 15)
+	board = {}
+	for i, entry in County.Schedule do
+		local row = label(("%-9s %s"):format(hourText(entry.From), County.Phases[entry.Is].Name:upper()), 30 + i * 22, 20, 15, Color3.fromRGB(70, 66, 58))
+		board[entry] = row
+	end
+	label("MISSING COUNT ADDS TIME", 30 + (#County.Schedule + 1) * 22, 20, 12, Color3.fromRGB(128, 40, 34))
+	gui.Parent = part
+end
+
+local function markBoard()
+	for entry, row in board or {} do
+		local here = entry == phase
+		row.TextColor3 = here and Color3.fromRGB(150, 30, 24) or Color3.fromRGB(70, 66, 58)
+		row.Text = (here and "> " or "") .. ("%-9s %s"):format(hourText(entry.From), County.Phases[entry.Is].Name:upper())
+	end
+end
+
+local function sergeant() -- whoever's on the radio: the sergeant, or any officer
+	local any
+	for _, one in crowd do
+		if one.guard and one.person:alive() then
+			if one.who.Sergeant then
+				return one
+			end
+			any = any or one
+		end
+	end
+	return any
+end
+
+local function nearestGuard(position)
+	local best, far = nil, math.huge
+	for _, one in crowd do
+		if one.guard and one.person:alive() then
+			local d = (one.person.root.Position - position).Magnitude
+			if d < far then
+				best, far = one, d
+			end
+		end
+	end
+	return best
+end
+
+local function atCell(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return true -- not standing anywhere: don't punish a respawn
+	end
+	for _, cf in spots.Cell or {} do
+		local flat = Vector3.new(root.Position.X - cf.X, 0, root.Position.Z - cf.Z)
+		if flat.Magnitude < County.CountNear and math.abs(root.Position.Y - cf.Y) < 16 then
+			return true
+		end
+	end
+	return false
+end
+
+local function clearCount() -- the count that just ended: who wasn't on their door
+	local missed = 0
+	for _, player in Players:GetPlayers() do
+		local jail = of(player)
+		if jail and not player:GetAttribute("Booked") and not player:GetAttribute("Downed") and os.clock() - (jail.since or 0) > 25 and not atCell(player) then
+			missed += 1
+			knock(player, -County.CountAdds)
+			local line = pick(County.CountMissed)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local guard = root and nearestGuard(root.Position)
+			if guard then
+				guard.person:go(root.Position + (guard.person.root.Position - root.Position).Unit * 4, 9)
+				guard.person:face(root.Position)
+				guard.person:say(line)
+			end
+			Remotes.notify(player, line)
+		end
+	end
+	local sarge = sergeant()
+	if missed == 0 and sarge then
+		sarge.person:say(pick(County.CountClear))
+	end
+end
+
+local function lights(dim)
+	for light, bright in tubes do
+		if light.Parent then
+			light.Brightness = dim and bright * 0.22 or bright
+			light.Parent.Color = dim and Color3.fromRGB(96, 104, 92) or Color3.fromRGB(232, 240, 226)
+		end
+	end
+end
+
+local function schedule() -- runs once a second while the place is open
+	local now = phaseAt(game:GetService("Lighting").ClockTime)
+	if now == phase then
+		return
+	end
+	local before = phase
+	phase = now
+	workspace:SetAttribute("JailPhase", County.Phases[now.Is].Name)
+	markBoard()
+	lights(County.Phases[now.Is].Dim == true)
+	if before and before.Is == "Count" then
+		clearCount()
+	end
+	local sarge = sergeant()
+	if sarge and before then -- not when the place has just opened: it was already running
+		Remotes.WorldSound:FireAllClients("Radio", sarge.person.root.Position + Vector3.yAxis * 2)
+		task.delay(before.Is == "Count" and 2.5 or 0.4, function()
+			if sarge.person:alive() and phase == now then
+				sarge.person:say(pick(County.Phases[now.Is].Call))
+			end
+		end)
+	end
+end
+
 local function greet(player) -- somebody says something to the new guy
 	task.delay(9, function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -539,6 +726,16 @@ function Jail.init()
 		parts[part.Name] = parts[part.Name] or {}
 		table.insert(spots[part.Name], part.CFrame)
 		table.insert(parts[part.Name], part)
+	end
+	for _, glow in place:GetDescendants() do
+		if glow.Name == "Tube" and glow:FindFirstChildOfClass("PointLight") then
+			local light = glow:FindFirstChildOfClass("PointLight")
+			tubes[light] = light.Brightness
+		end
+	end
+	local sheet = place:FindFirstChild("ScheduleBoard", true)
+	if sheet then
+		drawBoard(sheet)
 	end
 	for name, setup in { Laundry = laundry, Window = window, Payphone = payphone, Drain = drain } do
 		for _, part in parts[name] do
@@ -596,11 +793,16 @@ function Jail.init()
 				end
 				for _, who in County.Guards do
 					if not templates[who] then
-						local ok, model = pcall(Looks.npc, "Cop", who.Seed, "him")
+						local ok, model = pcall(Looks.npc, "CO", who.Seed, "him")
 						templates[who] = ok and model or nil
 					end
 				end
 				fill()
+				schedule()
+			end
+			if not open and phase then -- nobody inside: it starts over next time
+				phase = nil
+				workspace:SetAttribute("JailPhase", nil)
 			end
 		end
 	end)

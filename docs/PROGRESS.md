@@ -60,6 +60,16 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
 **001. Right after the playtest fixes: County Jail, a whole world inside** (owner, Dec 18; full plan in DESIGN.md 12b item 14). Correctional officers instead of police; booking, housing units with a dayroom, chow hall, yard, commissary, kitchen, library, infirmary, visiting room, the hole; a daily schedule; money on your books, soups and stamps; jobs and trustees; basketball, weights, handball, dominoes and chess (no stakes); respect, groups, favors that pay off outside; tattoos, haircuts, shakedowns; visits; bigger escapes. Build it in steps and commit after each.
+   - [x] ~~Correctional officers (khaki and green, Officer Hale, Ruiz, Stark and Sgt. Okafor) and the daily schedule: count, chow, yard, dayroom, lockdown, called out, on a board, missing count adds time~~ (Round 133)
+   - [ ] The building, part 1: booking (photo, prints, property bag, the uniform) and the walk out through the gate to the bus stop when your time is done
+   - [ ] The building, part 2: the chow hall and the dayroom (TV with city news, phones, showers)
+   - [ ] Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window
+   - [ ] Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)
+   - [ ] The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball
+   - [ ] Dominoes and chess for bragging rights, the library (pages that teach you something), letters
+   - [ ] People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out
+   - [ ] Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns
+   - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
@@ -118,6 +128,45 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 133 (Dec 18, 2026): County Jail, step 1: officers and the daily schedule
+
+**What I did**
+- The jail staff are correctional officers now, not police: khaki shirts, dark green pants, a green cap on some, duty belts, no vests and no guns. Their names are Officer Hale, Officer Ruiz and Officer Stark, plus Sgt. Okafor, who runs the count. They have new lines ("I don't care what you did out there. In here you do what the schedule says.").
+- The jail runs a day on the city's clock:
+  - 12:00 AM lockdown
+  - 5:30 AM count
+  - 7:00 AM chow
+  - 8:30 AM yard
+  - 11:30 AM count
+  - 1:00 PM dayroom
+  - 4:00 PM chow
+  - 5:30 PM yard
+  - 8:00 PM count
+  - 9:30 PM lockdown
+- When the schedule changes, the sergeant's radio crackles and he calls it out ("Count time! On your doors!", "Yard's open!", "Lights out! Lockdown!").
+- A paper schedule is pinned on a cork board by the yard door, with the part of the day running now marked in red.
+- The other inmates follow the schedule. At count and lockdown they go to their own cell and stand at the bars. At yard time they go out, and at chow and dayroom time they hang around the tables.
+- During a count the officers walk the tier. When the count ends, anyone who isn't at a cell (any cell, either tier) gets 90 seconds added. The nearest officer walks over and tells them off, and a short notice shows. If everyone was in place, the sergeant says "Count clears."
+- At lockdown the lights in the block drop to a dim night level.
+- Someone who has just been booked isn't caught by a count that's already running.
+
+**Tested in Studio**
+- Booked myself (30 minutes). The officers showed up in the new uniform.
+- Standing in the yard through a count: 90 seconds were added.
+- Standing at my cell through a count: nothing was added, and the sergeant said "Count clears."
+- The board showed the schedule, with the part of the day running now marked. Lockdown dimmed the lights.
+- The inmates walked to their cells at count. The first try had one stuck against the yard wall: the route-finder can't fit through a cell doorway. They now walk up to the door, then step in. In the retest all 6 got there. The console was clean.
+
+**What to test**
+- Get yourself locked up, wait for a count away from your cell, then stand at a cell for the next one.
+- Watch the officers walk the tier during a count.
+
+**Decisions**
+- The noon count lasts about half a real minute, because the city's day is 10 minutes long. That's enough to walk in from the yard, but you have to pay attention to the call.
+- Missing a count adds 90 seconds. It doesn't send you to the hole yet: the hole comes in a later step.
+- The "County Corrections" shoulder patch isn't there yet. It needs a picture on the shirt, which comes with the booking step.
+- I split the rest of the jail into 9 steps (listed in section 001 above) and will build them in that order.
 
 ## Round 132 (Dec 18, 2026): aim through the sights or over the shoulder
 

@@ -347,6 +347,20 @@ local function yard(f, spots)
 	end
 end
 
+-- The day's schedule, pinned on a cork board by the yard door (Server.Jail writes on it).
+function J.board(f)
+	local old = f:FindFirstChild("ScheduleBoard", true)
+	if old then
+		old.Parent:Destroy()
+	end
+	local m = model(f, "Board")
+	local cf = C * at(-17, 7.2, NEAR - 0.45) * turn(0)
+	solid(m, V(7.6, 6.6, 0.2), cf, rgb(64, 56, 42), M.Wood) -- frame
+	local cork = deco(m, V(7.1, 6.1, 0.12), cf * at(0, 0, -0.1), rgb(132, 104, 72), M.Fabric)
+	cork.Name = "ScheduleBoard"
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -354,6 +368,7 @@ function J.build()
 		spots.Parent = f
 		cellBlock(f, spots)
 		yard(f, spots)
+		J.board(f)
 	end)
 end
 

@@ -50,11 +50,43 @@ return {
 	},
 	Hello = { "First night's the worst one. Fold some laundry, it goes faster.", "New guy. Phones are on the wall. Bail's at the window.", "Don't take the top bunk in A4. Don't ask." },
 
+	-- Correctional officers, not police (DESIGN.md 12b item 14): County Corrections, khaki and green,
+	-- keys and a radio, no guns inside. The sergeant runs the count.
 	Guards = {
-		{ Name = "Deputy Hale", Seed = 112 },
-		{ Name = "Deputy Ruiz", Seed = 127 },
-		{ Name = "Deputy Stark", Seed = 143 },
+		{ Name = "Officer Hale", Seed = 112 },
+		{ Name = "Officer Ruiz", Seed = 127 },
+		{ Name = "Officer Stark", Seed = 143 },
+		{ Name = "Sgt. Okafor", Seed = 158, Sergeant = true },
 	},
-	GuardLines = { "Keep moving.", "Back to your side.", "You got somewhere to be? No? Then be here.", "Count's at nine." },
+	GuardLines = {
+		"Keep moving.", "Back to your side.", "You got somewhere to be? No? Then be here.", "Board's on the wall. Read it.",
+		"I don't care what you did out there. In here you do what the schedule says.", "You want something, put a request in. Then wait.",
+	},
 	Caught = { "Hey! Get away from that drain!", "Step away from the grate! Hands!" },
+
+	-- The day, by the city's clock (Lighting.ClockTime). From = the hour it starts; Where = where
+	-- the people inside go (spots in the jail). A count is checked when it ends: be at a cell.
+	Schedule = {
+		{ From = 0, Is = "Lockdown" },
+		{ From = 5.5, Is = "Count" },
+		{ From = 7, Is = "Chow" },
+		{ From = 8.5, Is = "Yard" },
+		{ From = 11.5, Is = "Count" },
+		{ From = 13, Is = "Free" },
+		{ From = 16, Is = "Chow" },
+		{ From = 17.5, Is = "Yard" },
+		{ From = 20, Is = "Count" },
+		{ From = 21.5, Is = "Lockdown" },
+	},
+	Phases = {
+		Lockdown = { Name = "Lockdown", Where = "Cell", Dim = true, Call = { "Lights out! Lockdown! On your bunks!", "Lockdown. I don't want to hear a voice on this tier.", "That's lights out, gentlemen." } },
+		Count = { Name = "Count", Where = "Cell", Call = { "Count time! On your doors!", "Count! Stand by your cell and stay there!", "Count's up! Nobody moves till it clears!" } },
+		Chow = { Name = "Chow", Where = "Stand", Call = { "Chow! Line up, single file.", "Chow time. Move it.", "Chow's up. You snooze, you don't eat." } },
+		Yard = { Name = "Yard", Where = "Yard", Call = { "Yard's open!", "Yard time. Out you go.", "Yard. One hour, no nonsense." } },
+		Free = { Name = "Dayroom", Where = "Stand", Call = { "Dayroom's open. Keep it down.", "Free time. Phones are on the wall, don't fight over them." } },
+	},
+	CountNear = 9, -- studs from a cell door that counts as "on your door"
+	CountAdds = 90, -- seconds, for missing count
+	CountMissed = { "You missed count. That's on your time.", "Where were you at count? Ninety more seconds.", "Count doesn't wait for you. Now neither does your release date." },
+	CountClear = { "Count clears.", "Count's good. Carry on.", "Count clears. Don't make me do it twice." },
 }
