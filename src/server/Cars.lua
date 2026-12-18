@@ -1640,7 +1640,12 @@ function Cars.init()
 		end
 	end)
 
-	Security.on(Remotes.CarOut, { rate = 2, burst = 4, types = {} }, getOut)
+	Security.on(Remotes.CarOut, { rate = 2, burst = 4, types = {} }, function(player)
+		-- with the law on you or a gun in your hand, no slow door: straight out
+		local character = player.Character
+		local armed = character and character:FindFirstChildOfClass("Tool") ~= nil
+		getOut(player, (player:GetAttribute("Wanted") or 0) > 0 or armed or player:GetAttribute("Ordered") ~= nil)
+	end)
 	Security.on(Remotes.Horn, { rate = 3, burst = 5, types = {} }, function(player)
 		local ride = riding[player]
 		if ride and ride.seat.index == 1 and ride.car.def.Police then

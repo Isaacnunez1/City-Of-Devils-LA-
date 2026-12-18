@@ -28,7 +28,7 @@ local Weapons = {}
 local AWAY = CF(-0.5, -1.9, 0.5) * A(-25, 0, 20) -- left hand out of sight
 local SLIDE = CF(0, 0, 0.25)
 Weapons.Pistol = {
-	Class = "Handgun",
+	Class = "Handgun", Driveby = true, -- small enough for the driver, out the side window
 	Parts = { "Frame", "Slide", "Barrel", "Trigger", "Magazine", "Dots" },
 	Left = "LeftSupport",
 	Muzzle = cm(0, 1.15, 18), Port = cm(1.5, 2.6, 6), Shell = "Casing",
@@ -83,7 +83,7 @@ local LOADED = cm(-3.35, -0.75, 6.4)
 local AXIS = cm(0, 0.15, 0)
 local FIST = CF(0, 0.57, 0.22) -- the hand, from whatever it's holding
 Weapons.Revolver = {
-	Class = "Heavy handgun",
+	Class = "Heavy handgun", Driveby = true,
 	Parts = { "Frame", "Barrel", "Cylinder", "Hammer", "Trigger", "Grip", "Loader" },
 	Only = { Loader = true }, -- pieces you only see during a reload
 	Left = "LeftSupport",
@@ -135,7 +135,7 @@ Weapons.Revolver = {
 local BOLT = CF(0, 0, 0.3)
 local LONG = CF(0, -0.36, 0.08) -- lower down, where the long magazine ends
 Weapons.SMG = {
-	Class = "Submachine gun", Auto = true,
+	Class = "Submachine gun", Auto = true, Driveby = true,
 	Parts = { "Frame", "Body", "Bolt", "Barrel", "Trigger", "Magazine", "Handle" },
 	Left = "LeftSupport",
 	Muzzle = cm(0, 1.9, 19.2), Port = cm(2.2, 2.2, 6.4), Shell = "Casing",
@@ -431,6 +431,12 @@ Weapons.Knife = {
 	Reload = { Seconds = 0.1, LoadAt = 0 },
 	Body = { Up = CF(0.16, 0.16, -1.12) * A(-34, 0, 0), Low = CF(0.3, -0.36, -0.94) * A(-46, 10, 0) },
 }
+
+-- In a car: passengers can use any gun, the driver only the small ones (Driveby). No knife.
+function Weapons.inCar(kind, driving)
+	local look = Weapons[kind]
+	return look ~= nil and not look.Melee and (not driving or look.Driveby == true)
+end
 
 -- Every hand a gun needs. The first is the one holding it.
 function Weapons.hands(look)

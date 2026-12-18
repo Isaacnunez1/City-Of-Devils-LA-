@@ -30,7 +30,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)~~ (Round 120)
    - [x] ~~Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)~~ (Round 126)
    - [x] ~~Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)~~ (Round 127)
-   - [ ] Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)
+   - [x] ~~Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)~~ (Round 128)
    - [ ] Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)
    - [ ] "You've chosen this life": no full-screen message or pause; the protected mark on the health bar cracks and fades, a phone notification and a text from Beto say you can be fought and robbed now (DESIGN.md 12b item 16)
    - [ ] Carjacking with someone inside: a scene you see (door yanked, hands up or dragged out); no gun, they mostly drive off, lock up or fight; gun out, they mostly comply; a player driver chooses to comply or floor it (DESIGN.md 12b item 17)
@@ -118,6 +118,37 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 128 (Dec 18, 2026): guns in cars, hands up only on H
+
+**What I did.** Fixes the bug from your playtest: pulled over while wanted, the gun wouldn't come out, the hands-up card came up and the mouse was free (DESIGN.md 12b item 11).
+- **The item bar now shows in cars.** Whatever you can't use from your seat is greyed out.
+- **Passengers can shoot any gun** out of the window.
+- **The driver can use only the small guns:** pistols, the revolver and the SMG. The rifles and the shotgun stay greyed out, and the knife and fists can't be used in a car at all.
+- **With a gun out in a car**, the view moves to your own eyes at your side's window, just under the roof, and the mouse aims like on foot. Put the gun away and the car camera comes back.
+- **A driver with a gun out steers badly:** one hand on the wheel, so the car wanders, more at speed.
+- **Your own car never stops your bullets.** Shooting from a car is a crime like any shooting, as before.
+- **Getting out fast:** if you're wanted, a cop has ordered you, or you have a gun out, E gets you out at once (no slow door), with the gun still in your hand.
+- **Hands up is only ever on purpose.** Nothing but H (or its button) raises them. I checked: no other code raises them.
+- **In a car, the police card** now says "Police — E Get out of the car", and tapping it gets you out. Then H puts your hands up if you choose to give up, or you run or fight. The cop's order never freezes you; only the cuffs do.
+- The car's help text and Redline gauge moved up a little, so they sit above the item bar.
+
+**Tested in Studio:**
+- **Driver's seat:** pressed 2 and the pistol came out in first person at the window. Fired twice and the server took both shots (12 down to 10). Pressing 3 for the rifle did nothing, because it's greyed out.
+- **Getting out:** pressed E with the pistol out and was out at once, still holding it, with the mouse locked and aiming working.
+- **Passenger seat:** the rifle came out and fired. Putting it away brought the car camera back.
+- **The police card:** in the car it showed "Police / E Get out of the car".
+- The console was clean.
+
+**What to test.**
+- Drive wanted until cops box you in. Then try each of these: shoot from the wheel, get out fast with the gun, give up with H, and run. Do it on PC, on a phone and with a controller.
+- With a friend, one drives and one shoots out of the back.
+
+**Decisions.**
+- Which guns count as "one-handed" for the driver: every pistol (Block 9, the Deuce, the Sevens), the revolver and the SMG. That's the `Driveby` mark in `Shared.Weapons`.
+- From outside you still can't see who's inside a car (dark windows), so a shooter in a car shows only as muzzle flashes and shots from it. Drawing the arm out of the window for others would be a later step.
+- The window pillar can be in your view when you look straight ahead from the passenger seat. Turn toward your window to shoot.
+- Hands up while sitting in a car isn't a thing: the card tells you to get out first.
 
 ## Round 127 (Dec 18, 2026): fists in slot 1
 

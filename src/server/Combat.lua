@@ -64,11 +64,28 @@ function Combat.lastAttacker(victim)
 	return nil
 end
 
+-- The car they sit in, and whether they drive it.
+local function rideOf(character)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	local holder = workspace:FindFirstChild("Cars")
+	local model = seat
+	while model and model.Parent ~= holder do
+		model = model.Parent
+	end
+	if not model or not character:GetAttribute("InCar") then
+		return nil, false
+	end
+	local player = Players:GetPlayerFromCharacter(character)
+	return model, player ~= nil and model:GetAttribute("Driver") == player.UserId
+end
+Combat.rideOf = rideOf
+
 -- The gun in their hand, if the server really gave them it.
 local function held(player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Downed") or player:GetAttribute("Stunned") or player:GetAttribute("Cuffed") or player:GetAttribute("InCar") then
+	if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Downed") or player:GetAttribute("Stunned") or player:GetAttribute("Cuffed") then
 		return nil
 	end
 	local tool = character:FindFirstChildOfClass("Tool")
@@ -77,13 +94,19 @@ local function held(player)
 	if not record then
 		return nil
 	end
+	if player:GetAttribute("InCar") then -- out the window: any gun from the back, a small one from the wheel
+		local car, driving = rideOf(character)
+		if not car or not Weapons.inCar(record.Kind, driving) then
+			return nil
+		end
+	end
 	return record, tool, character
 end
 
 local function ignoring(character)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
+	params.FilterDescendantsInstances = { character, (rideOf(character)) } -- your own car never stops your shot
 	return params
 end
 
@@ -411,6 +434,26 @@ function Combat.init()
 		shoot(player, target)
 	end)
 	Security.on(Remotes.Reload, { rate = 2, burst = 4, types = {} }, reload)
+	-- the driver takes out a rifle: it goes back (the seat decides, Weapons.inCar)
+	local function watchCar(player)
+		player.CharacterAdded:Connect(function(character)
+			character.ChildAdded:Connect(function(tool)
+				if tool:IsA("Tool") and player:GetAttribute("InCar") then
+					task.defer(function()
+						local _, driving = rideOf(character)
+						local kind = tool:GetAttribute("Kind")
+						if tool.Parent == character and player:GetAttribute("InCar") and not (kind and Weapons.inCar(kind, driving)) then
+							character:FindFirstChildOfClass("Humanoid"):UnequipTools()
+						end
+					end)
+				end
+			end)
+		end)
+	end
+	Players.PlayerAdded:Connect(watchCar)
+	for _, player in Players:GetPlayers() do
+		watchCar(player)
+	end
 	Security.on(Remotes.Crouch, { rate = 5, burst = 8, types = { "boolean" } }, function(player, down)
 		if player.Character then
 			player.Character:SetAttribute("Crouching", down or nil)

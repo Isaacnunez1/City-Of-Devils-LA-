@@ -1,7 +1,9 @@
 --[[
-	Hands: putting them up. H (or the button) whenever you like. If somebody points a
-	gun at you up close, or a cop tells you to, it says so in the middle of the
-	screen. Also what a taser does to you: your legs stop listening.
+	Hands: putting them up. H (or the button) whenever you like, and only then: nothing
+	else ever puts them up for you. If somebody points a gun at you up close, or a cop
+	tells you to, it says so in the middle of the screen; you choose to give up, run or
+	fight. In a car it says to get out (hands go up on your feet).
+	Also what a taser does to you: your legs stop listening.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -35,8 +37,11 @@ local function up()
 	return player:GetAttribute("HandsUp") == true
 end
 
-local function key()
+local function key(out)
 	local kind = UserInputService.PreferredInput
+	if out then
+		return kind == Enum.PreferredInput.Touch and "" or kind == Enum.PreferredInput.Gamepad and "Y   " or "E   "
+	end
 	return kind == Enum.PreferredInput.Touch and "" or kind == Enum.PreferredInput.Gamepad and "D-pad down   " or "H   "
 end
 
@@ -46,7 +51,11 @@ local function show()
 	button.Visible = not gone and (up() or held ~= nil or ordered ~= nil)
 	-- in a car the speed and the tracker are down there
 	button.Position = UDim2.new(0.5, 0, 1, player:GetAttribute("InCar") and -190 or -128)
-	if up() then
+	if player:GetAttribute("InCar") and not up() then -- hands up starts with getting out
+		why.Text = (ordered or held == "Police") and "Police" or "There's a gun on you"
+		what.Text = key(true) .. "Get out of the car"
+		what.TextColor3, edge.Transparency = RED, 0.3
+	elseif up() then
 		why.Text = ordered and "They're coming to cuff you" or held and "They can take whatever you've got" or "Your hands are up"
 		what.Text = key() .. "Put them down"
 		what.TextColor3, edge.Transparency = UIKit.WHITE, 0.8
@@ -56,16 +65,25 @@ local function show()
 		what.TextColor3, edge.Transparency = RED, 0.3
 	end
 end
-for _, name in { "HandsUp", "HeldUp", "Ordered", "Cuffed", "Stunned", "Booked" } do
+for _, name in { "HandsUp", "HeldUp", "Ordered", "Cuffed", "Stunned", "Booked", "InCar" } do
 	player:GetAttributeChangedSignal(name):Connect(show)
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(show)
 show()
 
 local function toggle()
+	if player:GetAttribute("InCar") then
+		return -- E gets you out (Client.Drive); then H
+	end
 	remote:FireServer(not up())
 end
-button.Activated:Connect(toggle)
+button.Activated:Connect(function()
+	if player:GetAttribute("InCar") then
+		ReplicatedStorage.Remotes.CarOut:FireServer()
+	else
+		toggle()
+	end
+end)
 local context = UIKit.make("InputContext", { Name = "HandsKeys", Enabled = true }, ReplicatedStorage)
 local action = UIKit.make("InputAction", { Name = "HandsUp", Type = Enum.InputActionType.Bool }, context)
 UIKit.make("InputBinding", { KeyCode = Enum.KeyCode.H }, action)

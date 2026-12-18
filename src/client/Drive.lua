@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Chassis = require(ReplicatedStorage.Shared.Chassis)
+local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Motors = require(ReplicatedStorage.Shared.Motors)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Audio = require(script.Parent.Audio)
@@ -33,6 +34,12 @@ local ANG, V3 = CFrame.Angles, Vector3.new
 
 local cars = {} -- [model] = chassis, plus what this module remembers about it
 local riding, driving = nil, false -- the car you're in, and whether you're at the wheel
+
+-- A gun out of the window: the gun has the camera then (Client.Guns), not the car.
+local function armed()
+	local tool = riding and player.Character and player.Character:FindFirstChildOfClass("Tool")
+	return tool ~= nil and tool:GetAttribute("IsGun") == true
+end
 
 -- Engines: three recordings, blended by how hard it's working ------------------------------
 local LOOPS = { { 5257533692, 0.32, 0.9 }, { 5257534962, 0.6, 1 }, { 5257536258, 1, 1 } } -- { recording, where in the rev range it was made, loudness }
@@ -315,7 +322,7 @@ horn.Pressed:Connect(honk)
 
 -- What you need to know when you get in (the keys, the tracker), gone after a few seconds, and the Redline while it burns. No numbers stay on screen. ---
 local dash = UIKit.make("Frame", {
-	Name = "Dash", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -58), Size = UDim2.fromOffset(150, 54),
+	Name = "Dash", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -100), Size = UDim2.fromOffset(150, 54),
 	BackgroundTransparency = 1, Visible = false,
 }, UIKit.gui)
 
@@ -365,6 +372,7 @@ end
 -- Getting in and out ---------------------------------------------------------------------------------------------
 local zoomed = nil
 local looked, yawed = 0, nil -- when you last moved the camera yourself
+local stowedAt = 0 -- when a gun last went away in here
 local function inside(car, wheel)
 	local camera = workspace.CurrentCamera
 	local character = player.Character
@@ -466,7 +474,12 @@ RunService.PreSimulation:Connect(function(dt)
 			if model:GetAttribute("Stalled") then -- overheated out in the desert (Server.TruckRun): no power until it's fixed
 				go = 0
 			end
-			Chassis.step(car, go, math.clamp(push.X, -1, 1), held.hand, model:GetAttribute("Fill") or 0, dt)
+			local turn = math.clamp(push.X, -1, 1)
+			if armed() then -- one hand on the wheel, eyes down the sights
+				local t = os.clock()
+				turn = turn * 0.6 + math.noise(t * 0.9, 7) * 0.35 * math.clamp(math.abs(car.speed) / 30, 0.2, 1)
+			end
+			Chassis.step(car, go, turn, held.hand, model:GetAttribute("Fill") or 0, dt)
 			car.gas += (math.max(go * (car.speed > -2 and 1 or -1), 0) - car.gas) * math.min(dt * 8, 1)
 			car.braking = go < -0.1 and car.speed > 2 or held.hand
 
@@ -574,6 +587,22 @@ RunService:BindToRenderStep("DriveLook", Enum.RenderPriority.Camera.Value - 1, f
 		end
 	end
 	local camera, root = workspace.CurrentCamera, riding.root
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if armed() then
+		if humanoid and camera.CameraSubject ~= humanoid then
+			camera.CameraSubject = humanoid -- through your own eyes, out the window
+		end
+		return
+	elseif humanoid and camera.CameraSubject == humanoid then -- the gun went away: back outside the car
+		camera.CameraSubject = riding.model:FindFirstChild("Eye") or riding.root
+		stowedAt = os.clock()
+	end
+	if ProximityPromptService.Enabled then -- the gun turned them back on when it went away
+		ProximityPromptService.Enabled = false
+	end
+	if player.CameraMinZoomDistance < 8 and os.clock() - gotIn > 0.3 and os.clock() - stowedAt > 0.3 then
+		player.CameraMinZoomDistance = 8
+	end
 	local flat = V3(1, 0, 1)
 	local ahead = root.CFrame.LookVector * flat
 	local speed = riding.speed
@@ -597,7 +626,7 @@ RunService:BindToRenderStep("DriveLook", Enum.RenderPriority.Camera.Value - 1, f
 	end
 end)
 RunService:BindToRenderStep("DriveFeel", Enum.RenderPriority.Camera.Value + 2, function(dt)
-	if not riding then
+	if not riding or armed() then
 		return
 	end
 	local camera = workspace.CurrentCamera
@@ -615,10 +644,10 @@ RunService:BindToRenderStep("DriveFeel", Enum.RenderPriority.Camera.Value + 2, f
 
 end)
 
--- No guns from inside.
+-- Guns from inside: any from the back, a small one from the wheel (Weapons.inCar). Nothing else.
 local function watch(character)
 	character.ChildAdded:Connect(function(item)
-		if item:IsA("Tool") and character:GetAttribute("InCar") then
+		if item:IsA("Tool") and character:GetAttribute("InCar") and not Weapons.inCar(item:GetAttribute("Kind") or "", driving) then
 			task.defer(function()
 				local humanoid = character:FindFirstChildOfClass("Humanoid")
 				if humanoid then

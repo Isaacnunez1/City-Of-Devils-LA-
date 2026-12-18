@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local Items = require(ReplicatedStorage:WaitForChild("Shared").Items)
+local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Guns = require(script.Parent.Guns)
 local Fists = require(script.Parent.Fists)
 local Icons = require(script.Parent.Icons)
@@ -57,9 +58,32 @@ local function humanoid()
 	return found and found.Health > 0 and found or nil
 end
 
+-- In a car: are you the one driving? (Server.Cars puts your UserId on the car)
+local function driving()
+	local body = humanoid()
+	local model = body and player:GetAttribute("InCar") and body.SeatPart
+	local holder = workspace:FindFirstChild("Cars")
+	while model and model.Parent ~= holder do
+		model = model.Parent
+	end
+	return model ~= nil and model:GetAttribute("Driver") == player.UserId
+end
+
+-- Can this slot be used where you are? In a car: no fists, and only the guns that fit your seat.
+local function usable(index, tool)
+	if not player:GetAttribute("InCar") then
+		return true
+	elseif index == 1 then
+		return false
+	elseif index < FIRST + WEAPONS then
+		return tool ~= nil and Weapons.inCar(tool:GetAttribute("Kind") or "", driving())
+	end
+	return true
+end
+
 local function use(index)
 	local body = humanoid()
-	if not body or player:GetAttribute("InCar") then
+	if not body or not usable(index, order[index - FIRST + 1]) then
 		return
 	end
 	if index == 1 then
@@ -88,6 +112,8 @@ for index = 1, SLOTS do
 	}, bar), 7)
 	local edge = make("UIStroke", { Color = UIKit.LINE, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
 	local picture = make("Frame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.new(1, -14, 1, -26), Position = UDim2.fromOffset(7, 11) }, button)
+	local dim = make("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.45, Visible = false, ZIndex = 4 }, button)
+	UIKit.round(dim, 7)
 	local number = UIKit.label(tostring(index), button, { Size = UDim2.fromOffset(14, 18), Position = UDim2.fromOffset(6, 2), TextSize = 17, FontFace = UIKit.BOLD, ZIndex = 3 })
 	local count = UIKit.label("", button, {
 		Size = UDim2.new(1, -4, 0, 16), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -2), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, FontFace = UIKit.MEDIUM, TextWrapped = false, ZIndex = 3,
@@ -100,7 +126,7 @@ for index = 1, SLOTS do
 	action.Pressed:Connect(function()
 		use(index)
 	end)
-	slots[index] = { button = button, picture = picture, number = number, count = count, edge = edge }
+	slots[index] = { button = button, picture = picture, number = number, count = count, edge = edge, dim = dim }
 end
 
 -- the last one opens your pockets
@@ -185,6 +211,9 @@ local function refresh()
 			end
 		end
 	end
+	for index, slot in slots do -- greyed out: can't use it from this seat
+		slot.dim.Visible = not usable(index, order[index - FIRST + 1])
+	end
 	if holding ~= lastHeld then
 		lastHeld, shownAt = holding, os.clock()
 		if holding then
@@ -214,7 +243,8 @@ RunService.Heartbeat:Connect(function(dt)
 	since += dt
 	if since > 0.1 then
 		since = 0
-		bar.Visible = not player:GetAttribute("InCar") and not player:GetAttribute("Talking") -- no guns from behind the wheel
+		bar.Visible = not player:GetAttribute("Talking")
+		bar.Position = UDim2.new(0.5, 0, 1, player:GetAttribute("InCar") and -4 or -14)
 		refresh()
 	end
 end)

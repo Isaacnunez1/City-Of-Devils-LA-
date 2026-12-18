@@ -150,9 +150,26 @@ local function screenOpen()
 	return UserInputService:GetFocusedTextBox() ~= nil
 end
 
+-- The car you sit in (shooting out of it), or nil.
+local function ride()
+	local character = player.Character
+	local humanoid = character and character:GetAttribute("InCar") and character:FindFirstChildOfClass("Humanoid")
+	local model = humanoid and humanoid.SeatPart
+	local holder = workspace:FindFirstChild("Cars")
+	while model and model.Parent ~= holder do
+		model = model.Parent
+	end
+	return model
+end
+
+-- What our own rays pass through: you, the gun, the smoke, and the car you're shooting out of.
+local function passes()
+	return { player.Character, Fx.folder, camera, ride() }
+end
+
 local function rootVelocity()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	return root and root.AssemblyLinearVelocity or Vector3.zero
+	return root and not ride() and root.AssemblyLinearVelocity or Vector3.zero -- in a car you sit still
 end
 
 -- Things that happen at a moment in a movement ----------------------------------
@@ -338,7 +355,7 @@ local function fire(now)
 	})
 	local eye = camera.CFrame
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = { character, Fx.folder, camera }
+	params.FilterDescendantsInstances = passes()
 	local function cast(direction)
 		local result
 		for _ = 1, 6 do
@@ -538,7 +555,7 @@ local function step(dt)
 	end
 
 	-- what you're doing
-	local velocity = root.AssemblyLinearVelocity
+	local velocity = rootVelocity()
 	local flat = V3(velocity.X, 0, velocity.Z)
 	local speed = flat.Magnitude
 	local moving, t = advance(now)
@@ -617,7 +634,7 @@ local function step(dt)
 	local leanShift = lean * 0.9
 	if math.abs(leanShift) > 0.02 then -- not through walls
 		local params = RaycastParams.new()
-		params.FilterDescendantsInstances = { character, camera, Fx.folder }
+		params.FilterDescendantsInstances = passes()
 		local hit = workspace:Raycast(clean.Position, clean.RightVector * (leanShift + math.sign(leanShift) * 0.4), params)
 		if hit then
 			leanShift = math.sign(leanShift) * math.max(hit.Distance - 0.4, 0)
@@ -626,13 +643,20 @@ local function step(dt)
 	local headBob = V3(sin(bob) * 0.028, -math.abs(cos(bob)) * 0.05 * uneven, 0) * pace * (1 - steady * 0.6) * bobs
 	local final = clean * CF(V3(leanShift, -math.abs(lean) * 0.12, 0) + headBob)
 		* ANG(s.X * 0.16 + breathe.Y * 0.25, s.Y * 0.16 + breathe.X * 0.2, s.Z * 0.16 + roll - lean * rad(13) + sin(bob) * 0.005 * pace * bobs)
+	local car = ride()
+	if car then -- shooting from a car: your head goes to the window on your side, under the roof
+		local seat = humanoid.SeatPart
+		local frame = car:GetPivot()
+		local side = seat and math.sign(frame:PointToObjectSpace(seat.Position).X) or -1
+		final = final + frame.RightVector * (side == 0 and -1 or side) * 0.85 - frame.UpVector * 0.4
+	end
 	camera.CFrame = final
 	local wide = Settings.get("Fov")
 	camera.FieldOfView = wide + (look.AimFov - wide) * steady + run * 4
 
 	-- something right in front of you: pull the gun in
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = { character, camera, Fx.folder }
+	params.FilterDescendantsInstances = passes()
 	local long = math.max(-look.Muzzle.Z - look.Hip.Z * 1, 2.2) + 0.25
 	local hit = workspace:Raycast(final.Position, final.LookVector * long, params)
 	wall = ease(wall, hit and not look.Melee and hit.Instance.CanCollide and clamp((long - hit.Distance) / (long * 0.4), 0, 1) or 0, 11 / weight ^ 0.4, dt)
