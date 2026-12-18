@@ -92,7 +92,7 @@ end
 
 local function carriesGun(player)
 	for _, record in Inventory.weapons(player) do
-		if not Inventory.isDuty(record) and Items[record.Kind] and record.Kind ~= "Knife" then
+		if not Inventory.isDuty(record) and Items[record.Kind] and not Items[record.Kind].Melee then
 			return true
 		end
 	end

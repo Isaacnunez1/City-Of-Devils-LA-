@@ -26,6 +26,7 @@ local SHAPES = {
 	Cup = { { V(1.4, 0.95, 0.95), "Cylinder", TUBE }, { V(0.14, 1.06, 1.06), "Cylinder", CF(0, 0.74, 0) * TUBE, PAPER }, { V(1.1, 0.1, 0.1), "Cylinder", CF(0.16, 1.1, 0) * CFrame.Angles(0, 0, R(78)), PAPER } },
 	Packet = { { V(0.3, 1.5, 1.1), "Block", CF() }, { V(0.32, 0.14, 1.16), "Block", CF(0, 0.78, 0), STEEL }, { V(0.32, 0.14, 1.16), "Block", CF(0, -0.78, 0), STEEL }, { V(0.34, 0.5, 0.8), "Block", CF(0, 0.05, 0), PAPER } },
 	Round = { { V(0.7, 1.3, 1.3), "Ball", CF() } },
+	Brush = { { V(0.14, 2.3, 0.24), "Block", CFrame.Angles(0, 0, R(35)) }, { V(0.2, 0.46, 0.22), "Block", CFrame.Angles(0, 0, R(35)) * CF(0.16, 0.9, 0), PAPER } },
 	Parcel = { { V(1.5, 1, 1.2), "Block", CF() }, { V(1.52, 1.02, 0.24), "Block", CF(), Color3.fromRGB(186, 170, 138) }, { V(0.03, 0.4, 0.5), "Block", CF(0.76, 0.1, 0.1), PAPER } },
 	Roll = { { V(1.7, 0.6, 0.6), "Cylinder", CFrame.Angles(0, R(90), R(28)) }, { V(0.8, 0.68, 0.68), "Cylinder", CFrame.Angles(0, R(90), R(28)) * CF(-0.5, 0, 0), PAPER } },
 }
@@ -50,7 +51,7 @@ local function build(kind, world)
 			if not only[part.Name] then
 				local copy = part:Clone()
 				copy.Anchored = true
-				copy.CFrame = (kind == "Knife" and KNIFE or CF()) * CF(part:GetAttribute("Offset"))
+				copy.CFrame = ((kind == "Knife" or kind == "Shank") and KNIFE or CF()) * CF(part:GetAttribute("Offset"))
 				copy.Parent = world
 			end
 		end

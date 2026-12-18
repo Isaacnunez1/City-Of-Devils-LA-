@@ -927,6 +927,22 @@ function J.tables(f)
 	return m
 end
 
+-- A loose block low in each ground-floor cell's back wall, between the bunk and the toilet: your
+-- stash (Server.Hustle). Cell = 1 to 8 from west to east, the same order Server.Jail gives cells.
+function J.stash(f)
+	local m = select(1, fresh(f, "Stash", "Stash"))
+	for i = 0, 7 do
+		local x = -35 + i * 10
+		local b = solid(m, V(1.3, 0.62, 0.3), C * at(x - 0.4, 0.62, FAR + 0.18), rgb(118, 115, 101), M.Concrete)
+		b.Name = "StashBlock"
+		b:SetAttribute("Cell", i + 1)
+		b.CanCollide = false
+		deco(m, V(1.42, 0.05, 0.31), C * at(x - 0.4, 0.95, FAR + 0.18), rgb(60, 58, 52), M.Concrete) -- the crack round it
+		deco(m, V(1.42, 0.05, 0.31), C * at(x - 0.4, 0.29, FAR + 0.18), rgb(60, 58, 52), M.Concrete)
+	end
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -941,6 +957,7 @@ function J.build()
 		J.jobs(f)
 		J.games(f)
 		J.tables(f)
+		J.stash(f)
 	end)
 end
 

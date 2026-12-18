@@ -68,7 +68,10 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball~~ (Round 138)
    - [x] ~~Dominoes and chess for bragging rights, the library (pages that teach you something), letters~~ (Round 139)
    - [x] ~~People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out~~ (Round 140)
-   - [ ] Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns
+   - [x] ~~Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns~~ (Round 141)
+   - [ ] Politics inside (owner, Dec 18): your name on the street walks in before you do. Street reputation and your crew set how each group treats you at booking ("Where you from?"): somebody gets looked after, a nobody gets tested. Groups stay made up and by neighborhood (no real gangs, no race), following how LA County jail really runs: shot-callers, your own people looking after you, keep-aways, paying rent, kites
+   - [ ] People you knew outside: residents you robbed, shot at or snitched on hold a grudge, people you helped or paid owe you. Some of them get arrested and are inside when you are (from `Known`): grudges come at you, favors look out for you
+   - [ ] The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)
    - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -128,6 +131,30 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 141 (Dec 18, 2026): County Jail, step 9: hustles
+
+**What I did**
+- **Tattoos:** Smiley does ink for 5 soups: a rose, a clock, a star, a heart with MOM, or a thorn vine, on either forearm. They're hand-poked, faded blue-black, drawn by us, and they **stay on you outside**. About half the inmates have some too.
+- **Haircuts:** Junebug cuts your hair for 2 soups: all off, buzz, waves, cornrows or dreads.
+- **Homemade blade:** buy a toothbrush at the commissary (second page), then use it in your own cell. You grind it on the floor for 10 seconds and it becomes a **shank**: blue plastic, taped grip, a point. It works like a short knife. If a CO sees you grinding, they take it and add 2 minutes.
+- **Your cell and your stash:** you keep the same cell the whole stay now. Low in its back wall there's a **loose block**. Open it like a trunk and hide soups, cash or the shank in it. What's in it comes out with you when you're released (dirty cash stays dirty). The shank stays behind at the gate.
+- **Shakedowns:** at the start of a count, about half the time, the COs toss one player's cell. A guard calls it, walks in and searches for a few seconds. A shank in your pocket is almost always found; the wall about 1 in 3 times; the smuggled phone and the bolt cutters sometimes. A blade adds 4 minutes.
+
+**Tested in Studio**
+- Ground a toothbrush in my cell: "It's got a point now." The shank shows in first person.
+- Put the shank and soups in the wall. A forced shakedown found both: "They tossed your cell and took a shank, everything in the wall", plus 4 minutes.
+- Got a thorn vine from Smiley on my right forearm (screenshot) and cornrows from Junebug. The tattoo stayed after the haircut and after release.
+- Released with 3 soups and $25 ($10 dirty) in the wall: all came back. The shank was gone. Console clean.
+
+**What to test**
+- Get booked, buy a toothbrush and some soups, and go to your cell (it's the same one every time you're sent back). Grind it, hide it behind the block, then wait for a count.
+- Get a tattoo from Smiley and check it's still there after you get out.
+
+**Decisions**
+- Tattoos are made-up designs only. No gang symbols, letters or numbers, and no teardrops.
+- Ink and cuts are paid in soups, the way it really works inside.
+- Another player can't tattoo you yet. Only Smiley can. Player tattoo artists can come with the next jail steps.
 
 ## Round 140 (Dec 18, 2026): County Jail, step 8: people inside
 

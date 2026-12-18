@@ -241,6 +241,65 @@ return {
 			Carried = "Word from County got out before you did.",
 		},
 	},
+
+	-- Hustles (Server.Hustle). Ink and haircuts are paid in soups (goods), so they cost what the
+	-- commissary does. Tattoos stay on you outside (data.Closet.Me.Ink, drawn by Looks). A shank is a
+	-- toothbrush ground down on your cell floor: carrying one is fine until somebody finds it. Your
+	-- stash is the loose block in your cell's back wall (data.Jail.Stash, a Machines.trunk). At a
+	-- count the COs sometimes toss one cell: what they find goes, and a blade adds time.
+	Hustle = {
+		Ink = {
+			By = "Smiley", Pay = "Soup", Price = 5, Seconds = 9,
+			Arms = { L = "Left forearm", R = "Right forearm" },
+			Offer = "You want ink? Five soups. Guitar string, a motor out of a tape player, and steady hands. Mine.",
+			Pick = "What do you want? Pick it, I don't do faces.",
+			Where = "Which arm?",
+			Work = { "Hold still.", "Don't look at it. Look at the wall.", "Breathe. Almost there." },
+			Done = { "That's gonna heal nice. Keep it out the shower a day.", "Clean lines. You're welcome." },
+			Broke = "Five soups. I don't work for stamps.",
+			Full = "Both arms are done. Come back when you grow a third one.",
+			Got = "Fresh ink: %s, %s. It stays when you get out.",
+		},
+		Cut = {
+			By = "Junebug", Pay = "Soup", Price = 2, Seconds = 7,
+			Hair = { "Bald", "Buzz", "Waves", "Cornrows", "FadeDreads" },
+			Offer = "Need a cut? Two soups. Clippers from the barber chair, don't tell nobody.",
+			Pick = "How you want it?",
+			Work = { "Sit still or you get a bald spot.", "Who cut it last time? Don't tell me." },
+			Done = { "Clean. Look at you.", "Now you look like somebody." },
+			Broke = "Two soups, then we talk.",
+			Same = "That's what you got now.",
+		},
+		Blade = {
+			Item = "Toothbrush", Makes = "Shank",
+			Seconds = 10, -- grinding it on the floor of your cell
+			Cell = 7, -- studs from your bunk
+			CaughtAdds = 120, -- seconds, caught making one
+			FoundAdds = 240, -- seconds, found on you or in your stash
+			Lines = {
+				Where = "Not out here. In your cell, on the floor.",
+				Start = "You grind the handle on the concrete.",
+				Done = "It's got a point now.",
+				Caught = "Hey! What's that? Give it here.",
+			},
+		},
+		Stash = {
+			Holds = 12, -- pounds, like a trunk; cash and a shank take room too
+			Name = "Loose block",
+			NotYours = "That's somebody else's cell.",
+			Out = "You take what's in the wall with you.",
+		},
+		Shake = {
+			Chance = 0.45, -- at the start of each count, one cell with a player in it
+			Wait = 9, -- seconds of tossing before they say what they found
+			Find = { Pocket = 0.9, Stash = 0.35, Phone = 0.3, Cutters = 0.6 },
+			Call = "Shakedown! %s, on the wall. Hands where I can see them.",
+			Clean = { "Clean. For now.", "Nothing. Must be your lucky day." },
+			Found = "Look what we got.",
+			Took = "They tossed your cell and took %s.",
+			Adds = "A blade. That's %d more minutes.",
+		},
+	},
 	Hello = { "First night's the worst one. Fold some laundry, it goes faster.", "New guy. Phones are on the wall. Bail's at the window.", "Don't take the top bunk in A4. Don't ask." },
 
 	-- Correctional officers, not police (DESIGN.md 12b item 14): County Corrections, khaki and green,
@@ -298,6 +357,7 @@ return {
 			{ Id = "Cookies", Price = 3 },
 			{ Id = "Coffee", Price = 2 },
 			{ Id = "Stamps", Price = 1, Front = true },
+			{ Id = "Toothbrush", Price = 1 },
 		},
 		Hello = "You've got $%d on your books. What do you need?",
 		Shut = { "Window's closed during count.", "Lights out. Window's shut till morning." },

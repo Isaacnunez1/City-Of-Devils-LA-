@@ -52,6 +52,17 @@ local Selves = {
 	BuildOrder = { "Broad", "Lean" },
 
 	FreeCut = 300, -- seconds to make up your mind about your first haircut
+
+	-- Ink from County (Server.Hustle): Art.tattoo, on the front of a forearm. Saved as data.Closet.Me.Ink
+	-- = { L = key, R = key }.
+	Ink = {
+		Rose = { Name = "Rose", Image = 140401697940130 },
+		Clock = { Name = "Clock", Image = 120577781950441 },
+		Star = { Name = "Star", Image = 96666536541061 },
+		Mom = { Name = "Mom", Image = 130164234262794 },
+		Thorn = { Name = "Thorn vine", Image = 72191859795065 },
+	},
+	InkOrder = { "Rose", "Clock", "Star", "Mom", "Thorn" },
 }
 
 return Selves

@@ -130,6 +130,7 @@ Jail.init()
 require(script.Parent.Yard).init() -- after the jail: it borrows its inmates
 require(script.Parent.Tables).init() -- after the jail too
 require(script.Parent.Inside).init() -- after the jail: its chow stools
+require(script.Parent.Hustle).init() -- after Inside: it wraps Jail.onRelease
 Suspicion.init()
 Raids.init()
 require(script.Parent.Help).init()

@@ -740,6 +740,16 @@ function Art.knife()
 	return { Frame = frame, Blade = blade }
 end
 
+-- A shank: a toothbrush handle ground to a point on a cell floor, tape wrapped round the grip.
+function Art.shank()
+	local frame, blade = solid(), solid()
+	local PLAST, TAPE = rgb(64, 96, 128), rgb(46, 46, 48)
+	extrude(frame, { { -0.7, -0.2 }, { 0.7, -0.2 }, { 0.8, -6 }, { 0.75, -10.6 }, { 0.3, -11.2 }, { -0.4, -11.2 }, { -0.8, -10.6 }, { -0.8, -6 } }, side, -0.42, 0.42, 0.18, PLAST, rgb(96, 128, 156))
+	extrude(frame, { { -0.98, -1.4 }, { 0.98, -1.2 }, { 1.02, -4.4 }, { 0.96, -7.8 }, { -0.98, -8 }, { -1.04, -4.6 } }, side, -0.62, 0.62, 0.22, TAPE, rgb(70, 70, 72))
+	extrude(blade, { { -0.72, -0.1 }, { 0.72, -0.1 }, { 0.62, 4.8 }, { 0.22, 9.4 }, { -0.12, 10.2 }, { -0.5, 6.4 } }, side, -0.36, 0.36, 0.05, PLAST, rgb(178, 190, 198))
+	return { Frame = frame, Blade = blade }
+end
+
 -- A spent shotgun shell.
 function Art.hull()
 	local s = solid()
@@ -1185,10 +1195,11 @@ local SKINS = {
 	Chopper = { Frame = STEELY, Body = STEELY, Barrel = STEELY, Bolt = STEELY, Trigger = STEELY, Magazine = STEELY, Guard = WOODEN, Grip = PLASTIC },
 	K47 = { Frame = STEELY, Body = STEELY, Barrel = STEELY, Bolt = STEELY, Trigger = STEELY, Magazine = PLASTIC, Guard = WOODEN, Grip = WOODEN, Stock = WOODEN },
 	Knife = { Frame = WOODEN, Blade = STEELY },
+	Shank = { Frame = PLASTIC, Blade = PLASTIC },
 	Shotgun = { Body = STEELY, Barrel = STEELY, Trigger = STEELY, Frame = PLASTIC, Grip = PLASTIC, Pump = WOODEN },
 }
 local MAKE = { Pistol = Art.gun, Revolver = Art.revolver, SMG = Art.smg, Rifle = Art.rifle, Taser = Art.taser, Shotgun = Art.shotgun,
-	Deuce = Art.deuce, Sevens = Art.sevens, Chopper = Art.chopper, K47 = Art.kay, Knife = Art.knife }
+	Deuce = Art.deuce, Sevens = Art.sevens, Chopper = Art.chopper, K47 = Art.kay, Knife = Art.knife, Shank = Art.shank }
 Art.SKINS, Art.MAKE = SKINS, MAKE
 Art.POSES = { "RightGrip", "LeftSupport", "LeftMagazine", "LeftPump", "RightFist" }
 Art.FAR = 0.85 -- how coarse the hands are on other people

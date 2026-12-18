@@ -432,6 +432,10 @@ Weapons.Knife = {
 	Body = { Up = CF(0.16, 0.16, -1.12) * A(-34, 0, 0), Low = CF(0.3, -0.36, -0.94) * A(-46, 10, 0) },
 }
 
+-- Shank: held like the knife, a little shorter
+Weapons.Shank = table.clone(Weapons.Knife)
+Weapons.Shank.Sounds = { Draw = "KnifeDraw", Swing = "KnifeSwing", Shot = {}, Far = "KnifeSwing", Quiet = true }
+
 -- In a car: passengers can use any gun, the driver only the small ones (Driveby). No knife.
 function Weapons.inCar(kind, driving)
 	local look = Weapons[kind]

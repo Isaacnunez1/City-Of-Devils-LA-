@@ -129,8 +129,22 @@ local function move(player, cf)
 	end
 end
 
-local function cell()
-	return pick(spots.Cell) * CFrame.new(0, 3.2, 0)
+-- Your bunk: the same cell the whole stay (data.Jail.Cell), so your stash is where you left it.
+local function cellOf(player)
+	local jail = player and of(player)
+	local list = spots.Cell
+	if not jail or not list then
+		return nil
+	end
+	if not jail.Cell or not list[jail.Cell] then
+		jail.Cell = rng:NextInteger(1, #list)
+	end
+	return jail.Cell
+end
+
+local function cell(player)
+	local index = cellOf(player)
+	return (index and spots.Cell[index] or pick(spots.Cell)) * CFrame.new(0, 3.2, 0)
 end
 
 -- Written down the moment they're caught, so leaving the game doesn't get anybody out of it.
@@ -160,7 +174,7 @@ local function enter(player)
 		task.spawn(photo, player)
 		return
 	end
-	move(player, cell())
+	move(player, cell(player))
 	task.spawn(Looks.change, player)
 	Remotes.notify(player, County.Name .. ": " .. long(jail.Left) .. " for " .. jail.Why .. ".")
 end
@@ -408,7 +422,7 @@ local function drain(part)
 		guard.person:face(player.Character.HumanoidRootPart.Position)
 		knock(player, -County.CaughtAdds)
 		Remotes.notify(player, "They took your bolt cutters. " .. math.floor(County.CaughtAdds / 60) .. " more minutes.")
-		move(player, cell())
+		move(player, cell(player))
 	end
 	prompt.PromptButtonHoldBegan:Connect(function(player)
 		local jail = of(player)
@@ -529,44 +543,52 @@ local function talk(player, one)
 			say(one.who.Lines[one.line])
 		end
 	end
-	if Jail.onTalk and not one.post and not one.guard and Jail.onTalk(player, one, say, plain) then
-		return
-	end
-	if one.post then
-		one.line = (one.line or 0) % #one.who.Lines + 1
-		say(one.who.Lines[one.line])
-	elseif one.guard then
-		local jail = of(player)
-		if jail.Asked then
-			say(pick(County.GuardLines))
+	local function rest() -- whatever they'd say if they had nothing to sell
+		if Jail.onTalk and not one.post and not one.guard and Jail.onTalk(player, one, say, plain) then
 			return
 		end
-		Dialog.open(player, one.person.root, one.who.Name, pick(County.GuardLines), {
-			{ "bribe", "\"$" .. County.GuardPrice .. " says some of my paperwork gets lost.\"" }, { "leave", "Walk away" },
-		}, function(key)
-			if key ~= "bribe" or of(player) ~= jail or jail.Asked then
+		if one.post then
+			one.line = (one.line or 0) % #one.who.Lines + 1
+			say(one.who.Lines[one.line])
+		elseif one.guard then
+			local jail = of(player)
+			if jail.Asked then
+				say(pick(County.GuardLines))
 				return
 			end
-			if Inventory.cash(player) < County.GuardPrice then
-				say("With what money?")
-				return
-			end
-			jail.Asked = true
-			if rng:NextNumber() < County.GuardOdds then
-				Inventory.takeCash(player, County.GuardPrice, "Paid off " .. one.who.Name)
-				knock(player, jail.Left * County.GuardOff)
-				say("Paperwork gets lost all the time around here.")
-			else
-				knock(player, -County.GuardAdds)
-				say("That's another minute for every dumb thing you say to me.")
-			end
-		end)
-	elseif TALK[one.who.Key] then
-		TALK[one.who.Key](player, one, say)
-	else
-		one.line = (one.line or 0) % #one.who.Lines + 1
-		say(one.who.Lines[one.line])
+			Dialog.open(player, one.person.root, one.who.Name, pick(County.GuardLines), {
+				{ "bribe", "\"$" .. County.GuardPrice .. " says some of my paperwork gets lost.\"" }, { "leave", "Walk away" },
+			}, function(key)
+				if key ~= "bribe" or of(player) ~= jail or jail.Asked then
+					return
+				end
+				if Inventory.cash(player) < County.GuardPrice then
+					say("With what money?")
+					return
+				end
+				jail.Asked = true
+				if rng:NextNumber() < County.GuardOdds then
+					Inventory.takeCash(player, County.GuardPrice, "Paid off " .. one.who.Name)
+					knock(player, jail.Left * County.GuardOff)
+					say("Paperwork gets lost all the time around here.")
+				else
+					knock(player, -County.GuardAdds)
+					say("That's another minute for every dumb thing you say to me.")
+				end
+			end)
+		elseif TALK[one.who.Key] then
+			TALK[one.who.Key](player, one, say)
+		else
+			one.line = (one.line or 0) % #one.who.Lines + 1
+			say(one.who.Lines[one.line])
+		end
 	end
+	local hustle = Jail.hustle[one.who.Key]
+	if hustle and not one.post and not one.guard then -- (Server.Hustle: ink, haircuts)
+		hustle(player, one, say, rest)
+		return
+	end
+	rest()
 end
 
 local function where(one) -- where the schedule has them now
@@ -865,6 +887,9 @@ local function schedule() -- runs once a second while the place is open
 			Remotes.notify(player, County.Jobs.Lines.Shut)
 		end
 	end
+	if Jail.onPhase then -- (Server.Hustle: shakedowns at a count)
+		task.spawn(Jail.onPhase, now.Is, before and before.Is)
+	end
 	local sarge = sergeant()
 	if sarge and before then -- not when the place has just opened: it was already running
 		Remotes.WorldSound:FireAllClients("Radio", sarge.person.root.Position + Vector3.yAxis * 2)
@@ -1111,7 +1136,7 @@ local function slipped(player) -- an inmate who got out the front: dragged back 
 			finishBooking(player, false)
 		end
 		knock(player, -County.CaughtAdds)
-		move(player, cell())
+		move(player, cell(player))
 		Remotes.notify(player, pick(County.Release.Caught))
 	end
 end
@@ -1321,7 +1346,9 @@ local function commissary(part)
 				table.insert(choices, { "put", "Put your $" .. cash .. " cash on your books" })
 			end
 		end
-		table.insert(choices, { "leave", "That's all" })
+		if not more then -- the second page is full: "back" is the way out
+			table.insert(choices, { "leave", "That's all" })
+		end
 		Dialog.open(player, part, "Ms. Reyes", C.Hello:format(jail.Books or 0), choices, function(key)
 			if of(player) ~= jail or not Use.near(player, part, 10) then
 				return
@@ -1415,6 +1442,21 @@ end
 
 -- For Server.Yard: who's inside, what the day is doing, and an inmate to play against.
 Jail.inside = of
+Jail.hustle = {} -- [inmate key] = function(player, one, say, rest): somebody with something to sell
+Jail.cellOf = cellOf -- (player) the index of their cell, for the stash
+function Jail.cellAt(index) -- where that cell's bunk is
+	return spots.Cell and spots.Cell[index]
+end
+Jail.knock = knock -- (player, seconds) time off; negative adds
+Jail.watching = function(player) -- a guard who can see them, or nil
+	return watching(player)
+end
+Jail.nearestGuard = function(position)
+	return nearestGuard(position)
+end
+Jail.speaker = function(key, player)
+	return speaker(key, player)
+end
 Jail.crowd = crowd -- { person, who, guard }, for Server.Inside
 function Jail.respect(player, amount, why) -- (Server.Inside sets onRespect)
 	if Jail.onRespect then
@@ -1649,6 +1691,14 @@ function Jail.init()
 		table.insert(spots[part.Name], part.CFrame)
 		table.insert(parts[part.Name], part)
 	end
+	if parts.Cell then -- in a fixed order, west to east, so a saved cell number means the same bunk everywhere
+		table.sort(parts.Cell, function(a, b)
+			return a.Position.X < b.Position.X
+		end)
+		for i, part in parts.Cell do
+			spots.Cell[i] = part.CFrame
+		end
+	end
 	for _, glow in place:GetDescendants() do
 		if glow.Name == "Tube" and glow:FindFirstChildOfClass("PointLight") then
 			local light = glow:FindFirstChildOfClass("PointLight")
@@ -1749,7 +1799,7 @@ function Jail.init()
 		if of(player) then
 			open = true
 			show(player)
-			local cf = cell()
+			local cf = cell(player)
 			task.spawn(pcall, player.RequestStreamAroundAsync, player, cf.Position, 5)
 			return cf
 		end

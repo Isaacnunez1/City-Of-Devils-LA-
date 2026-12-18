@@ -344,9 +344,45 @@ function Looks.paint(character, face)
 	end
 end
 
-local function finish(character, wear, face)
+-- Tattoos (Selves.Ink) from the character attribute Ink = "left|right". A Texture, not a Decal, so it
+-- can sit a little toward the body, where the front of a forearm really is.
+local function ink(part)
+	local character = part.Parent
+	local side = part.Name == "LeftLowerArm" and 1 or part.Name == "RightLowerArm" and 2
+	if not side or not character or not part:IsA("BasePart") then
+		return
+	end
+	local marks = string.split(character:GetAttribute("Ink") or "|", "|")
+	local def = Selves.Ink[marks[side] or ""]
+	local old = part:FindFirstChild("Ink")
+	if not def then
+		if old then
+			old:Destroy()
+		end
+		return
+	end
+	local t = old or Instance.new("Texture")
+	t.Name, t.Face, t.Texture = "Ink", Enum.NormalId.Front, "rbxassetid://" .. def.Image
+	t.StudsPerTileU, t.StudsPerTileV = part.Size.X, part.Size.Y
+	t.OffsetStudsU, t.OffsetStudsV = (0.5 + (side == 1 and 0.08 or -0.08)) * part.Size.X, 0.5 * part.Size.Y
+	t.Parent = part
+end
+
+-- marks = { L = key, R = key } or nil
+function Looks.ink(character, marks)
+	character:SetAttribute("Ink", marks and (marks.L or "") .. "|" .. (marks.R or "") or nil)
+	for _, name in { "LeftLowerArm", "RightLowerArm" } do
+		local arm = character:FindFirstChild(name)
+		if arm then
+			ink(arm)
+		end
+	end
+end
+
+local function finish(character, wear, face, marks)
 	local layer = Threads.Items[wear.Layer or ""]
 	Looks.paint(character, face)
+	Looks.ink(character, marks)
 	cover(character, wear)
 	for _, child in character:GetChildren() do
 		task.spawn(hang, child)
@@ -356,6 +392,7 @@ local function finish(character, wear, face)
 		character:SetAttribute("Dressed", true)
 		character.ChildAdded:Connect(hang) -- new clothes can land a moment later
 		character.ChildAdded:Connect(paint)
+		character.ChildAdded:Connect(ink)
 	end
 	character.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- nobody loads in one leg at a time
 	character:SetAttribute("Sleeve", layer and layer.Sleeve)
@@ -449,7 +486,7 @@ function Looks.spawn(player)
 		player:LoadCharacterWithHumanoidDescriptionAsync(describe(MAN, skin, {}))
 	end
 	if player.Character then
-		finish(player.Character, wear, Looks.faceOf(player))
+		finish(player.Character, wear, Looks.faceOf(player), picked(player).Ink)
 	end
 end
 
@@ -466,7 +503,7 @@ local function change(player)
 		warn("Could not change " .. player.Name .. "'s clothes: " .. tostring(err))
 	end
 	if player.Character then
-		finish(player.Character, wear, Looks.faceOf(player))
+		finish(player.Character, wear, Looks.faceOf(player), picked(player).Ink)
 	end
 end
 
@@ -538,7 +575,10 @@ function Looks.npc(who, seed, calm, turn)
 	if not ok then
 		model = Players:CreateHumanoidModelFromDescriptionAsync(describe(MAN, skin, {}), Enum.HumanoidRigType.R15)
 	end
-	finish(model, wear, face)
+	finish(model, wear, face, who == "Inmate" and pick:NextNumber() < 0.6 and { -- most people inside have some
+		L = pick:NextNumber() < 0.7 and Selves.InkOrder[pick:NextInteger(1, #Selves.InkOrder)] or nil,
+		R = Selves.InkOrder[pick:NextInteger(1, #Selves.InkOrder)],
+	} or nil)
 	model:SetAttribute("Kind", kind and kind.name or who)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None

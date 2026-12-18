@@ -1267,4 +1267,225 @@ function Art.face(name, keep)
 	return image
 end
 
+-- Jail ink (Selves.Ink): faded blue-black line work for a forearm, drawn tall (0.7 wide, like the
+-- front of a lower arm). Hand-poked, so the lines wobble and the shading is dots.
+local TATTOO = {}
+local TAT_INK = { 34, 40, 56 }
+
+function TATTOO.Rose(c, line, dots)
+	local V2 = Vector2.new
+	local cx, cy = 179, 190
+	local spiral = {}
+	for i = 0, 40 do
+		local t = i / 40 * 2.6 * math.pi
+		local r = 6 + t * 6.5
+		table.insert(spiral, V2(cx + math.cos(t) * r, cy + math.sin(t) * r * 0.82))
+	end
+	line(spiral, 3.2, 3.6)
+	for k = 0, 4 do -- the outer petals
+		local a0 = k / 5 * math.pi * 2 + 0.3
+		local pts = {}
+		for i = 0, 12 do
+			local a = a0 + i / 12 * 1.7
+			local r = 64 + math.sin(i / 12 * math.pi) * 18
+			table.insert(pts, V2(cx + math.cos(a) * r, cy + math.sin(a) * r * 0.82))
+		end
+		line(pts, 3.6, 3.2)
+		dots(function()
+			local a = a0 + c.rng:NextNumber(0.2, 1.5)
+			local r = c.rng:NextNumber(50, 72)
+			return cx + math.cos(a) * r, cy + math.sin(a) * r * 0.82
+		end, 70)
+	end
+	local stem = { V2(cx, cy + 70), V2(cx - 10, cy + 130), V2(cx + 6, cy + 190), V2(cx - 6, cy + 250) }
+	line(stem, 4.2, 3.4)
+	for i, y in { 120, 165, 205, 236 } do
+		local s = i % 2 == 0 and 1 or -1
+		local x = cx + (i == 1 and -9 or i == 3 and 3 or 0)
+		line({ V2(x, cy + y), V2(x + s * 16, cy + y - 12) }, 3, 1)
+	end
+	for _, leaf in { { -1, 150 }, { 1, 205 } } do
+		local s, y = leaf[1], cy + leaf[2]
+		local tip = V2(cx + s * 78, y - 26)
+		line({ V2(cx, y), V2(cx + s * 34, y - 30), tip }, 3, 2.6)
+		line({ V2(cx, y), V2(cx + s * 42, y + 2), tip }, 3, 2.6)
+		line({ V2(cx, y), tip }, 1.6, 1.2)
+	end
+end
+
+function TATTOO.Clock(c, line, dots)
+	local V2 = Vector2.new
+	local cx, cy = 179, 250
+	for _, r in { 108, 94 } do
+		local ring = {}
+		for i = 0, 48 do
+			local a = i / 48 * math.pi * 2
+			table.insert(ring, V2(cx + math.cos(a) * r, cy + math.sin(a) * r))
+		end
+		line(ring, r > 100 and 4.4 or 2.6, r > 100 and 4.4 or 2.6)
+	end
+	dots(function()
+		local a, r = c.rng:NextNumber(0, math.pi * 2), c.rng:NextNumber(95, 107)
+		return cx + math.cos(a) * r, cy + math.sin(a) * r
+	end, 500)
+	for i = 0, 11 do
+		local a = i / 12 * math.pi * 2
+		local long = i % 3 == 0 and 22 or 11
+		line({ V2(cx + math.cos(a) * 88, cy + math.sin(a) * 88), V2(cx + math.cos(a) * (88 - long), cy + math.sin(a) * (88 - long)) }, i % 3 == 0 and 4 or 2.4, 2.4)
+	end
+	local function hand(a, long, w)
+		local tip = V2(cx + math.cos(a) * long, cy + math.sin(a) * long)
+		local side = V2(-math.sin(a), math.cos(a)) * w
+		local mid = V2(cx + math.cos(a) * long * 0.3, cy + math.sin(a) * long * 0.3)
+		line({ V2(cx, cy), mid + side, tip, mid - side, V2(cx, cy) }, 2.4, 2.4)
+	end
+	hand(-math.pi / 2 - 2 * math.pi / 12 * 1, 52, 8) -- ten past
+	hand(-math.pi / 2 + 2 * math.pi / 12 * 2, 76, 6)
+	dots(function()
+		return cx + c.rng:NextNumber(-6, 6), cy + c.rng:NextNumber(-6, 6)
+	end, 120)
+end
+
+function TATTOO.Star(c, line, dots)
+	local V2 = Vector2.new
+	local cx, cy = 179, 250
+	local tips, ins = {}, {}
+	for i = 0, 4 do
+		local a = -math.pi / 2 + i / 5 * math.pi * 2
+		tips[i] = V2(cx + math.cos(a) * 128, cy + math.sin(a) * 128)
+		local b = a + math.pi / 5
+		ins[i] = V2(cx + math.cos(b) * 52, cy + math.sin(b) * 52)
+	end
+	local C = V2(cx, cy)
+	for i = 0, 4 do
+		local t, r, l = tips[i], ins[i], ins[(i + 4) % 5]
+		line({ l, t, r }, 3.8, 3.8)
+		line({ t, C }, 2.2, 2.2)
+		-- the dark half: filled with tight dots
+		local function inside(p)
+			local function s(a, b, q)
+				return (b.X - a.X) * (q.Y - a.Y) - (b.Y - a.Y) * (q.X - a.X)
+			end
+			local d1, d2, d3 = s(t, r, p), s(r, C, p), s(C, t, p)
+			return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
+		end
+		local x0, x1 = math.min(t.X, r.X, cx), math.max(t.X, r.X, cx)
+		local y0, y1 = math.min(t.Y, r.Y, cy), math.max(t.Y, r.Y, cy)
+		for y = math.floor(y0), math.ceil(y1) do
+			for x = math.floor(x0), math.ceil(x1) do
+				if inside(V2(x, y)) then
+					c.dot(x, y, TAT_INK, 0.62 + math.noise(x / 6, y / 6, i) * 0.3)
+				end
+			end
+		end
+	end
+end
+
+function TATTOO.Mom(c, line, dots, write)
+	local V2 = Vector2.new
+	local cx, cy = 179, 205
+	local heart = {}
+	for i = 0, 60 do
+		local t = i / 60 * math.pi * 2
+		local x = 16 * math.sin(t) ^ 3
+		local y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+		table.insert(heart, V2(cx + x * 7.2, cy - y * 7.2))
+	end
+	line(heart, 4, 4)
+	dots(function()
+		local t = c.rng:NextNumber(0, math.pi * 2)
+		local k = c.rng:NextNumber(0.78, 0.97)
+		local x = 16 * math.sin(t) ^ 3
+		local y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+		return cx + x * 7.2 * k, cy - y * 7.2 * k
+	end, 700)
+	-- the banner across it, with folded ends
+	local top, low = 238, 302
+	line({ V2(56, top), V2(302, top - 6) }, 3.2, 3.2)
+	line({ V2(56, low), V2(302, low - 6) }, 3.2, 3.2)
+	line({ V2(56, top), V2(56, low) }, 3, 3)
+	line({ V2(302, top - 6), V2(302, low - 6) }, 3, 3)
+	for _, e in { { 56, -1 }, { 302, 1 } } do
+		local x, s = e[1], e[2]
+		local y = e[1] == 56 and 0 or -6
+		line({ V2(x, top + y + 16), V2(x + s * 40, top + y + 16), V2(x + s * 24, low + y - 16 + 22), V2(x + s * 40, low + y + 22), V2(x, low + y + 22), V2(x, low + y) }, 3, 3)
+	end
+	write("MOM", 108, 292, 62)
+end
+
+function TATTOO.Thorn(c, line, dots)
+	local V2 = Vector2.new
+	local function at(y)
+		return V2(179 + math.sin(y / 46) * 62, y)
+	end
+	local vine = {}
+	for y = 30, 482, 8 do
+		table.insert(vine, at(y))
+	end
+	line(vine, 5, 5)
+	local side = 1
+	for y = 50, 470, 30 do
+		local p, q = at(y), at(y + 4)
+		local dir = (q - p).Unit
+		local n = V2(-dir.Y, dir.X) * side
+		line({ p + n * 3, p + n * 26 - dir * 10 }, 3.4, 0.6)
+		side = -side
+	end
+	for _, y in { 120, 260, 400 } do
+		local p = at(y)
+		local s = math.cos(y / 46) > 0 and 1 or -1
+		local tip = p + V2(s * 64, -30)
+		line({ p, p + V2(s * 26, -36), tip }, 2.8, 2.4)
+		line({ p, p + V2(s * 40, 4), tip }, 2.8, 2.4)
+		dots(function()
+			local t = c.rng:NextNumber(0.2, 0.8)
+			return p.X + (tip.X - p.X) * t + c.rng:NextNumber(-6, 6), p.Y + (tip.Y - p.Y) * t + c.rng:NextNumber(-6, 6)
+		end, 80)
+	end
+end
+
+function Art.tattoo(name, keep)
+	-- drawn on a 358 x 512 sheet, but only the middle is kept, so it fills more of the arm
+	local W, H, OX, OY = 320, 457, 19, 27
+	local c = canvas(W, H, #name * 17)
+	local rng = c.rng
+	local dot = c.dot
+	function c.dot(x, y, col, a)
+		dot(x - OX, y - OY, col, a)
+	end
+	local function line(points, r0, r1)
+		local n = #points - 1
+		for i = 1, n do
+			local a, b = points[i], points[i + 1]
+			local w = rng:NextNumber(0.9, 1.1)
+			c.line(a.X, a.Y, (r0 + (r1 - r0) * (i - 1) / n) * w, b.X, b.Y, (r0 + (r1 - r0) * i / n) * w, TAT_INK, 0.86)
+		end
+	end
+	local function dots(where, count)
+		for _ = 1, count do
+			local x, y = where()
+			c.line(x, y, 1.3, x, y, 1.3, TAT_INK, rng:NextNumber(0.3, 0.7))
+		end
+	end
+	local function scribble(text, x, y, size)
+		write(c, text, x, y, size, { lean = 0.08, step = 0.78 }, function(strokes)
+			for _, s in strokes do
+				c.path(s, size * 0.06, TAT_INK, { clean = true, even = true, alpha = 0.86 })
+			end
+		end)
+	end
+	TATTOO[name](c, line, dots, scribble)
+	weather(c, #name * 0.71, 0.1) -- healed in: a little patchy
+	local size = Vector2.new(W, H)
+	local image = AssetService:CreateEditableImage({ Size = size })
+	image:WritePixelsBuffer(Vector2.zero, size, c.px)
+	if keep then
+		local id = upload(image, Enum.AssetType.Image, "CityOfDevils_Ink" .. name)
+		image:Destroy()
+		return id
+	end
+	return image
+end
+Art.TATTOOS = { "Rose", "Clock", "Star", "Mom", "Thorn" }
+
 return Art
