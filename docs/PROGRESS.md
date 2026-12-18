@@ -71,7 +71,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns~~ (Round 141)
    - [x] ~~Politics inside (owner, Dec 18): your name on the street walks in before you do. Street reputation and your crew set how each group treats you at booking ("Where you from?"): somebody gets looked after, a nobody gets tested. Groups stay made up and by neighborhood (no real gangs, no race), following how LA County jail really runs: shot-callers, your own people looking after you, keep-aways, paying rent, kites~~ (Round 142)
    - [x] ~~People you knew outside: residents you robbed, shot at or snitched on hold a grudge, people you helped or paid owe you. Some of them get arrested and are inside when you are (from `Known`): grudges come at you, favors look out for you~~ (Round 143)
-   - [ ] The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)
+   - [x] ~~The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)~~ (Round 144)
    - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -131,6 +131,31 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 144 (Dec 18, 2026): County Jail, step 12: hits, riots and lockdowns
+
+**What I did**
+- **Beef with a group:** every time you knock out one of a group's people, that group holds it against you. Two knockouts and they put a hit on you. If you eat with a group of your own, your shot-caller often sends a kite first: "Word is the Flats put something on you. Stay where the COs can see you." That's the only warning.
+- **The hit:** somewhere between half a minute and a minute later, during free time, the yard or chow, the moment no CO can see you, two of them come at you from two sides. One has a shank (you see it in his hand, the stabs slash like the knife), the other uses his fists. A few seconds in, the COs pile in yelling "Break it up!". A stabbing never kills you on the tier: you're left at a few health, bleeding, and limping for two minutes. If you're still standing you get some respect for it.
+- **Riots:** fights between groups build up tension (your knockouts of their people, a hit). When it boils over, the dayroom, yard or chow hall goes off: the alarm bell rings, the two groups pair off and fight each other, and if you're in one of them somebody from the other side comes for you. After about 30 seconds the COs break it up.
+- **Lockdown:** after any stabbing or riot, the place locks down for 2½ minutes. The board says Lockdown, everybody goes to their bunk, and the COs put on black riot helmets with face shields (caps off). Anyone not at their bunk after 20 seconds gets walked there ("Two COs walk you to your cell. Hard."), and every player's cell gets tossed like a shakedown (blades found add time). Jobs stop. Then "Lockdown's over. The tier opens back up."
+- The alarm is a real alarm bell recording from the Roblox sound library (Pro Sound Effects).
+
+**Tested in Studio**
+- A hit from the Flats: two of them walked up, the knife stabbed (100 → 70 → 19 → 7), the stabbing stopped at the floor with a limp, "You got stuck. Somebody from the Flats.", then lockdown.
+- Lockdown: the phase changed to Lockdown, 4 COs wore helmets, I was put in my cell, my cell was tossed ("Shakedown! A2, on the wall."), and after 2½ minutes "Lockdown's over."
+- Riot (Flats against the Harbor, with me in the Flats): the alarm message, three people fighting, a Harbor man came at me, the COs yelled, then lockdown.
+- Screenshot of the riot helmet on a CO, fixed once (the first one was a big ball over his whole face).
+- Console clean.
+
+**What to test**
+- Knock out two of the Harbor's people (Wires) in the dayroom and wait. Watch for the kite if you're with another group, then for them coming at you when no CO is near.
+- Watch the riot helmets and the lockdown from your cell.
+
+**Decisions**
+- Nobody dies from a jail stabbing (you'd lose everything you carry, and you'd respawn in your cell anyway): it leaves you at 6 health and limping instead.
+- Only knockouts count as beef for now (not sitting at the wrong table), so a hit only happens if you start fights.
+- Riot helmets are simple shapes (shell and visor), not a full riot suit. If you want them closer to the real thing, that's a model I can make better, or one you could make.
 
 ## Round 143 (Dec 18, 2026): County Jail, step 11: faces from the street
 

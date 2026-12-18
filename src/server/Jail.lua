@@ -871,8 +871,11 @@ local function lights(dim)
 	end
 end
 
+local lockUntil = 0 -- Jail.lock: the place is locked down till then, whatever the clock says
+local LOCKED = { Is = "Locked", From = -1 }
+
 local function schedule() -- runs once a second while the place is open
-	local now = phaseAt(game:GetService("Lighting").ClockTime)
+	local now = os.clock() < lockUntil and LOCKED or phaseAt(game:GetService("Lighting").ClockTime)
 	if now == phase then
 		return
 	end
@@ -1448,6 +1451,22 @@ end
 
 -- For Server.Yard: who's inside, what the day is doing, and an inmate to play against.
 Jail.inside = of
+-- Lockdown (Server.Trouble): everybody to their cells till it's over.
+function Jail.lock(seconds)
+	lockUntil = math.max(lockUntil, os.clock() + seconds)
+	schedule()
+end
+function Jail.locked()
+	return os.clock() < lockUntil
+end
+function Jail.inCell(player, range) -- standing by their own bunk
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local bunk = cellOf(player) and spots.Cell and spots.Cell[cellOf(player)]
+	return root and bunk and ((root.Position - bunk.Position) * Vector3.new(1, 0, 1)).Magnitude < (range or 8) or false
+end
+function Jail.toCell(player)
+	move(player, cell(player))
+end
 -- Somebody who isn't one of the regulars (Server.Faces). who = { Key, Name, Seed, Lines }.
 function Jail.bring(who)
 	if not open or not spots.Stand then

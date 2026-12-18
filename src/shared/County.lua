@@ -35,7 +35,7 @@ return {
 		Mop = { Stops = 4, Hold = 3, Pay = 6, Off = 18 },
 		Cart = { Stops = 4, Hold = 1.5, Pay = 6, Off = 18 },
 		Barber = { Hold = 6, Pay = 4, Off = 10, Wait = 8 },
-		Shut = { Lockdown = true, Count = true },
+		Shut = { Lockdown = true, Count = true, Locked = true },
 		Trustee = { After = 12, Pay = 1.5, Most = 0.45 },
 		Lines = {
 			Pots = { "Scrape 'em, don't just wet 'em.", "Rinse is free. Soap ain't.", "Lou sees a dirty pot, you hear about it." },
@@ -272,6 +272,42 @@ return {
 		},
 	},
 
+	-- Trouble (Server.Trouble): beef with a group builds up (knocking out their people); past Hit
+	-- they put a hit on you: two of them, one with a blade, at a free hour when no CO is looking.
+	-- Fights between groups build tension; past Riot the dayroom or the yard goes off, and either one
+	-- puts the whole place on lockdown: everybody on their bunk, COs in helmets, every cell tossed.
+	Trouble = {
+		Beef = { Knock = 2, Hit = 4 }, -- per group, per stay: a knockout of one of theirs adds Knock
+		Hit = {
+			Wait = { 25, 70 }, -- seconds after it's put on you before they move
+			When = { Free = true, Yard = true, Chow = true },
+			Warn = 0.6, -- if you're with a group, chance your own people send word first
+			-- Floor: a stab never takes you under this; you limp for Limp seconds instead of dying
+			Stab = { Damage = { 18, 26 }, Gap = { 0.8, 1.3 }, Count = { 3, 5 }, Reach = 4, Floor = 6, Limp = 120 },
+			Break = 7, -- seconds before the COs pile in
+		},
+		Riot = {
+			Tension = 6, -- between two groups: past this, it goes off
+			Add = { Knock = 2, Hit = 4 },
+			Seconds = 30,
+			Cool = 60, -- seconds for tension to drop by one
+		},
+		Lock = { Seconds = 150, Walk = 20, Range = 8 },
+		Lines = {
+			Warn = "A kite from %s, folded small: \"Word is %s put something on you. Stay where the COs can see you.\"",
+			Go = { "Now!", "Get him!", "This is for %s." },
+			Break = { "Break it up! Break it up!", "Get on the ground! Everybody down!", "Drop it! Drop it now!" },
+			Stabbed = "You got stuck. Somebody from %s.",
+			Survived = "You're still standing. People saw that.",
+			Riot = { "It's going down!", "Ey! %s! Let's go!", "They want it? Let's go!" },
+			Alarm = "The alarm's going: %s and %s are at it in the %s.",
+			Locked = "Lockdown. Get on your bunk before they put you there.",
+			Walked = "Two COs walk you to your cell. Hard.",
+			Over = "Lockdown's over. The tier opens back up.",
+			Done = "They're done with you. For now.",
+		},
+	},
+
 	-- Faces from outside (Server.Faces): somebody from the street who remembers you (data.Known,
 	-- L = how much they like you) got picked up too. A grudge comes at you when no CO is looking;
 	-- a friend looks out for you. One per stay at most, never a woman (this is the men's block).
@@ -400,6 +436,8 @@ return {
 		Chow = { Name = "Chow", Where = "Chow", Call = { "Chow! Line up, single file.", "Chow time. Move it.", "Chow's up. You snooze, you don't eat." } },
 		Yard = { Name = "Yard", Where = "Yard", Call = { "Yard's open!", "Yard time. Out you go.", "Yard. One hour, no nonsense." } },
 		Free = { Name = "Dayroom", Where = "Stand", Call = { "Dayroom's open. Keep it down.", "Free time. Phones are on the wall, don't fight over them." } },
+		-- not on the clock: Server.Trouble puts the place on lockdown after a stabbing or a riot (Jail.lock)
+		Locked = { Name = "Lockdown", Where = "Cell", Call = { "Lockdown! Lockdown! Everybody on your bunk, NOW!", "Get down and get in your cells! Facility's locked down!", "Lockdown! Hands where I can see them, back to your cells!" } },
 	},
 	-- Booking and release (the wing on the east end, JailBuilder J.wing)
 	Staff = {
