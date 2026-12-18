@@ -120,7 +120,9 @@ local function update()
 		local others, power = {}, def.Power
 		for _, machine in room:GetChildren() do
 			if machine:GetAttribute("W") then
-				table.insert(others, { X = machine:GetAttribute("X"), Z = machine:GetAttribute("Z"), W = machine:GetAttribute("W"), D = machine:GetAttribute("D") })
+				if not (def.Decor and def.Decor.Flat) and not machine:GetAttribute("Flat") then -- rugs go under things
+					table.insert(others, { X = machine:GetAttribute("X"), Z = machine:GetAttribute("Z"), W = machine:GetAttribute("W"), D = machine:GetAttribute("D") })
+				end
 				power += machine:GetAttribute("Power") or 0
 			end
 		end
@@ -162,7 +164,7 @@ function Placement.start(kind)
 	Placement.stop()
 	local def = Items[kind]
 	local original = ReplicatedStorage:WaitForChild("MachineModels"):FindFirstChild(kind)
-	local ghost = original and original:Clone() or UIKit.make("Part", { Size = Vector3.new(def.W, def.Hidden and 0.12 or 3, def.D), TopSurface = Enum.SurfaceType.Smooth })
+	local ghost = original and original:Clone() or UIKit.make("Part", { Size = Vector3.new(def.W, (def.Hidden or def.Decor and def.Decor.Flat) and 0.12 or 3, def.D), TopSurface = Enum.SurfaceType.Smooth })
 	local paint = ghost:FindFirstChildOfClass("SurfaceAppearance")
 	if paint then
 		paint:Destroy()

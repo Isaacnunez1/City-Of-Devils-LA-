@@ -579,9 +579,12 @@ local function placeInside(player, place, kind, x, z, r)
 	local w, d = Rooms.footprint(def, r)
 	x, z = Rooms.snap(x, w), Rooms.snap(z, d)
 	local others, power = {}, def.Power
+	local flat = def.Decor and def.Decor.Flat -- a rug goes under things, and things go on a rug
 	for _, live in place.site.live do
 		local w2, d2 = Rooms.footprint(live.def, live.record.R)
-		table.insert(others, { X = live.record.X, Z = live.record.Z, W = w2, D = d2 })
+		if not flat and not (live.def.Decor and live.def.Decor.Flat) then
+			table.insert(others, { X = live.record.X, Z = live.record.Z, W = w2, D = d2 })
+		end
 		power += live.def.Power
 	end
 	if not Rooms.fits(place.site.size, x, z, w, d, others) then
@@ -590,6 +593,16 @@ local function placeInside(player, place, kind, x, z, r)
 	if def.Only and place.size ~= def.Only then
 		Remotes.notify(player, "That only goes in a warehouse.")
 		return
+	end
+	if def.Decor then -- furniture: a cap per place, so it stays quick on phones
+		local pieces = 0
+		for _, live in place.site.live do
+			pieces += live.def.Decor and 1 or 0
+		end
+		if pieces >= Config.Decor.Most then
+			Remotes.notify(player, ("That's all the furniture this place takes (%d)."):format(Config.Decor.Most))
+			return
+		end
 	end
 	if power > place.site.size.Power then
 		Remotes.notify(player, "The wiring in here can't take any more.")
@@ -607,6 +620,9 @@ local function placeOutside(player, kind, position, r)
 	local site = streetSite(player)
 	if def.Hidden then
 		Remotes.notify(player, "That goes under a floor, not out here.")
+		return
+	elseif def.Decor then
+		Remotes.notify(player, "Furniture goes inside your place.")
 		return
 	end
 	if #site.records >= Config.StreetMachines then

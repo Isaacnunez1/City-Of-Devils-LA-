@@ -109,6 +109,8 @@ local function hide(prompt)
 	end
 	if model and model:GetAttribute("OwnerId") ~= player.UserId and (prompt.Name == "PickUp" or model:GetAttribute("Hidden")) then
 		prompt.Enabled = false
+	elseif model and model:GetAttribute("OwnerId") == player.UserId and prompt.Name == "Steal" then -- (your own TV: pick it up instead)
+		prompt.Enabled = false
 	end
 end
 for _, name in { "Interiors", "StreetMachines" } do

@@ -294,4 +294,14 @@ return {
 	Filter = { Kind = "Machine", Name = "Carbon filter", Price = 450, Weight = 14, W = 2, D = 2, Power = 1, Note = "Eats most of the smell. Neighbors stop asking" },
 	Foam = { Kind = "Machine", Name = "Moving blanket", Price = 140, Weight = 10, W = 4, D = 1, Power = 0, Note = "Hang it up and the press gets quiet" },
 	Boxes = { Kind = "Fixture", Name = "Your boxes", W = 3, D = 3, Power = 0, Holds = 0 },
+
+	-- Furniture (Round 98): placed like machines, it stays with the home (Config.Decor). Decor = what it does:
+	-- Seats = how many can sit on it, Screen = a TV you turn on, Light = a lamp, Flat = lies on the floor. Take = can be carried off in a break-in
+	Sofa = { Kind = "Machine", Name = "Couch", Price = 320, Weight = 20, W = 7, D = 3, Power = 0, Decor = { Seats = 3 }, Note = "Old, soft, somebody else's. Three can sit" },
+	Armchair = { Kind = "Machine", Name = "Recliner", Price = 140, Weight = 12, W = 3, D = 3, Power = 0, Decor = { Seats = 1 }, Note = "It doesn't recline anymore" },
+	FloorBed = { Kind = "Machine", Name = "Mattress", Price = 110, Weight = 12, W = 5, D = 7, Power = 0, Decor = { Seats = 2, Low = true }, Note = "On the floor, a blanket and a pillow" },
+	CoffeeTable = { Kind = "Machine", Name = "Coffee table", Price = 80, Weight = 10, W = 4, D = 2, Power = 0, Decor = {}, Note = "Somewhere to put your feet" },
+	TV = { Kind = "Machine", Name = "TV", Price = 450, Weight = 10, W = 5, D = 2, Power = 1, Decor = { Screen = true, Take = true }, Note = "A big screen on a cheap stand. First thing a thief grabs" },
+	FloorLamp = { Kind = "Machine", Name = "Floor lamp", Price = 60, Weight = 5, W = 2, D = 2, Power = 1, Decor = { Light = true, Take = true }, Note = "Warm light, yellow shade" },
+	Rug = { Kind = "Machine", Name = "Rug", Price = 90, Weight = 6, W = 6, D = 4, Power = 0, Decor = { Flat = true }, Note = "Covers the worst of the floor" },
 }

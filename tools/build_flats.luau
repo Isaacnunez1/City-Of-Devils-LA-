@@ -2182,9 +2182,38 @@ function F.droneRuns()
 	end))
 end
 
+-- Muebles (Round 98): used furniture sold out of the lot by La Esquina, everything out on the
+-- asphalt with a hand-painted sign. The folding table sells it (tag StockStall, Stock "Furniture").
+function F.yardSale()
+	return stage("S_YardSale", function(f)
+		local C = at(352, 0.7, -111) -- fronts face the street (+Z)
+		local back = turn(pi)
+		prop(f, "Sofa", C * at(-9, 0, -1) * back * turn(0.05), nil, true)
+		prop(f, "FloorBed", C * at(-19, 0, -1) * turn(pi / 2 + 0.1), nil, true)
+		prop(f, "Armchair", C * at(-1, 0, -2) * back * turn(-0.3), nil, true)
+		prop(f, "CoffeeTable", C * at(-9, 0, 3.2) * back, nil, true)
+		prop(f, "TV", C * at(6, 0, -3) * back * turn(0.12), nil, true)
+		prop(f, "FloorLamp", C * at(11, 0, -3.5) * back, nil, true)
+		prop(f, "FloorLamp", C * at(12.6, 0, -2.6) * back * turn(1), 0.95, true)
+		local rug = deco(f, V(6, 0.06, 4), C * at(-9, 0.05, 3.2) * turn(0.04), rgb(104, 46, 40), M.Fabric)
+		rug.Name = "Rug"
+		-- the folding table the owner sits behind, with the price list taped to it
+		local t = C * at(4, 0, 5) * back
+		local top = solid(f, V(6, 0.25, 2.6), t * at(0, 2.6, 0), rgb(196, 190, 176), M.SmoothPlastic)
+		top.Name = "Counter"
+		top:SetAttribute("Stock", "Furniture")
+		T.tag(top, "StockStall") -- Server.Stores sells from it
+		for _, c in { { -2.7, -1.1 }, { 2.7, -1.1 }, { -2.7, 1.1 }, { 2.7, 1.1 } } do
+			deco(f, V(0.15, 2.5, 0.15), t * at(c[1], 1.25, c[2]), rgb(80, 80, 82), M.Metal)
+		end
+		prop(f, "Boxes", C * at(15, 0, 3) * turn(0.5), 0.8, true)
+		board(f, V(9, 3, 0.3), C * at(15, 5.5, 7) * back, rgb(214, 204, 180), "MUEBLES\nUSED FURNITURE  CHEAP", rgb(150, 30, 28), Enum.Font.PermanentMarker)
+	end)
+end
+
 function F.all()
 	local said = {}
-	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow", "fronteraWest", "farCity", "droneRuns" } do
+	for _, name in { "ground", "freeway", "freewayCars", "under", "corner", "mall", "bungalows", "palmera", "street", "homes", "shops", "skyline", "west", "kingsdale", "north", "hideouts", "border", "fenceRow", "fronteraWest", "farCity", "droneRuns", "yardSale" } do
 		table.insert(said, name .. " > " .. tostring(F[name]()))
 		task.wait()
 	end

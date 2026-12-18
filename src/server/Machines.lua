@@ -598,6 +598,109 @@ end
 KINDS.Filter = quietGear("Check the air", "Carbon filter")
 KINDS.Foam = quietGear("Listen", "Moving blanket")
 
+-- Furniture (Round 98): it stands there and makes the place yours. You sit on couches, chairs
+-- and the mattress (Objects.seat), the TV and the lamp turn on and off (S.On), and the TV and the
+-- lamp can be carried off by whoever breaks in. Config.Decor caps how many pieces a place holds.
+local function decor(kind)
+	local def = Items[kind]
+	local d = def.Decor
+	local function show(live)
+		local on = live.record.S.On ~= false
+		local glow = live.parts.Glow
+		if glow then
+			glow.Enabled = on
+		end
+		local screen = live.parts.Screen
+		if screen then
+			screen.Material = on and Enum.Material.Neon or Enum.Material.Glass
+			screen.Color = on and Color3.fromRGB(70, 92, 124) or Color3.fromRGB(14, 15, 17) -- (neon: a dim blue reads as a lit screen, not a white sheet)
+		end
+	end
+	return {
+		dress = function(live)
+			local body = live.parts.Body
+			local cf = body.CFrame
+			local floor = cf.Y - body.Size.Y / 2
+			if d.Flat then
+				body.CanCollide = false
+			end
+			if d.Seats then
+				local Objects = require(script.Parent.Objects) -- (asked for here: Objects needs the city first)
+				local z = d.Low and -body.Size.Z / 2 + 1.5 or -0.25
+				local drop = d.Low and Config.SeatHeight - 1.1 or 0
+				for i = 1, d.Seats do
+					local x = (i - (d.Seats + 1) / 2) * (body.Size.X - 1.2) / d.Seats
+					local p = (cf * CFrame.new(x, 0, z)).Position
+					Objects.seat({ pos = Vector3.new(p.X, floor - drop, p.Z), seat = p, look = cf.LookVector }, live.model)
+				end
+			end
+			if d.Screen then -- the picture, lit when it's on
+				local screen = Instance.new("Part")
+				screen.Name = "Screen"
+				screen.Size = Vector3.new(body.Size.X * 0.78, body.Size.Y * 0.44, 0.05)
+				live.parts.Screen = extra(live, screen, CFrame.new(0, body.Size.Y * 0.2, -0.12))
+				local light = Instance.new("SurfaceLight")
+				light.Name = "Glow"
+				light.Face = Enum.NormalId.Front
+				light.Color, light.Brightness, light.Range, light.Angle = Color3.fromRGB(150, 180, 220), 1.4, 14, 120
+				light.Parent = screen
+				live.parts.Glow = light
+			end
+			if d.Light then
+				local light = Instance.new("PointLight")
+				light.Name = "Glow"
+				light.Color, light.Brightness, light.Range, light.Shadows = Color3.fromRGB(255, 196, 120), 1.2, 18, true
+				local at = Instance.new("Attachment")
+				at.Position = Vector3.new(0, body.Size.Y / 2 - 0.9, 0)
+				at.Parent = body
+				light.Parent = at
+				live.parts.Glow = light
+			end
+			if d.Take then -- a break-in: the first thing out the door (Client.Homes hides it from the owner)
+				local steal = Use.prompt(body, "Take", def.Name, 1.5, Enum.KeyCode.F)
+				steal.Name = "Steal"
+				steal.MaxActivationDistance = 7
+				Use.on(steal, body, function(player)
+					if live.gone or player == live.site.owner then
+						return
+					end
+					if give(player, kind, 1) == 1 then
+						took(player, live)
+						local index = table.find(live.site.records, live.record)
+						if index then
+							table.remove(live.site.records, index)
+						end
+						Machines.remove(live)
+					end
+				end)
+			end
+			show(live)
+		end,
+		look = function(live)
+			if d.Screen or d.Light then
+				local on = live.record.S.On ~= false
+				write(live.use, on and "Turn off" or "Turn on", def.Name)
+			else
+				live.use.Enabled = false -- nothing to do but sit on it (its own prompts) or look at it
+			end
+		end,
+		use = function(_player, live)
+			if d.Screen or d.Light then
+				live.record.S.On = live.record.S.On == false
+				show(live)
+			end
+		end,
+		empty = function()
+			return true
+		end,
+	}
+end
+for kind, def in Items do
+	if def.Decor then
+		KINDS[kind] = decor(kind)
+	end
+end
+
 -- Shelf, stash and the boxes you get back after an eviction -----------------------
 -- S = { Items = goods, Cash }
 local function showStore(player, live)
@@ -871,6 +974,9 @@ function Machines.build(site, record)
 		body.Material = Enum.Material.WoodPlanks -- a stash is just a few loose boards
 		if record.K == "FloorSafe" then -- a worn rug over the safe
 			body.Color, body.Material = Color3.fromRGB(96, 44, 38), Enum.Material.Fabric
+		elseif record.K == "Rug" then -- a cheap rug, faded
+			body.Size = Vector3.new(def.W, 0.08, def.D)
+			body.Color, body.Material = Color3.fromRGB(104, 46, 40), Enum.Material.Fabric
 		elseif record.K == "Vault" then -- a stained steel plate in the concrete
 			body.Color, body.Material = Color3.fromRGB(70, 70, 68), Enum.Material.DiamondPlate
 		end
@@ -892,6 +998,7 @@ function Machines.build(site, record)
 	model:SetAttribute("Power", def.Power)
 	model:SetAttribute("OwnerId", site.owner.UserId)
 	model:SetAttribute("Hidden", def.Hidden)
+	model:SetAttribute("Flat", def.Decor and def.Decor.Flat or nil)
 
 	local live = {
 		id = HttpService:GenerateGUID(false), site = site, record = record, def = def,

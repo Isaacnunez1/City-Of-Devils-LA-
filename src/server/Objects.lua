@@ -19,13 +19,15 @@ local Objects = {}
 local rng = Random.new()
 
 -- Benches -----------------------------------------------------------------------------
-local function bench(spot)
+local benches = {} -- each one keeps its "Sit" prompt right
+
+local function bench(spot, parent)
 	local seat = Instance.new("Seat")
 	seat.Name, seat.Size, seat.Transparency = "SitHere", Vector3.new(1.6, 0.4, 1.4), 1
 	seat.Anchored, seat.CanCollide, seat.CanQuery, seat.CanTouch = true, false, false, false
 	local hips = CFrame.lookAlong(Vector3.new(spot.seat.X, spot.pos.Y + Config.SeatHeight, spot.seat.Z), spot.look)
 	seat.CFrame = hips * CFrame.new(0, -1.2, 0)
-	seat.Parent = workspace.City
+	seat.Parent = parent or workspace.City
 	local prompt = Use.prompt(seat, "Sit", "")
 	prompt.MaxActivationDistance = 4.5
 	local sitting
@@ -63,6 +65,13 @@ local function bench(spot)
 		end
 	end)
 	return function() -- no "Sit" on somebody's lap
+		if not seat.Parent then
+			if sitting then
+				sitting:SetAttribute("Seated", nil)
+				sitting = nil
+			end
+			return false
+		end
 		prompt.Enabled = not seat.Occupant and not (spot.user and spot.user.there)
 	end
 end
@@ -126,8 +135,13 @@ local function trash(model, hold)
 	end)
 end
 
+-- Somewhere to sit on anything (Machines: a couch in your place). spot = { pos = the floor under it,
+-- seat = where the hips go (X, Z), look = the way you face }. Goes away with the parent.
+function Objects.seat(spot, parent)
+	table.insert(benches, bench(spot, parent))
+end
+
 function Objects.init()
-	local benches = {}
 	for _, spot in Residents.seats() do
 		table.insert(benches, bench(spot))
 	end
@@ -140,8 +154,10 @@ function Objects.init()
 	end
 	task.spawn(function()
 		while true do
-			for _, check in benches do
-				check()
+			for i = #benches, 1, -1 do
+				if benches[i]() == false then
+					table.remove(benches, i)
+				end
 			end
 			task.wait(0.5)
 		end

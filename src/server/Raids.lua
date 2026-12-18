@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Raid = require(ReplicatedStorage.Shared.Raid)
@@ -392,6 +393,22 @@ local function pack(raid) -- one thing at a time, out the door
 			Remotes.WorldSound:FireAllClients("Rummage", live.parts.Body.Position)
 			task.wait(0.9)
 		end
+	end
+	-- they found something, so they take the place apart: cushions cut open, the TV kicked in (Round 98)
+	local trashed = 0
+	for _, live in table.clone(raid.place.site and raid.place.site.live or {}) do
+		if live.def.Decor and not live.gone and rng:NextNumber() < Config.Decor.Wreck then
+			local index = table.find(live.site.records, live.record)
+			if index then
+				table.remove(live.site.records, index)
+			end
+			Remotes.WorldSound:FireAllClients("Rummage", live.parts.Body.Position)
+			Machines.remove(live)
+			trashed += 1
+		end
+	end
+	if trashed > 0 and raid.owner and raid.owner.Parent then
+		task.delay(9, Phone.text, raid.owner, "Landlord", ("They wrecked your furniture on the way out. %d %s, gone. I'm not paying for that either."):format(trashed, trashed == 1 and "piece" or "pieces"))
 	end
 end
 

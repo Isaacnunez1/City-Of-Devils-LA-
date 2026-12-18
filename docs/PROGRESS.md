@@ -73,7 +73,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **3. Then the owner's Dec 18 additions** (all approved; full rules in DESIGN.md section 13b), in this order:
    - [x] ~~Street races and takeovers (Redline makes cars faster; no betting)~~ (Round 96)
    - [x] ~~Dirty cash and clean cash, front businesses~~ (clean cash in Round 70, crews fighting over fronts in Round 97)
-   - [ ] Decorating your home
+   - [x] ~~Decorating your home~~ (Round 98)
    - [ ] Legit side jobs (tow truck, mechanic at Ray's, dockworker, taco truck)
    - [ ] Camera app and car radio
    - [ ] Crew tags and colors on held blocks
@@ -81,6 +81,33 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 98 (Dec 18, 2026): furniture for your place
+
+Your place can look lived in now.
+
+- **Seven pieces:** a couch ($320, three people can sit), a recliner ($140), a mattress on the floor ($110, two can sit), a coffee table ($80), a TV on a cheap stand ($450, turns on and off and lights the room blue), a floor lamp ($60, warm light, on and off) and a rug ($90). They're new 3D models, worn and stained to fit the look.
+- **Where to buy:** "Muebles", a used-furniture sale on the asphalt of the parking lot next to La Esquina Market, everything out on the ground with a hand-painted sign; buy at the folding table. Pawn shops also have a TV.
+- **Placing it:** exactly like a machine (from your items, inside your own place, R to turn). Rugs go under things. It stays with the home and is saved with it. Up to 20 pieces in one place, so phones stay fast. It can't go outside.
+- **Break-ins hurt more:** anyone who gets into your place can hold F to carry off the TV or a lamp (it's theft).
+- **Raids hurt more:** when the cops find something, they trash about half your furniture on the way out, and Lenny texts you about it.
+
+### How to test it
+1. Bring cash to the lot next to La Esquina Market and buy from the folding table.
+2. Go into your place, open your items and place the pieces. Put the rug down first, then the couch on it.
+3. Sit on the couch, turn the TV and the lamp on and off.
+4. With a friend: let them in, and they can carry off your TV.
+
+### What I tested
+I rented 485 Flats Ave, placed a rug, a TV, a lamp and the recliner, sat in the recliner, turned the TV off and on, and bought a lamp at the sale. No errors. I didn't run a full raid to see the furniture get trashed.
+
+### Choices I made
+- **Prices and weights** are guesses: the couch weighs 20 (you can carry it, barely, with little else). Everything is in `Shared.Items` (`Decor`).
+- **20 pieces a place, half trashed in a raid that finds something.** `Config.Decor`.
+- **Crew colors on the walls wait** for the crew colors item, later in this list.
+- **Fixed by me:** placing the new furniture models replaced the old couch and mattress that lie on the curbs all over the map. I put the originals back, so nothing on the map changed; the new ones are called Sofa and FloorBed inside the game files.
 
 ---
 
