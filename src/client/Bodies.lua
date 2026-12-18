@@ -109,6 +109,7 @@ local function stretch(limb, torso, goal, hand, amount)
 	set(limb.shoulder, socket:Inverse() * upper * s1)
 	set(limb.elbow, (upper * e0):Inverse() * lower * e1)
 	set(limb.wrist, hand and (lower * w0):Inverse() * CF(wrist) * hand * w1.Rotation or HOMEPOSE)
+	return wrist -- where it really got to: arms only reach so far
 end
 
 -- What people do with their hands when they're just standing there: where each wrist
@@ -334,6 +335,7 @@ Folks.watch(add)
 
 -- The gun in somebody else's hands: the slide, the pump, the magazine, and the hand
 -- doing it. Returns how the whole gun tips, and where the left hand has moved to.
+local LEFTREST = V3(-0.3, -0.24, 0.53) -- the left wrist at rest, from the gun's grip
 local function work(person, now)
 	local g = person.grips
 	local look = g.look
@@ -348,17 +350,23 @@ local function work(person, now)
 	local t = moving and now - g.stepAt or since
 	local rest = look.LeftBody and look.LeftBody * TOOL_SCALE or Vector3.zero
 	if not moving and not cycling and g.still then
-		return HOMEPOSE, rest
+		return HOMEPOSE, LEFTREST + rest, look.Left
 	end
 	g.still = not moving and not cycling
 	local doing = moving or cycling and look.Cycle or {}
+	-- how far the left arm came up short last time: the hand (and what it holds) stops there too
+	local miss = CF(g.miss or Vector3.zero)
 	for piece, joint in g.joints do
 		local track = doing.Parts and doing.Parts[piece]
-		joint.weld.C0 = track and g.origin * small(Motion.at(track, t)) * g.origin:Inverse() * joint.base or joint.base
+		local inHand = track and Weapons.held(doing)[piece]
+		inHand = inHand and t >= inHand.from and t <= inHand.to
+		joint.weld.C0 = track and (inHand and miss or HOMEPOSE) * g.origin * small(Weapons.piece(doing, piece, t)) * g.origin:Inverse() * joint.base or joint.base
 		local hide = doing.Hide and doing.Hide[piece]
 		joint.weld.Parent.LocalTransparencyModifier = hide and Motion.inside(hide, t) and 1 or 0
 	end
-	local left = V3(-0.1, -0.6, 0.4) -- out of sight, getting something
+	-- the left wrist rides with whichever hand piece is showing: same turn, same place, no lag
+	local held = g.tool.Grip:Inverse() -- the handle, seen from the gun
+	local left, which = LEFTREST + V3(-0.1, -0.6, 0.4), nil -- out of sight, getting something
 	for i, hand in g.list do
 		if i == 1 then
 			continue -- the one holding it stays put
@@ -369,14 +377,15 @@ local function work(person, now)
 		end
 		local shift = doing.Hands and doing.Hands[hand] and Motion.at(doing.Hands[hand], t) or HOMEPOSE
 		for _, piece in g.hands[hand] do
-			piece.weld.C0 = g.origin * small(shift) * g.origin:Inverse() * piece.base
+			piece.weld.C0 = (visible and miss or HOMEPOSE) * g.origin * small(shift) * g.origin:Inverse() * piece.base
 		end
 		g[hand] = visible
 		if visible then
-			left = shift.Position * TOOL_SCALE + (hand == "LeftMagazine" and V3(0, -0.2, 0) or rest)
+			local move = held * g.origin * small(shift) * g.origin:Inverse() * held:Inverse()
+			left, which = move * (LEFTREST + (hand == "LeftMagazine" and V3(0, -0.2, 0) or rest)), hand
 		end
 	end
-	return doing.Gun and small(Motion.at(doing.Gun, t)) or HOMEPOSE, left
+	return doing.Gun and small(Motion.at(doing.Gun, t)) or HOMEPOSE, left, which
 end
 
 -- Which way they're looking: players, wherever their camera points; everybody else,
@@ -510,11 +519,11 @@ RunService.PreSimulation:Connect(function(dt)
 			if armed and person.right and not person.grips then
 				grips(person, tool)
 			end
-			local pose, left = HOMEPOSE, Vector3.zero
+			local pose, left, which = HOMEPOSE, LEFTREST, nil
 			if person.grips then
 				local mine = character == Players.LocalPlayer.Character -- you see your own hands in first person
 				local g = person.grips
-				pose, left = work(person, now)
+				pose, left, which = work(person, now)
 				character.RightHand.LocalTransparencyModifier = 1
 				character.LeftHand.LocalTransparencyModifier = g.look.OneHand and 0 or 1
 				for hand, pieces in g.hands do
@@ -558,7 +567,13 @@ RunService.PreSimulation:Connect(function(dt)
 				person.pitch = ease(person.pitch or 0, character:GetAttribute("Pitch") or 0, 14, dt)
 				local up = CF(0.12, 1.28, 0) * ANG(person.pitch, 0, 0) * look.Body.Up * CF(0, 0, person.kick * 0.2 * thump) * ANG(person.kick * 0.22 * thump, 0, 0)
 				local low = look.Body.Low * ANG(person.pitch * 0.3, 0, 0)
-				person.leftSpot = (person.leftSpot or left):Lerp(left, 1 - math.exp(-22 * dt))
+				-- a different hand showing (support to magazine): ease across, then stay locked on
+				if which ~= person.leftWhich then
+					person.leftCarry = (person.leftSpot or left) - left
+					person.leftWhich = which
+				end
+				person.leftCarry = (person.leftCarry or Vector3.zero) * math.exp(-22 * dt)
+				person.leftSpot = left + person.leftCarry
 				if person.hold > 0.01 then
 					local a, b = ends(person.waist)
 					local c, d = ends(person.middle)
@@ -567,8 +582,16 @@ RunService.PreSimulation:Connect(function(dt)
 					local gunCF = CF(torso.Position - person.chest + torso:VectorToWorldSpace(V3(0, 0.7, 0)) - V3(0, 0.7, 0)) * low:Lerp(up, person.raise) * pose
 					local hand = gunCF * person.grip
 					local _, wrist = ends(person.right.wrist)
-					stretch(person.right, torso, hand * wrist.Position, hand.Rotation, person.hold)
-					stretch(person.left, torso, look.OneHand and torso * V3(-0.72, -0.5, -0.62) or gunCF * (V3(-0.3, -0.24, 0.53) + person.leftSpot), nil, person.hold)
+					local goal = hand * wrist.Position
+					local reached = stretch(person.right, torso, goal, hand.Rotation, person.hold)
+					-- the gun is where the right hand really got to, so the left hand goes there too
+					local real = CF((reached - goal) * person.hold) * gunCF
+					local want = real * person.leftSpot
+					local got = stretch(person.left, torso, look.OneHand and torso * V3(-0.72, -0.5, -0.62) or want, nil, person.hold)
+					if person.grips and not look.OneHand then
+						local short = person.hold > 0.9 and (got - want) or Vector3.zero
+						person.grips.miss = (real * person.grips.tool.Grip:Inverse()):VectorToObjectSpace(short)
+					end
 				end
 			end
 		end

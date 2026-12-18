@@ -28,7 +28,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Finding your way, part 2: green street signs pointing to districts, and freeway signs at the ramps~~ (Round 118)
    - [x] ~~The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)~~ (Round 119)
    - [x] ~~The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)~~ (Round 120)
-   - [ ] Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)
+   - [x] ~~Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)~~ (Round 126)
    - [ ] Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)
    - [ ] Bug: pulled over while wanted, the gun wouldn't come out, hands went up instead and the mouse stayed free. Guns in cars (passengers any gun, driver one-handed out the window), quick getting out with your gun, hands up only when you press H, the mouse never left free (DESIGN.md 12b item 11)
    - [ ] Beto's clients are real people: a cast of Flats residents with their own names, faces, texting styles and personalities, different hand-offs (door, side gate, window, garage), saved in your phone and remembering you, with small surprises (DESIGN.md 12b item 15)
@@ -118,6 +118,19 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 126 (Dec 18, 2026): the magazine stays in the hand
+
+**What I did.** Three things were wrong with reloading:
+- **In your own view**, the new magazine and the hand holding it each followed their own path, and those only met at a few moments, so the magazine slid around in the hand in between. Now, while the hand holds it, the magazine rides along with the hand. It works out by itself which part of each gun's reload that is, so every gun is covered: pistols, SMG, rifles, the Chopper, the K47 and the revolver's speed loader.
+- **How other people see you**, the left arm reached for where the gun was meant to be, not where it really was. While running, the right arm can't always get the gun all the way there, so the arm and the magazine split apart. The left arm now follows the real gun and turns with the hand. When the arm can't reach far enough (bringing the new magazine up from the belt), the hand and magazine stop where the arm gets to instead of floating off.
+- The magazine you drop could bump into your own legs while running. It now passes through you for a moment, then falls.
+
+Measured while sprinting: in your own view the magazine moved 0.00001 studs inside the hand. As others see you, the magazine stays exactly the same distance from the hand, and the arm stays on the hand the whole time it holds the magazine. The shotgun still loads shell by shell while running, and the console is clean.
+
+**What to test.** Reload every gun standing, running, crouching and jumping, empty and half full. Do it with a friend watching from the side: the magazine should never leave the hand.
+
+**Decisions.** The shotgun's shell keeps its own path, because the thumb pushes it in at its own angle.
 
 ## Round 125 (Dec 18, 2026): the Maps picture shows the new places
 

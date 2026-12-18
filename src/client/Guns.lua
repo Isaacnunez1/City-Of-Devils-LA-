@@ -185,7 +185,12 @@ local function act(event)
 	elseif what == "drop" then
 		local name = event[3]
 		local old = models[gun.kind][name]:Clone()
-		old.Anchored, old.CanCollide, old.CanQuery = false, true, false
+		old.Anchored, old.CanCollide, old.CanQuery = false, false, false
+		task.delay(0.3, function() -- clear of your own legs first, then it hits the ground
+			if old.Parent then
+				old.CanCollide = true
+			end
+		end)
 		old.CFrame = view.parts[name].part.CFrame
 		old.AssemblyLinearVelocity = -gun.cf.UpVector * 4 + rootVelocity()
 		old.AssemblyAngularVelocity = V3(2, 1, 3)
@@ -676,7 +681,7 @@ local function step(dt)
 			hidden = not (moving and tracks and tracks[name])
 		end
 		if tracks and tracks[name] then
-			at = cf * Motion.at(tracks[name], moving and t or since)
+			at = cf * (moving and Weapons.piece(moving, name, t) or Motion.at(tracks[name], since))
 		end
 		if gun.open and look.Empty[name] and not (moving and tracks and tracks[name]) and since > 0.025 then
 			at = cf * look.Empty[name]

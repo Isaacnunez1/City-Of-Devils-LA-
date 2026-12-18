@@ -440,6 +440,53 @@ function Weapons.hands(look)
 	return { look.Right or "RightGrip", look.Left, "LeftMagazine" }
 end
 
+-- Pieces that ride in the hand for part of a reload (the new magazine on its way in).
+-- While it's in the hand it follows the hand's own path, so the two can never drift
+-- apart between keys. Worked out from the data: the stretch where every hand key is the
+-- piece's key times the same grip. Returns { piece = { keys, off, from, to } }.
+local heldCache = setmetatable({}, { __mode = "k" })
+function Weapons.held(step)
+	if heldCache[step] then
+		return heldCache[step]
+	end
+	local out = {}
+	local hand = step.Hands and step.Hands.LeftMagazine
+	for piece, keys in hand and step.Parts or {} do
+		local at = {}
+		for _, key in keys do
+			at[key[1]] = key[2]
+		end
+		local off, from, to
+		for _, key in hand do
+			local p = at[key[1]]
+			if p then
+				local o = p:Inverse() * key[2]
+				if not off then
+					off, from, to = o, key[1], key[1]
+				elseif (o.Position - off.Position).Magnitude < 1e-3 and o.LookVector:Dot(off.LookVector) > 0.99999 and o.UpVector:Dot(off.UpVector) > 0.99999 then
+					to = key[1]
+				else
+					break
+				end
+			end
+		end
+		if off and to > from then
+			out[piece] = { keys = hand, off = off:Inverse(), from = from, to = to }
+		end
+	end
+	heldCache[step] = out
+	return out
+end
+
+-- Where a piece is at time t of a movement: in the hand while it's held, else its own track.
+function Weapons.piece(step, name, t)
+	local held = Weapons.held(step)[name]
+	if held and t >= held.from and t <= held.to then
+		return Motion.at(held.keys, t) * held.off
+	end
+	return Motion.at(step.Parts[name], t)
+end
+
 -- Wrist of the trigger hand, in gun space at the size other people see it.
 Weapons.TOOL_SCALE = 0.74
 Weapons.GRIP = V(0, -0.181, -0.026)
