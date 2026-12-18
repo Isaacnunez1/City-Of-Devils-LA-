@@ -997,108 +997,115 @@ local WH = { W = 58, D = 40, H = 20, Wall = 0.8, GateW = 11, GateH = 14, Floor =
 local BAYS = { -18.87, 0, 18.87 }
 B.WAREHOUSE, B.WH, B.BAYS = WAREHOUSE, WH, BAYS
 
+-- One warehouse with roll-up bays you rent. w = the frame (front = -Z), bays = bay centres along X,
+-- prefix = the address before the bay number. Also for other districts (BeltBuilder): B.warehouse.
+local function warehouse(f, w, title, bays, prefix)
+	local W, D, H, T = WH.W, WH.D, WH.H, WH.Wall
+	local metal = rgb(122, 132, 138)
+	local inner = metal:Lerp(rgb(70, 66, 60), 0.35)
+	local function wall(size, cf) -- corrugated steel, grimy outside, dark rust inside
+		local p = solid(f, size, cf, metal, M.CorrodedMetal)
+		grime(p, 0.12)
+		return p
+	end
+	-- the floor: one cracked slab, flush with the yard so a truck rolls straight in
+	local slab = solid(f, V(W, 0.2, D), w * at(0, WH.Floor - 0.1, 0), rgb(122, 118, 112), M.Concrete)
+	picture(slab, "GroundGrime", Enum.NormalId.Top, 23, 23, 0.05)
+	-- side and back walls, the two walls between the bays
+	wall(V(T, H, D), w * at(-W / 2 + T / 2, H / 2, 0))
+	wall(V(T, H, D), w * at(W / 2 - T / 2, H / 2, 0))
+	wall(V(W, H, T), w * at(0, H / 2, D / 2 - T / 2))
+	local between = (bays[2] + bays[1]) / 2
+	for _, x in { between, -between } do
+		solid(f, V(T, H, D - 2 * T), w * at(x, H / 2, 0), inner, M.CorrodedMetal)
+	end
+	-- the front: posts between the gates and a deep header over them
+	local edges = { -W / 2 }
+	for _, x in bays do
+		table.insert(edges, x - WH.GateW / 2)
+		table.insert(edges, x + WH.GateW / 2)
+	end
+	table.insert(edges, W / 2)
+	for k = 1, #edges, 2 do
+		local a, b = edges[k], edges[k + 1]
+		wall(V(b - a, WH.GateH, T), w * at((a + b) / 2, WH.GateH / 2, -D / 2 + T / 2))
+	end
+	wall(V(W, H - WH.GateH, T), w * at(0, (H + WH.GateH) / 2, -D / 2 + T / 2))
+	-- the roof: flat tar deck with a low pitch on top, a lip all round
+	solid(f, V(W + 0.6, 0.6, D + 0.6), w * at(0, H + 0.3, 0), rgb(70, 66, 64), M.Concrete)
+	solid(f, V(W + 2, 3, D / 2 + 0.6), w * at(0, H + 2.1, -D / 4), rgb(104, 92, 84), M.Metal, "WedgePart")
+	solid(f, V(W + 2, 3, D / 2 + 0.6), w * at(0, H + 2.1, D / 4) * turn(pi), rgb(104, 92, 84), M.Metal, "WedgePart")
+	deco(f, V(W, 0.4, D), w * at(0, H - 0.2, 0), rgb(54, 52, 50), M.Metal) -- the underside you see from inside
+	-- outside: ribs, high windows, tags and weeds on the long walls
+	for i = 1, 4 do
+		local s, len = side(w, W, D, i)
+		for x = -len / 2 + 1.5, len / 2 - 1, 4 do
+			if i ~= 1 then
+				deco(f, V(0.5, H - 2, 0.4), s * at(x, H / 2 + 1, -0.1), metal:Lerp(WHITE, 0.12), M.Metal)
+			end
+		end
+		if i ~= 1 then
+			for x = -len / 2 + 8, len / 2 - 7, 10 do
+				window(f, s * at(x, H - 4, 0), 7, 2.6, DARK)
+			end
+			scrawl(f, s, len, i == 2 and 3 or 2)
+			weeds(f, s, len)
+		end
+	end
+	local front = side(w, W, D, 1)
+	for x = -W / 2 + 1, W / 2 - 1, 3.4 do
+		deco(f, V(0.4, H - WH.GateH - 0.6, 0.4), front * at(x, (H + WH.GateH) / 2, -0.1), metal:Lerp(WHITE, 0.12), M.Metal)
+	end
+	words(deco(f, V(30, 3.4, 0.4), front * at(0, H - 2.2, -0.35), rgb(40, 44, 52), M.Metal), title, rgb(240, 190, 70), Enum.Font.GothamBlack, nil, true)
+	for i, x in bays do
+		-- the gate: a steel curtain that rolls up into the drum box over it (tag RollUp: Server.Doors)
+		local gate = model(f, "Gate")
+		local steel = rgb(128, 136, 138)
+		local face = w * at(x, WH.Floor, -D / 2 + T / 2)
+		local curtain = solid(gate, V(WH.GateW, WH.GateH, 0.3), face * at(0, WH.GateH / 2, 0), steel, M.Metal)
+		curtain.Name = "Curtain"
+		picture(curtain, "WallGrime", Enum.NormalId.Back, 11, WH.GateH, 0.2)
+		for y = WH.GateH - 0.7, 0.9, -1.1 do -- the slats ride up with it (Client.Doors)
+			deco(gate, V(WH.GateW - 0.2, 0.14, 0.1), face * at(0, y, -0.18), steel:Lerp(DARK, 0.35), M.Metal)
+		end
+		deco(gate, V(WH.GateW, 0.4, 0.4), face * at(0, 0.25, -0.1), steel:Lerp(DARK, 0.4), M.Metal) -- the bottom bar
+		tag(gate, "RollUp")
+		gate.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the curtain and its slats arrive together
+		deco(f, V(WH.GateW + 1.4, 2.2, 1.8), w * at(x, WH.GateH + 1.1, -D / 2 + T + 0.9), rgb(84, 86, 90), M.Metal) -- the drum, inside
+		for _, s in { -1, 1 } do
+			deco(f, V(0.5, WH.GateH, 0.6), w * at(x + s * (WH.GateW / 2 + 0.25), WH.Floor + WH.GateH / 2, -D / 2 - 0.25), rgb(60, 62, 66), M.Metal) -- the guide rails
+			solid(f, V(0.9, 3.2, 0.9), w * at(x + s * (WH.GateW / 2 + 1.1), 1.6, -D / 2 - 0.7), rgb(206, 166, 40), M.Metal) -- bollards
+		end
+		words(deco(f, V(3, 2.4, 0.2), front * at(x, WH.GateH + 2.2, -0.4), rgb(222, 176, 40), M.Metal), tostring(i), DARK)
+		wallLamp(f, front * at(x + WH.GateW / 2 + 2.2, WH.GateH + 1.2, -0.5))
+		-- inside the bay: two tube lights, oil stains, a drain, the floor you rent (Room: Server.Property)
+		for _, z in { -6, 9 } do
+			local tube = deco(f, V(1.2, 0.4, 7), w * at(x, H - 2.6, z), rgb(220, 222, 210), M.Neon)
+			deco(f, V(0.1, 2, 0.1), w * at(x, H - 1.4, z - 3), DARK, M.Metal)
+			deco(f, V(0.1, 2, 0.1), w * at(x, H - 1.4, z + 3), DARK, M.Metal)
+			local light = Instance.new("PointLight")
+			light.Range, light.Brightness, light.Color, light.Shadows = 26, 0.75, rgb(236, 240, 214), true
+			light.Parent = tube
+		end
+		for k = 1, 3 do
+			local stain = deco(f, V(rng:NextNumber(3, 6), 0.05, rng:NextNumber(2, 5)), w * at(x + rng:NextNumber(-4, 4), WH.Floor + 0.03, rng:NextNumber(-10, 12)) * turn(rng:NextNumber(0, 3)), rgb(46, 44, 42), M.SmoothPlastic)
+			stain.Transparency = 0.45
+		end
+		deco(f, V(1.6, 0.06, 1.6), w * at(x, WH.Floor + 0.03, 4), rgb(40, 40, 42), M.DiamondPlate)
+		local room = deco(f, V(bays[2] - bays[1] - T, 0.2, D - 2 * T), w * at(x, WH.Floor + 0.1, 0), DARK)
+		room.Name, room.Transparency = "Room", 1
+		room:SetAttribute("Kind", "Warehouse")
+		room:SetAttribute("Address", prefix .. i)
+		tag(room, "HomeRoom")
+	end
+end
+B.warehouse = warehouse
+
 function B.blockNorthWest() -- the warehouse where the box job starts
 	return stage("NW_Warehouse", function(f)
 		local c = at(-140, CURB, -140)
 		ground(f, c, rgb(158, 154, 148), M.Asphalt)
-		local w, W, D, H, T = WAREHOUSE, WH.W, WH.D, WH.H, WH.Wall
-		local metal = rgb(122, 132, 138)
-		local inner = metal:Lerp(rgb(70, 66, 60), 0.35)
-		local function wall(size, cf) -- corrugated steel, grimy outside, dark rust inside
-			local p = solid(f, size, cf, metal, M.CorrodedMetal)
-			grime(p, 0.12)
-			return p
-		end
-		-- the floor: one cracked slab, flush with the yard so a truck rolls straight in
-		local slab = solid(f, V(W, 0.2, D), w * at(0, WH.Floor - 0.1, 0), rgb(122, 118, 112), M.Concrete)
-		picture(slab, "GroundGrime", Enum.NormalId.Top, 23, 23, 0.05)
-		-- side and back walls, the two walls between the bays
-		wall(V(T, H, D), w * at(-W / 2 + T / 2, H / 2, 0))
-		wall(V(T, H, D), w * at(W / 2 - T / 2, H / 2, 0))
-		wall(V(W, H, T), w * at(0, H / 2, D / 2 - T / 2))
-		local between = (BAYS[2] + BAYS[1]) / 2
-		for _, x in { between, -between } do
-			solid(f, V(T, H, D - 2 * T), w * at(x, H / 2, 0), inner, M.CorrodedMetal)
-		end
-		-- the front: posts between the gates and a deep header over them
-		local edges = { -W / 2 }
-		for _, x in BAYS do
-			table.insert(edges, x - WH.GateW / 2)
-			table.insert(edges, x + WH.GateW / 2)
-		end
-		table.insert(edges, W / 2)
-		for k = 1, #edges, 2 do
-			local a, b = edges[k], edges[k + 1]
-			wall(V(b - a, WH.GateH, T), w * at((a + b) / 2, WH.GateH / 2, -D / 2 + T / 2))
-		end
-		wall(V(W, H - WH.GateH, T), w * at(0, (H + WH.GateH) / 2, -D / 2 + T / 2))
-		-- the roof: flat tar deck with a low pitch on top, a lip all round
-		solid(f, V(W + 0.6, 0.6, D + 0.6), w * at(0, H + 0.3, 0), rgb(70, 66, 64), M.Concrete)
-		solid(f, V(W + 2, 3, D / 2 + 0.6), w * at(0, H + 2.1, -D / 4), rgb(104, 92, 84), M.Metal, "WedgePart")
-		solid(f, V(W + 2, 3, D / 2 + 0.6), w * at(0, H + 2.1, D / 4) * turn(pi), rgb(104, 92, 84), M.Metal, "WedgePart")
-		deco(f, V(W, 0.4, D), w * at(0, H - 0.2, 0), rgb(54, 52, 50), M.Metal) -- the underside you see from inside
-		-- outside: ribs, high windows, tags and weeds on the long walls
-		for i = 1, 4 do
-			local s, len = side(w, W, D, i)
-			for x = -len / 2 + 1.5, len / 2 - 1, 4 do
-				if i ~= 1 then
-					deco(f, V(0.5, H - 2, 0.4), s * at(x, H / 2 + 1, -0.1), metal:Lerp(WHITE, 0.12), M.Metal)
-				end
-			end
-			if i ~= 1 then
-				for x = -len / 2 + 8, len / 2 - 7, 10 do
-					window(f, s * at(x, H - 4, 0), 7, 2.6, DARK)
-				end
-				scrawl(f, s, len, i == 2 and 3 or 2)
-				weeds(f, s, len)
-			end
-		end
-		local front = side(w, W, D, 1)
-		for x = -W / 2 + 1, W / 2 - 1, 3.4 do
-			deco(f, V(0.4, H - WH.GateH - 0.6, 0.4), front * at(x, (H + WH.GateH) / 2, -0.1), metal:Lerp(WHITE, 0.12), M.Metal)
-		end
-		words(deco(f, V(30, 3.4, 0.4), front * at(0, H - 2.2, -0.35), rgb(40, 44, 52), M.Metal), "RUST ST WAREHOUSE", rgb(240, 190, 70), Enum.Font.GothamBlack, nil, true)
-		for i, x in BAYS do
-			-- the gate: a steel curtain that rolls up into the drum box over it (tag RollUp: Server.Doors)
-			local gate = model(f, "Gate")
-			local steel = rgb(128, 136, 138)
-			local face = w * at(x, WH.Floor, -D / 2 + T / 2)
-			local curtain = solid(gate, V(WH.GateW, WH.GateH, 0.3), face * at(0, WH.GateH / 2, 0), steel, M.Metal)
-			curtain.Name = "Curtain"
-			picture(curtain, "WallGrime", Enum.NormalId.Back, 11, WH.GateH, 0.2)
-			for y = WH.GateH - 0.7, 0.9, -1.1 do -- the slats ride up with it (Client.Doors)
-				deco(gate, V(WH.GateW - 0.2, 0.14, 0.1), face * at(0, y, -0.18), steel:Lerp(DARK, 0.35), M.Metal)
-			end
-			deco(gate, V(WH.GateW, 0.4, 0.4), face * at(0, 0.25, -0.1), steel:Lerp(DARK, 0.4), M.Metal) -- the bottom bar
-			tag(gate, "RollUp")
-			gate.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the curtain and its slats arrive together
-			deco(f, V(WH.GateW + 1.4, 2.2, 1.8), w * at(x, WH.GateH + 1.1, -D / 2 + T + 0.9), rgb(84, 86, 90), M.Metal) -- the drum, inside
-			for _, s in { -1, 1 } do
-				deco(f, V(0.5, WH.GateH, 0.6), w * at(x + s * (WH.GateW / 2 + 0.25), WH.Floor + WH.GateH / 2, -D / 2 - 0.25), rgb(60, 62, 66), M.Metal) -- the guide rails
-				solid(f, V(0.9, 3.2, 0.9), w * at(x + s * (WH.GateW / 2 + 1.1), 1.6, -D / 2 - 0.7), rgb(206, 166, 40), M.Metal) -- bollards
-			end
-			words(deco(f, V(3, 2.4, 0.2), front * at(x, WH.GateH + 2.2, -0.4), rgb(222, 176, 40), M.Metal), tostring(i), DARK)
-			wallLamp(f, front * at(x + WH.GateW / 2 + 2.2, WH.GateH + 1.2, -0.5))
-			-- inside the bay: two tube lights, oil stains, a drain, the floor you rent (Room: Server.Property)
-			for _, z in { -6, 9 } do
-				local tube = deco(f, V(1.2, 0.4, 7), w * at(x, H - 2.6, z), rgb(220, 222, 210), M.Neon)
-				deco(f, V(0.1, 2, 0.1), w * at(x, H - 1.4, z - 3), DARK, M.Metal)
-				deco(f, V(0.1, 2, 0.1), w * at(x, H - 1.4, z + 3), DARK, M.Metal)
-				local light = Instance.new("PointLight")
-				light.Range, light.Brightness, light.Color, light.Shadows = 26, 0.75, rgb(236, 240, 214), true
-				light.Parent = tube
-			end
-			for k = 1, 3 do
-				local stain = deco(f, V(rng:NextNumber(3, 6), 0.05, rng:NextNumber(2, 5)), w * at(x + rng:NextNumber(-4, 4), WH.Floor + 0.03, rng:NextNumber(-10, 12)) * turn(rng:NextNumber(0, 3)), rgb(46, 44, 42), M.SmoothPlastic)
-				stain.Transparency = 0.45
-			end
-			deco(f, V(1.6, 0.06, 1.6), w * at(x, WH.Floor + 0.03, 4), rgb(40, 40, 42), M.DiamondPlate)
-			local room = deco(f, V(BAYS[2] - BAYS[1] - T, 0.2, D - 2 * T), w * at(x, WH.Floor + 0.1, 0), DARK)
-			room.Name, room.Transparency = "Room", 1
-			room:SetAttribute("Kind", "Warehouse")
-			room:SetAttribute("Address", "Rust St Warehouse #" .. i)
-			tag(room, "HomeRoom")
-		end
+		warehouse(f, WAREHOUSE, "RUST ST WAREHOUSE", BAYS, "Rust St Warehouse #")
 		-- the yard: the box job's corner, containers, the old freight truck parked along the fence
 		truck(f, c * at(-28, 0, 37) * turn(-pi / 2), rgb(156, 44, 36), "DIABLO FREIGHT")
 		container(f, c * at(34, 0, -28), rgb(148, 62, 44))
@@ -2638,6 +2645,7 @@ B.tools = {
 	palm = palm, plantedTree = plantedTree, hydrant = hydrant, trashCan = trashCan, bench = bench, dumpster = dumpster, busStop = busStop, car = car, junk = junk,
 	lowWall = lowWall, powerPole = powerPole, wire = wire,
 	model = model, prop = prop, stage = stage, streetLamp = streetLamp, wallLamp = wallLamp, fence = fence, weeds = weeds, scrawl = scrawl, graffiti = graffiti,
+	container = container, crate = crate, truck = truck, wreck = wreck, window = window, side = side,
 }
 
 

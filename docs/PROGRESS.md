@@ -62,7 +62,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
    - [x] Step 3: ~~Hwy 66, the checkpoint, the dirt back road and La Línea's streets~~ (done, Round 42). ~~The places out in the desert (gas station, motel, ranch, airstrip)~~ (Round 75). ~~Truck runs~~ (Round 76)
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
-   - [ ] Step 5: The Industrial Belt
+   - [ ] Step 5: The Industrial Belt: ~~streets, warehouses to rent, rail yard, junkyard, sheds~~ (Round 80). Next: blocks to take, people, more buildings
    - [ ] Step 6: Port Diablo
    - [ ] Step 7: Kingsdale, then Jade Row
    - [ ] Step 8: Downtown
@@ -83,6 +83,29 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 80 (Dec 17, 2026): The Industrial Belt
+
+Map step 5: the strip between the ocean and the river channel, north of the port, is built. It replaces the faraway shapes that stood there.
+
+- **Streets on The Flats' grid:**
+  - North-south: Seawall Rd along the seawall, Foundry Ave, and Channel Rd along the river.
+  - East-west: Smelter St, Boxcar St, Tallow St, Rivet St, Cinder St and Gantry St.
+  - The D1 freeway crosses the belt, and P4 runs down the middle of its south half. Both now have openings with short ramps wherever a street meets them, so you can drive in and out.
+- **Four warehouses with 12 bays to rent,** the same as the Rust St Warehouse: Boxcar St, Tallow St, Rivet St Storage and Cinder St. Each has three roll-up gates, a room behind each gate, and a yard with containers.
+- **Rail yard:** four tracks on gravel with ties, boxcars and tank cars on them, railroad crossing signs at the streets, a loading platform and a yard office you can walk into.
+- **Seawall Auto Parts & Salvage:** a junkyard behind rusty sheet-metal walls, rows of dead cars (some stacked two high), stacks of tires, an office trailer and an engine hoist.
+- **Pacific Scrap Metal:** piles of twisted steel and a magnet crane.
+- **Steel sheds you can walk into:** Diablo Steel & Iron, Canal Machine Works and the recycler. Some of their gates are locked.
+- **Truck yard:** semi cabs, trailers, a box truck and the dispatcher's shack.
+- **The ocean side** has a concrete seawall with rocks and a fence. The river side and the north end are fenced. There are sodium streetlamps, power lines and trash along the curbs.
+- **Tested:** looked at it from above and at street level. In a play test, all 12 new bays had their gate, a rent prompt and a room behind, the same as Rust St. Drove a car down Seawall Rd straight across D1. No errors.
+- **Decisions:**
+  - There are 13 blocks, not 14. P4 swings across the last block on its way to the port, so that one is just dirt.
+  - The new warehouses cost the same as Rust St. The design calls the belt "cheap warehouses", so I can lower their rent if you want.
+  - The freeways cross the belt at street level here, like an expressway with intersections.
+- **Not yet (next round):** taking the belt's blocks over, people working there, and more buildings so it looks less empty.
+- **To test:** drive in from D1, rent a bay on Tallow St and back a box truck into it, and walk around the rail yard and the junkyard.
 
 ## Round 79 (Dec 17, 2026): Barrio Ceniza comes alive
 

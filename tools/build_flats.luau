@@ -1826,7 +1826,7 @@ local FAR = {
 	{ "Downtown", -490, 350, -1380, -960, "towers" },
 	{ "Jade Row", 490, 1050, -1330, -960, "mid" },
 	{ "Kingsdale", -910, -490, -350, 210, "low" }, -- the first column is the far side of Kingsdale Ave, already there
-	{ "Industrial Belt", -1380, -1045, -1380, -380, "sheds" },
+	-- (the Industrial Belt is built now: tools/build_belt.luau)
 }
 F.FAR = FAR
 
