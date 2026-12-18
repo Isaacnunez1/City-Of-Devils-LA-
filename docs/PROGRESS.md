@@ -11,6 +11,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ## Next up
 **000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
+   - [ ] FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place (DESIGN.md 12b item 13)
    - [ ] ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district
    - [ ] NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up
    - [ ] A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)
