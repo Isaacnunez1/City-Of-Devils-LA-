@@ -10,9 +10,11 @@ local PathfindingService = game:GetService("PathfindingService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(script.Parent.Remotes)
 local Looks = require(script.Parent.Looks)
 
@@ -220,7 +222,7 @@ function Person:go(goal, speed)
 	self:stand()
 	self.trip += 1
 	local trip = self.trip
-	self.humanoid.WalkSpeed = speed or self.pace
+	self.humanoid.WalkSpeed = People.legs(self, speed or self.pace)
 	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = false, AgentCanClimb = false, WaypointSpacing = 10 })
 	local ok = pcall(path.ComputeAsync, path, self.root.Position, goal)
 	local points = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or { { Position = goal } }
@@ -454,7 +456,46 @@ function People.stun(model, seconds)
 	return self
 end
 
+-- Breath: the same as a player's (Config.StaminaSeconds of running, Config.StaminaRecoverSeconds
+-- to get it back, and out of it you walk until a quarter is back). Model attribute Winded.
+function People.legs(self, speed) -- the speed they can really do right now
+	return self.winded and math.min(speed, Config.WalkSpeed) or speed
+end
+
+local function breathe(dt)
+	for model, self in everyone do
+		local humanoid, root = self.humanoid, self.root
+		if humanoid and root and humanoid.Health > 0 then
+			local running = humanoid.WalkSpeed > Config.RunsAbove and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > Config.RunsAbove * 0.6
+			self.breath = math.clamp((self.breath or 1) + (running and -dt / Config.StaminaSeconds or dt / Config.StaminaRecoverSeconds), 0, 1)
+			if self.breath <= 0 and not self.winded then
+				self.winded = true
+				model:SetAttribute("Winded", true)
+			elseif self.winded and self.breath > Config.CatchBreath then
+				self.winded = nil
+				model:SetAttribute("Winded", nil)
+				if self.wanted and humanoid.WalkSpeed == Config.WalkSpeed then
+					humanoid.WalkSpeed = self.wanted -- back up to what they were doing
+				end
+				self.wanted = nil
+			end
+			if self.winded and humanoid.WalkSpeed > Config.WalkSpeed then
+				self.wanted = humanoid.WalkSpeed
+				humanoid.WalkSpeed = Config.WalkSpeed
+			end
+		end
+	end
+end
+
 function People.init()
+	local since = 0
+	RunService.Heartbeat:Connect(function(dt)
+		since += dt
+		if since >= 0.2 then
+			breathe(since)
+			since = 0
+		end
+	end)
 	task.spawn(function()
 		for i = 1, FACES do
 			local ok, model = pcall(Looks.npc, nil, i * 37, false, i)

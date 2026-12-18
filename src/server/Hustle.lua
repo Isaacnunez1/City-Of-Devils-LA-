@@ -429,7 +429,11 @@ function Hustle.init()
 		end
 		walkOut(player, jail)
 	end
-	Jail.onPhase = function(now)
+	local prior = Jail.onPhase -- (Server.Inside: rent)
+	Jail.onPhase = function(now, was)
+		if prior then
+			task.spawn(prior, now, was)
+		end
 		if now ~= "Count" or rng:NextNumber() >= H.Shake.Chance then
 			return
 		end

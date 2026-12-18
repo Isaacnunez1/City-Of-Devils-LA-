@@ -148,7 +148,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	if breath <= 0 then
 		winded = true
-	elseif breath > 0.25 then
+	elseif breath > Config.CatchBreath then
 		winded = false
 	end
 	local ahead = not Guns.current() or wish:Dot(workspace.CurrentCamera.CFrame.LookVector) > 0.25 -- nobody sprints backwards

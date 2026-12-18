@@ -177,6 +177,9 @@ local function enter(player)
 	move(player, cell(player))
 	task.spawn(Looks.change, player)
 	Remotes.notify(player, County.Name .. ": " .. long(jail.Left) .. " for " .. jail.Why .. ".")
+	if Jail.onEnter then -- (Server.Inside: who already knows you)
+		task.delay(4, Jail.onEnter, player, jail)
+	end
 end
 
 -- walk = out through the property cage and the front door, instead of straight onto the street
@@ -1020,6 +1023,9 @@ local function finishBooking(player, byClerk)
 		end
 	end)
 	Remotes.notify(player, County.Name .. ": " .. sentence .. ".")
+	if Jail.onEnter then -- (Server.Inside: who already knows you)
+		task.delay(6, Jail.onEnter, player, jail)
+	end
 end
 
 walkOut = function(player, title, text)

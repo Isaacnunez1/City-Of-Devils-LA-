@@ -25,6 +25,9 @@ local Inventory = require(script.Parent.Inventory)
 local Jail = require(script.Parent.Jail)
 local Remotes = require(script.Parent.Remotes)
 local Reputation = require(script.Parent.Reputation)
+local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local Orgs = require(script.Parent.Orgs)
+local War = require(script.Parent.War)
 
 local I = County.Inside
 local L = I.Lines
@@ -33,6 +36,7 @@ local Inside = {}
 
 local rng = Random.new()
 local warned = {} -- [player] = when they were last told off at a table
+local collecting = {} -- [player] = { one = the inmate asking for rent }
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -99,6 +103,24 @@ function Inside.add(player, amount, why)
 	end
 end
 Jail.onRespect = Inside.add
+
+-- Where a player is from: the district of the first place they rent with a door on the map.
+local function homeOf(player)
+	local ok, Property = pcall(require, script.Parent.Property)
+	if not ok then
+		return nil
+	end
+	for _, place in Property.placesOf(player) do
+		local door = place.door
+		if typeof(door) == "Instance" and door:IsA("BasePart") then
+			local group = I.From[Hoods.district(door.Position)]
+			if group then
+				return group
+			end
+		end
+	end
+	return nil
+end
 
 -- A shot-caller's favor: asked once, then done when you come back with it.
 local function favor(player, one, say, boss)
@@ -174,7 +196,7 @@ Jail.onTalk = function(player, one, say, plain)
 		elseif key == "join" then
 			if s.Group and s.Group ~= gk then
 				say(L.Other:format(I.Groups[s.Group].Name))
-			elseif s.Respect < I.Join then
+			elseif s.Respect < (gk == homeOf(player) and I.Join or I.JoinOther) then
 				say(L.NotYet)
 			else
 				s.Group = gk
@@ -184,6 +206,186 @@ Jail.onTalk = function(player, one, say, plain)
 		end
 	end)
 	return true
+end
+
+-- Walking in: your name, your neighborhood and your crew get there before you do.
+Jail.onEnter = function(player, jail)
+	local s = mine(player)
+	if not s or not jail or jail.Met then
+		return
+	end
+	jail.Met = true
+	local rep = Reputation.of(player)
+	local floor = 0
+	for _, step in I.Arrive do
+		if rep >= step[1] then
+			floor = step[2]
+		end
+	end
+	local rank, extra = Orgs.rankOf(player), 0
+	for _, step in I.Rank do
+		if rank >= step[1] then
+			extra = step[2]
+		end
+	end
+	floor += extra
+	local said = 0
+	local function tell(text)
+		said += 1
+		task.delay(said * 4, function()
+			if player.Parent and Jail.inside(player) then
+				Remotes.notify(player, text)
+			end
+		end)
+	end
+	if floor > s.Respect then
+		s.Respect = floor -- not Earned: the street already knew this
+		show(player)
+		tell(L.Heard)
+	end
+	local home = homeOf(player)
+	jail.From = home
+	local g = home and I.Groups[home]
+	if g and rep >= I.Kite and (not s.Group or s.Group == home) then
+		s.Group = home
+		show(player)
+		tell(L.Kite:format(g.Boss, g.Name))
+	elseif g and not s.Group then
+		tell(L.Homies:format(g.Name, g.Boss))
+	end
+	local org = Orgs.of(player)
+	if org then
+		for _, other in Players:GetPlayers() do
+			local theirs = other ~= player and Jail.inside(other) and Orgs.of(other)
+			if theirs == org then
+				tell(L.Crew:format(other.DisplayName))
+				Remotes.notify(other, L.Crew:format(player.DisplayName))
+			elseif theirs and War.fighting(org, theirs) then
+				tell(L.War:format(other.DisplayName))
+				Remotes.notify(other, L.War:format(player.DisplayName))
+			end
+		end
+	end
+end
+
+-- Rent: nobody vouched for you, so somebody from a group comes to collect. Pay, or fight.
+local function collector(near)
+	local best, far = nil, math.huge
+	for _, one in Jail.crowd do
+		local gk, _, boss = groupOf(one.who.Key)
+		if gk and not boss and not one.guard and not one.post and not one.borrowed and one.person:alive() then
+			local d = (one.person.root.Position - near).Magnitude
+			if d < far then
+				best, far = one, d
+			end
+		end
+	end
+	if best then
+		best.borrowed = true
+		best.until_ = os.clock() + 3600
+		best.person.model:SetAttribute("Act", nil)
+	end
+	return best
+end
+
+local function collect(player)
+	local jail = Jail.inside(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not jail or jail.Rent or jail.NoRent or collecting[player] or not root or Jail.now() ~= "Free" then
+		return
+	end
+	if player:GetAttribute("Protected") then -- (fists can't touch a new player, so nobody asks)
+		return
+	end
+	local one = collector(root.Position)
+	if not one then
+		return
+	end
+	local R, RL = I.Rent, L.Rent
+	collecting[player] = { one = one }
+	local person = one.person
+	local function done()
+		if collecting[player] and collecting[player].one == one then
+			collecting[player] = nil
+		end
+		Jail.giveBack(one)
+	end
+	for _ = 1, 3 do -- walk up to them, wherever they went
+		root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root or not person:alive() or not Jail.inside(player) then
+			done()
+			return
+		end
+		if (person.root.Position - root.Position).Magnitude < 5 then
+			break
+		end
+		person:go(root.Position + (person.root.Position - root.Position).Unit * 3, 7)
+	end
+	root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not person:alive() or not Jail.inside(player) or (person.root.Position - root.Position).Magnitude > 9 then
+		done()
+		return
+	end
+	person:face(root.Position)
+	local function fight(line)
+		person:say(line)
+		local c = collecting[player]
+		if c then
+			c.fighting = true
+		end
+		Brawl.fight(person, player)
+		task.delay(30, done) -- however it went
+	end
+	local answered = false
+	Dialog.open(player, person.root, one.who.Name, pick(RL.Ask), {
+		{ "pay", RL.Pay },
+		{ "refuse", RL.Refuse },
+		{ "broke", RL.Broke },
+	}, function(key)
+		answered = true
+		if not Jail.inside(player) then
+			done()
+			return
+		end
+		if key == "pay" then
+			if Goods.count(Inventory.goods(player), R.Pay) >= R.Price then
+				Inventory.takeGoods(player, R.Pay, R.Price)
+				jail.Rent = true
+				person:say(pick(RL.Paid))
+				done()
+			else
+				fight(RL.NoSoup)
+			end
+		else
+			fight(pick(RL.Fight))
+		end
+	end, function()
+		if not answered then -- walked off on him
+			answered = true
+			fight(pick(RL.Fight))
+		end
+	end)
+	task.delay(R.Answer, function()
+		if not answered and collecting[player] and collecting[player].one == one then
+			answered = true
+			Dialog.close(player)
+			fight(pick(RL.Fight))
+		end
+	end)
+end
+Inside.collect = collect -- (test hook)
+
+local function rentDue(now)
+	if now ~= "Free" then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		local jail = Jail.inside(player)
+		local s = mine(player)
+		if jail and s and jail.Met and not jail.Rent and not jail.NoRent and not s.Group and s.Respect < I.Rent.Below and rng:NextNumber() < I.Rent.Chance then
+			task.delay(rng:NextNumber(I.Rent.Wait[1], I.Rent.Wait[2]), collect, player)
+		end
+	end
 end
 
 -- Walking out: the street hears about it.
@@ -206,9 +408,25 @@ Brawl.onKnock = function(fromModel, model)
 	local loser = Players:GetPlayerFromCharacter(model)
 	if winner and Jail.inside(winner) then
 		Inside.add(winner, I.Gain.Fight, "a fight")
+		local c = collecting[winner]
+		if c and c.one.person.model == model then -- put the rent man on the floor
+			Jail.inside(winner).NoRent = true
+			collecting[winner] = nil
+			task.delay(2, Remotes.notify, winner, L.Rent.Won)
+		end
 	end
 	if loser and Jail.inside(loser) then
 		Inside.add(loser, -I.Lose.Lost, "a fight")
+		local c = collecting[loser]
+		if c and c.one.person.model == fromModel then -- he takes it off you
+			local have = math.min(Goods.count(Inventory.goods(loser), I.Rent.Pay), I.Rent.Price)
+			if have > 0 then
+				Inventory.takeGoods(loser, I.Rent.Pay, have)
+			end
+			Jail.inside(loser).Rent = true
+			collecting[loser] = nil
+			task.delay(2, Remotes.notify, loser, L.Rent.Took:format(c.one.who.Name))
+		end
 	end
 end
 
@@ -289,8 +507,16 @@ function Inside.init()
 			task.wait(1)
 		end
 	end)
+	local before = Jail.onPhase
+	Jail.onPhase = function(now, was)
+		if before then
+			task.spawn(before, now, was)
+		end
+		rentDue(now)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		warned[player] = nil
+		collecting[player] = nil
 	end)
 end
 

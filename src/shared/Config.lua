@@ -107,8 +107,11 @@ return {
 	JumpBreath = 0.07, -- share of your breath
 	ClimbBreath = 0.12,
 	ClimbHeight = 4.5, -- the highest thing you can get over
-	StaminaSeconds = 14, -- sprinting flat out
+	-- Breath is the same for everybody: players (Client.Movement), people and cops (Server.People)
+	StaminaSeconds = 24, -- sprinting flat out (owner, Dec 18: was 14, players got tired too fast)
 	StaminaRecoverSeconds = 9,
+	CatchBreath = 0.25, -- out of breath, you walk until this much is back
+	RunsAbove = 13, -- a person moving faster than this is running (Server.People)
 
 	-- Carrying and storing
 	CarryLimit = 30, -- total weight you can walk around with: goods, guns and cash

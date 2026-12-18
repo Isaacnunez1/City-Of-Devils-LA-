@@ -414,7 +414,7 @@ end
 local function chase(unit, goal, close)
 	local person = unit.person
 	local humanoid, root = person.humanoid, person.root
-	local legs = os.clock() < (unit.slow or 0) and 5 or unit.who.Legs
+	local legs = People.legs(person, os.clock() < (unit.slow or 0) and 5 or unit.who.Legs) -- (cops get winded too)
 	if close and os.clock() > (unit.around or 0) then
 		person:stand()
 		person.trip += 1
@@ -474,7 +474,7 @@ local function fight(unit, player, root, humanoid, away)
 	person.trip += 1
 	local aside = room(unit)
 	if away > 20 + unit.index % 10 * 4 then
-		person.humanoid.WalkSpeed = unit.who.Legs * 0.8
+		person.humanoid.WalkSpeed = People.legs(person, unit.who.Legs * 0.8)
 		person.humanoid:MoveTo(root.Position)
 	else
 		person.humanoid.WalkSpeed = 8

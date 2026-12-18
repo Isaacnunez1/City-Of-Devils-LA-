@@ -69,7 +69,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Dominoes and chess for bragging rights, the library (pages that teach you something), letters~~ (Round 139)
    - [x] ~~People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out~~ (Round 140)
    - [x] ~~Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns~~ (Round 141)
-   - [ ] Politics inside (owner, Dec 18): your name on the street walks in before you do. Street reputation and your crew set how each group treats you at booking ("Where you from?"): somebody gets looked after, a nobody gets tested. Groups stay made up and by neighborhood (no real gangs, no race), following how LA County jail really runs: shot-callers, your own people looking after you, keep-aways, paying rent, kites
+   - [x] ~~Politics inside (owner, Dec 18): your name on the street walks in before you do. Street reputation and your crew set how each group treats you at booking ("Where you from?"): somebody gets looked after, a nobody gets tested. Groups stay made up and by neighborhood (no real gangs, no race), following how LA County jail really runs: shot-callers, your own people looking after you, keep-aways, paying rent, kites~~ (Round 142)
    - [ ] People you knew outside: residents you robbed, shot at or snitched on hold a grudge, people you helped or paid owe you. Some of them get arrested and are inside when you are (from `Known`): grudges come at you, favors look out for you
    - [ ] The paranoia stays: a group puts a hit on you (coordinated shank attacks from people you didn't see coming), fights between groups that turn into a riot in the dayroom or the yard, and lockdown when it gets too crazy (everybody to their cells, COs in riot gear, no yard, searches after)
    - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
@@ -131,6 +131,33 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 142 (Dec 18, 2026): County Jail, step 10: politics inside, and stamina for everybody
+
+**What I did**
+- Your name walks in before you do. Right after booking, what the street knows about you sets the respect you start with: Heard of = 4, Known = 10, Feared = 18, Notorious = 26, Devil = 40, plus 6 if you're a Captain or higher in a crew (12 for a Kingpin). It's a starting point, not a bonus: it never adds to respect you already earned inside. You get a lock-screen line: "People in here already know your name."
+- Where you're from counts. The group is picked by the district of the first place you rent: The Flats and Kingsdale → the Flats (Cruz); Barrio Ceniza, Jade Row and Cresta Heights → Ceniza (Tito); Industrial Belt and Downtown → the Harbor (Moses). If you're at least "Heard of" on the street, your shot-caller sends a kite ("Heard you landed. You eat with the Flats. Nobody touches you.") and you're in their group straight away. Otherwise you're told who your people are and who runs them. A group from somewhere else wants 25 respect before you can eat with them (your own: 10).
+- Your crew: anybody from your crew who's inside when you get there hears about it, and you hear about them. If someone from a crew you're at war with is inside, you both get warned: "Nobody's gonna split you up. Watch your back."
+- Rent: if nobody vouches for you (no group, under 10 respect), sometime during free time a group member walks up and wants two soups. Pay and you're left alone for the rest of your stay. Refuse, say you've got nothing, or walk off, and he fights you. Knock him out and nobody asks you again; get knocked out and he takes what soup you have.
+- **Stamina (your message):** players now sprint 24 seconds before running out of breath (was 14). People on the street, inmates and cops now have exactly the same breath: same 24 seconds, same 9 seconds to get it back, and out of breath everybody slows to a walk until a quarter of it is back. So a cop chasing you on foot gets tired too, and you can outlast one.
+- Fixed a bug from Round 140: knocking somebody out in jail never counted for respect (the fight code looked for the wrong hook). It counts now.
+
+**Tested in Studio**
+- Street rep 130 with a home in The Flats: respect went to 18, joined the Flats, and the kite from Cruz came after the booking lines.
+- Rent with no group: Wires walked up and asked. Refusing started a fight (his punches landed, health 100 → 65). In another run Junebug asked. Knocking him out gave "Nobody's asking you for rent again." and he didn't come back. Knockouts now add respect.
+- Breath: an inmate running at speed 18 lost breath at about 1/24 a second, slowed to 9 when it ran out, and sped back up once a quarter had come back.
+- Console clean.
+
+**What to test**
+- Sprint in The Flats: about 24 seconds before you're winded.
+- Run from a cop on foot for a while: he should slow down too.
+- Get booked with a rented home and some street reputation, and watch your lock screen after booking.
+- With no home and no name, wait through free time in the dayroom for the rent man.
+
+**Decisions**
+- Where you're from comes from your first rented home. If you rent nothing you're nobody's, which is how the rent test happens.
+- A new player still under protection is never asked for rent, because fists can't touch them.
+- I kept rent to once per stay, paid in soups (the same currency as the commissary and the hustles). No gambling and no real gangs: the three groups are still made up and split by neighborhood.
 
 ## Round 141 (Dec 18, 2026): County Jail, step 9: hustles
 

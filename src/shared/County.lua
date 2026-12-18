@@ -210,7 +210,21 @@ return {
 			Harbor = { Name = "the Harbor", Boss = "Moses", Members = { "Wires" }, Table = 3 },
 		},
 		Levels = { { 0, "new" }, { 10, "known" }, { 25, "respected" }, { 50, "somebody" } },
-		Join = 10, -- respect before a shot-caller lets you sit with them
+		Join = 10, -- respect before your own neighborhood's shot-caller lets you sit with them
+		JoinOther = 25, -- and before a group from somewhere else does
+		-- Where you're from: the district of the first place you rent. No place = nobody's.
+		From = {
+			["The Flats"] = "Flats", Kingsdale = "Flats",
+			["Barrio Ceniza"] = "Ceniza", ["Jade Row"] = "Ceniza", ["Cresta Heights"] = "Ceniza",
+			["Industrial Belt"] = "Harbor", Downtown = "Harbor",
+		},
+		-- Your name walks in before you do: street reputation (Config.Names steps) -> respect you
+		-- start a stay with, at least. A floor, not a gift: it never adds to what you already have.
+		Arrive = { { 0, 0 }, { 15, 4 }, { 50, 10 }, { 120, 18 }, { 250, 26 }, { 500, 40 } },
+		Rank = { { 5, 6 }, { 7, 12 } }, -- crew rank (Captain and up, Kingpin) adds this to the floor
+		Kite = 15, -- street reputation before your own shot-caller sends for you
+		-- Rent: somebody with no group and little respect gets asked to pay, once a stay, at a free hour.
+		Rent = { Pay = "Soup", Price = 2, Below = 10, Chance = 0.7, Wait = { 6, 20 }, Answer = 25 },
 		Gain = { Hoops = 2, Tables = 1, Fight = 3, Favor = 4, Job = 0.25 }, -- what each is worth
 		Lose = { Table = 2, Lost = 1 }, -- sitting at a table that isn't yours, getting knocked out
 		Carry = 0.5, -- of what you earned in a stay, how much the street hears about when you walk out
@@ -237,6 +251,22 @@ return {
 			Missing = "Come back when you got it.",
 			Owed = "We're good. I don't forget.",
 			Wrong = { "That seat's taken. Don't sit there again.", "You lost? That's not your table.", "Get up. Now." },
+			Heard = "People in here already know your name.",
+			Kite = "A kite comes down the tier, folded small. From %s: \"Heard you landed. You eat with %s. Nobody touches you.\"",
+			Homies = "There's %s people in here. Their shot-caller is %s.",
+			Crew = "%s from your crew is in here too.",
+			War = "%s is in here, and your crews are at war. Nobody's gonna split you up. Watch your back.",
+			Rent = {
+				Ask = { "You new? Everybody pays rent in here. Two soups.", "Nobody vouched for you. That means you pay. Two soups.", "Rent's due, new guy. Two soups and nobody bothers you." },
+				Pay = "Pay two soups",
+				Refuse = "\"I don't pay nobody.\"",
+				Broke = "\"I got nothing.\"",
+				Paid = { "Smart. You're good for now.", "See? Easy. Nobody touches you." },
+				NoSoup = "You don't got two soups. Then you got hands. Let's see 'em.",
+				Fight = { "Then let's see.", "Wrong answer.", "Okay. We do it the other way." },
+				Took = "%s took what you had.",
+				Won = "Nobody's asking you for rent again.",
+			},
 			Level = "People inside see you as %s now.",
 			Carried = "Word from County got out before you did.",
 		},
