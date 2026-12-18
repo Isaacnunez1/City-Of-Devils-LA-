@@ -16,7 +16,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~The LA side of the border populated: Frontera West, from Fence Row to the river~~ (Round 45)
    - [ ] The Flats' home streets re-laid tight (see Round 45: the blocks are already full of rentable homes, their yards and shop parking, so this means rebuilding those blocks around the homes, not filling gaps)
    - [x] ~~The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it~~ (Round 46)
-   - [ ] Border patrol and county sheriffs watching the border area for smugglers and anything suspicious
+   - [x] ~~Border patrol and county sheriffs watching the border area for smugglers and anything suspicious~~ (Round 47)
    - [ ] Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks (the port's own step moves up)
    - [ ] More rentable homes in the packed-in houses (they're shut for now)
 
@@ -35,6 +35,28 @@ Newest round first. Each round says what was built, how to test it, and the choi
 
 ---
 
+## Round 47 (Dec 17, 2026): border patrol and county sheriffs
+
+**What's new**
+- **Border agents** in olive green with tactical vests and caps (Agent Whitfield, Agent Morrow, Agent Delgado) walk the fence line: behind Frontera West and Fence Row in the west, and along Hwy 66 and at the booths by La Línea in the east.
+- **County deputies** in tan shirts and dark green pants (Deputy Harlan, Deputy Cole, Deputy Ochoa) walk the streets behind the fence: Frontera St and La Línea.
+- Both work like the city cops: they see guns and wanted people, order hands up, tase, cuff, and can be paid off (some more easily than others). Each has their own lines. Talk to one when you're clean and they'll say something. While somebody is near, up to 3 agents and 2 deputies are about on each stretch. They walk off 40 seconds after everyone has left.
+- **Their trucks.** Two white agent SUVs with a green stripe drive Hwy 66 past La Línea, and an old tan-and-green sheriff's sedan drives Frontera St from the river to Fence Row. They have headlights and a slow red and blue glow at night (no siren). A truck sees you like a police car does: wanted, or a gun out, and they're on you.
+- **The fence.** Hang around within 16 studs of the border fence (anywhere but the crossing) and an agent who can see you tells you to move ("Hey! Off the fence line!"). Still there 14 seconds later and you're charged with *hanging around the border fence*: a small charge, and they come over. Climb the fence and the sensors go off: the nearest one comes running, and if they see you on the other side you're wanted for *climbing the border fence*.
+- **Drones.** When the patrol lights catch your drone, the nearest agent or deputy goes looking for the pilot ("Drone on the line! Find the pilot!").
+
+**How to test**
+- Walk along Hwy 66 by La Línea, or along Frontera St. You should see agents at the fence and deputies on the street within about 10 seconds, and the trucks go by every minute or so.
+- Stand right at the fence away from the crossing: you get told to move, then charged.
+- Climb the fence: an agent comes, orders hands up and cuffs you. (Tested: Agent Delgado did exactly that.)
+- On a phone: 60 fps on the emulated Galaxy A06 at the border, with no errors.
+
+**Choices I made**
+- A new player under protection only gets the warning at the fence, never the charge. Climbing the fence is a real crime and ends protection like any other.
+- Standing around anywhere near the crossing (the checkpoint, the walkway, the shops past it) is fine: that's where people are supposed to be.
+- The trucks are scenery that sees, like the freeway cars: every phone draws them from the server clock, so they cost nothing and can't be stolen or hit. Real ones you can chase come with the truck runs.
+- Agents and deputies use the city's police uniform pieces, dyed. The trucks were made with Studio's mesh maker, with no text and no logos.
+
 ## Round 46 (Dec 17, 2026): the border crossing comes alive
 
 **What's new**
@@ -52,7 +74,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - The people and vendors only exist while a player is within about 330 studs of the crossing, like everybody else.
 - You can't get onto the walkway or into Mexico through the crossing building. Its doors are the other country's, and the walkway is fenced. The way across is still the gap the back road uses.
 - The cars in line are scenery. The truck runs will use these same lanes and the inspection bay with real trucks later.
-- **Next:** border patrol and county sheriffs watching the border area.
+- **Next:** border patrol and county sheriffs watching the border area (done, Round 47).
 
 ## Round 45 (Dec 17, 2026): Frontera West, and shop rows
 

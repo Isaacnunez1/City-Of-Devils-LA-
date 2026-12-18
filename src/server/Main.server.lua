@@ -55,6 +55,7 @@ local Needs = require(script.Parent.Needs)
 local Deliveries = require(script.Parent.Deliveries)
 local Drones = require(script.Parent.Drones)
 local Crossing = require(script.Parent.Crossing)
+local BorderWatch = require(script.Parent.BorderWatch)
 
 -- The server decides when you spawn (after your save has loaded).
 Players.CharacterAutoLoads = false
@@ -109,6 +110,7 @@ Needs.init()
 Deliveries.init()
 Drones.init()
 Crossing.init()
+BorderWatch.init() -- after Patrol: it adds its trucks to what police cars see
 Death.onDeath(Wanted.drop)
 
 local function onPlayerAdded(player)

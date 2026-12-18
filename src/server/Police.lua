@@ -449,7 +449,7 @@ local function fight(unit, player, root, humanoid, away)
 	end
 	person.trip += 1
 	local aside = room(unit)
-	if away > 20 + unit.index * 4 then
+	if away > 20 + unit.index % 10 * 4 then
 		person.humanoid.WalkSpeed = unit.who.Legs * 0.8
 		person.humanoid:MoveTo(root.Position)
 	else
@@ -472,13 +472,13 @@ end
 local function wander(unit)
 	local person = unit.person
 	local near = {}
-	for _, corner in People.corners do
+	for _, corner in unit.posts or People.corners do -- border units keep to their own posts
 		local away = (corner - person.root.Position).Magnitude
-		if away > 30 and away < 150 and corner ~= unit.was then
+		if (unit.posts and away > 12 or away > 30 and away < 150) and corner ~= unit.was then
 			table.insert(near, corner)
 		end
 	end
-	unit.was = pick(near)
+	unit.was = #near > 0 and pick(near) or person.root.Position
 	unit.walk = task.spawn(function()
 		person:go(unit.was + Vector3.new(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-1.5, 1.5)), 6.4)
 		person.model:SetAttribute("Act", rng:NextNumber() < 0.5 and "Arms" or nil)
@@ -610,6 +610,7 @@ local function drive(unit)
 	end
 end
 
+local enlist
 local function hire(position, beat, target)
 	local free = {}
 	for i in Law.Cops do
@@ -625,11 +626,15 @@ local function hire(position, beat, target)
 		return nil
 	end
 	local index = pick(free)
-	local who = Law.Cops[index]
-	local person = People.make(position, templates[index])
+	return enlist(position, Law.Cops[index], templates[index], { index = index, beat = beat, target = target })
+end
+
+-- Anybody with a badge: city cops, and the border agents and deputies (Server.BorderWatch).
+function enlist(position, who, template, unit)
+	local person = People.make(position, template)
 	person.brave, person.cop, person.pace = true, who, 6.4
 	person.humanoid.MaxHealth, person.humanoid.Health = 160, 160 -- the vest
-	local unit = { person = person, who = who, index = index, beat = beat, target = target, blind = {} }
+	unit.person, unit.who, unit.blind = person, who, {}
 	table.insert(units, unit)
 	person.onHit = function(player)
 		hot[player] = os.clock() + Law.Hot
@@ -667,6 +672,10 @@ local function hire(position, beat, target)
 end
 
 Police.hire = hire
+-- A unit that keeps to its own posts and never leaves on its own. index: above 10 (not a city cop).
+function Police.post(position, who, template, index, posts)
+	return enlist(position, who, template, { index = index, beat = "post", posts = posts })
+end
 
 -- Who's where ---------------------------------------------------------------------------------
 Wanted.copSees = function(player)
@@ -799,7 +808,11 @@ end
 
 local sent = 0
 local function dispatch() -- more of them, if you're worth it
-	if os.clock() < sent or #units >= #Law.Cops then
+	local city = 0
+	for _, unit in units do
+		city += unit.index <= #Law.Cops and 1 or 0
+	end
+	if os.clock() < sent or city >= #Law.Cops then
 		return
 	end
 	for _, player in Players:GetPlayers() do
@@ -891,7 +904,7 @@ function Police.init()
 		while true do
 			local beat = 0
 			for _, unit in units do
-				beat += unit.beat and unit.person:alive() and 1 or 0
+				beat += unit.beat == true and unit.person:alive() and 1 or 0
 			end
 			if beat < Config.BeatCops and os.clock() > short and #Players:GetPlayers() > 0 then
 				short = os.clock() + 45 -- a dead one isn't replaced right away

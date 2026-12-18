@@ -91,7 +91,14 @@ local SWAT_KIND = { name = "Swat", face = { "Serious", "Squint", "Angry" }, wear
 
 local DETECTIVE_KIND = { name = "Detective", face = { "Goatee", "Tired" }, wear = {
 	Shoes = { "BlackKicks" }, Bottom = { "GreyJeans" }, Top = { "GreyTee" }, Layer = { "Leather" }, Carry = { "DutyBelt" }, Hair = { "Buzz", "Taper" } } }
-local ISSUED = { Cop = COP_KIND, Swat = SWAT_KIND, Detective = DETECTIVE_KIND }
+local AGENT_KIND = { name = "Agent", face = { "Serious", "Squint", "Neutral", "Tired" }, wear = {
+	Shoes = { "DutyBoots" }, Bottom = { "LinePants" }, Top = { "LineShirt" }, Layer = { "DutyPouches", false }, Hat = { "LineCap", false },
+	Carry = { "DutyBelt" }, Hair = { "Buzz", "Taper" } } }
+
+local DEPUTY_KIND = { name = "Deputy", face = { "Serious", "Squint", "Goatee", "Tired" }, wear = {
+	Shoes = { "DutyBoots" }, Bottom = { "SheriffPants" }, Top = { "SheriffShirt" }, Layer = { false, false, "DutyVest" }, Hat = { false, "DutyCap" },
+	Carry = { "DutyBelt" }, Hair = { "Buzz", "Waves", "Taper" } } }
+local ISSUED = { Cop = COP_KIND, Swat = SWAT_KIND, Detective = DETECTIVE_KIND, Agent = AGENT_KIND, Deputy = DEPUTY_KIND }
 
 local INMATE_KIND = { name = "Inmate", face = { "Tired", "Scar", "Squint", "Goatee", "OldTear", "TearTattoo", "FaceTattoo", "Bruised" }, wear = {
 	Shoes = { "Slides", "OldSneakers" }, Bottom = { "JailPants" }, Top = { "JailShirt", "JailShirt", "DirtyTank", "WhiteTank" }, Hair = { "Bald", "Buzz", "Cornrows", "ShortDreads", "Waves", "FadeDreads" } } }
@@ -507,17 +514,17 @@ function Looks.npc(who, seed, calm, turn)
 		kind = woman and WOMAN_KIND or kindOf(pick, true)
 	end
 	if ISSUED[who] then
-		woman, kind = who == "Cop" and calm == "her", ISSUED[who]
+		woman, kind = (who == "Cop" or who == "Agent" or who == "Deputy") and calm == "her", ISSUED[who]
 	end
 	if who == "Inmate" then
 		woman, kind = false, INMATE_KIND
 	end
 	local wear = cast and cast.wear or outfit(pick, kind)
-	if who == "Cop" and woman then
+	if ISSUED[who] and woman then
 		wear.Hair, wear.Hat = "Cornrows", nil
 	end
 	local skin = SKIN[cast and cast.skin or pick:NextInteger(1, #SKIN)]
-	local face = cast and cast.face or chosen(pick, who == "Cop" and woman and WOMAN_KIND.face or kind.face)
+	local face = cast and cast.face or chosen(pick, ISSUED[who] and woman and WOMAN_KIND.face or kind.face)
 	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(woman and WOMAN or MAN, skin, wear, face), Enum.HumanoidRigType.R15)
 	if not ok then
 		model = Players:CreateHumanoidModelFromDescriptionAsync(describe(MAN, skin, {}), Enum.HumanoidRigType.R15)

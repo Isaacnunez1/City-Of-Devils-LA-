@@ -37,6 +37,8 @@ Law.Crimes = {
 	Cop = { Name = "attacking the police", Heat = 90 },
 	Escape = { Name = "breaking out of County", Heat = 120 },
 	Smuggling = { Name = "smuggling over the border", Heat = 40, Every = 60 },
+	Fence = { Name = "hanging around the border fence", Heat = 14, Every = 90 },
+	Crossing = { Name = "climbing the border fence", Heat = 48, Every = 30 },
 	CopDown = { Name = "killing a cop", Heat = 170 },
 }
 
@@ -92,6 +94,68 @@ Law.Cops = {
 		Idle = { "We got a problem here?", "Every plate on this block comes back dirty.", "Move along." },
 		Stop = { "On the ground! Do it!", "I swear, if you run!" }, Caught = "Ran out of road, huh?", No = "Keep your money. You'll need it for bail.", Yes = "This never happened." },
 }
+
+-- The border (Server.BorderWatch): agents in olive green, county deputies in tan. Same rules as the city
+-- cops (seeing, orders, taser, cuffs, money), only they stay down here. Their trucks are Client.Linewatch.
+Law.Border = {
+	Agents = {
+		{ Name = "Agent Whitfield", Seed = 211, Greed = 0.1, Nerve = 0.8, Legs = 18.8,
+			Idle = { "Step back from the fence.", "Nothing to see down here. Keep walking.", "You live around here? Then you know the rules." },
+			Stop = { "Border patrol! Stop!", "Stop right there!" }, Caught = "On your knees. Hands where I can see them.", No = "That's a federal charge now.", Yes = "I was looking the other way. Go." },
+		{ Name = "Agent Morrow", Seed = 223, Greed = 0.55, Nerve = 0.6, Legs = 17.8,
+			Idle = { "Hot one today.", "Twelve hours on this fence. Don't make it thirteen.", "Your car's been parked there a long time. Whose is it?" },
+			Stop = { "Hey! Get back here!", "Border patrol! Don't run!" }, Caught = "Easy. Desert's no place to run. So. What do we do with you?", No = "Out here that buys you nothing.", Yes = "Get out of my sight. Don't come back to this fence." },
+		{ Name = "Agent Delgado", Seed = 239, Greed = 0.3, Nerve = 0.9, Legs = 19.2, Her = true,
+			Idle = { "Buenas. Move along.", "I see the same faces at this fence every night. Yours is one of them.", "Whatever you're waiting for, it's not coming." },
+			Stop = { "Alto! Stop!", "Stop! Border patrol!" }, Caught = "Hands behind your back. Don't make this worse.", No = "Try that on somebody who needs it.", Yes = "Vete. Now." },
+	},
+	Deputies = {
+		{ Name = "Deputy Harlan", Seed = 251, Greed = 0.7, Nerve = 0.55, Legs = 17,
+			Idle = { "County's got this stretch. Not the city. Remember that.", "Heard there's money moving through here. You heard that?", "Slow down. Everybody down here's in a hurry." },
+			Stop = { "Sheriff's department! Stop!", "Don't you run from me!" }, Caught = "There we go. Now, you and me can work something out.", No = "That's not working something out.", Yes = "Pleasure. Stay off my road." },
+		{ Name = "Deputy Cole", Seed = 263, Greed = 0.2, Nerve = 0.75, Legs = 18.4,
+			Idle = { "Evening.", "I patrol from the river to the desert. Long drive. Short temper.", "Seen any drones? Little things with lights?" },
+			Stop = { "Sheriff! Stop!", "Stop! You're not getting far!" }, Caught = "Turn around. Hands on your head.", No = "That's going in the report. Every dollar.", Yes = "One time. Don't make it two." },
+		{ Name = "Deputy Ochoa", Seed = 277, Greed = 0.45, Nerve = 0.65, Legs = 18, Her = true,
+			Idle = { "Everything good here?", "My tía lives on this street. I'm watching it.", "Take your business somewhere else." },
+			Stop = { "Sheriff's department! Freeze!", "Stop! Now!" }, Caught = "That's it. It's over. Give me your hands.", No = "Put it away before I count it.", Yes = "I didn't see you. Walk." },
+	},
+	Agent = 3, Deputy = 2, -- how many are about while somebody's near
+	Fence = { Near = 16, Warn = 8, Charge = 22 }, -- studs from the fence, seconds before the warning and the charge
+	FenceWarn = { "Step away from the fence!", "Back up! Away from the fence!", "Hey! Off the fence line!", "Move along. Now." },
+	Drone = { "Drone on the line! Find the pilot!", "Got a drone! Pilot's close!", "Light it up! Find who's flying it!" },
+	-- Their trucks drive loops (x, z): east on the south lane, back on the north one. Where each one is comes
+	-- from the server's clock, so every device and the server agree without sending anything.
+	Trucks = {
+		{ Kind = "Agent", Speed = 30, Start = 0, Points = { { 520, 475 }, { 1330, 475 }, { 1330, 461 }, { 520, 461 } } }, -- Hwy 66 past La Línea
+		{ Kind = "Agent", Speed = 30, Start = 0.5, Points = { { 520, 475 }, { 1330, 475 }, { 1330, 461 }, { 520, 461 } } },
+		{ Kind = "Deputy", Speed = 26, Start = 0.2, Points = { { -900, 356 }, { 370, 356 }, { 370, 344 }, { -900, 344 } } }, -- Frontera St
+	},
+	Sees = 75, -- how far a truck sees (at night: two thirds)
+}
+
+-- Where truck i is at time t: x, z, and which way it faces (a unit Vector3).
+function Law.truckAt(i, t)
+	local truck = Law.Border.Trucks[i]
+	local points = truck.Points
+	local total = 0
+	for k = 1, #points do
+		local a, b = points[k], points[k % #points + 1]
+		total += math.abs(b[1] - a[1]) + math.abs(b[2] - a[2])
+	end
+	local s = (t * truck.Speed + truck.Start * total) % total
+	for k = 1, #points do
+		local a, b = points[k], points[k % #points + 1]
+		local length = math.abs(b[1] - a[1]) + math.abs(b[2] - a[2])
+		if s <= length then
+			local f = s / length
+			local dx, dz = b[1] - a[1], b[2] - a[2]
+			return a[1] + dx * f, a[2] + dz * f, Vector3.new(dx, 0, dz).Unit
+		end
+		s -= length
+	end
+	return points[1][1], points[1][2], Vector3.zAxis
+end
 
 -- What they do about it. Hands up: cuffs. Anything else: the taser. A gun out, or shots fired: they shoot to kill.
 Law.Hands = { "Put your hands up!", "Hands up! Put your hands up!", "Put your hands up! Now!", "Hands! Let me see your hands!" }

@@ -369,4 +369,21 @@ for _, d in DENTS do
 	end
 end
 
+-- The border trucks Client.Linewatch drives (generated Dec 17): mesh, texture, size. Front faces -Z.
+local lineTrucks = folder(ReplicatedStorage, "LineTrucks")
+for _, t in { { "AgentTruck", 125885502556938, 79947894247181, V(7.84, 7.014, 13.324) }, { "SheriffCar", 84149273063462, 125352818483949, V(6.907, 6.048, 13.614) } } do
+	local old = lineTrucks:FindFirstChild(t[1])
+	if old then
+		old:Destroy()
+	end
+	local model = Instance.new("Model")
+	model.Name = t[1]
+	local body = AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. string.format("%d", t[2])), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	body.Name, body.Size, body.TextureID = "Body", t[4], "rbxassetid://" .. string.format("%d", t[3])
+	body.Anchored, body.CanCollide, body.CanTouch, body.CanQuery = true, false, false, false
+	body.Parent = model
+	model.PrimaryPart = body
+	model.Parent = lineTrucks
+end
+
 return "models and surfaces rebuilt"
