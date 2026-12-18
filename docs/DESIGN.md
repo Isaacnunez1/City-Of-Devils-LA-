@@ -366,6 +366,13 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
    - **Visits and calls:** players outside can book a visit from the phone and come to the visiting room; calls from the dayroom phones to your crew.
    - **Getting out:** your time, bail, your crew paying, laundry time (exists), the drain (exists), and bigger escape plans with help from outside (the laundry truck, a transfer from the infirmary). When your time is done you get your property bag back and walk out the gate to the bus stop.
    - The numbers (sentence lengths, pay, prices) stay in `Shared.County`, as now.
+15. **Beto's clients, real people (owner, 2026-12-18):** the texts are too samey ("told my cousin you'd come through"), and whoever comes to the door is a random face with a stock thank-you. Make every client a person:
+   - **A cast of clients who live in The Flats,** ideally the same residents who walk around the neighborhood (`Server.Lives`), so you see them on the street later and they know you. Each has a name, a face and clothes that stay the same, a home, a voice, and their own way of texting (spelling, emojis or none, short or long, Spanish or English).
+   - **Personalities, for example:** the impatient one who texts "??" after two minutes; the paranoid one who wants it left by the side gate and only opens a crack; the grandma who gives you a plate or a cold drink with the money (fills hunger or thirst); the big tipper; the cheapskate who tries to pay less (you can push back); the gamer who never comes out and sends his little brother; the mechanic who has you bring it into his garage; the woman who checks the box before she pays; the guy who isn't home and tells you to wait or come back; the night-shift nurse who only answers in the evening.
+   - **Different hand-offs:** front door, porch, through a window, side gate, back alley, garage, a car out front, a neighbor taking it in. Dogs bark, music plays inside, kids answer the door.
+   - **They remember you:** the first order comes through Beto ("Beto gave me your number"); after that the client is saved in your phone under their own name and texts you directly. Fast, careful deliveries make them like you (better tips, more orders, sometimes a tip-off or a favor); late or lost boxes make them stop ordering or complain to Beto (less trust).
+   - **Small surprises, now and then:** a client tries to stiff you, a cop car is parked on their street so they tell you to circle the block, the wrong person opens the door, a client asks for a second box tomorrow.
+   - Keep it inside The Flats for beginners, and keep the boxes as stereos, sneakers and car parts (section 14).
 
 ## 13. Also planned (approved)
 
