@@ -346,6 +346,11 @@ These replace `docs/art/main-hud.png` and `main-hud-full.png` wherever they disa
    - **What a fight does:** fists hurt, but they don't kill. Take enough hits and you're knocked out: on the ground for about 10 seconds, then you get up hurt. While someone is knocked out they can be robbed (hands-up rules). Only weapons can finish somebody.
    - **It's a crime:** starting a fight is assault, with a little heat if a cop or camera sees it; defending yourself isn't. New-player protection still applies.
    - **People fight back:** NPCs who get hit fight, run or call it in, depending on who they are, and the street fights in "happenings" use the same fist moves.
+11. **Pulled over with a 4-star wanted level, the owner couldn't pull a gun:** the item bar hides in cars ("no guns from behind the wheel"), so the number keys did nothing, the "hands up" choice came up instead, and the mouse was set free so you couldn't aim. Fix:
+   - **Guns work in cars.** Passengers can shoot out of the windows with any gun. The driver can only use one-handed guns (pistols, the revolver, small SMGs) out of the side window, and steers badly while doing it. The item bar shows in cars, with what can't be used there greyed out. Shooting from a car is a crime like any shooting.
+   - **Getting out fast:** pressing the key to get out while cops are on you is quick (no slow door animation), and you can have your gun out as you step out.
+   - **Hands up is only ever on purpose:** it only goes up when you press H (or tap its button). Nothing else (number keys, the cop's order, getting out of the car) raises your hands for you, and the cop's order never takes control away from you: you choose to give up, run or fight.
+   - **The mouse is never left free by mistake:** when the hands-up card or any prompt closes, aiming and the camera come straight back. Test the whole scene: driving wanted, cops box you in, try to shoot, try to give up, try to run, on PC, phone and controller.
 
 ## 13. Also planned (approved)
 
