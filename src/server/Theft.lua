@@ -321,7 +321,7 @@ Cars.lock = function(car, jimmy, wire, part)
 		car.model:SetAttribute("Open", true)
 		if picked then
 			Remotes.WorldSound:FireAllClients("CarDoor", part.Position)
-			if rng:NextNumber() < Hot.PickBreaks then
+			if rng:NextNumber() < Hot.PickBreaks * (who:GetAttribute("ReadLocks") and 0.5 or 1) then -- the locks book (Server.Tables)
 				Inventory.takeGoods(who, "Lockpick", 1)
 				Remotes.notify(who, "The pick snapped in the lock. Door's open, though.")
 			end

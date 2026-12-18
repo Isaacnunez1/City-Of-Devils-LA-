@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local County = require(ReplicatedStorage.Shared.County)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Goods = require(ReplicatedStorage.Shared.Goods)
@@ -137,7 +138,8 @@ function Inventory.weekLeft(player)
 	if not data.Quiet or data.Quiet.W ~= week then
 		data.Quiet = { W = week, N = 0 }
 	end
-	return math.max(Config.Clean.Week - data.Quiet.N, 0)
+	local cap = math.floor(Config.Clean.Week * (player:GetAttribute("ReadMoney") and County.Library.Money or 1)) -- the bookkeeping book (Server.Tables)
+	return math.max(cap - data.Quiet.N, 0)
 end
 
 function Inventory.deposit(player, want)

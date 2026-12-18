@@ -79,6 +79,98 @@ return {
 		},
 	},
 
+	-- The dayroom tables, the library shelf and the letter desk (Server.Tables, JailBuilder J.tables).
+	-- No stakes, ever: dominoes and chess are for bragging rights (saved as data.Tables).
+	Tables = {
+		Open = { Free = true, Yard = true }, -- when the dayroom's yours
+		Hand = 7, -- dominoes each
+		Most = 4, -- tiles offered in the talk box at once (it holds 5 choices)
+		Think = { 1.2, 2.4 }, -- how long the other side takes, seconds
+		-- chess: three stretches of the game, you pick how to play each. Attack beats Trade, Trade beats
+		-- Hold, Hold beats Attack. Every player across the table leans one way (Lean), and says so.
+		Styles = { Attack = "Trade", Trade = "Hold", Hold = "Attack" }, -- [style] = what it beats
+		Lean = 0.6, -- how often they play their way
+		Book = 0.15, -- reading the chess book: the even games go your way this much more often
+		Players = {
+			{ Lean = "Hold", Tell = "Word is %s never comes at you. He waits." },
+			{ Lean = "Attack", Tell = "Word is %s goes for your king from move one." },
+			{ Lean = "Trade", Tell = "Word is %s trades everything off. Hates a messy board." },
+		},
+		Lines = {
+			Shut = "Tables are for free time.",
+			Taken = "Somebody's already on that table.",
+			Dom = { "Shuffle 'em up. Seven each.", "You know how to play? Match the ends. Don't hold up the game.", "Sit down. I'll take it easy on you. I won't." },
+			Chess = { "Sit. White goes first, that's you.", "You play? Let's see.", "Set 'em up. No touch-move complaints." },
+			Slap = { "Bam.", "Play.", "Your go.", "Mm-hm.", "Domino's about to happen." },
+			Draws = { "Boneyard.", "Gimme one.", "Nothing. I'm drawing." },
+			Knock = { "I knock.", "Can't go. Your go." },
+			DomWon = { "Out. That's game.", "Domino. Count 'em." },
+			DomLost = { "Aight, you got me.", "Lucky hand. Run it back sometime." },
+			Blocked = "Nobody can go. Lowest hand takes it.",
+			Phases = { "The opening.", "The middle game.", "The end of it." },
+			Moves = {
+				Attack = { "You push a pawn up and bring the queen out early.", "You throw your knights at his side of the board." },
+				Trade = { "You swap pieces off, one for one.", "You trade queens and clean up the board." },
+				Hold = { "You castle and sit tight.", "You keep your pawns in a wall and wait." },
+			},
+			YouAhead = { "That worked. He's looking at the board a long time.", "You came out of that a piece up." },
+			TheyAhead = { "He saw it coming. You're down a piece.", "That went his way." },
+			Even = { "Nothing in it. Even.", "Back and forth. Still even." },
+			Checkmate = "Checkmate. He knocks his king over.",
+			Mated = "He says \"mate\" quiet. That's the game.",
+			Draw = "Neither of you can win it. Draw.",
+			Wins = "That's %d win%s at the tables.",
+			Quit = "You get up from the table.",
+		},
+	},
+	Library = {
+		Open = { Free = true, Yard = true },
+		Hold = 8, -- seconds a chapter takes
+		-- Learn = what finishing a book gives you (player attribute Read<Key>): Locks makes picks snap
+		-- less (Server.Theft), Chess helps your even games, Money lets you wash a bit more a week (ATMs).
+		Books = {
+			{ Key = "Locks", Name = "Locks and How They Fail", Chapters = {
+				"Pin tumblers: five little pins, and every one has to sit right at the same time.",
+				"Tension's the whole thing. Too much and the pins bind. Too little and they drop.",
+				"Cheap locks have sloppy pins. You can feel them set if you go slow. Your picks will snap less now.",
+			} },
+			{ Key = "Chess", Name = "The Endgame, Simply", Chapters = {
+				"A king in the endgame is a fighting piece. Walk him to the middle.",
+				"Two rooks on the same rank do more than a queen on her own.",
+				"When it's even, the player with a plan wins. You'll win more of the close ones now.",
+			} },
+			{ Key = "Money", Name = "Bookkeeping for Small Business", Chapters = {
+				"Every dollar in has to come from somewhere on paper.",
+				"Steady deposits look like a business. Big ones look like a question.",
+				"A clean ledger is a quiet ledger. You can put a little more through the bank each week now.",
+			} },
+		},
+		Lines = {
+			Shut = "The shelf's for free time.",
+			Pick = "A shelf of beat-up paperbacks. Somebody wrote names in all of them.",
+			Chapter = "Chapter %d of %d. %s",
+			Done = "You've read that one cover to cover.",
+		},
+		Money = 1.15, -- how much more the bank lets through a week once you've read the money book
+	},
+	Letters = {
+		Stamps = 1, -- what a letter costs
+		Nene = { Wait = 90, Books = 10 }, -- she writes back once a stay, with a little on your books
+		To = {
+			{ Key = "Nene", Name = "Write to Nene", Says = "You write Nene a page about the food and the noise." },
+			{ Key = "Crew", Name = "Write to your crew", Says = "You write the crew a page. Keep it short. They read the mail in here." },
+		},
+		Crew = { -- what your crew gets (Orgs.tellId), pick one
+			{ Key = "Books", Name = "\"Put something on my books\"", Text = "A letter from %s in County: \"Put something on my books. Bank app, jail books.\"" },
+			{ Key = "Hold", Name = "\"Hold it down\"", Text = "A letter from %s in County: \"Hold it down out there. I'll be back.\"" },
+			{ Key = "Good", Name = "\"I'm good in here\"", Text = "A letter from %s in County: \"I'm good in here. Don't worry about me.\"" },
+		},
+		Back = { "A letter from Nene: \"Mom says eat something. I put $%d on your books. Don't make me do this again.\"", "A letter from Nene: \"Everybody asks about you. I put $%d on your books. Stay out of trouble in there.\"" },
+		NoStamps = "You need stamps. The commissary window has them.",
+		NoCrew = "You're not in a crew.",
+		Sent = "Sealed and in the mail slot.",
+	},
+
 	VouchLoads = 6, -- loads folded before the old man puts in a word
 	VouchPay = 1.15, -- what that's worth when you sell to Chuy
 

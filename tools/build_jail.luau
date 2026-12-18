@@ -841,6 +841,83 @@ function J.games(f)
 	return m
 end
 
+-- The dayroom tables, the library shelf and the letter desk (Server.Tables). On the two front tables:
+-- dominoes (part DominoTable, where the tiles go down) and a chess board (part ChessBoard, 8 x 8,
+-- square 0 at its -X -Z corner); stools to sit on (spots Stool, attribute Table = "Dom" or "Chess",
+-- looking at the table). Against the wall by the yard door: the shelf (BookShelf), the desk
+-- (LetterDesk) and the chalk slate for the table kings (TableBoard).
+function J.tables(f)
+	local m = select(1, fresh(f, "Tables", "Tables"))
+	local function mark(name, cf, size)
+		local p = spot(m, name, cf)
+		if size then
+			p.Size = size
+		end
+		return p
+	end
+	for _, t in { { "Dom", -8 }, { "Chess", 8 } } do
+		local c = C * at(t[2], 0, -42)
+		for _, x in { -2.4, 2.4 } do
+			mark("Stool", c * at(x, 0, 3)):SetAttribute("Table", t[1])
+			mark("Stool", c * at(x, 0, -3) * turn(pi)):SetAttribute("Table", t[1])
+		end
+	end
+	mark("DominoTable", C * at(-8, 3.16, -42), V(6, 0.1, 3))
+	local board = solid(m, V(2.88, 0.06, 2.88), C * at(8, 3.155, -42), rgb(40, 34, 28), M.Wood)
+	board.Name = "ChessBoard"
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Top, 40, 1
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	for i = 0, 63 do
+		local sq = Instance.new("Frame")
+		sq.BorderSizePixel = 0
+		sq.Size = UDim2.fromScale(1 / 8, 1 / 8)
+		sq.Position = UDim2.fromScale(i % 8 / 8, i // 8 / 8)
+		sq.BackgroundColor3 = (i % 8 + i // 8) % 2 == 0 and rgb(158, 148, 122) or rgb(74, 58, 46)
+		sq.Parent = gui
+	end
+	gui.Parent = board
+	-- the library: a steel shelf of paperbacks
+	local s = C * at(9.4, 0, -31.2)
+	for _, y in { 0.3, 2, 3.7, 5.4 } do
+		solid(m, V(4.4, 0.12, 1.2), s * at(0, y, 0), STEEL, M.Metal)
+	end
+	for _, x in { -2.15, 2.15 } do
+		solid(m, V(0.12, 5.8, 1.2), s * at(x, 2.9, 0), BAR, M.Metal)
+	end
+	for _, y in { 0.36, 2.06, 3.76 } do
+		local x = -2
+		while x < 1.9 do
+			local w = rng:NextNumber(0.18, 0.34)
+			local h = rng:NextNumber(1, 1.4)
+			local tone = ({ rgb(140, 60, 50), rgb(60, 80, 110), rgb(190, 176, 130), rgb(70, 100, 70), rgb(150, 140, 120) })[rng:NextInteger(1, 5)]
+			deco(m, V(w, h, 0.9), s * at(x + w / 2, y + h / 2 + 0.06, 0.05) * CFrame.Angles(0, 0, rng:NextNumber(-0.05, 0.05)), tone, M.Plastic)
+			x += w + 0.02
+		end
+	end
+	local shelf = mark("BookShelf", s * at(0, 3, -0.4), V(4.2, 5, 1))
+	shelf.Name = "BookShelf"
+	words(deco(m, V(3.4, 0.7, 0.06), C * at(9.4, 6.6, -30.66), rgb(196, 190, 170), M.Fabric), "LIBRARY", rgb(40, 40, 44), Enum.Font.PermanentMarker)
+	-- the letter desk
+	local d = C * at(13.6, 0, -31.6)
+	solid(m, V(2.6, 0.16, 1.6), d * at(0, 2.9, 0), rgb(110, 98, 80), M.Wood)
+	for _, lx in { -1.15, 1.15 } do
+		for _, lz in { -0.65, 0.65 } do
+			deco(m, V(0.14, 2.8, 0.14), d * at(lx, 1.4, lz), STEEL, M.Metal)
+		end
+	end
+	deco(m, V(0.9, 0.02, 1.1), d * at(-0.3, 2.99, 0) * CFrame.Angles(0, 0.15, 0), rgb(226, 222, 206), M.SmoothPlastic)
+	deco(m, V(0.05, 0.05, 0.5), d * at(0.4, 3.01, 0.1) * CFrame.Angles(0, -0.5, 0), rgb(30, 50, 110), M.SmoothPlastic)
+	local desk = mark("LetterDesk", d * at(0, 3.3, -0.6), V(2.4, 1, 1))
+	desk.Name = "LetterDesk"
+	local slot = deco(m, V(1.4, 0.5, 0.08), C * at(15.4, 4.2, -30.64), rgb(70, 74, 76), M.Metal)
+	words(slot, "MAIL", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	-- the chalk slate for the table kings
+	local slate = solid(m, V(6, 2.6, 0.1), C * at(11.4, 9.4, -30.66), rgb(46, 50, 48), M.Slate)
+	slate.Name = "TableBoard"
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -854,6 +931,7 @@ function J.build()
 		J.dayroom(f)
 		J.jobs(f)
 		J.games(f)
+		J.tables(f)
 	end)
 end
 

@@ -132,6 +132,7 @@ local ACTS = {
 	Curl = { V3(0.48, 0.25, -0.55), V3(-0.48, -0.75, -0.35) },
 	Bar = { V3(0.55, 3.2, -0.1), V3(-0.55, 3.2, -0.1) }, -- hanging off the pull-up bar
 	Swing = { V3(0.7, 0.6, -1.2), V3(-0.6, -0.6, -0.4) }, -- handball, the hand out to meet it
+	Read = { V3(0.32, 0.35, -1.05), V3(-0.32, 0.35, -1.05) }, -- a paperback held open (Server.Tables)
 }
 
 -- Fists (Server.Brawl). Where each wrist goes, from the same frame as ACTS.

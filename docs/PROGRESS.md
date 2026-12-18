@@ -66,7 +66,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window~~ (Round 136)
    - [x] ~~Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)~~ (Round 137)
    - [x] ~~The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball~~ (Round 138)
-   - [ ] Dominoes and chess for bragging rights, the library (pages that teach you something), letters
+   - [x] ~~Dominoes and chess for bragging rights, the library (pages that teach you something), letters~~ (Round 139)
    - [ ] People inside: inmates with routines, tables that belong to groups, respect inside that counts outside, favors that pay off when you're out
    - [ ] Hustles: tattoos and haircuts, a homemade blade, stash spots, shakedowns
    - [ ] Visits and calls from the phone, and bigger escapes (the laundry truck, a transfer from the infirmary), the hole
@@ -128,6 +128,44 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 139 (Dec 18, 2026): County Jail, step 7: dominoes, chess, the library and letters
+
+**What I did**
+- **Dominoes:** E on the first dayroom table. You sit on the stool, an inmate sits across, and you play a real game: seven tiles each, match the ends, draw from the boneyard when you can't go. Whoever goes out first wins; if nobody can go, the lower hand wins. You play in the talk box. The tiles go down on the table, and each player's hand stands face down in front of them, so anyone walking by can watch.
+- **Chess:** E on the board on the second table. The game is three stretches (opening, middle, end). For each one you pick: go at him, trade pieces off, or sit tight. Going at him beats trading, trading beats sitting tight, and sitting tight beats going at him. Every player across the board has a habit, and the dayroom tells you what it is ("Word is Lil Rooster goes for your king from move one"). The pieces move and get taken on the board as you play.
+- **Table kings:** your wins at both are saved for good. A chalk slate over the library lists the best at each in the server.
+- **Library:** a shelf of paperbacks by the yard door. Pick a book, then stand there for 8 seconds reading, holding it open. Each book has 3 chapters, and each chapter tells you something real. Finishing a book is saved and gives you something:
+  - *Locks and How They Fail*: your lockpicks snap half as often.
+  - *The Endgame, Simply*: you win more of the close chess games.
+  - *Bookkeeping for Small Business*: the bank takes 15% more dirty money a week.
+- **Letters:** a desk with a pad next to a MAIL slot. A letter costs a stamp (from the commissary).
+  - Write to Nene and she writes back about 90 seconds later, putting $10 on your books. This happens once per stay.
+  - Write to your crew and they get one of three lines on their phones, such as "Put something on my books".
+- Only open during free time and yard time.
+
+**Tested in Studio**
+- Dominoes: sat down with Wires and played seven turns. I went out first, it counted "1 win at the tables", and I got up off the stool.
+- Chess: played all three stretches against Lil Rooster (who likes to attack) and lost. Pieces moved and got taken on the board.
+- Library: read all 3 chapters of the locks book. Each chapter came up with its line, and at the end the "read the locks book" flag turned on.
+- Letters: wrote to Nene. Her letter came back after 90 seconds and the books went to $10. Writing to the crew without one says "You're not in a crew."
+- Console clean.
+
+**Fixed while testing**
+- The book was hidden inside your fists. Now it's held open in front of your chest.
+- Each player's face-down tiles were on the wrong side of the table. They now sit on the edge in front of whoever holds them.
+- The chess board was too bright and clean for the jail, so I dimmed it.
+- Fixed a double period in the dominoes text.
+
+**What to test**
+- Play a hand of dominoes by clicking the choices.
+- Play a chess game against a few different inmates. Their habit should show in how they play.
+- Read a book all the way through. Write to Nene, then wait for her letter.
+
+**Decisions**
+- Chess is "how you play each stretch" rather than every move. Full chess in a talk box would be slow and fiddly on a phone.
+- Nothing is ever bet at the tables (Roblox rules on gambling).
+- Nene helps once per stay, so letters can't be farmed for money.
 
 ## Round 138 (Dec 18, 2026): County Jail, step 6: the yard
 
