@@ -26,7 +26,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~The shop rows: shops you can walk into behind the shutters, and the flats upstairs~~ (Round 63)
    - [x] ~~Take the old underground rooms out~~ (Round 64): the 10 old solid houses with homes in them were rebuilt from the kit first
    - [x] ~~The last 10 small solid houses in the packed streets: a smaller kit house for the tight gaps~~ (Round 65)
-   - [ ] The other solid buildings you can walk up to (from the Round 57 survey): the plaza's two shops, the 5 shops on Calle Ceniza, the Ash Tower and Diablo Arms, the motel, Diablo Freight, the checkpoint office, the port sheds and the shed under the freeway
+   - [x] ~~Diablo Freight, the checkpoint office and the three port sheds~~ (Round 66)
+   - [ ] The other solid buildings you can walk up to: the motel, the plaza's two shops, the 5 shops on Calle Ceniza (upper floors), the Ash Tower and Diablo Arms
    - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
 
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
@@ -76,6 +77,28 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 66 (Dec 17, 2026): warehouses and sheds you walk into
+
+**What's new**
+- **Diablo Freight is a real warehouse.** The three dock doors on the loading dock are real roll-up gates, and there's a steel door for people at the end of the dock. Inside, the floor is at dock height: pallet racks with boxes, loose pallets, a dispatch corner with a desk and filing cabinets, steel beams under the roof and tube lights. The middle gate opens for anyone; the two outer ones are locked ("The dock's closed").
+- **The port sheds are hollow.** The long shed at Terminal 4 has eight big doors down its side: two stand open (you can drive in), six are roll-up gates. Inside: rows of racks, pallets, a desk, lights. The two small sheds by the fence are a workshop (a door, a workbench, tires, old drums) and a store room (two gates).
+- **The checkpoint office has a door and two barred windows** on the lanes' side, and inside a counter, two desks, filing cabinets and notices on the wall.
+- One builder does all of this (`Kit.sheds` in the building kit), so the next solid buildings can use it too.
+
+**What to test**
+- Walk up the steps at the west end of the Diablo Freight dock, open the middle gate (E) and walk in. Close it behind you from inside.
+- At the port, walk into the long shed through one of the two open doors.
+
+**Checks I ran**
+- In a play test: stood on the Diablo Freight dock, opened the middle gate (it rolled up), walked in with the W key and stood between the racks. No errors.
+- Looked at every building from outside and inside. Fixed two things I found: the red stripe round Diablo Freight was one solid slab through the whole building (it hid the lights), and the checkpoint office had a second solid copy of itself and a mural painted across where the door now is (the mural on that wall is gone).
+
+**Choices I made (please check)**
+- What I called "the shed under the freeway" in the list is really the big La Línea billboard on stilts, so I left it solid.
+- The outer two dock gates at Diablo Freight are locked so it doesn't feel abandoned; the middle one is open to anyone, as is the door for people. Later a job there could use them.
 
 ---
 

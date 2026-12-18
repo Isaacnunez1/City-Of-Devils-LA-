@@ -1823,4 +1823,403 @@ function Kit.numbers()
 	return ("%d plates with the real address, %d with their own number"):format(real, made)
 end
 
+--[[ Round 66: the solid boxes that stood for warehouses, sheds and an office become shells you
+     walk into: walls with real holes, a roof, a floor, roll-up gates (tag RollUp) and doors
+     (Slab) for Server.Doors, and something inside. Kit.sheds() finds each box where it stands;
+     run it again and it finds nothing left to do. ]]
+local STEEL = rgb(128, 136, 138)
+local function sides(W, D)
+	return {
+		Front = { CFrame.new(0, 0, -D / 2 + WALL / 2), W },
+		Back = { CFrame.new(0, 0, D / 2 - WALL / 2) * CFrame.Angles(0, pi, 0), W },
+		Left = { CFrame.new(-W / 2 + WALL / 2, 0, 0) * CFrame.Angles(0, pi / 2, 0), D - 2 * WALL },
+		Right = { CFrame.new(W / 2 - WALL / 2, 0, 0) * CFrame.Angles(0, -pi / 2, 0), D - 2 * WALL },
+	}
+end
+local function skin(p, src, face)
+	p.Color, p.Material, p.MaterialVariant = src.Color, src.Material, src.MaterialVariant
+	for _, t in src:GetChildren() do
+		if t:IsA("Texture") and t.Face == face then
+			local c = t:Clone()
+			c.Face = face == Enum.NormalId.Top and face or FRONT
+			c.Parent = p
+		end
+	end
+end
+-- One wall with its holes. c = the bottom of the wall, middle of its thickness, -Z out.
+local function holedWall(f, c, len, h, holes, src, face)
+	local cuts = { -len / 2, len / 2 }
+	for _, o in holes do
+		table.insert(cuts, math.clamp(o.fx - o.w / 2, -len / 2, len / 2))
+		table.insert(cuts, math.clamp(o.fx + o.w / 2, -len / 2, len / 2))
+	end
+	table.sort(cuts)
+	local function piece(a, b, y0, y1)
+		if b - a > 0.05 and y1 - y0 > 0.05 then
+			skin(box(f, V(b - a, y1 - y0, WALL), c * at((a + b) / 2, (y0 + y1) / 2, 0), src.Color, src.Material), src, face)
+		end
+	end
+	for i = 1, #cuts - 1 do
+		local a, b = cuts[i], cuts[i + 1]
+		local hole
+		for _, o in holes do
+			if (a + b) / 2 > o.fx - o.w / 2 and (a + b) / 2 < o.fx + o.w / 2 then
+				hole = o
+			end
+		end
+		if hole then
+			piece(a, b, 0, hole.y)
+			piece(a, b, hole.y + hole.h, h)
+		else
+			piece(a, b, 0, h)
+		end
+	end
+end
+local function rollGate(f, c, w, h, color, locked) -- c = the bottom of the hole, middle of the wall
+	local g = model(f, "Gate")
+	local curtain = box(g, V(w, h, 0.3), c * at(0, h / 2, 0), color, M.Metal)
+	curtain.Name = "Curtain"
+	picture(curtain, "WallGrime", Enum.NormalId.Front, 11, h, 0.2)
+	for y = h - 0.7, 0.9, -1.1 do -- the slats ride up with it (Client.Doors)
+		deco(g, V(w - 0.2, 0.14, 0.1), c * at(0, y, -0.2), color:Lerp(DARK, 0.35), M.Metal)
+	end
+	deco(g, V(w, 0.4, 0.4), c * at(0, 0.25, -0.05), color:Lerp(DARK, 0.4), M.Metal) -- the bottom bar
+	if locked then
+		g:SetAttribute("Locked", locked)
+	end
+	tag(g, "RollUp")
+	g.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	deco(f, V(w + 1.4, 2.2, 1.8), c * at(0, h + 1.1, WALL / 2 + 0.9), rgb(84, 86, 90), M.Metal) -- the drum, inside
+	for _, s in { -1, 1 } do
+		deco(f, V(0.5, h, 0.6), c * at(s * (w / 2 + 0.25), h / 2, -WALL / 2 - 0.25), rgb(60, 62, 66), M.Metal) -- the guide rails
+	end
+end
+local function hang(f, c) -- a tube light on chains, on day and night: there are no windows to speak of
+	local tube = deco(f, V(1.2, 0.4, 7), c, rgb(220, 222, 210), M.Neon)
+	for _, z in { -3, 3 } do
+		deco(f, V(0.1, 2, 0.1), c * at(0, 1.2, z), DARK, M.Metal)
+	end
+	local light = Instance.new("PointLight")
+	light.Range, light.Brightness, light.Color, light.Shadows = 26, 0.7, rgb(236, 240, 214), false
+	light.Parent = tube
+end
+local function pallet(f, c, r)
+	deco(f, V(3.6, 0.45, 3.6), c * at(0, 0.23, 0), rgb(132, 104, 70), M.WoodPlanks)
+	local up = 0.45
+	for _ = 1, r:NextInteger(0, 3) do
+		local tall = r:NextNumber(1.2, 2.6)
+		local cb = box(f, V(3.2, tall, 3.2), c * at(r:NextNumber(-0.1, 0.1), up + tall / 2, 0) * turn(r:NextNumber(-0.05, 0.05)), rgb(166, 134, 92):Lerp(rgb(120, 100, 80), r:NextNumber()), M.Cardboard)
+		cb.CastShadow = false
+		up += tall
+	end
+	if r:NextNumber() < 0.3 then -- shrink wrap
+		local wrap = deco(f, V(3.4, up - 0.4, 3.4), c * at(0, 0.45 + (up - 0.45) / 2, 0), rgb(220, 226, 230), M.Glass)
+		wrap.Transparency = up > 0.6 and 0.86 or 1
+	end
+end
+local function rack(f, c, len, r) -- pallet racking along local x, 3.8 deep, three levels
+	local n = math.max(1, math.round(len / 9))
+	local bay = len / n
+	for i = 0, n do
+		for _, z in { -1.8, 1.8 } do
+			box(f, V(0.35, 11, 0.35), c * at(-len / 2 + bay * i, 5.5, z), rgb(44, 70, 130), M.Metal)
+		end
+	end
+	for _, y in { 3.8, 7.6 } do
+		for _, z in { -1.8, 1.8 } do
+			deco(f, V(len, 0.4, 0.25), c * at(0, y, z), rgb(212, 112, 40), M.Metal)
+		end
+		deco(f, V(len, 0.1, 3.6), c * at(0, y + 0.15, 0), rgb(130, 130, 126), M.DiamondPlate)
+	end
+	for i = 0, n - 1 do
+		local x = -len / 2 + bay * (i + 0.5)
+		for k, y in { 0, 3.95, 7.75 } do
+			if r:NextNumber() < (k == 1 and 0.7 or 0.55) then
+				local spot = c * at(x, y, 0)
+				if k == 1 then
+					pallet(f, spot, r)
+				else -- up high nothing you can stand on
+					deco(f, V(3.6, 0.45, 3.6), spot * at(0, 0.23, 0), rgb(132, 104, 70), M.WoodPlanks)
+					deco(f, V(3.2, r:NextNumber(1.4, 2.8), 3.2), spot * at(0, 1.5, 0), rgb(160, 130, 90), M.Cardboard)
+				end
+			end
+		end
+	end
+end
+local function desk(f, c, r) -- a beat-up steel desk with a chair behind it (c = the floor, facing -Z)
+	box(f, V(5, 0.3, 2.6), c * at(0, 2.6, 0), rgb(120, 122, 116), M.Metal)
+	for _, x in { -2.2, 2.2 } do
+		box(f, V(0.6, 2.5, 2.4), c * at(x, 1.25, 0), rgb(96, 98, 94), M.Metal)
+	end
+	deco(f, V(1.6, 1.1, 0.2), c * at(-0.8, 3.35, 0.6), DARK, M.SmoothPlastic) -- an old screen
+	deco(f, V(1.2, 0.08, 0.9), c * at(1.2, 2.8, -0.2), rgb(226, 220, 204), M.SmoothPlastic) -- papers
+	box(f, V(1.8, 0.3, 1.8), c * at(0, 1.6, 2) * turn(r:NextNumber(-0.4, 0.4)), rgb(40, 40, 44), M.Fabric)
+	box(f, V(1.8, 2, 0.3), c * at(0, 2.7, 2.9), rgb(40, 40, 44), M.Fabric)
+end
+local function cabinet(f, c)
+	box(f, V(1.8, 4.4, 2.2), c * at(0, 2.2, 0), rgb(110, 112, 104), M.Metal)
+	for _, y in { 1, 2.1, 3.2, 4.1 } do
+		deco(f, V(0.6, 0.12, 0.1), c * at(0, y, -1.12), rgb(170, 168, 160), M.Metal)
+	end
+end
+local function bench(f, c, r) -- a workbench with junk on it
+	box(f, V(8, 0.3, 2.6), c * at(0, 3, 0), rgb(110, 86, 60), M.WoodPlanks)
+	for _, x in { -3.7, 3.7 } do
+		box(f, V(0.4, 3, 2.4), c * at(x, 1.5, 0), rgb(70, 70, 70), M.Metal)
+	end
+	deco(f, V(8, 4, 0.2), c * at(0, 5.2, 1.2), rgb(150, 126, 90), M.Wood) -- the pegboard
+	for i = 1, 6 do
+		deco(f, V(r:NextNumber(0.3, 1.4), r:NextNumber(0.2, 0.8), r:NextNumber(0.3, 1)), c * at(r:NextNumber(-3.5, 3.5), 3.4, r:NextNumber(-0.8, 0.8)) * turn(r:NextNumber(0, 3)), rgb(60, 60, 60):Lerp(rgb(170, 60, 40), r:NextNumber() * 0.5), M.Metal)
+	end
+end
+local function tires(f, c, r)
+	for i = 1, r:NextInteger(2, 5) do
+		local t = cyl(f, 1, 2.8, c * at(r:NextNumber(-0.1, 0.1), 0.5 + (i - 1) * 1, 0), rgb(34, 33, 33), M.Rubber)
+		t.CanCollide = i == 1
+	end
+end
+local function drum(f, c, color) -- an old steel oil drum
+	local d = cyl(f, 3.6, 2.4, c * at(0, 1.8, 0), color, M.CorrodedMetal)
+	d.CanCollide = true
+end
+local function stains(f, F, W, D, r, n)
+	for _ = 1, n do
+		local s = deco(f, V(r:NextNumber(3, 7), 0.05, r:NextNumber(2, 5)), F * at(r:NextNumber(-W / 2, W / 2), 0.04, r:NextNumber(-D / 2, D / 2)) * turn(r:NextNumber(0, 3)), rgb(46, 44, 42), M.SmoothPlastic)
+		s.Transparency = 0.5
+	end
+end
+
+-- What goes inside. F = the middle of the floor (the box's turn), W x D the clear floor, H how high to the roof.
+local FILL = {}
+function FILL.freight(f, F, W, D, H, r)
+	rack(f, F * at(-1, 0, D / 2 - 2.4), W - 6, r) -- along the back wall
+	rack(f, F * at(-5, 0, 4), W - 22, r)
+	for _, x in { -14, 4 } do
+		for _, z in { -11, -6 } do
+			if r:NextNumber() < 0.7 then
+				pallet(f, F * at(x + r:NextNumber(-2, 2), 0, z) * turn(r:NextNumber(-0.2, 0.2)), r)
+			end
+		end
+	end
+	-- the dispatch corner: two desks, cabinets, a board
+	desk(f, F * at(W / 2 - 5, 0, -D / 2 + 6) * turn(pi / 2), r)
+	cabinet(f, F * at(W / 2 - 1.3, 0, -D / 2 + 11) * turn(pi / 2))
+	cabinet(f, F * at(W / 2 - 1.3, 0, -D / 2 + 13) * turn(pi / 2))
+	poster(f, F * at(W / 2 - 0.05, 6, -D / 2 + 6) * turn(pi / 2), "DISPATCH", rgb(224, 214, 190))
+	for _, x in { -18, 0, 18 } do
+		for _, z in { -10, 10 } do
+			hang(f, F * at(x, H - 2.6, z))
+		end
+	end
+	stains(f, F, W - 4, D - 4, r, 8)
+end
+function FILL.port(f, F, W, D, H, r)
+	for z = -D / 2 + 14, D / 2 - 40, 46 do
+		rack(f, F * at(W / 2 - 4, 0, z + 18) * turn(pi / 2), 36, r)
+		rack(f, F * at(W / 2 - 15, 0, z + 18) * turn(pi / 2), 36, r)
+		for k = 1, 3 do
+			if r:NextNumber() < 0.65 then
+				pallet(f, F * at(r:NextNumber(-8, -2), 0, z + k * 9) * turn(r:NextNumber(-0.3, 0.3)), r)
+			end
+		end
+	end
+	for z = -D / 2 + 16, D / 2 - 10, 36 do
+		for _, x in { -8, 8 } do
+			hang(f, F * at(x, H - 2.6, z) * turn(pi / 2))
+		end
+	end
+	desk(f, F * at(-W / 2 + 6, 0, D / 2 - 6) * turn(pi), r)
+	cabinet(f, F * at(-W / 2 + 2, 0, D / 2 - 1.4))
+	stains(f, F, W - 4, D - 4, r, 20)
+end
+function FILL.shed(f, F, W, D, H, r)
+	bench(f, F * at(0, 0, D / 2 - 1.6), r)
+	for i = 1, math.floor(W / 9) do
+		local x = -W / 2 + 4 + (i - 1) * 9
+		if r:NextNumber() < 0.6 then
+			pallet(f, F * at(x, 0, -D / 2 + 6 + r:NextNumber(0, D / 3)) * turn(r:NextNumber(-0.4, 0.4)), r)
+		end
+	end
+	tires(f, F * at(-W / 2 + 2.2, 0, D / 2 - 3), r)
+	tires(f, F * at(-W / 2 + 2.2, 0, D / 2 - 6.4), r)
+	drum(f, F * at(W / 2 - 2, 0, D / 2 - 2.5), rgb(70, 90, 110))
+	drum(f, F * at(W / 2 - 4.6, 0, D / 2 - 2.2), rgb(120, 60, 40))
+	for x = -W / 2 + W / 4, W / 2 - W / 4 + 0.1, math.max(W / 2, 1) do
+		hang(f, F * at(x, H - 2.6, 0))
+	end
+	stains(f, F, W - 4, D - 4, r, 4)
+end
+function FILL.office(f, F, W, D, H, r)
+	-- a counter across the front half, two desks behind it, cabinets on the back wall
+	box(f, V(W - 4, 3.6, 1.4), F * at(-1, 1.8, -D / 2 + 9), rgb(140, 136, 126), M.Plaster)
+	deco(f, V(W - 3.6, 0.2, 1.8), F * at(-1, 3.7, -D / 2 + 9), rgb(110, 108, 102), M.Metal)
+	desk(f, F * at(-2, 0, 2) * turn(pi), r)
+	desk(f, F * at(-2, 0, 8) * turn(pi), r)
+	for i = 0, 2 do
+		cabinet(f, F * at(-W / 2 + 1.4, 0, 2 + i * 2.2) * turn(-pi / 2))
+	end
+	poster(f, F * at(0, 5.6, D / 2 - 0.05), "LANE\nLOG", rgb(224, 220, 206))
+	poster(f, F * at(2.4, 5.6, D / 2 - 0.05), "WANTED", rgb(236, 228, 200))
+	for _, z in { -6, 6 } do
+		bulb(f, F * at(0, H - 0.4, z), rgb(236, 240, 220), 22, 0.8)
+	end
+	stains(f, F, W - 2, D - 2, r, 2)
+end
+
+local SHEDS = {
+	{ -- Diablo Freight: three dock doors up on the loading dock, a door for people at the end of it
+		folder = "SE_DiabloFreight", at = V(150, 11.6, 154), name = "DiabloFreight", lift = 3.4, fill = "freight", open = true,
+		holes = {
+			{ "Front", -18, 3.4, 11, 11, "gate", "Locked. The dock's closed." },
+			{ "Front", 0, 3.4, 11, 11, "gate" },
+			{ "Front", 18, 3.4, 11, 11, "gate", "Locked. The dock's closed." },
+			{ "Front", -26.5, 3.4, 3.6, 7.6, "door" },
+		},
+	},
+	{ -- the long port shed: eight big doors down its side, two of them standing open
+		folder = "P_South", at = V(-1315, 11.5, 278), name = "PortShed", fill = "port", open = true,
+		holes = {
+			{ "Left", -99.5, 0, 18, 14, "open" }, { "Left", -71.5, 0, 18, 14, "gate" }, { "Left", -43.5, 0, 18, 14, "open" },
+			{ "Left", -15.5, 0, 18, 14, "gate" }, { "Left", 12.5, 0, 18, 14, "gate" }, { "Left", 40.5, 0, 18, 14, "gate" },
+			{ "Left", 68.5, 0, 18, 14, "gate" }, { "Left", 96.5, 0, 18, 14, "gate" },
+		},
+	},
+	{ folder = "P_South", at = V(-1192, 10, 372), name = "PortWorkshop", fill = "shed", open = true, holes = { { "Front", 14, 0, 4, 7.6, "door" } } },
+	{ folder = "P_South", at = V(-1262, 9.5, 372), name = "PortStore", fill = "shed", open = true, holes = { { "Front", -10, 0, 14, 12, "gate" }, { "Front", 10, 0, 14, 12, "gate" } } },
+	{ -- the checkpoint office: a door and windows on the lanes' side
+		folder = "L_Checkpoint", at = V(880, 5.8, 610), name = "CheckpointOffice", fill = "office", open = true,
+		holes = { { "Right", -6, 0, 3.6, 7.6, "door" }, { "Right", 0, 4.1, 4.4, 3, "window" }, { "Right", 6.5, 4.1, 4.4, 3, "window" } },
+	},
+}
+
+function Kit.hollow(b, o)
+	local B, S = b.CFrame, b.Size
+	local W, H, D = S.X, S.Y, S.Z
+	local base = B * at(0, -H / 2, 0)
+	local f = model(b.Parent, o.name)
+	local r = Random.new(math.floor(B.X * 7 + B.Z * 13))
+	local sideOf = sides(W, D)
+	local byFace = {}
+	for _, h in o.holes do
+		local fc = sideOf[h[1]][1]
+		local along = (h[1] == "Front" or h[1] == "Back") and V(h[2], 0, 0) or V(0, 0, h[2])
+		local fx = fc:PointToObjectSpace(along).X
+		local hole = { face = h[1], fx = fx, y = h[3], w = h[4], h = h[5], kind = h[6], lock = h[7] }
+		byFace[h[1]] = byFace[h[1]] or {}
+		table.insert(byFace[h[1]], hole)
+	end
+	-- the decoration painted over each hole, and anything that was hidden inside the box, goes
+	local gone, colors = 0, {}
+	-- a stripe wrapped round the whole building was one slab right through it: now four thin strips outside
+	for _, p in b.Parent:GetChildren() do
+		local o2 = p ~= b and p:IsA("Part") and B:PointToObjectSpace(p.Position)
+		if o2 and math.abs(o2.X) < 0.5 and math.abs(o2.Z) < 0.5 and p.Size.X >= W - 0.01 and p.Size.Z >= D - 0.01 and math.abs(o2.Y) < H / 2 - 1 then
+			local sx, sy, sz = p.Size.X, p.Size.Y, p.Size.Z
+			local tx, tz = math.max((sx - W) / 2, 0.1), math.max((sz - D) / 2, 0.1)
+			for _, e in { { V(sx, sy, tz), V(0, 0, sz / 2 - tz / 2) }, { V(sx, sy, tz), V(0, 0, -sz / 2 + tz / 2) }, { V(tx, sy, sz - 2 * tz), V(sx / 2 - tx / 2, 0, 0) }, { V(tx, sy, sz - 2 * tz), V(-sx / 2 + tx / 2, 0, 0) } } do
+				local strip = p:Clone()
+				strip.Size, strip.CFrame = e[1], p.CFrame * CFrame.new(e[2])
+				strip.Parent = p.Parent
+			end
+			p:Destroy()
+			gone += 1
+		end
+	end
+	for _, p in b.Parent:GetDescendants() do
+		if p:IsA("BasePart") and p ~= b and p.Parent then
+			local o2 = B:PointToObjectSpace(p.Position)
+			local s = p.Size
+			if math.abs(o2.X) + s.X / 2 < W / 2 - 0.9 and math.abs(o2.Z) + s.Z / 2 < D / 2 - 0.9 and math.abs(o2.Y) + s.Y / 2 < H / 2 - 0.9 then
+				p:Destroy()
+				gone += 1
+				continue
+			end
+			for face, list in byFace do
+				local l = (base * sideOf[face][1]):PointToObjectSpace(p.Position)
+				for _, hole in list do
+					if math.abs(l.Z) < 1.6 and math.abs(l.X - hole.fx) < hole.w / 2 + 0.3 and l.Y > hole.y - 0.3 and l.Y < hole.y + hole.h + 0.3 and math.max(s.X, s.Z) <= hole.w + 0.6 and math.min(s.X, s.Y, s.Z) < 1.2 then
+						if s.Y > hole.h * 0.6 then
+							colors[hole] = p.Color
+						end
+						p:Destroy()
+						gone += 1
+						break
+					end
+				end
+				if not p.Parent then
+					break
+				end
+			end
+		end
+	end
+	-- a mural painted across a new hole goes too (MuralBuilder only paints walls with nothing in them)
+	local murals = workspace.City:FindFirstChild("Murals")
+	for _, p in murals and murals:GetChildren() or {} do
+		for face, list in byFace do
+			local l = (base * sideOf[face][1]):PointToObjectSpace(p.Position)
+			for _, hole in list do
+				if p.Parent and math.abs(l.Z) < 1.6 and math.abs(l.X - hole.fx) < (hole.w + p.Size.X) / 2 and math.abs(l.Y - (hole.y + hole.h / 2)) < (hole.h + p.Size.Y) / 2 then
+					p:Destroy()
+					gone += 1
+				end
+			end
+		end
+	end
+	-- walls, roof, floor
+	for face, e in sideOf do
+		holedWall(f, base * e[1], e[2], H, byFace[face] or {}, b, Enum.NormalId[face])
+	end
+	local roof = box(f, V(W, WALL, D), B * at(0, H / 2 - WALL / 2, 0), b.Color, b.Material)
+	skin(roof, b, Enum.NormalId.Top)
+	local lift = o.lift or 0
+	local floor = box(f, V(W - 2 * WALL, lift + 0.2, D - 2 * WALL), base * at(0, (lift + 0.2) / 2 - 0.1, 0), rgb(132, 128, 120), M.Concrete)
+	floor.Name = "Floor"
+	for z = -D / 2 + 5, D / 2 - 4, 10 do -- the steel beams under the roof
+		deco(f, V(W - 2 * WALL, 1.2, 0.5), B * at(0, H / 2 - WALL - 0.6, z), rgb(70, 68, 64), M.Metal)
+	end
+	for x = -W / 2 + 6, W / 2 - 5, 12 do
+		deco(f, V(0.4, 0.8, D - 2 * WALL), B * at(x, H / 2 - WALL - 1.6, 0), rgb(84, 80, 74), M.Metal)
+	end
+	-- the holes: gates, doors, windows
+	for face, list in byFace do
+		for _, hole in list do
+			local c = base * sideOf[face][1] * at(hole.fx, hole.y, 0)
+			if hole.kind == "gate" then
+				rollGate(f, c, hole.w, hole.h, colors[hole] or STEEL, hole.lock)
+			elseif hole.kind == "door" then
+				local d = door(f, c * at(0, 0, -WALL / 2), hole.w, hole.h, rgb(96, 100, 104), false)
+				if hole.lock then
+					d:SetAttribute("Locked", hole.lock)
+				end
+			elseif hole.kind == "window" then
+				shopGlass(f, c * at(0, hole.h / 2, -WALL / 2), hole.w, hole.h, rgb(70, 72, 74))
+				bars(f, c * at(0, hole.h / 2, -WALL / 2), hole.w, hole.h)
+			end
+		end
+	end
+	if o.open then
+		f:SetAttribute("Vacant", true) -- its doors aren't locked unless the hole says so (Server.Doors)
+	end
+	FILL[o.fill](f, base * at(0, lift + 0.1, 0), W - 2 * WALL, D - 2 * WALL, H - lift - WALL, r)
+	b:Destroy()
+	return gone
+end
+
+function Kit.sheds()
+	local done = {}
+	for _, o in SHEDS do
+		local folder = workspace.City:FindFirstChild(o.folder)
+		local b
+		for _, p in folder and folder:GetDescendants() or {} do
+			if p:IsA("Part") and (p.Position - o.at).Magnitude < 1 and p.Size.Y > 8 then
+				b = p
+			end
+		end
+		if b then
+			table.insert(done, o.name .. " (" .. Kit.hollow(b, o) .. " pieces gone)")
+		end
+	end
+	return #done > 0 and table.concat(done, ", ") or "nothing left to hollow"
+end
+
 return Kit
