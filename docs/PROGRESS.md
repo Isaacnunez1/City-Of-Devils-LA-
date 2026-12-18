@@ -12,7 +12,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
 ## Next up
 **000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
    - [x] ~~FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place~~ (Round 111)
-   - [ ] ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district
+   - [x] ~~ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district~~ (Round 112)
    - [ ] NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up
    - [ ] A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)
    - [ ] Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers
@@ -106,6 +106,20 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 112 (Dec 18, 2026): ATMs out of the doorways
+
+You were right: almost every ATM stood right in a shop's doorway. When they were first placed, they went at the end of each shop front, and that end turned out to be where the door is once the shops got real insides.
+
+- I checked all 14 ATMs in the city by feeling along the wall behind each one for openings (doors, roll-up gates, gaps).
+- **The Flats (8):** seven of them moved along their walls (La Esquina's was already clear) to the nearest solid stretch, mostly onto the shop window right beside the door, with at least a stud of wall between it and the doorway.
+- **Frontera West, La Línea, Kingsdale (4):** the same, a few studs over.
+- **Kings Plaza, Pacific Square, Civic Square (3):** these stood about 10 studs out at the curb, straight in front of a strip-mall door. They're now back against the wall, beside the door.
+- The fix is part of how the city is built (`B.atmsClear`, run at the end of `B.atms`), so it stays fixed if ATMs are ever placed again.
+
+**Tested in Studio:** a second run of the check found nothing to move. I looked at several from the street: each stands against a window or wall, with the doorway clear.
+
+**To test:** walk into Kwik Phones, Diablo Mart, El Gallo, Lucky Devil Pawn, Fade Kings and Flats Donuts in The Flats. Nothing should be in your way, and the ATM should be right next to the door.
 
 ## Round 111 (Dec 18, 2026): test tools in the admin panel
 

@@ -2759,7 +2759,96 @@ function B.atms()
 			table.insert(made, e.name .. ": no room")
 		end
 	end
-	return table.concat(made, ", ")
+	return table.concat(made, ", ") .. " | " .. B.atmsClear()
+end
+
+-- Owner's playtest (Dec 18): ATMs stood in shop doorways. Slide each one along its wall to the nearest
+-- stretch of solid wall (or shop window) wide enough for it, so it stands beside the door, never in it.
+-- Doors, gates and roll-ups count as openings. Safe to run again.
+function B.atmsClear()
+	local folder = workspace.City:FindFirstChild("ATMs")
+	if not folder then
+		return "no ATMs"
+	end
+	local glass = {} -- shop windows can't be hit by rays: count them as wall for this
+	for _, p in workspace:GetDescendants() do
+		if p:IsA("BasePart") and p.Name == "ShopGlass" and not p.CanQuery then
+			p.CanQuery = true
+			table.insert(glass, p)
+		end
+	end
+	local skip = { folder }
+	for _, m in workspace:GetDescendants() do
+		if m:IsA("Model") and (m.Name == "Door" or m.Name == "Gate" or CollectionService:HasTag(m, "RollUp")) then
+			table.insert(skip, m)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = skip
+	local function solid(ground, x)
+		for _, y in { 1.5, 5 } do
+			if not workspace:Raycast((ground * CFrame.new(x, y, 0)).Position, -ground.LookVector * 3.5, params) then
+				return false
+			end
+		end
+		return true
+	end
+	local report = {}
+	for _, a in folder:GetChildren() do
+		local ground = a.CFrame * CFrame.new(0, -3, 0)
+		local moved = "fine"
+		-- standing out on the sidewalk: back to the wall first (doors count as wall here)
+		local only = RaycastParams.new()
+		only.FilterDescendantsInstances = { folder }
+		local wall = workspace:Raycast((ground * CFrame.new(0, 2, 0)).Position, -ground.LookVector * 14, only)
+		local back = wall and wall.Distance > 2.6
+		if back then
+			ground *= CFrame.new(0, 0, wall.Distance - 1.7)
+		end
+		if back or not solid(ground, 0) or not solid(ground, -2.5) or not solid(ground, 2.5) then
+			moved = "no wall near"
+			for step = 0, 32 do
+				local x = (step % 2 == 0 and 1 or -1) * math.ceil(step / 2) * 0.5
+				local ok = true
+				for dx = -2.5, 2.5, 0.5 do -- a stud of wall either side, so the doorway stays wide
+					if not solid(ground, x + dx) then
+						ok = false
+						break
+					end
+				end
+				for _, out in { 0, 0.6 } do -- half a stud out where a window sill is in the way
+					if not ok then
+						break
+					end
+					local at = ground * CFrame.new(x, 0, -out)
+					local down = workspace:Raycast(at.Position + V(0, 6, 0), V(0, -12, 0), params)
+					local clear = down ~= nil
+					local box = OverlapParams.new()
+					box.FilterDescendantsInstances = { folder }
+					box.FilterType = Enum.RaycastFilterType.Exclude
+					local floorY = down and down.Position.Y or at.Y -- a raised walkway by the wall
+					for _, p in workspace:GetPartBoundsInBox(CFrame.new(at.X, floorY, at.Z) * ground.Rotation * CFrame.new(0, 3.4, 0), V(3.2, 5.6, 2.1), box) do
+						if p.CanCollide and p.Transparency < 0.95 then
+							clear = false
+						end
+					end
+					if clear then
+						a.CFrame = CFrame.new(V(at.X, down.Position.Y, at.Z)) * ground.Rotation * CFrame.new(0, 3, 0)
+						moved = ("moved %.1f"):format(x)
+						break
+					end
+				end
+				if moved ~= "no wall near" then
+					break
+				end
+			end
+		end
+		table.insert(report, ("(%.0f,%.0f) %s"):format(a.Position.X, a.Position.Z, moved))
+	end
+	for _, p in glass do
+		p.CanQuery = false
+	end
+	return table.concat(report, ", ")
 end
 
 return B
