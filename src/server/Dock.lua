@@ -22,6 +22,8 @@ local Use = require(script.Parent.Use)
 
 local Dock = {}
 
+Dock.boost = 1 -- what he pays, times this (a ship in port, Server.Events)
+
 local P = Config.Port
 local V3 = Vector3.new
 local FLAT = V3(1, 0, 1)
@@ -99,7 +101,7 @@ local function sell(player, made)
 		end
 		local q = table.remove(car.record.Drums)
 		Cars.showDrums(car)
-		pay += Dock.worth(q)
+		pay += math.floor(Dock.worth(q) * Dock.boost / 10 + 0.5) * 10
 		count += 1
 		Remotes.WorldSound:FireAllClients("TrunkOpen", car.model.Back.Position)
 	end

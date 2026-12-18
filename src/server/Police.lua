@@ -697,6 +697,16 @@ function Police.post(position, who, template, index, posts)
 	return enlist(position, who, template, { index = index, beat = "post", posts = posts })
 end
 
+-- A city cop kept on a few corners (a crackdown, Server.Events). nil if every one of them is busy.
+-- Setting unit.beat = nil sends them home.
+function Police.sweep(position, posts)
+	local unit = hire(position, "post")
+	if unit then
+		unit.posts = posts
+	end
+	return unit
+end
+
 -- Who's where ---------------------------------------------------------------------------------
 Wanted.copSees = function(player)
 	local root, _, character = bodyOf(player)

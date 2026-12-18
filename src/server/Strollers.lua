@@ -181,6 +181,15 @@ local function tick(d)
 	end
 end
 
+function Strollers.cornersOf(name) -- a district's sidewalk corners (Server.Events)
+	for _, d in districts do
+		if d.name == name then
+			return d.corners
+		end
+	end
+	return nil
+end
+
 function Strollers.count(name) -- for tests
 	for _, d in districts do
 		if d.name == name then

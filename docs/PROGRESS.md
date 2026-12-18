@@ -85,10 +85,29 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Gigs crews post on the phone (drive a car to the port, hold a package, watch a corner)~~ (Round 107)
    - [x] ~~Selling information to crews (rival shoe spots, grow houses)~~ (Round 108)
    - [x] ~~Trial period: money made with a crew earns a recruitment offer the Kingpin approves~~ (Round 109)
+   - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
-**5. Next:** the "Later" list in ROADMAP.md (prison yard, city events, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+**5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 110 (Dec 18, 2026): city events
+
+Two new things can happen in the city on their own, on top of the fights, street vendors, car fires and blackouts that were already there.
+
+- **Police crackdown:** about every so often, one district where somebody is playing gets swept for 7 to 12 minutes. The radio says it ("Police out in force in The Flats tonight..."), and everyone standing in that district gets a text. Three extra officers walk the corners there, and any crime you commit in that district counts for 1.5 times the heat while it lasts. When it's over, the officers walk off, the radio says so, and people in the district are told.
+- **Shipment at Terminal 4:** between 6 AM and 10 PM a ship can come in for 8 to 12 minutes. A truck horn sounds at the port, the radio says it, and Ozzie texts anyone who has his number. While it's in, Ozzie pays 1.35 times for drums. A pallet of 6 crates sits on the quay under the crane: hold E to take one (it's theft if somebody sees you), and Nando buys crates like the ones from the container job. When the ship leaves, whatever's left goes with it.
+
+**Tested in Studio:** forced a shipment: the pallet showed up on the quay, taking a crate gave me one (5 left), and ending it removed the pallet and put Ozzie's pay back. A crackdown started on its own in The Flats: three extra officers came out (one stood on my corner), a theft there gave 36 heat instead of 24, and ending it cleared everything and sent the officers away. No errors.
+
+**Not checked by hand:** selling drums to Ozzie during a shipment (it needs a full truck run), only that his pay number goes up.
+
+**Decisions for you to check:**
+- Crackdown officers are on foot: the police cars only know The Flats' streets, so other districts would have had none.
+- Each kind has the same chance as the other street events (`Shared.Events` holds every number).
+- The pallet is on the Terminal 4 quay (-1310, -240), and taking a crate is plain theft.
+
+**To test:** in a Studio test, set the workspace attribute `ForceEvent` on the server to `Crackdown` or `Shipment`.
 
 ## Round 109 (Dec 18, 2026): the trial period
 

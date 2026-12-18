@@ -109,6 +109,10 @@ function Wanted.knowsFace(player)
 end
 
 local addHooks = {}
+Wanted.boost = function() -- (player) how much more a crime counts where they are (a crackdown, Server.Events)
+	return 1
+end
+
 function Wanted.onAdd(fn) -- fn(player, kind)
 	table.insert(addHooks, fn)
 end
@@ -122,7 +126,7 @@ function Wanted.add(player, kind, scale, masked)
 		return false
 	end
 	past[kind] = os.clock()
-	r.H = math.min(r.H + crime.Heat * (scale or 1), Law.Most)
+	r.H = math.min(r.H + crime.Heat * (scale or 1) * Wanted.boost(player), Law.Most)
 	if crime.Heat > (r.W or 0) then
 		r.Why, r.W = crime.Name, crime.Heat
 	end

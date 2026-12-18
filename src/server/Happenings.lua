@@ -355,6 +355,10 @@ local KINDS = {
 local going = {}
 Happenings.log = {} -- { name, when, how it went }, for the admin panel and tests
 
+function Happenings.add(name, kind) -- another module's happening: { Odds, Hours, Run } (Server.Events)
+	KINDS[name] = kind
+end
+
 -- Runs one to the end. false = it couldn't happen right now.
 local function run(name)
 	if going[name] then
