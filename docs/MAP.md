@@ -90,7 +90,7 @@ Each step can be played when it's done.
 4. **Barrio Ceniza.** The second hood to claim. Organizations finally have something to fight over.
 5. **The Industrial Belt.** Warehouses, chop shop, junkyard. *Opens car theft.*
 6. **Port Diablo.** *Opens smuggling by sea, and the dealer's container yard spot.*
-7. **Kingsdale**, then **Jade Row.** (built, Rounds 85 to 87)
+7. **Kingsdale**, then **Jade Row.** (built, Rounds 85 to 88)
 8. **Downtown.**
 9. **The Hills and the north desert.**
 

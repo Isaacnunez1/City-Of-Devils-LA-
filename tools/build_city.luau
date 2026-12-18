@@ -2029,6 +2029,13 @@ local SHOE_SPOTS = { -- address, which way the street runs, the street, how far 
 	{ "7th St, by Zanja St", "H", 70, -850, -1 },
 	{ "Cerco Ave, by the courts", "V", -630, -150, 1 },
 	{ "Polvo St, by Riverside Courts", "V", -770, -280, -1 },
+	-- Jade Row (JadeBuilder)
+	{ "Jade Row, by Happy Dumpling", "H", -1190, 700, -1 },
+	{ "Jade Row, by the night market", "H", -1190, 640, 1 },
+	{ "Jade Row, by Lotus Center", "H", -1190, 940, 1 },
+	{ "Lantern St, by the courts", "H", -1050, 600, 1 },
+	{ "Hill St, by Orchid Towers", "H", -910, 980, -1 },
+	{ "Bamboo St, by Lotus Center", "V", 770, -1120, 1 },
 }
 function B.shoeSpots()
 	local old = workspace:FindFirstChild("ShoeSpots")
@@ -2673,6 +2680,7 @@ local ATM_FRONTS = { -- other districts: kit buildings, by roughly where they st
 	{ "L_Alley", V(795, 0, 620) }, -- the strip has no room in front, the checkpoint row is behind its fence
 	{ "Infill_FronteraWest", V(-733, 0, 409) }, { "Infill_FronteraWest", V(-395, 0, 398) },
 	{ "K_Strip", V(-560, 0, 5) }, -- Kings Plaza on Ash St
+	{ "J_Row", V(980, 0, -1275) }, -- Pacific Square on Jade Row
 }
 function B.atms()
 	local source = workspace:FindFirstChild("ATM")

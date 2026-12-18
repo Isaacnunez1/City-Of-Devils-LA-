@@ -455,9 +455,52 @@ function J.towers()
 	end)
 end
 
+-- Three shops in Jade Plaza open for real (Server.Shops): an owner, things to buy, protection to
+-- pay. Run after J.row(); they go in workspace.Shops like The Flats' kit stores. Jade Plaza's
+-- ground floor is a StripMall at 0.88, so its units are about 20 wide and 26 deep.
+J.STORES = { -- which unit of Jade Plaza's ground floor, the shop's name and what's inside
+	{ "Unit1", "Happy Dumpling", "Dumplings" },
+	{ "Unit2", "Boba Time", "Boba" },
+	{ "Unit3", "Lucky Star Market", "MiniMarket" },
+}
+function J.shops()
+	local F = require(script.Parent.FlatsBuilder)
+	local said = {}
+	local low
+	for _, mm in workspace.City.J_Row:GetChildren() do
+		local m = mm.Name == "MiniMall" and mm:FindFirstChild("StripMall")
+		if m and m:FindFirstChild("Mall") and m:FindFirstChild("Unit1") and math.abs(m:GetPivot().X - 700) < 2 and m:GetPivot().Y < 2 then
+			low = m
+		end
+	end
+	assert(low, "no Jade Plaza")
+	local piv = low:GetPivot()
+	for _, s in J.STORES do
+		local unit = low[s[1]]
+		local box = unit:GetBoundingBox()
+		local front = piv * at(piv:PointToObjectSpace(box.Position).X, 0, -15.75 * 0.88)
+		for _, p in unit:GetChildren() do -- the kit's furniture goes, ours comes in
+			local z = p:IsA("BasePart") and piv:PointToObjectSpace(p.Position).Z
+			if z and z > -14 * 0.88 and z < 14.8 * 0.88 and p.Position.Y < piv.Y + 11.4 * 0.88 then
+				p:Destroy()
+			end
+		end
+		table.insert(said, F.shop(workspace.Shops, unit, s[2], front, 26 * 0.88, { 2.6 * 0.88, 14.4 * 0.88, -8.2 * 0.88 }, s[3]))
+		for _, board in unit:GetDescendants() do
+			if board.Name == "ShopSign" then
+				local label = board:FindFirstChildWhichIsA("TextLabel", true)
+				if label then
+					label.Text = s[2]:upper()
+				end
+			end
+		end
+	end
+	return table.concat(said, "; ")
+end
+
 function J.all()
 	local out = {}
-	for _, step in { J.ground, J.gate, J.row, J.market, J.towers } do
+	for _, step in { J.ground, J.gate, J.row, J.market, J.towers, J.shops } do
 		local ok, r = pcall(step)
 		table.insert(out, tostring(r))
 		if not ok then

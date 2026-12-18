@@ -19,6 +19,8 @@ return {
 	Deli = { Name = "Hot food", Verb = "Get something to eat", Items = { "Coffee", "HotDog", "Torta" } },
 	Bread = { Name = "Pan dulce", Verb = "Look at the bread", Items = { "Bolillo", "Concha", "Coffee" } },
 	Kitchen = { Name = "Soul food", Verb = "Order", Items = { "Plate", "Wings", "SweetTea" } },
+	Noodles = { Name = "Dumpling house", Verb = "Order", Items = { "Dumplings", "Pho", "MilkTea" } },
+	Boba = { Name = "Boba", Verb = "Order", Items = { "MilkTea", "ThaiTea", "Mochi" } },
 	NightMarket = { Name = "Night market", Verb = "Order", Items = { "Dumplings", "Skewers", "MilkTea" } },
 	Donuts = { Name = "Donuts", Verb = "Look at the donuts", Items = { "Donut", "Coffee" } },
 	TacoTruck = { Name = "Tacos", Verb = "Order", Items = { "Taco", "Burrito", "Horchata" } },

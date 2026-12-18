@@ -725,6 +725,67 @@ local FILL = {
 		end
 		words(deco(f, V(12, 2.6, 0.1), c * at(-2, 9.4, 29.4), rgb(30, 30, 34), M.Wood), "CUTS 15   FADES 20   LINE UPS 10", rgb(220, 220, 214), Enum.Font.Oswald)
 	end,
+	-- Jade Row's mini-mall units are smaller (the mall is at 0.88): about 20 wide and 26 deep
+	Dumplings = function(f, c, spot) -- steamers behind the counter, two tables by the window
+		for k = -1, 1 do
+			put(f, c, "Counter", 2 + k * 4.6, 14, 0, V(4.6, 3.4, 2.2))
+		end
+		put(f, c, "Register", -2.4, 14, 180, V(1.35, 1.3, 1.6), 3.4)
+		spot:SetAttribute("Home", V(0, 0, 17))
+		shelf(f, c, "Noodles", 3, 11.6)
+		put(f, c, "Counter", 3, 24.4, 0, V(11, 3.4, 2.2))
+		for k = 0, 3 do -- bamboo steamers, stacked
+			for h = 0, k % 2 + 1 do
+				cyl(f, 0.5, 1.7, c * at(-1 + k * 2, 3.66 + h * 0.52, 24.4), rgb(196, 160, 104), M.Wood)
+			end
+		end
+		put(f, c, "Fridge", -7.6, 24.2, 0, V(3.2, 7, 3))
+		for _, x in { -5, 5 } do
+			solid(f, V(3.4, 0.25, 3.4), c * at(x, 2.7, 5), rgb(36, 36, 38), M.SmoothPlastic)
+			deco(f, V(0.4, 2.6, 0.4), c * at(x, 1.3, 5), STEEL, M.Metal)
+			for _, s in { -2.4, 2.4 } do
+				solid(f, V(1.4, 1.7, 1.4), c * at(x + s, 0.85, 5), rgb(150, 40, 36), M.SmoothPlastic)
+			end
+		end
+		words(deco(f, V(13, 2.4, 0.1), c * at(2, 7.4, 26.6), rgb(120, 30, 28), M.Wood), "DUMPLINGS 6   PHO 8   MILK TEA 4", rgb(240, 206, 120), Enum.Font.Oswald)
+	end,
+	Boba = function(f, c, spot) -- a counter of cups and sealers, a bar along the window
+		for k = 0, 1 do
+			put(f, c, "Counter", -3 + k * 5, 15, 0, V(5, 3.4, 2.2))
+		end
+		put(f, c, "Register", -4.4, 15, 180, V(1.35, 1.3, 1.6), 3.4)
+		spot:SetAttribute("Home", V(-2, 0, 18))
+		shelf(f, c, "Boba", 1, 12.6)
+		put(f, c, "CoffeeMachine", 1.6, 15, 0, V(2, 2, 1.7), 3.4)
+		put(f, c, "Counter", 0, 24.4, 0, V(12, 3.4, 2.2))
+		for k = 0, 5 do -- jars of tea and tapioca
+			deco(f, V(1, 1.5, 1), c * at(-5 + k * 2, 4.15, 24.4), ({ rgb(120, 70, 36), rgb(210, 140, 70), rgb(40, 30, 26) })[k % 3 + 1], M.Glass).Transparency = 0.25
+		end
+		for k = 0, 2 do
+			put(f, c, "Fridge", 8.2, 13 + k * 3.3, -90, V(3.2, 7, 3))
+		end
+		solid(f, V(16, 0.25, 1.4), c * at(0, 3.4, 2.4), rgb(214, 206, 190), M.SmoothPlastic) -- the window bar
+		for k = 0, 4 do
+			solid(f, V(1.3, 2.4, 1.3), c * at(-6 + k * 3, 1.2, 4.2), rgb(46, 120, 110), M.SmoothPlastic)
+		end
+		words(deco(f, V(12, 2.4, 0.1), c * at(0, 7.4, 26.6), rgb(236, 230, 214), M.Wood), "MILK TEA 4   THAI TEA 4   MOCHI 3", rgb(46, 110, 100), Enum.Font.Oswald)
+	end,
+	MiniMarket = function(f, c, spot) -- a narrow corner market: fridges at the back, one aisle, the counter by the door
+		put(f, c, "Counter", -6.4, 7, 90, V(7, 3.4, 2.2))
+		put(f, c, "Register", -6.4, 5.4, 90, V(1.35, 1.3, 1.6), 3.4)
+		spot:SetAttribute("Home", V(-8.4, 0, 7))
+		shelf(f, c, "Deli", -4.6, 9)
+		for k = 0, 4 do
+			put(f, c, "Fridge", 7 - k * 3.3, 25, 0, V(3.2, 7, 3))
+		end
+		shelf(f, c, "Fridge", 0, 22.4)
+		for _, z in { 12, 17.6 } do
+			put(f, c, "SnackShelf", 2 - 0.95, z, 90, V(5.2, 4.6, 1.9), 0, true)
+			put(f, c, "SnackShelf", 2 + 0.95, z, -90, V(5.2, 4.6, 1.9), 0, true)
+		end
+		shelf(f, c, "Snacks", -0.4, 14.8)
+		put(f, c, "Boxes", 8.4, 6, 80)
+	end,
 	Phones = function(f, c, spot)
 		for k = -1, 1 do
 			put(f, c, "JewelCase", k * 5, 17, 0, V(4.6, 3.6, 2.3))

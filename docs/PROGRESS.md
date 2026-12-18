@@ -64,7 +64,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] Step 4: Barrio Ceniza, the second hood to fight over: the streets, the church, the shops and the houses (Round 77), blocks to take (Round 78), shops that pay, people and homes to rent (Round 79)
    - [x] Step 5: The Industrial Belt: streets, warehouses to rent, rail yard, junkyard, sheds (Round 80), blocks to take, people, sneaker wires (Round 81), packed with small shops (Round 82)
    - [x] Step 6: Port Diablo: cranes that work, dock workers, the dealer's container yard spot (Round 83), smuggling by sea (Round 84)
-   - [ ] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87). Next: Jade Row's shops that pay, sneaker wires and murals
+   - [x] Step 7: ~~Kingsdale's streets, church, park, shops, houses and homes to rent~~ (Round 85), ~~its shops that pay, sneaker wires and murals~~ (Round 86), ~~Jade Row's streets, the Jade Gate, mini-malls, night market, houses and homes to rent~~ (Round 87), ~~its shops that pay, sneaker wires and murals~~ (Round 88)
    - [ ] Step 8: Downtown
    - [ ] Step 9: The Hills and the north desert
 
@@ -83,6 +83,21 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 88 (Dec 18, 2026): Jade Row comes alive
+
+Jade Row is finished, and with it step 7 of the map.
+
+- **Three shops you walk into, in Jade Plaza (the mini-mall across from the night market), with owners who pay protection:**
+  - **Happy Dumpling:** a counter with bamboo steamers stacked behind it, two tables by the window, and a red menu board. New on the menu: pho ($8, a big bowl, nearly a meal), plus dumplings ($6) and milk tea ($4).
+  - **Boba Time:** a counter with jars of tea and tapioca, fridges, and a bar along the window with stools. Milk tea ($4), and new: Thai tea ($4) and mochi ($3).
+  - **Lucky Star Market:** a narrow corner market with one aisle of snacks, fridges at the back and the counter by the door. It sells what the other corner markets sell.
+- **6 sneaker-wire corners:** three on Jade Row (by Happy Dumpling, by the night market, by Lotus Center), Lantern St, Hill St by Orchid Towers and Bamboo St. I checked that none of the poles hit anything.
+- **A cash machine** at Pacific Square.
+- **7 murals** on Jade Row's walls.
+- **Tested:** in a play test, all three shops had an owner standing inside. At Happy Dumpling I pressed E at the counter, the menu came up and I bought milk tea ($4 came out of my cash). No errors.
+- **Decisions:** the mini-mall shops are smaller than the corner stores in other districts (the mall is scaled down to fit the block), so I built three new, smaller shop layouts for them instead of squeezing in the big ones. The other mini-mall shops are signs for now, like the rest of the strips.
+- **To test:** have a bowl of pho, walk into the three shops, press the Happy Dumpling owner with a crew, and use the cash machine at Pacific Square.
 
 ## Round 87 (Dec 18, 2026): Jade Row
 

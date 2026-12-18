@@ -25,6 +25,7 @@ M.AREAS = {
 	{ "La Línea", 470, 1360, 40, 800, 10 },
 	{ "Barrio Ceniza", 472, 1070, -370, 40, 14 }, -- the barrio of murals
 	{ "Kingsdale", -926, -386, -370, 228, 10 },
+	{ "Jade Row", 449, 1069, -1313, -890, 8 },
 }
 local APART = 70 -- studs between two murals
 local SKIP = { Skyline = true, FarCity = true, Curbs = true } -- and anything P_ (the port) or World_
