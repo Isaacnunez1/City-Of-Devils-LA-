@@ -260,7 +260,7 @@ local function fit(player, place, home)
 			table.insert(home.Machines, record)
 		end
 		if into.Cash > 0 then
-			Inventory.addCash(player, into.Cash, "Cash out of a machine that didn't fit at " .. place.address)
+			Inventory.addCash(player, into.Cash, "Cash out of a machine that didn't fit at " .. place.address, false, into.Dirty)
 		end
 		say(player, "New place is smaller. Some of your gear didn't fit, it's in the boxes by the door.")
 	elseif moved > 0 then
@@ -376,8 +376,10 @@ local function rent(player, place)
 		return
 	end
 	local price = Rooms.Sizes[place.size].Rent
-	if not Inventory.payBill(player, price, "Rent at " .. place.address) then
-		Remotes.notify(player, "$" .. price .. " for the first day. You're short.")
+	local pay = place.size == "Warehouse" and Inventory.payClean or Inventory.payBill -- a lease is on paper; Lenny takes cash
+	if not pay(player, price, "Rent at " .. place.address) then
+		Remotes.notify(player, pay == Inventory.payClean and Inventory.bank(player) + Inventory.cash(player) >= price
+			and "A lease goes on paper: $" .. price .. " in clean money. Yours isn't." or "$" .. price .. " for the first day. You're short.")
 		return
 	end
 
@@ -480,7 +482,7 @@ end
 local function rentDue(player, place)
 	local home = place.home
 	local price = Rooms.Sizes[place.size].Rent
-	if Inventory.payBill(player, price, "Rent at " .. place.address) then
+	if (place.size == "Warehouse" and Inventory.payClean or Inventory.payBill)(player, price, "Rent at " .. place.address) then
 		home.Left, home.Late, home.Warned = DAY, false, false
 		Remotes.notify(player, "Rent paid: $" .. price .. ".")
 	elseif home.Late then
@@ -682,7 +684,7 @@ local function landlordAnswers(player, index)
 			for _, entry in data.Impound.Items do
 				Goods.add(place.home.Boxes, entry.K, entry.N, entry.Q)
 			end
-			Inventory.addCash(player, data.Impound.Cash, "Cash from storage", false)
+			Inventory.addCash(player, data.Impound.Cash, "Cash from storage", false, data.Impound.Dirty)
 			data.Impound = { Items = {}, Cash = 0 }
 			showBoxes(place)
 			say(player, "Alright. Boxes are by your door.")

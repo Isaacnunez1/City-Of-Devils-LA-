@@ -40,7 +40,14 @@ bank = Phone.app("Bank", { "bank", Color3.fromRGB(74, 84, 100), 4 }, function()
 	label("Available balance", top, { Size = UDim2.new(1, -30, 0, 18), Position = UDim2.fromOffset(15, 119), TextSize = 13, TextColor3 = Color3.fromRGB(190, 204, 210) })
 	local go = UIKit.button("Find an ATM", Color3.fromRGB(52, 88, 108), list, { Size = UDim2.new(1, -6, 0, 42), LayoutOrder = 3, TextSize = 17 })
 	go.Activated:Connect(function()
-		local atm = workspace:FindFirstChild("ATM")
+		local atm, far = workspace:FindFirstChild("ATM"), math.huge -- the nearest one you can see from here
+		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		for _, a in game:GetService("CollectionService"):GetTagged("ATM") do
+			local d = me and (a.Position - me.Position).Magnitude or 0
+			if a:IsA("BasePart") and d < far then
+				atm, far = a, d
+			end
+		end
 		if atm then
 			Guide.waypoint(atm.Position, "ATM", 240)
 			Phone.map()

@@ -39,7 +39,8 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Getting in and out of cars shows you opening the door, sliding in and shutting it (and climbing out)~~ (Round 54)
    - [x] ~~Bulk sale at the port: Redline in 55-gallon drums, loaded by hand into the back of a box truck, sold to a buyer at the port for 75% of the street price~~ (Round 55)
    - [x] ~~Box trucks drive into your warehouse bay through the roll-up door (so you can load drums inside, out of sight)~~ (Round 56)
-   - [ ] Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record
+   - [x] ~~Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record~~ (Round 70)
+   - [ ] The broker (your idea, Dec 17): a specialist turns a weekly amount of dirty cash into made-up crypto coins in a Crypto Wallet app on the phone, keeping 20%. Each coin's price moves; what you get in the bank depends on when you sell
    - [ ] Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline
    - [ ] Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)
 
@@ -70,7 +71,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 **3. Then the owner's Dec 18 additions** (all approved; full rules in DESIGN.md section 13b), in this order:
    - [ ] Street races and takeovers (Redline makes cars faster; no betting)
-   - [ ] Dirty cash and clean cash, front businesses
+   - [ ] Dirty cash and clean cash, front businesses (the clean-cash part is done in Round 70; crews fighting over fronts is still to do)
    - [ ] Decorating your home
    - [ ] Legit side jobs (tow truck, mechanic at Ray's, dockworker, taco truck)
    - [ ] Camera app and car radio
@@ -79,6 +80,36 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 70 (Dec 17, 2026): dirty cash, clean cash, fronts, ATMs and bribes that hurt
+
+**What's new**
+- **Cash is now dirty or clean.** Money from crime (robbing, looting bodies, the crew Vault, holdups, Beto's packages) is dirty. Your inventory shows "$X of it dirty" under your cash. Dirty money spends fine on the street, but some things only take clean money.
+- **Things that need clean money:** cars at Ray's ("Title goes on paper, so the money's gotta be clean. Bank it first.") and warehouse rent. Homes still take any cash.
+- **ATMs all over the city.** Besides the plaza one there are now 11 more, in front of shops in every part of The Flats, La Línea's alley and Frontera West. Any ATM takes all your clean cash, but **only $5,000 of dirty cash a week per player** (your idea). The rest it hands back: "It won't take the other $X: too much dirty cash through this account this week. Clean it first." The Bank app's "Find an ATM" points to the nearest one.
+- **Front businesses (cleaning money).** At Palmera Laundromat, Suds & Duds Laundry and the Taco Spot, the owner offers two new things when you talk to them:
+  - **"Something you need cleaned?"**: they take up to $2,000 an hour of dirty cash, keep 30%, and about 5 minutes later text you that the rest is clean in your bank.
+  - **Buy in for $25,000 clean**: you become a partner. Then you can load up to $15,000 at a time; it runs through the books at $150 a minute and only 10% is kept. Clean money lands in your bank as it goes, while you're online.
+- **Bribes that hurt (your ask).** Bribing a cop now costs $1,500 / $4,000 / $10,000 / $25,000 by wanted level (was $80 to $2,400). The jail guard who looks the other way costs $3,000 (was $150), and a detective's tip about a raid costs 40 days of rent (was 8).
+
+**Decisions to check**
+- All cash people already had counts as clean, so nobody is suddenly short.
+- Homes take dirty cash (it's the hood, landlords don't ask), but warehouses and cars need clean money.
+- Beto's package pay is dirty, as DESIGN 13b says.
+- I first made big ATM deposits "flagged" so a cop would come. In testing that got me arrested for a $500 deposit, which was far too harsh, so I replaced it with your hard $5,000 weekly limit.
+- Buying in isn't exclusive: several players can be partners in the same front. Crews fighting over fronts comes later.
+- The wash timer counts play time, so jail time counts too.
+- I dropped three ATM spots on the La Línea strip (no room in front) and one behind the checkpoint fence (you couldn't reach it).
+
+**To test**
+- Rob someone or loot a body, open your inventory and look for "of it dirty". Try buying a car with it: Ray should send you to the bank.
+- Deposit more than $5,000 dirty cash at any ATM: $5,000 goes in, the rest comes back.
+- Talk to Auntie Pearl at Palmera Laundromat with dirty cash and pick the cleaning choice, then wait 5 minutes for her text.
+- Get wanted and try a bribe: it should sting now.
+
+**Next:** the broker and the crypto wallet (your Dec 17 idea): made-up coins only, with prices moved by city news and a 20% fee. It's flagged for a Roblox rules check because of crypto and gambling.
 
 ---
 

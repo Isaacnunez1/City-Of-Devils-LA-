@@ -86,7 +86,8 @@ function Pockets.draw()
 	local money = UIKit.round(UIKit.make("Frame", { Name = "Cash", Size = UDim2.new(1, -6, 0, 46), BackgroundColor3 = UIKit.PANEL, LayoutOrder = 0 }, list))
 	UIKit.make("ImageLabel", { BackgroundTransparency = 1, Image = UIKit.ART.Cash, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(44, 28), Position = UDim2.fromOffset(8, 9) }, money)
 	UIKit.label(UIKit.money(stats and stats.Cash.Value or 0), money, { Size = UDim2.new(0.5, -40, 1, 0), Position = UDim2.fromOffset(62, 0), FontFace = UIKit.BOLD, TextSize = 20 })
-	UIKit.label("Gone if you die", money, { Size = UDim2.new(0.5, -10, 1, 0), Position = UDim2.fromScale(0.5, 0), TextSize = 13, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Right })
+	local dirty = math.min(player:GetAttribute("Dirty") or 0, stats and stats.Cash.Value or 0)
+	UIKit.label(dirty > 0 and UIKit.money(dirty) .. " of it dirty" or "Gone if you die", money, { Size = UDim2.new(0.5, -10, 1, 0), Position = UDim2.fromScale(0.5, 0), TextSize = 13, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Right })
 	for i, entry in Pockets.goods do
 		local def = Items[entry.K]
 		local machine = def and def.Kind == "Machine"

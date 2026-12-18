@@ -40,14 +40,21 @@ function Inventory.refresh(player)
 		end
 		stats.Parent = player
 	end
+	data.Dirty = math.clamp(data.Dirty or 0, 0, data.Cash) -- never more dirty money than money
 	stats.Cash.Value = data.Cash
 	stats.Bank.Value = data.Bank
+	player:SetAttribute("Dirty", data.Dirty) -- your pockets show how much of it is dirty
 	Inventory.weigh(player)
 end
 
 function Inventory.cash(player)
 	local data = Data.get(player)
 	return data and data.Cash or 0
+end
+
+function Inventory.dirty(player)
+	local data = Data.get(player)
+	return data and math.min(data.Dirty or 0, data.Cash) or 0
 end
 
 function Inventory.bank(player)
@@ -62,8 +69,9 @@ function Inventory.setCutHook(fn)
 end
 
 -- earned = "job" for honest work, "crime" for the rest: your organization takes its cut of that.
--- Both count toward the "impossible earnings" check.
-function Inventory.addCash(player, amount, reason, earned)
+-- Both count toward the "impossible earnings" check. Crime money is dirty; dirty = true (all of it)
+-- or how much of it is dirty, for money that was dirty before (a stash, a body, a robbery).
+function Inventory.addCash(player, amount, reason, earned, dirty)
 	local data = Data.get(player)
 	if not data or amount <= 0 or amount ~= amount then
 		return false
@@ -76,6 +84,11 @@ function Inventory.addCash(player, amount, reason, earned)
 		amount = cutHook(player, amount)
 	end
 	data.Cash += amount
+	if earned == "crime" or dirty == true then
+		data.Dirty = (data.Dirty or 0) + amount
+	elseif type(dirty) == "number" and dirty > 0 then
+		data.Dirty = (data.Dirty or 0) + math.min(math.floor(dirty), amount)
+	end
 	Data.ledger(player, amount, reason)
 	Inventory.refresh(player)
 	if amount > 0 and reason then -- "+$50 Run job" at the top of their screen
@@ -97,28 +110,45 @@ function Inventory.addBank(player, amount, reason)
 	return true
 end
 
+-- Cash out of your pocket. The dirty bills go first. Returns true and how much of it was dirty.
 function Inventory.takeCash(player, amount, reason)
 	local data = Data.get(player)
 	if not data or amount <= 0 or data.Cash < amount then
-		return false
+		return false, 0
 	end
+	local dirty = math.min(data.Dirty or 0, amount)
+	data.Dirty = (data.Dirty or 0) - dirty
 	data.Cash -= amount
 	Data.ledger(player, -amount, reason)
 	Inventory.refresh(player)
-	return true
+	return true, dirty
 end
 
+-- Clean cash into the bank, and dirty cash up to what an account can take in a week without the
+-- bank asking questions (Config.Clean.Week, all ATMs together). Returns what went in, the dirty
+-- money that stays in your pocket, and how much more dirty cash this week's limit still takes.
 function Inventory.deposit(player)
 	local data = Data.get(player)
-	if not data or data.Cash <= 0 then
-		return 0
+	if not data then
+		return 0, 0, 0
 	end
-	local amount = data.Cash
-	data.Cash = 0
-	data.Bank += amount
-	Data.ledger(player, 0, "Deposited $" .. amount)
-	Inventory.refresh(player)
-	return amount
+	local week = os.date("!%Y-%W")
+	if not data.Quiet or data.Quiet.W ~= week then
+		data.Quiet = { W = week, N = 0 }
+	end
+	local dirty = math.min(data.Dirty or 0, data.Cash)
+	local quiet = math.clamp(Config.Clean.Week - data.Quiet.N, 0, dirty)
+	local held = dirty - quiet
+	local amount = data.Cash - held
+	if amount > 0 then
+		data.Quiet.N += quiet
+		data.Cash = held
+		data.Dirty = held
+		data.Bank += amount
+		Data.ledger(player, 0, "Deposited $" .. amount)
+		Inventory.refresh(player)
+	end
+	return math.max(amount, 0), held, Config.Clean.Week - data.Quiet.N
 end
 
 function Inventory.withdraw(player, amount)
@@ -137,10 +167,31 @@ function Inventory.withdraw(player, amount)
 	return amount
 end
 
--- Rent and fees: from the bank first, then from your pocket. All or nothing.
+-- Rent and fees: from the bank first, then from your pocket (dirty bills first). All or nothing.
 function Inventory.payBill(player, amount, reason)
 	local data = Data.get(player)
 	if not data or amount <= 0 or data.Bank + data.Cash < amount then
+		return false
+	end
+	local fromBank = math.min(data.Bank, amount)
+	local fromCash = amount - fromBank
+	data.Bank -= fromBank
+	data.Cash -= fromCash
+	data.Dirty = math.max(0, (data.Dirty or 0) - fromCash)
+	Data.ledger(player, -amount, reason)
+	Inventory.refresh(player)
+	return true
+end
+
+-- Things that leave a paper trail (a car's title, a lease, a share in a business): only clean
+-- money, the bank first, then the clean cash in your pocket.
+function Inventory.clean(player)
+	local data = Data.get(player)
+	return data and data.Bank + data.Cash - math.min(data.Dirty or 0, data.Cash) or 0
+end
+function Inventory.payClean(player, amount, reason)
+	local data = Data.get(player)
+	if not data or amount <= 0 or Inventory.clean(player) < amount then
 		return false
 	end
 	local fromBank = math.min(data.Bank, amount)
@@ -474,7 +525,7 @@ function Inventory.clearCarried(player, reason)
 	if not data then
 		return { Cash = 0, Weapons = {}, Goods = {} }
 	end
-	local snapshot = { Cash = data.Cash, Weapons = data.Weapons, Goods = data.Goods }
+	local snapshot = { Cash = data.Cash, Dirty = math.min(data.Dirty or 0, data.Cash), Weapons = data.Weapons, Goods = data.Goods }
 	if data.Cash > 0 then
 		Data.ledger(player, -data.Cash, reason)
 	end
@@ -484,6 +535,7 @@ function Inventory.clearCarried(player, reason)
 		end
 	end
 	data.Cash = 0
+	data.Dirty = 0
 	data.Weapons = {}
 	data.Goods = {}
 	Inventory.syncTools(player)

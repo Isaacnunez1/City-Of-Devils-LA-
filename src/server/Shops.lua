@@ -74,6 +74,17 @@ local function dueOf(shop, org)
 	return entry and entry.D
 end
 
+-- Other modules can give owners more to talk about (Fronts): offer(shop, player) returns a line
+-- (or nil) and choices; answer(shop, player, key) handles them.
+local extras = {}
+function Shops.extra(offer, answer)
+	table.insert(extras, { offer = offer, answer = answer })
+end
+
+function Shops.ownerOf(name)
+	return shops[name] and shops[name].owner
+end
+
 function Shops.all()
 	return shops
 end
@@ -494,12 +505,24 @@ function talk(shop, player, line)
 	person:face(player.Character.HumanoidRootPart.Position)
 	local org = Orgs.of(player)
 	local choices = {}
-	if not org then
+	local more, by = {}, {} -- what other modules add
+	for _, e in extras do
+		local said, list = e.offer(shop, player)
+		line = line or said
+		for _, c in list or {} do
+			table.insert(more, c)
+			by[c[1]] = e
+		end
+	end
+	if not org and #more == 0 then
 		line = line or rng:NextNumber() < 0.6 and Trade.word(shop.name) or shop.kind.hello
 		person:say(line)
 		return
 	end
-	if payerOf(shop) == org then
+	if not org then
+		line = line or shop.kind.hello
+		table.insert(choices, { "leave", "Leave" })
+	elseif payerOf(shop) == org then
 		local left = Shops.due(shop) or 0
 		if left <= 0 then
 			line = line or "I got it right here."
@@ -516,8 +539,15 @@ function talk(shop, player, line)
 		table.insert(choices, { "hit", "Rough them up" })
 		table.insert(choices, { "leave", "Leave" })
 	end
+	for i, c in more do
+		table.insert(choices, i, c)
+	end
 	Dialog.open(player, person.root, shop.owner .. ", " .. shop.name, line, choices, function(key)
-		answer(shop, player, key)
+		if by[key] then
+			by[key].answer(shop, player, key)
+		else
+			answer(shop, player, key)
+		end
 	end)
 end
 

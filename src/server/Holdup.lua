@@ -128,8 +128,12 @@ local function move(viewer, what)
 	local why = view.give and "Handed over" or "Robbed"
 	local function cash(amount)
 		amount = math.min(amount, Inventory.cash(from))
-		if amount > 0 and Inventory.takeCash(from, amount, why .. ": " .. to.Name) then
-			Inventory.addCash(to, amount, (view.give and "From " or "Robbed ") .. from.Name, false)
+		local ok, dirty = false, 0
+		if amount > 0 then
+			ok, dirty = Inventory.takeCash(from, amount, why .. ": " .. to.Name)
+		end
+		if ok then
+			Inventory.addCash(to, amount, (view.give and "From " or "Robbed ") .. from.Name, false, not view.give or dirty)
 			table.insert(did, "$" .. amount)
 		end
 	end

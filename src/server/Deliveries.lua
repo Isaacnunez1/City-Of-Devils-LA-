@@ -136,7 +136,7 @@ local function handOver(player, job)
 	local mine = Data.get(player).Courier
 	mine.N += 1
 	job.person:say(pick(THANKS))
-	Inventory.addCash(player, job.pay, "Delivery", "job")
+	Inventory.addCash(player, job.pay, "Delivery", "job", true) -- Beto pays cash and asks nothing: it's dirty
 	finish(player)
 	if carrying(player) > 0 then
 		soon(player, 10, 28)

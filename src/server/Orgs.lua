@@ -887,7 +887,7 @@ function acts.takeout(player, text)
 	if not ok then
 		return why
 	end
-	if not Inventory.addCash(player, amount, "Took from the Vault") then
+	if not Inventory.addCash(player, amount, "Took from the Vault", false, true) then -- the crew's money is street money: dirty
 		OrgStore.write(org, function(record) -- they left in that second
 			record.Vault += amount
 			return true

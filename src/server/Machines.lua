@@ -697,13 +697,18 @@ local function moveStore(player, id, direction, key)
 			if def.Trunk then
 				amount = math.min(amount, math.floor((space - Goods.weight(s.Items)) * Config.CashPerPound))
 			end
-			if amount > 0 and Inventory.takeCash(player, amount, "Put cash in the " .. def.Name:lower()) then
+			local ok, dirty = false, 0
+			if amount > 0 then
+				ok, dirty = Inventory.takeCash(player, amount, "Put cash in the " .. def.Name:lower())
+			end
+			if ok then
 				s.Cash = (s.Cash or 0) + amount
+				s.Dirty = (s.Dirty or 0) + dirty -- it stays as dirty as it went in
 			end
 		elseif direction == "take" and (s.Cash or 0) > 0 then
-			local amount = s.Cash
-			s.Cash = 0
-			Inventory.addCash(player, amount, "Took cash from the " .. def.Name:lower(), false)
+			local amount, dirty = s.Cash, s.Dirty or 0
+			s.Cash, s.Dirty = 0, nil
+			Inventory.addCash(player, amount, "Took cash from the " .. def.Name:lower(), false, dirty)
 			if def.Trunk then
 				took(player, live)
 			end
@@ -934,6 +939,7 @@ function Machines.pack(records, into)
 			Goods.add(into.Items, entry.K, entry.N, entry.Q)
 		end
 		into.Cash += s.Cash or 0
+		into.Dirty = (into.Dirty or 0) + (s.Dirty or 0)
 	end
 end
 

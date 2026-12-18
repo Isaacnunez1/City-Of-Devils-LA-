@@ -222,6 +222,7 @@ local function createBody(player, character, carried, lastPosition, life)
 		model = model,
 		part = part,
 		cash = carried.Cash or 0,
+		dirty = carried.Dirty or 0,
 		weapons = carried.Weapons or {},
 		goods = carried.Goods or {},
 		viewers = {},
@@ -285,7 +286,7 @@ local function take(looter, id, what)
 
 	local function takeCash()
 		if body.cash > 0 then
-			Inventory.addCash(looter, body.cash, "Looted body of " .. body.ownerName, false)
+			Inventory.addCash(looter, body.cash, "Looted body of " .. body.ownerName, false, not isOwn or body.dirty) -- off somebody else's body it's dirty
 			body.cash = 0
 			took = true
 		end

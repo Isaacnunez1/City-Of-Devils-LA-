@@ -37,7 +37,7 @@ return {
 	Chuy = "Friend of mine says your street's hot. Get a carbon filter for the smell and hang a blanket by the press. I got both.",
 
 	-- The man in the parked car
-	Detective = { Name = "Det. Moss", Seed = 5, Price = 8, -- times a day's rent
+	Detective = { Name = "Det. Moss", Seed = 5, Price = 40, -- times a day's rent
 		Yes = 0.65, Down = 35, Again = 30 * 60, No = 10,
 		Stranger = { "Waiting on my wife. Keep walking.", "Nice night. Go enjoy it somewhere else." },
 		Owner = { "Nice place you got there. Lot of fans running for one person.", "You know I can smell it from here? With the windows up." },

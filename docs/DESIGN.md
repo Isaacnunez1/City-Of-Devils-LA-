@@ -349,6 +349,7 @@ Build in this order, after the map and Beto's trust. Numbers are suggestions to 
 - Money from crime (Redline, theft, robbery, protection) is dirty cash. Money from jobs (deliveries count as dirty, legit jobs as clean) is clean.
 - Spending or depositing large amounts of dirty cash draws attention: the bank flags it, police heat and suspicion go up.
 - **Front businesses** make dirty cash clean, a little at a time with a cut: a laundromat, a car wash, a taco truck. Players can buy them; crews can fight over them.
+- **The broker (owner, 2026-12-17):** a specialist NPC turns a weekly amount of dirty cash into crypto, keeping 20%. The coins sit in a Crypto Wallet app on your phone; each coin's price moves, and selling sends what it's worth at that moment to your bank. Made-up coins only (no real coin names), and prices follow what happens in the city so it plays like a market, not a bet (section 14: no gambling; check Roblox's rules on crypto before publishing).
 - The Bank app shows the clean balance; dirty cash stays cash in hand or in a stash.
 
 **3. Decorating your home.** Furniture, posters, a couch, a TV, lights, rugs, crew colors on the walls, bought from shops and placed like machines. It stays with the home and makes break-ins and raids hurt more. Placed pieces count toward a limit so phones stay fast.

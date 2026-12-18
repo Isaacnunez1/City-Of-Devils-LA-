@@ -60,7 +60,7 @@ Law.CameraReach = 75
 Law.CameraDays = 2 -- until a broken one is replaced
 
 Law.Fine = { 120, 350, 900, 2200 } -- by level, from your bank and your pockets
-Law.Bribe = { 80, 260, 800, 2400 }
+Law.Bribe = { 1500, 4000, 10000, 25000 } -- by level: it should hurt
 
 -- Who they are. Greed = how easily money talks, Nerve = how soon they run or shoot, Legs = how fast.
 Law.Cops = {

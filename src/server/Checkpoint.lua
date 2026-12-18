@@ -182,7 +182,7 @@ local function takeFromStore(live, bad)
 		end
 	end
 	if bad.cash > 0 then
-		s.Cash = 0
+		s.Cash, s.Dirty = 0, nil
 	end
 	Machines.touch(live)
 end

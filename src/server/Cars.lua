@@ -987,7 +987,9 @@ local function buy(player, kind, tint)
 		line = Motors.Ray.Full
 	elseif old and busy(old) then
 		line = "Get everybody out of the other one first."
-	elseif not Inventory.payBill(player, def.Price, "Bought a " .. def.Plain) then
+	elseif Inventory.clean(player) < def.Price and Inventory.bank(player) + Inventory.cash(player) >= def.Price then
+		line = Motors.Ray.Dirty -- the title goes on paper
+	elseif not Inventory.payClean(player, def.Price, "Bought a " .. def.Plain) then
 		line = Motors.Ray.Short
 	end
 	if line then

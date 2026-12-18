@@ -2627,4 +2627,84 @@ B.tools = {
 	model = model, prop = prop, stage = stage, streetLamp = streetLamp, wallLamp = wallLamp, fence = fence, weeds = weeds, scrawl = scrawl, graffiti = graffiti,
 }
 
+
+-- Cash machines all over the city (Server.World runs every part tagged ATM): one against the front
+-- of a shop in every part of town, screen to the street. The plaza's own ATM is the model for them.
+local ATM_SHOPS = { "Kwik Phones", "Diablo Mart", "El Gallo Market", "Lucky Devil Pawn", "La Esquina Market", "Palmera Phone Repair", "Fade Kings Barber", "Flats Donuts" }
+local ATM_FRONTS = { -- other districts: kit buildings, by roughly where they stand
+	{ "L_Alley", V(795, 0, 620) }, -- the strip has no room in front, the checkpoint row is behind its fence
+	{ "Infill_FronteraWest", V(-733, 0, 409) }, { "Infill_FronteraWest", V(-395, 0, 398) },
+}
+function B.atms()
+	local source = workspace:FindFirstChild("ATM")
+	tag(source, "ATM")
+	local old = workspace.City:FindFirstChild("ATMs")
+	if old then
+		old:Destroy()
+	end
+	local f = Instance.new("Folder")
+	f.Name = "ATMs"
+	f.Parent = workspace.City
+	local fronts = {} -- { cf = the front wall at the ground, middle, -Z out... as LookVector out, width }
+	for _, name in ATM_SHOPS do
+		local spot = workspace.Shops:FindFirstChild(name)
+		if spot then
+			table.insert(fronts, { name = name, cf = spot.CFrame - Vector3.yAxis * (spot.Position.Y - (spot:GetAttribute("Floor") or 0.6)), w = spot:GetAttribute("Width") })
+		end
+	end
+	for _, e in ATM_FRONTS do
+		local best, far
+		for _, m in (workspace.City:FindFirstChild(e[1]) or f):GetDescendants() do
+			if m:IsA("Model") and (m.Name == "ShopRow" or m.Name == "StripMall" or m.Name == "CornerStore") then
+				local d = (m:GetPivot().Position * V(1, 0, 1) - e[2]).Magnitude
+				if not best or d < far then
+					best, far = m, d
+				end
+			end
+		end
+		if best then
+			local cf, size = best:GetBoundingBox()
+			local look = best:GetPivot().LookVector
+			local front = cf.Position + look * (size.Z / 2)
+			table.insert(fronts, { name = best.Name .. " in " .. e[1], cf = CFrame.lookAt(V(front.X, cf.Y - size.Y / 2, front.Z), V(front.X, cf.Y - size.Y / 2, front.Z) + look), w = size.X })
+		end
+	end
+	local made = {}
+	for _, e in fronts do
+		local placed = false
+		for _, x in { -e.w / 2 + 3, e.w / 2 - 3, -e.w / 4, e.w / 4, 0 } do
+			local base = e.cf * CFrame.new(x, 0, -1.7) -- out in front of the wall
+			local down = workspace:Raycast(base.Position + V(0, 8, 0), V(0, -20, 0))
+			if down then
+				local at = CFrame.lookAt(down.Position, down.Position + e.cf.LookVector)
+				local clear = true
+				for _, p in workspace:GetPartBoundsInBox(at * CFrame.new(0, 3.4, 0), V(3.2, 6, 2.6)) do
+					if p.CanCollide and p.Transparency < 0.95 then
+						clear = false
+					end
+				end
+				if clear then
+					local a = source:Clone()
+					a:PivotTo(at * CFrame.new(0, 3, 0))
+					a.Name = "ATM"
+					for _, t in a:GetTags() do
+						a:RemoveTag(t)
+					end
+					tag(a, "ATM")
+					tag(a, "Labelled")
+					a:SetAttribute("Label", "ATM")
+					a.Parent = f
+					placed = true
+					table.insert(made, e.name)
+					break
+				end
+			end
+		end
+		if not placed then
+			table.insert(made, e.name .. ": no room")
+		end
+	end
+	return table.concat(made, ", ")
+end
+
 return B

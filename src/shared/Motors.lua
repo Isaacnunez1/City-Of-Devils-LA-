@@ -151,6 +151,7 @@ return {
 		Hello = { "Everything on this lot runs. Today.", "No test drives. Last guy's still test driving.", "You want a warranty? Drive slower." },
 		Sold = { "She's yours. Keys are in it.", "No refunds. I mean that.", "Title's clean. Cleaner than the seats." },
 		Short = "Come back when you got the money. All of it.",
+		Dirty = "Title goes on paper, so the money's gotta be clean. Bank it first. I don't wanna know.",
 		Full = "How many cars you need, man? Sell me one first.",
 		First = "It's Ray, from the lot. You lose the car, text me. I find cars for a living.",
 	},

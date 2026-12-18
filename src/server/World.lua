@@ -29,13 +29,13 @@ local makePrompt, onUse = Use.prompt, Use.on
 local World = {}
 
 -- ATM -------------------------------------------------------------------------
-local function setupATM()
-	local atm = workspace:WaitForChild("ATM")
+local function oneATM(atm)
 	onUse(makePrompt(atm, "Deposit all", "ATM", 1, Enum.KeyCode.E), atm, function(player)
-		local amount = Inventory.deposit(player)
-		if amount > 0 then
+		local amount, held = Inventory.deposit(player)
+		if held > 0 then -- past the week's dirty cash, the machine spits the rest back
+			Remotes.notify(player, (amount > 0 and "$" .. amount .. " in. " or "") .. "It won't take the other $" .. held .. ": too much dirty cash through this account this week. Clean it first.")
+		elseif amount > 0 then
 			Remotes.notify(player, "$" .. amount .. " in the bank. That's safe.")
-
 		else
 			Remotes.notify(player, "You have no cash to deposit.")
 		end
@@ -44,6 +44,21 @@ local function setupATM()
 		local amount = Inventory.withdraw(player, Config.WithdrawAmount)
 		Remotes.notify(player, amount > 0 and ("Withdrew $" .. amount) or "Your bank is empty.")
 	end)
+end
+
+-- Every cash machine in the city: the plaza's, and the ones CityBuilder.atms() put up (tag ATM).
+local function setupATM()
+	local done = {}
+	local function add(atm)
+		if not done[atm] and atm:IsA("BasePart") then
+			done[atm] = true
+			oneATM(atm)
+		end
+	end
+	add(workspace:WaitForChild("ATM"))
+	for _, atm in game:GetService("CollectionService"):GetTagged("ATM") do
+		add(atm)
+	end
 end
 
 -- Black Market dealer -----------------------------------------------------------

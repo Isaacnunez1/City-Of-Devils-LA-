@@ -26,6 +26,8 @@ local function defaults()
 		Version = 1,
 		Cash = 0, -- carried: lost when you die
 		Bank = 0, -- safe
+		Dirty = 0, -- how much of Cash is dirty: crime money that hasn't been cleaned (Fronts)
+		Fronts = {}, -- { [shop] = { N = dirty cash being cleaned there, T, Own, D, U } } (Fronts)
 		Weapons = {}, -- { { Id, Kind, Ammo } }
 		Protected = true, -- new-player protection until the first crime
 		Contacts = {},

@@ -19,7 +19,7 @@ return {
 	GuardSees = 46,
 	CaughtAdds = 5 * 60,
 
-	GuardPrice = 150, -- to lose some of your paperwork, once
+	GuardPrice = 3000, -- to lose some of your paperwork, once
 	GuardOdds = 0.6,
 	GuardOff = 0.2, -- share of what's left
 	GuardAdds = 60, -- if you asked the wrong one
