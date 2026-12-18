@@ -18,7 +18,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers~~ (Round 115)
    - [x] ~~Finding your way, part 1: tall lit signs over important places, and a marker in the sky over the place you pinned~~ (Round 117)
    - [x] ~~Finding your way, part 2: green street signs pointing to districts, and freeway signs at the ramps~~ (Round 118)
-   - [ ] The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)
+   - [x] ~~The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)
    - [ ] The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
    - [ ] Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)
    - [ ] Fists, always slot 1 (weapons move to 2 to 4, things you use to 5 and 6): punch, heavy swing, block, stamina, knock out (no killing with fists), assault is a crime, NPCs fight back (DESIGN.md 12b item 10)
@@ -108,6 +108,28 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+
+---
+
+## Round 119 (Dec 18, 2026): the Maps app is a real picture of the city
+
+**A satellite picture.** The Maps app now shows the real city from straight above: roofs, trees, parked cars, the freeways, the port and its ships, the sea, the hills and the desert. I shot the whole map from above in Studio (16 shots, stitched into one picture, colours toned down to match the phone).
+
+**On top of it:**
+- **Street names** along the streets when you're zoomed in (the same names the addresses use), freeway names a bit further out.
+- **District names** (THE FLATS, DOWNTOWN, KINGSDALE...) when you zoom out.
+- **An icon for every place you can use:** every shop (food, pawn, phones, clothes, haircuts), every ATM, Ray's, Beto's Paquetería, Nando's, Chuy, the Rust St warehouse, the police substation, the bank, the ER, Silvio's check cashing, the Night Market, the yard sale, Terminal 4, the motel, the places that are hiring, and **your own homes** (red). Names show when you zoom in close.
+- **Secret places** (Fausto's alley, Chato at El Pozo, Teo at Pier 9, Hollis) only show once you know them, after they've texted you.
+- **Tap an icon:** a card says what it is and how far, with a **Pin** button (the light in the sky goes over it, and the top card says its name).
+- **You** are a blue dot with an arrow pointing where you're facing, over everything else. The map follows you; drag to look around, zoom with + and −, the mouse wheel or a pinch, from one block to the whole city. The button at the bottom snaps back to you. North is always up, with a small compass.
+- Crew blocks: only blocks somebody holds (or is taking) are tinted now, so the picture stays clear.
+
+**Tested in Studio:** opened Maps: the picture lines up with the icons and streets. Tapped the yard sale: the card came up; Pin put it in the top card. Zoomed in and out to the whole city. No errors.
+
+**Decisions for you to check:**
+- The picture is a photo of the city as it is today. When the city changes a lot, I shoot it again (`tools/art/sat`).
+- Names on icons only show close in, or the map gets crowded on a phone.
+- Lenny the landlord has no icon: he's only on the phone, and homes for rent have signs on their doors. The dealer isn't marked: he moves, and he texts you where he is.
 
 ---
 
