@@ -9,6 +9,17 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
+**00. Your Dec 17 call, before everything else: no teleporting, ever. Every building is walked into, in the same map.**
+Homes and warehouse bays you rent are still rooms far under the map that you get teleported into. That goes. Every building gets a real inside, inside its own walls, at street level: doors swing open, roll-up gates lift, and you hear the street (gunshots, cars, people) from indoors, and they hear you. Steps, one per round:
+   - [ ] Survey: which buildings are solid blocks and need hollowing, and how big each one's inside really is
+   - [ ] Real doors that swing open and roll-up gates that lift (locked for anybody but the renter, kicked in on a break-in)
+   - [ ] Rented homes (studios, houses) inside their own buildings: the machines, boxes, storage and workers move with them. A saved machine that doesn't fit the new room goes into your moving boxes, never lost
+   - [ ] Warehouse bays inside the Rust St Warehouse: the roll-up door lifts and you really drive the box truck in (this replaces Round 56's drive-in, which still moved you)
+   - [ ] Raids, break-ins, cops, workers and "who's inside" worked out from where you're really standing
+   - [ ] Every other building in the playable city opens: the packed cottages and fourplexes, the flats over the shop rows. Some are lived in and locked, some empty
+   - [ ] Take the old underground rooms out
+   - Choice I made: **renting stays** (it's how you get a place that's yours, with a lock only you open). Only the teleporting goes. The jail stays where it is: the police drive you there.
+
 **0a. Your newest asks (Dec 17), done in this order before the map steps:**
    - [x] ~~The Los Diablos sign on the hill: thick letters in one straight line~~ (Round 52)
    - [x] ~~Every car can be stolen: lockpick or smash the window, then hotwire it, and you can tell it's stolen~~ (Round 52)
