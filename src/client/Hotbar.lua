@@ -180,7 +180,7 @@ local function refresh()
 	table.clear(handy)
 	for _, entry in require(script.Parent.Pockets).goods do
 		local def = Items[entry.K]
-		if def and def.Use and #handy < SLOTS - WEAPONS then
+		if def and def.Use and not def.Use.Pockets and #handy < SLOTS - WEAPONS then
 			table.insert(handy, entry)
 		end
 	end

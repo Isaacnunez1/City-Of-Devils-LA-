@@ -71,11 +71,11 @@ Everything later depends on these, so they come first, done properly.
 - [x] **Police cars**, player cops searching cars, **car damage** (Round 28)
 
 ## Phase 9: smuggling and expansion
-- **Port Diablo** and **La Línea** districts
-- Smuggling Redline materials in and Redline out
-- **Drone runs** from Fence Row homes by the border fence: street cans only, battery, spotlights and sensors, wind, and a drone that can be shot down (built in Round 39)
-- **Truck runs** with 55-gallon drums across the desert: Hwy 66 and the checkpoint, or the back roads with patrols, dust, ambushes and breakdowns
-- **Gun running**
+- [x] **Port Diablo** and **La Línea** districts (Rounds 42, 49)
+- [x] Smuggling Redline materials in and Redline out (Rounds 48, 49)
+- [x] **Drone runs** from Fence Row homes by the border fence: street cans only, battery, spotlights and sensors, wind, and a drone that can be shot down (built in Round 39)
+- [x] **Truck runs** with 55-gallon drums across the desert: Hwy 66 and the checkpoint, or the back roads with patrols, dust, ambushes and breakdowns
+- [x] **Gun running**: Hollis sells by the case at Sol Seco, buyers in the city text you (Round 106)
 - [x] **Warehouses** to rent
 - [x] **NPC production workers** (built 2026-12-17)
 

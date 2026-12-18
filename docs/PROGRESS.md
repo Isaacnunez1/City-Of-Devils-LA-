@@ -80,9 +80,35 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Crew heists~~: the warehouse safe (Round 102), the armored truck (Round 103), the port container (Round 104)
    - [x] ~~Going down before dying, dragging, the hospital and the ER bill~~ (Round 105)
 
-**4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+**4. After that:** everything else in [ROADMAP.md](ROADMAP.md):
+   - [x] ~~Gun running~~ (Round 106)
+   - [ ] Gigs crews post on the phone (drive a car to the port, hold a package, watch a corner)
+   - [ ] Selling information to crews (rival shoe spots, grow houses)
+   - [ ] Trial period: money made with a crew earns a recruitment offer the Kingpin approves
 
 ---
+
+## Round 106 (Dec 18, 2026): gun running
+
+Buy guns by the case out in the desert, bring them back and sell them one at a time in the city.
+
+- **Hollis:** an old man with a folding table under a faded canopy at the Sol Seco trailer camp, off the back road in the north desert. Two hard gun cases on the table, a lantern for the night, a cooler and a camp chair.
+- **How you meet him:** once you've carried a gun for 5 minutes (and you're past new-player protection), Hollis texts you: "I sell by the case, cheaper than anybody in the city." Ask him "Where you at?" and he marks the camp on your map.
+- **What he sells, by the case only:** 5 Lil' Deuces for $330, 5 Block 9s for $700, 4 Six-Shots for $1,100, 3 Pump 12s for $1,500. That's about 55% of what the Black Market dealer charges. Dirty cash is fine. He won't sell to strangers or to anyone the police are after. The heavy guns stay with the dealer.
+- **Boxed guns:** a case goes in your pockets as boxed guns. They weigh what the guns weigh, so a case of shotguns nearly fills your pockets: bring a car and use the trunk. Police who search you, your car or the checkpoint take them, the same as Redline.
+- **Buyers:** while you have boxed guns in your pockets or in any of your trunks, somebody texts every few minutes ("Need a Block 9. $240. I'm at 2128 Frontera St."), always for a kind you have. They come outside when you get close. Hand it over for dirty cash, close to the dealer's price. If somebody sees it, that's the new crime "selling guns".
+- **Unbox one:** in your pockets, "Unbox" turns a boxed gun into a real one with a magazine in it, if you have a free hand. You can also hand boxes to other players, so a player can undercut the dealer.
+
+**Tested in Studio:** Hollis texted me and stood at his table. I bought a case of Block 9s ($700) and went back to The Flats (by teleport: the drive itself is for you to try). A buyer texted, came out of 2128 Frontera St and paid $240 dirty for one, and a witness made me wanted for selling guns. I unboxed another into a real Block 9. No errors.
+
+**Decisions for you to check:**
+- Hollis is at Sol Seco, the far trailer camp, so it's a long, lonely drive. He's there day and night.
+- You only get his number by carrying a gun for a while, not through a crew.
+- Buyers come to random ground-floor doors in the city, within about 700 studs of you when there are any.
+- Boxed guns don't take a gun slot (you can carry only 3 guns), only weight.
+- All prices are first guesses (`Shared.Iron`).
+
+**To test:** carry a gun for 5 minutes, wait for Hollis's text, drive out to Sol Seco, buy a case, put it in the trunk, drive back, and sell to the buyers who text you.
 
 ## Round 105 (Dec 18, 2026): going down, dragging, the hospital and the ER bill
 

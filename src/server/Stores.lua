@@ -22,6 +22,7 @@ local Use = require(script.Parent.Use)
 local Wanted = require(script.Parent.Wanted)
 
 local Stores = {}
+Stores.uses = {} -- [Use.Keep] = function(player, kind, use), for items other modules handle
 
 local shelves = {} -- [stock name] = { parts }
 local busy = setmetatable({}, { __mode = "k" }) -- [player] = when they're done chewing
@@ -361,6 +362,8 @@ function Stores.init()
 			light(player)
 		elseif use.Keep == "Music" then
 			music(player, use)
+		elseif Stores.uses[use.Keep] then -- other modules' items (Server.GunRun: unboxing)
+			Stores.uses[use.Keep](player, kind, use)
 		elseif use.Keep == "Quiet" then
 			if not quiet(player.Character) then
 				Remotes.notify(player, "Pick a record to play.")

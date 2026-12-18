@@ -673,9 +673,52 @@ function D.camp()
 	end)
 end
 
+-- Hollis's table at Sol Seco: guns by the case (Server.GunRun). Run after D.camp.
+function D.hollis()
+	local spot = D.CAMP
+	return stage("D_Hollis", function(f)
+		local y = math.floor(groundAt(spot.x, spot.z) * 2 + 0.5) / 2
+		local cf = at(spot.x, y, spot.z) * spot.face * at(-4, 0, -34) -- by the open front, out of the trailers' way
+		local tarp = rgb(118, 134, 146)
+		-- a pop-up canopy gone grey in the sun
+		for _, c in { { -5, -4 }, { 5, -4 }, { -5, 4 }, { 5, 4 } } do
+			solid(f, V(0.25, 7.6, 0.25), cf * at(c[1], 3.8, c[2]), rgb(150, 150, 146), M.Metal)
+		end
+		deco(f, V(10.6, 0.15, 8.6), cf * at(0, 7.65, 0), tarp, M.SmoothPlastic)
+		deco(f, V(10.6, 1.1, 0.08), cf * at(0, 7.1, -4.3), tarp, M.SmoothPlastic)
+		-- the folding table and what's on it
+		local top = solid(f, V(6, 0.25, 2.6), cf * at(0, 2.6, -1.6), rgb(200, 196, 184), M.Plastic)
+		for _, x in { -2.6, 2.6 } do
+			solid(f, V(0.15, 2.5, 2.2), cf * at(x, 1.25, -1.6), rgb(90, 90, 88), M.Metal)
+		end
+		for i, x in { -1.6, 1.4 } do -- long hard cases, one open
+			local case = deco(f, V(2.6, 0.45, 1.1), cf * at(x, 2.95, -1.6 + (i - 1.5) * 0.4) * turn(0.08 * i), rgb(30, 30, 30), M.Plastic)
+			case.Name = "GunCase"
+			for _, z in { -0.4, 0.4 } do
+				deco(f, V(0.25, 0.12, 0.1), case.CFrame * at(z * 2.4, 0, -0.58), rgb(120, 120, 116), M.Metal)
+			end
+		end
+		deco(f, V(2.2, 0.05, 0.9), cf * at(1.4, 3.42, -1.2) * CFrame.Angles(-1.1, 0.16, 0), rgb(70, 60, 54), M.Fabric) -- the open lid's foam
+		local lantern = deco(f, V(0.5, 0.8, 0.5), cf * at(-2.7, 3.15, -2.4), rgb(60, 58, 52), M.Metal)
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness, light.Color, light.Enabled = 16, 0.8, rgb(255, 184, 110), false
+		light.Parent = lantern
+		tag(lantern, "StreetLamp")
+		-- a cooler and a camp chair behind the table
+		deco(f, V(2.2, 1.4, 1.3), cf * at(-3.6, 0.7, 1.6) * turn(0.3), rgb(150, 40, 34), M.Plastic)
+		solid(f, V(1.8, 0.2, 1.6), cf * at(1.8, 1.5, 2.2), rgb(40, 70, 50), M.Fabric)
+		solid(f, V(1.8, 1.6, 0.2), cf * at(1.8, 2.3, 3), rgb(40, 70, 50), M.Fabric)
+		-- where he stands (Server.GunRun finds it by its tag)
+		local stand = ghost(solid(f, V(2, 1, 2), cf * at(0, 0.5, 1.2), rgb(255, 0, 0))) -- facing the table and the road (-Z)
+		stand.Name, stand.Transparency = "HollisSpot", 1
+		tag(stand, "HollisSpot")
+		return top
+	end)
+end
+
 function D.north()
 	local out = {}
-	for _, fn in { D.buttes, D.camp, D.scrub, D.poles } do
+	for _, fn in { D.buttes, D.camp, D.hollis, D.scrub, D.poles } do
 		local ok, r = pcall(fn)
 		table.insert(out, tostring(r))
 		task.wait()
