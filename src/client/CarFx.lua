@@ -264,6 +264,13 @@ local function swing(car)
 	for _, piece in leaf do
 		piece[1].Parent = folder
 	end
+	-- the hidden compartment in the door (model attribute Panel): the trim on the inside drops away from
+	-- a dark hole. Closed, the trim sits flush over it.
+	local trimH, trimL, trimY = (belt - sill) * 0.62, L * 0.62, sill + (belt - sill) * 0.12
+	local cavity = doorPiece(V3(0.03, trimH * 0.9, trimL * 0.9), DARK)
+	local trim = doorPiece(V3(0.05, trimH, trimL), rgb(74, 68, 60), Enum.Material.Fabric)
+	cavity.Parent, trim.Parent = folder, folder
+	local panelOpen = 0
 	folder.Parent = workspace
 	car.doorRun = true
 	local open = 0
@@ -292,6 +299,9 @@ local function swing(car)
 		for _, piece in leaf do
 			piece[1].CFrame = turned * piece[2]
 		end
+		panelOpen += math.clamp(((model:GetAttribute("Panel") and car.doorIndex == 2) and 1 or 0) - panelOpen, -dt * 3, dt * 2.2)
+		cavity.CFrame = turned * CFrame.new(-side * 0.075, trimY + trimH / 2, L * 0.5)
+		trim.CFrame = turned * CFrame.new(-side * 0.1, trimY, L * 0.5) * CFrame.Angles(0, 0, side * 0.62 * math.sin(panelOpen * math.pi / 2)) * CFrame.new(0, trimH / 2, 0)
 	end)
 end
 

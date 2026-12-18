@@ -635,9 +635,19 @@ KINDS.FloorSafe = storage("Floor safe")
 KINDS.Vault = storage("Hidden vault")
 KINDS.Boxes = storage("Your boxes")
 
-local function closeStore(player)
+-- They stopped looking in it (closed it, walked off, died or left). def.onClose(player) hears about it.
+local function letGo(player, live)
+	local id = looking[player]
+	looking[player] = nil
+	live = live or id and byId[id]
+	if live and live.def.onClose then
+		task.spawn(live.def.onClose, player)
+	end
+end
+
+local function closeStore(player, live)
 	if looking[player] then
-		looking[player] = nil
+		letGo(player, live)
 		Remotes.StoreClose:FireClient(player)
 	end
 end
@@ -682,6 +692,9 @@ local function moveStore(player, id, direction, key)
 	if live.allowed and not live.allowed(player) then
 		closeStore(player)
 		return
+	end
+	if live.def.onMove then -- (a car compartment: your hand goes in)
+		task.spawn(live.def.onMove, player)
 	end
 	local s, def = live.record.S, live.def
 	local space = def.Holds - (def.Trunk and Goods.extra(s.Guns, s.Cash) or 0) -- in a trunk, guns and money take up room too
@@ -764,8 +777,15 @@ function Machines.trunk(owner, part, def, s, allowed, friendly)
 	return live
 end
 
+-- def.onOpen(player), onMove(player) and onClose(player), if a trunk has them, hear about it being used.
 function Machines.openTrunk(player, live)
+	if looking[player] and looking[player] ~= live.id then
+		letGo(player)
+	end
 	looking[player] = live.id
+	if live.def.onOpen then
+		task.spawn(live.def.onOpen, player)
+	end
 	showStore(player, live)
 end
 
@@ -773,7 +793,7 @@ function Machines.dropTrunk(live)
 	byId[live.id] = nil
 	for viewer, id in looking do
 		if id == live.id then
-			closeStore(viewer)
+			closeStore(viewer, live)
 		end
 	end
 end
@@ -1009,7 +1029,7 @@ function Machines.seize(live, into)
 end
 
 function Machines.cleanup(player)
-	looking[player] = nil
+	letGo(player)
 end
 
 function Machines.init()
@@ -1026,7 +1046,7 @@ function Machines.init()
 
 	Security.on(Remotes.StoreMove, { rate = 8, burst = 12, types = { "string", "string", "string" } }, moveStore)
 	Security.on(Remotes.StoreClose, { rate = 4, burst = 8, types = {} }, function(player)
-		looking[player] = nil
+		letGo(player)
 	end)
 	task.spawn(function()
 		local last = os.clock()

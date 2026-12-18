@@ -42,7 +42,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~Cleaning money: cash from sales is dirty (lost when you die). It has to be cleaned before it can go in the bank and be spent on things that leave a record~~ (Round 70)
    - [x] ~~The broker (your idea, Dec 17): a specialist turns a weekly amount of dirty cash into made-up crypto coins in a Crypto Wallet app on the phone, keeping 20%. Each coin's price moves; what you get in the bank depends on when you sell~~ (Round 71)
    - [x] ~~Stash houses to rent, and hidden compartments you can build into homes and warehouses, for dirty cash and Redline~~ (Round 72)
-   - [ ] Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)
+   - [x] ~~Hiding Redline or cash in a car's hidden compartment shows you doing it (opening the panel, putting it in, closing it)~~ (Round 74)
 
 **0. Your Dec 17 calls: a smaller map, and everything packed and bunched up** like your photos in docs/art/refs (a dense aerial of houses, a corner shop row with roll-up shutters and murals, an alley with fire escapes, a palm-lined street). Only the desert stays empty. In this order, before the next map step:
    - [x] ~~Smaller map, La Línea packed~~ (Round 43)
@@ -82,6 +82,18 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 74 (Dec 17, 2026): you can see someone using a car's hidden compartment
+
+From your list. Opening a car's hidden compartment now shows what your character is doing:
+
+- The passenger door swings open and your character crouches beside it. The trim on the inside of the door tips out and shows a dark hole behind it. That's where the compartment is.
+- Each time you put something in or take something out, your hand reaches into the door and you hear a rustle.
+- Close the window or walk away, and the trim goes back, the door shuts and your character stands up.
+- Anybody watching sees all of it. Getting caught doing it is now part of the risk.
+- **Tested:** opened the compartment on a sedan and put in 6 cans. The hand reached in and the cans saved in the compartment. Closing it put everything back. No errors.
+- **Decision:** I put the compartment behind the inside door trim, the way real ones usually are. The car bodies are one solid piece, so the footwell can't be shown.
+- **To test:** someone in the passenger seat while you open it. The door stays shut in that case, but you still crouch and reach.
 
 ## Round 73 (Dec 17, 2026): two homes and a warehouse
 

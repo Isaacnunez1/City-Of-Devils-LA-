@@ -645,6 +645,65 @@ local function spawnCar(player, record, cf)
 	-- the owner and their crew (Client.Drive), on the passenger side, not the trunk.
 	local secret = Use.prompt(right, "Compartment", "", 1.2, Enum.KeyCode.R)
 	secret.Name, secret.MaxActivationDistance, secret.Enabled = "Stash", 6, false
+	-- Using it shows: the passenger door swings open, you crouch, pull the trim panel off the inside of the
+	-- door (model attribute Panel, drawn by Client.CarFx) and reach in each time something goes in or out.
+	local digging = {} -- [player] = true while they have it open
+	local function pose(who, act)
+		local body = digging[who] and who.Character
+		if body then
+			body:SetAttribute("Act", act)
+		end
+	end
+	local function stashDef(size)
+		return {
+			Name = "Compartment: " .. size.Name:lower(), Holds = size.Holds, Trunk = true,
+			onOpen = function(who) -- (again if it is already open: it just plays again)
+				digging[who] = true
+				if who.Character then
+					who.Character:SetAttribute("Crouching", true)
+				end
+				pose(who, "Push")
+				if not model:GetAttribute("Door") and not (car.seats[2] and car.seats[2].who) then
+					model:SetAttribute("Door", 2)
+					car.stashDoor = true
+				end
+				Remotes.WorldSound:FireAllClients("CarDoor", right.Position)
+				task.wait(0.35)
+				model:SetAttribute("Panel", true)
+				task.wait(0.5)
+				pose(who, "Low")
+			end,
+			onMove = function(who)
+				if digging[who] then
+					pose(who, "Push")
+					Remotes.WorldSound:FireAllClients("Rummage", right.Position)
+					task.wait(0.6)
+					pose(who, "Low")
+				end
+			end,
+			onClose = function(who)
+				if not digging[who] then
+					return
+				end
+				pose(who, nil)
+				digging[who] = nil
+				if who.Character then
+					who.Character:SetAttribute("Crouching", nil)
+				end
+				if next(digging) == nil then
+					model:SetAttribute("Panel", nil)
+					task.wait(0.4)
+					if next(digging) == nil and car.stashDoor then
+						car.stashDoor = nil
+						if model:GetAttribute("Door") == 2 then
+							model:SetAttribute("Door", nil)
+							Remotes.WorldSound:FireAllClients("CarDoor", right.Position)
+						end
+					end
+				end
+			end,
+		}
+	end
 	function car.hide(level) -- build it, or make it bigger
 		local size = Smuggle.Compartments[level]
 		record.Stash = record.Stash or { Level = level, S = { Items = {}, Cash = 0, Guns = {} } }
@@ -654,7 +713,7 @@ local function spawnCar(player, record, cf)
 		if car.stash then
 			car.stash.def.Name, car.stash.def.Holds = "Compartment: " .. size.Name:lower(), size.Holds
 		else
-			car.stash = Machines.trunk(player, right, { Name = "Compartment: " .. size.Name:lower(), Holds = size.Holds, Trunk = true }, record.Stash.S, function(who)
+			car.stash = Machines.trunk(player, right, stashDef(size), record.Stash.S, function(who)
 				return speedOf(car) < 4 and mine(who, car)
 			end, function(who)
 				return mine(who, car)
