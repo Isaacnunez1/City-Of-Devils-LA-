@@ -18,7 +18,7 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~The border crossing alive: a line of cars waiting, people on foot, vendors walking the line, more buildings round it~~ (Round 46)
    - [x] ~~Border patrol and county sheriffs watching the border area for smugglers and anything suspicious~~ (Round 47)
    - [x] ~~Hidden compartments, searches at the checkpoint, Fausto on the other side paying 3 times the city~~ (Round 48)
-   - [ ] Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks (the port's own step moves up)
+   - [x] ~~Port Diablo built as a real port: container terminal, cranes, stacks, ships at the piers, warehouses, trucks~~ (Round 49). Moving cranes, workers and sea smuggling come with step 6
    - [ ] More rentable homes in the packed-in houses (they're shut for now)
 
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
@@ -33,6 +33,27 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [ ] Step 9: The Hills and the north desert
 
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 49 (Dec 17, 2026): Port Diablo, a real working port
+
+**What's new**
+- **Terminal 4, Port Diablo**, on the coast west of The Flats (x -1352 to -1124, z -372 to 420). Get there on Port Fwy (P4): a new road turns off it into the **truck gate**, with a canopy that says "PORT DIABLO · TERMINAL 4 · TRUCK GATE", three booths with arms, and weeds and trash outside a chain-link fence topped with barbed wire.
+- **The container yard.** About 140 containers stacked up to four high in blocks, in faded colours with rust streaks and their own door ends, two big yard cranes over them, semi trucks waiting in the lanes, a row of empty trailers, and tall floodlight towers that turn on at night (orange, like the streetlights).
+- **The quay.** A concrete wall on the water with tyres, bollards, crane rails, painted lines and oil stains. **Four ship cranes**: three working over the ship, the fourth with its boom up. Trucks wait under them, with cones, hatch covers and lashing cages lying around.
+- **Ships at the piers.** A long container ship, the *Soledad Meridian*, loaded with containers, a rusty freighter, the *Estrella del Sur*, and two tugboats. The sea now goes out past the edge of the map.
+- **The south end.** Pier 9's old metal shed (rusty roof, roll-up doors, graffiti), a truck lot, a row of rusty old containers, the Terminal 4 office with parked cars and palms, and a workshop.
+- The old placeholder boxes in the far distance are gone; the port stands in their place.
+- Fixed: the item bar kept writing errors after a player was disconnected.
+
+**Choices I made (please check)**
+- The ships and cranes are still scenery for now. Moving cranes and trucks, port workers, smuggling by sea and the dealer's container yard spot come with the port's own step (MAP step 6).
+- The ship names are made up. The truck cab is a generated model. Each container is one part with painted sides, so the port stays light: 60 fps there in the test.
+
+**What to test**
+- Drive down Port Fwy and turn in at the truck gate. Walk the lanes between the stacks, then go out on the quay under the cranes.
+- Come back after dark: the floodlights and wall lamps should light it orange.
 
 ---
 

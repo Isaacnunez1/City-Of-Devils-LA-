@@ -1915,22 +1915,7 @@ function F.farCity()
 			box(V(3, 0.6, 0.6), church * at(s * 17, 64, 34), rgb(60, 56, 50), M.Metal)
 		end
 		-- (La Línea is built now: tools/build_linea.luau)
-		-- Port Diablo: the cranes over the docks, stacks of containers
-		for k = 0, 4 do
-			local c = at(-1300, 0, -300 + k * 140)
-			for _, z in { -12, 12 } do
-				for _, x in { -10, 10 } do
-					box(V(2.4, 70, 2.4), c * at(x, 35, z), rgb(168, 60, 44), M.Metal)
-				end
-			end
-			box(V(26, 6, 30), c * at(0, 72, 0), rgb(168, 60, 44), M.Metal)
-			box(V(120, 4, 5), c * at(-40, 76, 0), rgb(160, 56, 40), M.Metal)
-		end
-		local BOXES = { rgb(130, 56, 44), rgb(46, 84, 110), rgb(160, 120, 46), rgb(70, 100, 70), rgb(120, 120, 120) }
-		for _ = 1, 40 do
-			local h = rr:NextInteger(1, 4) * 8.5
-			box(V(40, h, 8), at(rr:NextNumber(-1360, -1100), h / 2, rr:NextNumber(-370, 400)), BOXES[rr:NextInteger(1, #BOXES)], M.Metal)
-		end
+		-- (Port Diablo is built now: tools/build_port.luau)
 		-- The Hills behind Downtown, and the observatory on top
 		for k = 0, 15 do
 			local x = -1500 + k * 220 + rr:NextNumber(-60, 60)

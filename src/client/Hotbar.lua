@@ -176,6 +176,7 @@ local function refresh()
 	local gone = holding and math.clamp((os.clock() - shownAt - 1.6) / 0.5, 0, 1) or 1
 	name.TextTransparency, nameEdge.Transparency = gone, 0.5 + gone / 2
 
+	if not script.Parent then return end -- the player left: PlayerScripts are gone
 	table.clear(handy)
 	for _, entry in require(script.Parent.Pockets).goods do
 		local def = Items[entry.K]
