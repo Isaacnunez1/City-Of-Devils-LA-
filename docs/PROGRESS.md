@@ -71,7 +71,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **2. ~~Right after the map: Beto's trust~~ (done, Round 95)** (owner approved, Dec 18). Deliveries build trust: Regular at about 15 (5 boxes, more pay, he texts you first), Trusted at about 40 (he lends his old van for runs to other districts; your own car works too). Trust drops for lost boxes, missed orders, a wrecked or abandoned van; the boxes can be found in a trunk search. Beginner deliveries stay in The Flats. Full rules: DESIGN.md section 12b, "Beto's trust".
 
 **3. Then the owner's Dec 18 additions** (all approved; full rules in DESIGN.md section 13b), in this order:
-   - [ ] Street races and takeovers (Redline makes cars faster; no betting)
+   - [x] ~~Street races and takeovers (Redline makes cars faster; no betting)~~ (Round 96)
    - [ ] Dirty cash and clean cash, front businesses (the clean-cash part is done in Round 70; crews fighting over fronts is still to do)
    - [ ] Decorating your home
    - [ ] Legit side jobs (tow truck, mechanic at Ray's, dockworker, taco truck)
@@ -81,6 +81,35 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Going down before dying, dragging, the hospital and the ER bill
 
 **4. After that:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
+
+---
+
+## Round 96 (Dec 18, 2026): street meets, takeovers and races
+
+The first of your Dec 18 additions. At night the street racers take over a crossing somewhere at the edge of the city.
+
+- **The meet:** every 3 to 6 minutes at night (8:30 pm to 4:30 am), one of four crossings gets taken over: in Barrio Ceniza, La Línea, the Industrial Belt or Kingsdale. A crowd of 8 stands on the corners watching, a car spins donuts in the middle in a cloud of tire smoke, two more are parked by the line, and **Chuy** runs it. A meet lasts up to 7 minutes.
+- **Chuy texts you:** anyone with a car (or who already has his number) gets a text with where it is and a mark on the map. You can also text him "Anything tonight?".
+- **Racing:** talk to Chuy while you're at the wheel and say "I'm in." You get 25 seconds to pull up to the line. Two cars from the meet race you on a sprint through the streets (about 1,500 to 1,800 studs, three corners). The next corner is marked on your map. First pays $400, second $180, third $80, plus street reputation. **No bets, ever:** the prize comes from Chuy. If you don't finish in 2.5 minutes, you get nothing.
+- **Selling to racers:** Chuy buys up to 4 cans of Redline per meet, 25% over the street price (better octane pays more). This is the race-fuel demand from the design.
+- **Cops:** 4 nights out of 5 the police show up 4 to 6 minutes in. A siren, everyone runs, and anyone still within 160 studs gets heat for a street takeover. Racing itself is a crime too (a camera or a cop who sees you adds heat).
+- **Redline in your tank** (from Round 26) is what makes you beat the meet's cars, which drive at 54 to 64 studs a second.
+
+### How to test it
+1. In Studio, set the clock to night and wait a few minutes (or drive around at night), with a car of your own.
+2. When Chuy texts you, follow the map mark. Look at the crowd, the donut smoke, and walk up to Chuy (press E).
+3. Get in your car, talk to him at the wheel, say "I'm in", pull up to the line and race the marked corners.
+4. Bring a few cans and pick "Racers need Redline?".
+5. Stay long enough and the cops come.
+
+### What I tested
+The Kingsdale meet at 10 pm: the crowd, smoke and donut car show up; two racers drove the whole route on my screen; I lined up at the wheel, the race started after 25 seconds, I passed the three corners and was paid $400 for first; a race nobody finishes clears itself after 2.5 minutes; Chuy bought 3 cans of 94 octane for $250; the cops broke it up (props gone, heat added). No errors. (I moved myself between the corners on foot in the test, because a test can't really drive 1,600 studs.)
+
+### Choices I made
+- **Four meets, at the edges of town** (Ceniza, La Línea, Belt, Kingsdale), each on streets I checked are clear the whole way. The meets under the freeways and in the port lots from the design can be added later: one line each in `Shared.Street`.
+- **The other racers are scenery cars** that drive the route at a set pace; they don't crash or block you. Real driving AI for racers can come later.
+- **Prizes are cash and reputation only.** The design also says "parts": that waits for car parts to exist.
+- **The cops come 80% of the time.** Easy to change (`CopOdds` in `Shared.Street`).
 
 ---
 
@@ -2284,7 +2313,7 @@ Back at the normal distance: no script errors, 60 frames a second on this PC.
 - **Prices only move about 16% either way,** so nobody feels ripped off. It's `TradePrices` in `Shared.Config`.
 - **Each trash can pays out once a day,** so it can't be farmed.
 - **Nobody sets the fires on purpose yet,** and players can't either. That can come with the gang war phase.
-- **Street takeovers wait for real cars** (Phase 8).
+- **Street takeovers wait for real cars** (Phase 8). (Done in Round 96.)
 
 ---
 

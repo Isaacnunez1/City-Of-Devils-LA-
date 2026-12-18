@@ -178,6 +178,7 @@ return {
 	Contacts = {
 		BlackMarket = { Name = "Black Market", Asks = { "Where you stay at?" } },
 		Beto = { Name = "Beto", Asks = { "Where you at?", "Anybody need something?" } },
+		Chuy = { Name = "Chuy", Asks = { "Anything tonight?" } }, -- street meets (Server.Races)
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },
 		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
 		Help = { Name = "Your people", Asks = { "What's on the shelf?", "When do I owe you?" } },
