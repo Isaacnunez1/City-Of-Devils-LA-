@@ -45,7 +45,7 @@ Primer.Pages = {
 	{ Id = "phone", Title = "Your phone", Text = {
 		"P (or the phone in the corner) takes it out.",
 		"Messages: people text you work. Tap one of the ready-made answers to text back.",
-		"Maps: where you are and anything marked for you. Tap a place to mark it.",
+		"Maps: where you are and anything marked for you. Tap a place to pin it: a faint light shows in the sky over it until you get there. Tap the pin again to take it off.",
 		"Bank: what's in the bank. Cash in hand is in your pockets (G).",
 	} },
 	{ Id = "alive", Title = "Staying alive", Text = {

@@ -153,7 +153,8 @@ RunService.Heartbeat:Connect(function()
 	end
 	Guide.position = root.Position
 	for label, waypoint in waypoints do
-		if not waypoint.stay and (root.Position - waypoint.position).Magnitude <= Config.WaypointArriveDistance then
+		local off = root.Position - waypoint.position
+		if not waypoint.stay and Vector2.new(off.X, off.Z).Magnitude <= Config.WaypointArriveDistance and math.abs(off.Y) < 60 then
 			Guide.clear(label)
 		end
 	end

@@ -97,6 +97,13 @@ local trip = UIKit.card(view, { Size = UDim2.new(1, -16, 0, 40), Position = UDim
 icon("pin", trip, { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), ImageColor3 = UIKit.HOT, ZIndex = 5 })
 local tripName = label("", trip, { Size = UDim2.new(1, -110, 1, 0), Position = UDim2.fromOffset(38, 0), FontFace = UIKit.BOLD, TextSize = 16, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5 })
 local tripFar = label("", trip, { Size = UDim2.fromOffset(70, 40), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 16, ZIndex = 5 })
+-- your own pin: tap the map to drop it, tap it again (or the x) to take it off
+local PINNED = "Pinned"
+local unpin = round(make("TextButton", { Text = "", Size = UDim2.fromOffset(28, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), BackgroundColor3 = UIKit.PANEL, AutoButtonColor = true, Visible = false, ZIndex = 6 }, trip), 14)
+icon("x", unpin, { Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 6 })
+unpin.Activated:Connect(function()
+	Guide.clear(PINNED)
+end)
 
 local pinPool = {}
 local function pin(i, at, kind, color, turn, size)
@@ -119,6 +126,7 @@ local function draw()
 		middle = Vector2.new(Guide.position.X, Guide.position.Z)
 	end
 	local wide, tall = span, span * size.Y
+	Turf.shown = { wide = wide, tall = tall }
 	-- the map reaches past the picture (which is The Flats, x and z -512 to 512) out to every district's blocks
 	local function hold(v, lo, hi)
 		return lo > hi and (lo + hi) / 2 or math.clamp(v, lo, hi)
@@ -168,8 +176,11 @@ local function draw()
 	end
 	trip.Visible = goal ~= nil
 	if goal then
-		tripName.Text = goal.Label
+		local own = goal.Label == PINNED
+		tripName.Text = own and "Your pin" or goal.Label
 		tripFar.Text = ("%d m"):format((Guide.position - goal.Position).Magnitude / 3.5)
+		tripFar.Position = UDim2.new(1, own and -42 or -12, 0, 0)
+		unpin.Visible = own
 		count += 1
 		pin(count, place(Vector2.new(goal.Position.X, goal.Position.Z)), "pin", UIKit.HOT, 0, 34)
 	end
@@ -192,7 +203,7 @@ for name, cell in cells do
 end
 local function grab(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		drag = { from = input.Position, middle = middle, input = input }
+		drag = { from = input.Position, middle = middle, input = input, at = os.clock() }
 	end
 end
 view.InputBegan:Connect(grab)
@@ -204,6 +215,7 @@ UserInputService.InputChanged:Connect(function(input)
 	if drag and (input.UserInputType == Enum.UserInputType.MouseMovement or input == drag.input) then
 		local moved = input.Position - drag.from
 		if math.abs(moved.X) + math.abs(moved.Y) > 6 then
+			drag.moved = true
 			following = false
 			middle = drag.middle - Vector2.new(moved.X, moved.Y) * span / view.AbsoluteSize.X
 		end
@@ -211,7 +223,34 @@ UserInputService.InputChanged:Connect(function(input)
 end)
 UserInputService.InputEnded:Connect(function(input)
 	if drag and (input.UserInputType == Enum.UserInputType.MouseButton1 or input == drag.input) then
+		local tap = not drag.moved and os.clock() - drag.at < 0.5 and Turf.shown and drag.from
 		drag = nil
+		if tap then -- where on the map: put your pin there, or take it off if you tapped it
+			local gui = view:FindFirstAncestorWhichIsA("ScreenGui")
+			local inset = gui and gui.IgnoreGuiInset and game:GetService("GuiService"):GetGuiInset() or Vector2.zero
+			local px = Vector2.new(tap.X, tap.Y) + inset
+			local rel = (px - view.AbsolutePosition) / view.AbsoluteSize - Vector2.new(0.5, 0.5)
+			if math.abs(rel.X) > 0.5 or math.abs(rel.Y) > 0.5 then
+				return
+			end
+			for _, over in { trip, legend, here, owner } do -- the buttons and cards on the map aren't the map
+				local o, s = over.AbsolutePosition, over.AbsoluteSize
+				if over.Visible and px.X >= o.X and px.Y >= o.Y and px.X <= o.X + s.X and px.Y <= o.Y + s.Y then
+					return
+				end
+			end
+			if px.X > view.AbsolutePosition.X + view.AbsoluteSize.X - 56 and px.Y > view.AbsolutePosition.Y + view.AbsoluteSize.Y - 156 then
+				return -- zoom and center
+			end
+			local spot = middle + Vector2.new(rel.X * Turf.shown.wide, rel.Y * Turf.shown.tall)
+			local old = Guide.waypoints[PINNED]
+			local pixels = view.AbsoluteSize.X / Turf.shown.wide
+			if old and (Vector2.new(old.position.X, old.position.Z) - spot).Magnitude * pixels < 18 then
+				Guide.clear(PINNED)
+			else
+				Guide.waypoint(Vector3.new(spot.X, Guide.position.Y, spot.Y), PINNED)
+			end
+		end
 	end
 end)
 game:GetService("RunService").RenderStepped:Connect(draw)

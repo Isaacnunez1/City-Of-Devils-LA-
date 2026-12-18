@@ -2690,6 +2690,74 @@ local ATM_FRONTS = { -- other districts: kit buildings, by roughly where they st
 	{ "J_Row", V(980, 0, -1275) }, -- Pacific Square on Jade Row
 	{ "D_Row", V(-280, 0, -1010) }, -- Civic Square, Downtown
 }
+-- Tall lit pole signs over the places people need to find (DESIGN.md 12b item 5): seen over the
+-- roofs from blocks away, lit at night like the other shop signs. Each stands where its spot is
+-- clear (moved a few studs if something is in the way). Safe to run again.
+B.LANDMARKS = {
+	{ "RAY'S AUTOS", "USED CARS  ·  CASH", rgb(214, 66, 48), 35, 25, 34 },
+	{ "PAQUETERÍA", "ENVÍOS  ·  PARCELS", rgb(232, 176, 52), 31, 52, 24 },
+	{ "NANDO'S TIRES", "TIRES  ·  BODY  ·  SMOG", rgb(232, 190, 60), -108, -103, 28 },
+	{ "RUST ST WAREHOUSE", "UNITS FOR RENT", rgb(60, 150, 200), -182, -96, 34 },
+	{ "FIRST DIABLO BANK", "ATM INSIDE", rgb(60, 150, 200), -76, -953, 30 },
+	{ "EMERGENCY", "COUNTY GENERAL", rgb(220, 40, 40), 165, -1137, 30 },
+	{ "PORT DIABLO", "TERMINAL 4  ·  TRUCKS", rgb(232, 176, 52), -1104, 142, 38 },
+}
+function B.landmarks()
+	return stage("Landmarks", function(f)
+		local box = OverlapParams.new()
+		box.FilterType = Enum.RaycastFilterType.Exclude
+		box.FilterDescendantsInstances = { workspace:FindFirstChild("Cars"), workspace:FindFirstChild("People") }
+		local function clear(cf, size)
+			for _, p in workspace:GetPartBoundsInBox(cf, size, box) do
+				if p.CanCollide and p.Transparency < 0.95 then
+					return false
+				end
+			end
+			return true
+		end
+		for _, e in B.LANDMARKS do
+			local text, sub, color, x, z, tall = e[1], e[2], e[3], e[4], e[5], e[6]
+			local base
+			for r = 0, 10, 2 do -- the spot, or the nearest clear one around it
+				for k = 0, r == 0 and 0 or 7 do
+					local a = k * pi / 4
+					local p = V(x + math.cos(a) * r, 0, z + math.sin(a) * r)
+					local down = workspace:Raycast(p + V(0, 200, 0), V(0, -400, 0))
+					if down and not base and clear(CFrame.new(down.Position + V(0, 6, 0)), V(2.6, 10, 2.6)) and clear(CFrame.new(down.Position + V(0, tall, 0)), V(16, 8, 3)) then
+						base = down.Position
+					end
+				end
+			end
+			if base then
+				local m = model(f, "Landmark")
+				m:SetAttribute("Label", text)
+				local cf = CFrame.new(base) * turn(pi / 4) -- corner-on, so it reads from both streets
+				solid(m, V(2.6, 1.2, 2.6), cf * at(0, 0.6, 0), rgb(120, 118, 112), M.Concrete)
+				for _, sx in { -1.6, 1.6 } do -- two steel legs, rusted
+					solid(m, V(0.9, tall - 3, 0.9), cf * at(sx, (tall - 3) / 2 + 1, 0), rgb(70, 64, 58), M.CorrodedMetal)
+				end
+				deco(m, V(4.2, 0.4, 0.5), cf * at(0, tall * 0.55, 0), rgb(70, 64, 58), M.CorrodedMetal) -- a brace
+				deco(m, V(3.6, 0.25, 2.4), cf * at(0, tall - 3.4, 0.9), rgb(60, 58, 54), M.DiamondPlate) -- the catwalk under it
+				local board = solid(m, V(15, 5.6, 1.2), cf * at(0, tall, 0), rgb(34, 33, 32), M.Metal)
+				board.Name = "Board"
+				deco(m, V(15.6, 6.2, 1), cf * at(0, tall, 0), rgb(58, 56, 52), M.Metal) -- the frame
+				local front = deco(m, V(14.4, 5, 0.1), cf * at(0, tall, -0.66), color:Lerp(rgb(30, 30, 30), 0.55), M.SmoothPlastic)
+				local back = deco(m, V(14.4, 5, 0.1), cf * at(0, tall, 0.66) * turn(pi), color:Lerp(rgb(30, 30, 30), 0.55), M.SmoothPlastic)
+				for _, face in { front, back } do
+					words(face, text, rgb(246, 240, 226), Enum.Font.GothamBlack, Enum.NormalId.Front, true)
+				end
+				local strip = deco(m, V(12, 1.8, 0.9), cf * at(0, tall - 4.3, 0), rgb(226, 220, 204), M.SmoothPlastic)
+				words(strip, sub, rgb(36, 34, 32), Enum.Font.GothamBold, Enum.NormalId.Front, true)
+				words(strip, sub, rgb(36, 34, 32), Enum.Font.GothamBold, Enum.NormalId.Back, true)
+				for _, sx in { -5, 0, 5 } do -- the lamps on top, pointing down at the board
+					deco(m, V(0.5, 0.5, 1.6), cf * at(sx, tall + 3.3, -1), DARK, M.Metal)
+					deco(m, V(0.5, 0.5, 1.6), cf * at(sx, tall + 3.3, 1), DARK, M.Metal)
+				end
+			end
+		end
+	end)
+end
+
 function B.atms()
 	local source = workspace:FindFirstChild("ATM")
 	tag(source, "ATM")

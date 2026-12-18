@@ -16,7 +16,8 @@ Newest round first. Each round says what was built, how to test it, and the choi
    - [x] ~~NPC drivers slow down, brake, honk and go around people; getting hit knocks you down hard, hurts, you limp, then get up~~ (Round 113)
    - [x] ~~A guide: first-day texts from a contact, a Guide app in the phone, small hints near things you haven't used (no pop-ups or arrows)~~ (Round 114)
    - [x] ~~Car fires: somebody is seen setting it (pour, light, run), it's a crime (arson) that players can do too, cops look for who did it, then the crowd gathers~~ (Round 115)
-   - [ ] Finding your way: tall lit signs over important places, street signs pointing to districts, freeway signs, and a marker in the sky over the place you pinned
+   - [x] ~~Finding your way, part 1: tall lit signs over important places, and a marker in the sky over the place you pinned~~ (Round 117)
+   - [ ] Finding your way, part 2: green street signs pointing to districts, and freeway signs at the ramps
    - [ ] The Maps app becomes a real satellite-style picture of the city from above (roofs, trees, cars, freeways), with street names, icons and names for every place you can use (secret places only once you know them), you as an arrow facing your way, centered on you, drag and zoom, snap back to you (DESIGN.md 12b item 6)
    - [ ] The dealer gets a name: Lefty in The Flats (real name Ramón Arriaga), saved in the phone as "Lefty" with his face as the photo (no red mask logo); every hood's dealer gets his own alias (DESIGN.md 12b item 8)
    - [ ] Fix the reload: the motion is a little off, and running makes the magazine float away from the hands; it must stay in the hand the whole time, on every gun, in both views and as others see it (DESIGN.md 12b item 9)
@@ -107,6 +108,32 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [x] ~~City events: police crackdowns and big shipments at the port (blackouts were already in)~~ (Round 110)
 
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
+
+---
+
+## Round 117 (Dec 18, 2026): finding your way, part 1
+
+**Pin a place on the map.** In the Maps app, tap anywhere to drop your own pin there. The card at the top says "Your pin" and how far it is, with the way there along the streets. Tap the pin again, or the little x on the card, to take it off. It goes away by itself when you get there.
+
+**A faint light in the sky over your pin.** Only you see it: a thin, pale column of light rising from the spot into the sky, so you can find it over the roofs without anything on your screen. It keeps about the same size however far you are, and fades away as you get close (gone within about 45 studs).
+
+**Tall lit pole signs** over the places you need to find, seen over the roofs from blocks away and lit at night like the other shop signs:
+- RAY'S AUTOS (the car lot by the plaza)
+- PAQUETERÍA (Beto's corner, right next to it)
+- NANDO'S TIRES (the chop shop yard; it's a tire shop on the outside)
+- RUST ST WAREHOUSE (units for rent)
+- FIRST DIABLO BANK (Downtown)
+- EMERGENCY (County General, Downtown)
+- PORT DIABLO (the Terminal 4 truck gate)
+
+**Tested in Studio:** opened Maps, tapped a block: the pin dropped where I tapped, "Your pin" and the x showed, and the light stood over the spot. Looked at the light from 250 studs away (a thin pale line over the roofs) and at the two signs by the plaza from the next corner. No errors.
+
+**Decisions for you to check:**
+- The sky light is pale warm white, very faint, as the design says. If you want it easier to see, it's two numbers in `Client.Beacon`.
+- Beto's corner says "PAQUETERÍA" (a parcel shop), and the chop shop's sign says "NANDO'S TIRES", so nothing on the street says what they really are.
+- Each pole stands corner-on to the street so it reads from both directions.
+
+**To test:** open Maps, tap a spot a few blocks away, close the phone and look for the light. Walk there. Look for the tall signs from a few blocks away, by day and at night.
 
 ---
 
