@@ -28,7 +28,8 @@ Atlas.Districts = {
 	{ "INDUSTRIAL BELT", -1210, -880 },
 	{ "PORT DIABLO", -1230, 250 },
 	{ "LA LÍNEA", 910, 210 },
-	{ "THE HILLS", 150, -700 },
+	{ "CRESTA HEIGHTS", -560, -740 },
+	{ "THE HILLS", 250, -560 },
 	{ "DESERT", 1500, -300 },
 }
 
@@ -53,6 +54,7 @@ Atlas.Streets = {
 	{ "Smelter St", -1372, -1330, -1047, -1330 }, { "Boxcar St", -1372, -1190, -1047, -1190 }, { "Tallow St", -1372, -1050, -1047, -1050 },
 	{ "Rivet St", -1372, -770, -1047, -770 }, { "Cinder St", -1372, -630, -1047, -630 }, { "Gantry St", -1372, -490, -1047, -490 },
 	-- freeways
+	{ "Mirador Dr", -480, -693, -850, -682 }, { "Encanto Dr", -850, -790, -520, -798 }, { "Cresta Rd", -440, -694, 250, -742 },
 	{ "R7 River Fwy", 420, -900, 420, 330 }, { "B6 Border Fwy", -380, 280, 470, 280 }, { "D1 Diablo Fwy", -1040, -910, 380, -910 },
 }
 
@@ -67,6 +69,8 @@ Atlas.Places = {
 	{ "Police substation", "badge", -153, -175, "Flats substation" },
 	{ "First Diablo Bank", "bank", -75, -952, "The bank" },
 	{ "County General ER", "heart", 140, -1156, "Emergency room" },
+	{ "Cresta Heights gate", "badge", 358, -430, "Halcón Security. Residents and guests only" },
+	{ "Diablo Point", "star", -462, -690, "The lookout over the whole city" },
 	{ "Check Cashing", "diamond", 273, 38, "Silvio. Coins, bought and sold" },
 	{ "Night Market", "food", 700, -1150, "Food stalls" },
 	{ "Yard sale", "house", 356, -106, "Furniture for your place" },

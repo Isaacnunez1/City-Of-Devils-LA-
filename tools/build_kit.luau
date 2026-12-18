@@ -2073,6 +2073,17 @@ function FILL.office(f, F, W, D, H, r)
 	stains(f, F, W - 2, D - 2, r, 2)
 end
 
+-- A villa in Cresta Heights (HeightsBuilder) waiting for someone to rent it: an oak floor, warm
+-- lights in the ceiling, nothing else. Whoever rents it fills it.
+function FILL.villa(f, F, W, D, H)
+	deco(f, V(W - 0.1, 0.06, D - 0.1), F * at(0, 0.03, 0), rgb(168, 140, 106), M.WoodPlanks)
+	for _, x in { -W / 4, W / 4 } do
+		for _, z in { -D / 4, D / 4 } do
+			bulb(f, F * at(x, H - 0.4, z), rgb(255, 222, 182), 24, 0.75)
+		end
+	end
+end
+
 -- A shop that closed down: dust, a counter left behind, boxes, a ladder, a sign in the window.
 function FILL.closed(f, F, W, D, H, r)
 	box(f, V(8, 3.4, 2), F * at(-W / 2 + 6, 1.7, D / 2 - 6), rgb(120, 104, 84), M.Wood)

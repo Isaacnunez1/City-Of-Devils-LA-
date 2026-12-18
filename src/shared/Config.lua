@@ -311,6 +311,13 @@ return {
 	FeedbackCooldown = 60,
 	FeedbackMaxLength = 500,
 
+	-- Districts with their own rules (names from Hoods.DISTRICTS). Heat = how much more a crime counts there
+	-- (Server.Wanted), Notice = how much faster the neighbours notice what goes on in a home (Server.Suspicion).
+	-- Cresta Heights: rich people call everything in (owner, 2026-12-18).
+	Districts = {
+		["Cresta Heights"] = { Heat = 1.75, Notice = 2 },
+	},
+
 	-- Extra admins / moderators by Roblox user ID (the game's owner is always an admin)
 	Admins = {},
 }

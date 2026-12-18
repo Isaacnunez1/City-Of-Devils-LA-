@@ -113,6 +113,13 @@ Wanted.boost = function() -- (player) how much more a crime counts where they ar
 	return 1
 end
 
+-- Some districts call everything in (Config.Districts: Cresta Heights).
+function Wanted.placeBoost(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local rules = root and Config.Districts[Hoods.district(root.Position)]
+	return rules and rules.Heat or 1
+end
+
 function Wanted.onAdd(fn) -- fn(player, kind)
 	table.insert(addHooks, fn)
 end
@@ -126,7 +133,7 @@ function Wanted.add(player, kind, scale, masked)
 		return false
 	end
 	past[kind] = os.clock()
-	r.H = math.min(r.H + crime.Heat * (scale or 1) * Wanted.boost(player), Law.Most)
+	r.H = math.min(r.H + crime.Heat * (scale or 1) * Wanted.boost(player) * Wanted.placeBoost(player), Law.Most)
 	if crime.Heat > (r.W or 0) then
 		r.Why, r.W = crime.Name, crime.Heat
 	end

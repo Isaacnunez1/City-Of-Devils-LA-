@@ -202,7 +202,8 @@ end
 function Strollers.init()
 	for _, district in Hoods.DISTRICTS do
 		local b = district.Box
-		table.insert(districts, { name = district.Name, box = b, corners = cornersOf(district.Name), walking = {} })
+		-- a district whose streets curve gives its own spots (Cresta Heights)
+		table.insert(districts, { name = district.Name, box = b, corners = district.Corners or cornersOf(district.Name), walking = {}, who = district.Who, many = district.Many })
 	end
 	for _, place in Strollers.PLACES do
 		table.insert(districts, { name = place.name, box = place.box, corners = place.corners, walking = {}, who = place.who, many = place.many })

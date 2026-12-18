@@ -10,6 +10,14 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
+**000a. Your map notes (Dec 18, with the picture from above): these come first.** The reload fix below waits until they're done.
+   - [x] ~~The Hills become a rich neighborhood with lots more houses, its own territory, a new name: **Cresta Heights**~~ (Round 121)
+   - [x] ~~Cresta Heights rules: dealing has to be quieter (neighbours notice twice as fast), crimes there add heat faster, private security and more cops on the streets~~ (Round 121)
+   - [ ] The bare ground east of the hills, between Jade Row and Barrio Ceniza (orange, right): give it a purpose (plan: an oil field with pump jacks, tanks and pipes, a power substation with the big towers)
+   - [ ] The bare lot in the north-west between the port freeway and Downtown (orange, top left) (plan: a city bus yard, the police tow yard, a ball field)
+   - [ ] The strip along the desert edge east of Jade Row and Barrio Ceniza (orange, right edge) (plan: billboards, storage yards, a salvage yard, power lines)
+   - [ ] Take the Maps satellite picture again so the app shows all of it
+
 **000. Your first real playtest (Dec 18): fix these before anything else, in this order.** Full rules: DESIGN.md section 12b, "Owner's first real playtest".
    - [x] ~~FIRST, small: admin test tools for the owner: release from jail, clear wanted, heal, test cash, go to a place~~ (Round 111)
    - [x] ~~ATMs blocking shop entrances in The Flats: move them beside the door, check every shop in every district~~ (Round 112)
@@ -110,6 +118,26 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 121 (Dec 18, 2026): Cresta Heights, the rich end of The Hills
+Your map notes asked for many more houses in The Hills, its own territory, harder dealing, faster heat, more security and cops. The reload fix waits until your map notes are done.
+- **Two new streets.** Mirador Dr leaves Diablo Point and runs west along the ridge, turns down the north slope and comes back east as Encanto Dr, which ends in a round cul-de-sac. They have curbs, lamps, rails where the ground drops away, and street signs.
+- **17 villas** on graded pads. There are three styles: white modern with wood slats, Spanish with red tile roofs, and stone ranch with a wide roof. Each has a wall and hedge on the street, lamp posts at the gate, a house number, a garage, an upstairs with glass, a pool deck at the back over the view, cypress trees and palms, and a nice car in the drive. Stone retaining walls hold the hill where it was cut. Together with the six glass mansions on Cresta Rd, that's 23 homes up there.
+- **6 villas are for rent** (a FOR LEASE sign on the lawn). They're real houses you walk into: an empty oak-floored room with warm lights, 34 x 26, 28 power. Rent is $480, four times a Flats house.
+- **The way in:** a stone "CRESTA HEIGHTS" wall at the foot of Cresta Rd, and a Halcón Security booth with its arm up beside it.
+- **Its own territory:** Cresta Heights is a district with 18 blocks you can claim (Encanto Bend, Mirador Ridge, Diablo Point, Mansion Row, Cresta Gate...). Its own people walk its streets. The Maps app shows the name, the three streets, the gate and Diablo Point.
+- **Rules up there:**
+  - Any crime adds **1.75 times the heat**.
+  - The neighbours notice **twice as fast**: smell, noise and people at your door fill a villa's suspicion bar twice as quickly, so you have to run it quietly (filters, fewer visitors).
+  - About 70% of the houses have a **camera** watching the street (the ON CAMERA chip shows when one sees you), and most have an armed-response sign.
+- **Security and cops:** while a player is near, three **Halcón Security** guards (navy uniforms) are up there: one at the booth, two walking the streets. They act like cops: they order, tase, cuff and can be bribed (each has a different price and temper). On top of that, **two more city cops** are sent up. Any crime anywhere in Cresta Heights gets called in by a resident and the nearest guard goes to look, even if no guard saw it.
+- **Tested:** walking Mirador Dr, I counted 2 guards (the third was at the booth), 2 cops and 7 walkers. A test crime counted 1.75 times. A guard heard about it and came, and I was cuffed and in county jail within seconds. All 6 villas showed up for rent with their door prompt. The ON CAMERA chip showed at a villa gate. No errors.
+- **Decisions for you:**
+  - I named it **Cresta Heights** after Cresta Rd. The guards are **Halcón Security**, a made-up company, and the realty on the lease signs is made up too.
+  - I built on the west half of the hills, past Diablo Point, because the middle is the sign and the east is next to the oil field I'm planning.
+  - I left the steep south face as open slope with the wild thorn.
+  - There are no police cars driving up there yet, because the city traffic can't drive curved hill roads. Cops and guards are on foot.
+- **What to test:** drive up Cresta Rd past the booth to Diablo Point and on down Mirador Dr and Encanto Dr. Rent a villa (ask the landlord), set up there and watch how fast the bar fills. Do something illegal up there and see who comes. Bribe a guard.
 
 ## Round 120 (Dec 18, 2026): the dealer is Lefty
 

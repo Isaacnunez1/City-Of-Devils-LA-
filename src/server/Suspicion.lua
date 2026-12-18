@@ -78,6 +78,10 @@ function Suspicion.add(place, amount)
 	if not home or home.Sealed then
 		return
 	end
+	if amount > 0 then -- the neighbours in some districts notice more (Config.Districts: Cresta Heights)
+		local rules = place.door and Config.Districts[place.door:GetAttribute("Out") or ""]
+		amount *= rules and rules.Notice or 1
+	end
 	home.Sus = math.clamp((home.Sus or 0) + amount, 0, 100)
 end
 

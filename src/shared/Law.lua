@@ -143,6 +143,29 @@ Law.Border = {
 	Sees = 75, -- how far a truck sees (at night: two thirds)
 }
 
+-- Cresta Heights (owner, 2026-12-18): Halcón Security's guards and the extra city cops up there
+-- (Server.HeightsWatch). Guards are police units like the border agents: they see, order, tase, cuff and
+-- can be paid, but they keep to the hill. Gate = the booth at the foot of Cresta Rd; the rest walk the streets
+-- (the district's Corners in Hoods). Cops = city cops sent up on top while somebody's there.
+Law.Heights = {
+	Guards = {
+		{ Name = "Officer Pruitt", Seed = 307, Greed = 0.35, Nerve = 0.6, Legs = 17.6, Gate = true,
+			Idle = { "Residents and guests only past this point.", "Who are you here to see?", "Cars get logged. Faces too. Have a nice day." },
+			Stop = { "Halcón Security! Stop!", "Hey! Stop right there!" }, Caught = "Sit down on the curb. Police are on the way.", No = "The HOA pays me more than that.", Yes = "I never saw you. Go back down the hill." },
+		{ Name = "Officer Lund", Seed = 331, Greed = 0.2, Nerve = 0.7, Legs = 18.2,
+			Idle = { "Evening. You live up here?", "Lot of new faces on Mirador lately. I notice.", "Nice night. Keep it that way." },
+			Stop = { "Security! Don't move!", "Stop! You're on camera!" }, Caught = "Hands where I can see them. You picked the wrong street.", No = "Put that away.", Yes = "Fine. You were never on this hill." },
+		{ Name = "Officer Baca", Seed = 347, Greed = 0.5, Nerve = 0.55, Legs = 17.8, Her = true,
+			Idle = { "Can I help you find something?", "Every house on this street has cameras. Just so you know.", "The Point closes at dark. Unofficially." },
+			Stop = { "Halcón! Stop!", "Stop! Security!" }, Caught = "Down. Stay down. Cops are two minutes out.", No = "Not even close.", Yes = "Walk. Now. Before I change my mind." },
+	},
+	Gate = { Vector3.new(354, 0.7, -412), Vector3.new(354, 0.7, -432), Vector3.new(356, 0.7, -446) },
+	Guard = 3, Cop = 2, -- how many of each are up there while somebody's near
+	Near = 160, -- how far outside the district a player still counts as near
+	Respond = 500, -- a guard this close goes to see about a crime anybody calls in
+	Called = { "Got a call from a resident. Checking it out.", "Halcón to base, on my way.", "Somebody's making noise on the hill. Going." },
+}
+
 -- Where truck i is at time t: x, z, and which way it faces (a unit Vector3).
 function Law.truckAt(i, t)
 	local truck = Law.Border.Trucks[i]

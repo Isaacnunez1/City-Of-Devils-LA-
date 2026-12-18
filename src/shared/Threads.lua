@@ -100,6 +100,10 @@ local Threads = {
 		LineShirt = { Slot = "Top", Name = "Border agent shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(92, 102, 72), Duty = true },
 		LinePants = { Slot = "Bottom", Name = "Border agent pants", Price = 0, Parts = one(107677980027566, "Pants"), Tint = rgb(70, 78, 56), Duty = true },
 		LineCap = { Slot = "Hat", Name = "Border agent cap", Price = 0, Parts = one(10715773961, "Hat"), Tint = rgb(78, 86, 60), Duty = true },
+		-- Halcón Security, the private guards in Cresta Heights (Server.HeightsWatch)
+		GuardShirt = { Slot = "Top", Name = "Security shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(38, 48, 74), Duty = true },
+		GuardPants = { Slot = "Bottom", Name = "Security pants", Price = 0, Parts = one(107677980027566, "Pants"), Tint = rgb(44, 46, 52), Duty = true },
+		GuardCap = { Slot = "Hat", Name = "Security cap", Price = 0, Parts = one(10715773961, "Hat"), Tint = rgb(36, 44, 68), Duty = true },
 		-- what the longshoremen at Terminal 4 wear
 		DockTee = { Slot = "Top", Name = "Hi-vis work shirt", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(232, 124, 38), Duty = true },
 		DockLime = { Slot = "Top", Name = "Hi-vis work shirt, yellow", Price = 0, Parts = one(120470333364069, "TShirt"), Tint = rgb(204, 214, 60), Duty = true },

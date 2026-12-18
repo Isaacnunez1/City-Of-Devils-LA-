@@ -72,6 +72,27 @@ Hoods.DISTRICTS = {
 			{ "Artists Lofts", "The Row", "Bank Block", "Orpheus", "Diablo Motors", "Car Row" },
 		},
 	},
+	{
+		-- tools/build_heights.luau + build_hills.luau: the rich end of The Hills (owner, 2026-12-18), along Cresta Rd's
+		-- ridge, Mirador Dr and Encanto Dr. Its rules are Config.Districts; its guards Server.HeightsWatch. The streets
+		-- curve, so its people walk fixed spots along them (Corners, Who, Many) instead of block corners.
+		Name = "Cresta Heights", West = -6, North = -6, Box = { -906, 300, -900, -600 },
+		Grid = {
+			{ "Encanto Bend", "Encanto Row", "Encanto Circle", "Point North", "Glass Row", "Cresta North", "Overlook", "Mansion Row", "Cresta Top" },
+			{ "Mirador West", "Mirador Ridge", "Mirador East", "Diablo Point", "Sign Ridge", "Cresta Ridge", "Canyon View", "Switchback Hill", "Cresta Gate" },
+		},
+		Who = "Casual", Many = 7,
+		Corners = {
+			Vector3.new(-490, 133.4, -681), Vector3.new(-530, 135.8, -706), Vector3.new(-568, 131.2, -677), Vector3.new(-611, 128.6, -697),
+			Vector3.new(-648, 128.3, -668), Vector3.new(-690, 132.3, -689), Vector3.new(-729, 131.2, -664), Vector3.new(-768, 124.9, -691),
+			Vector3.new(-811, 118.7, -670), Vector3.new(-844, 112.3, -703), Vector3.new(-891, 106, -706), Vector3.new(-872, 99.6, -746),
+			Vector3.new(-861, 93.2, -790), Vector3.new(-816, 86.8, -776), Vector3.new(-779, 80.5, -806), Vector3.new(-737, 74.1, -783),
+			Vector3.new(-698, 67.7, -809), Vector3.new(-658, 61.3, -785), Vector3.new(-618, 54.9, -810), Vector3.new(-578, 48.5, -785),
+			Vector3.new(-538, 43.4, -811), Vector3.new(74, 98.7, -714), Vector3.new(24, 91, -734), Vector3.new(-22, 89.7, -706),
+			Vector3.new(-72, 97.3, -727), Vector3.new(-118, 105, -699), Vector3.new(-168, 112.7, -721), Vector3.new(-214, 120.3, -693),
+			Vector3.new(-263, 128, -716), Vector3.new(-310, 132.3, -690), Vector3.new(-360, 134.7, -712), Vector3.new(-405, 135.2, -683),
+		},
+	},
 }
 
 local function inside(d, position)

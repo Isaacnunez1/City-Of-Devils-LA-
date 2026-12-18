@@ -58,10 +58,13 @@ local function nearSign(cf, size) -- would this box of terrain reach the letters
 	return false
 end
 
--- The road as points every 4 studs: rounded corners (Chaikin), then the height it runs at.
-function H.line()
+-- The road as points every 4 studs: rounded corners (Chaikin), then the height it runs at. route = any
+-- list of { x, z } (Cresta Rd when left out); o.y0 = the height of its first point, o.level = how many points
+-- stay at that height (Cresta Rd: level under the freeway; HeightsBuilder: across Diablo Point).
+function H.line(route, o)
+	o = o or { y0 = 0.6, level = 20 }
 	local pts = {}
-	for _, p in H.ROUTE do
+	for _, p in route or H.ROUTE do
 		table.insert(pts, V(p[1], 0, p[2]))
 	end
 	for _ = 1, 4 do -- round the corners, keep both ends
@@ -94,17 +97,18 @@ function H.line()
 	for i, p in line do
 		ys[i] = ground(p.X, p.Z)
 	end
-	ys[1] = 0.6
+	ys[1] = o.y0 or ys[1]
+	local level = o.level or 1
 	local step = H.GRADE * 4
 	for i = 2, #line do
-		ys[i] = i <= 20 and 0.6 or math.clamp(ys[i], ys[i - 1] - step, ys[i - 1] + step)
+		ys[i] = i <= level and ys[1] or math.clamp(ys[i], ys[i - 1] - step, ys[i - 1] + step)
 	end
-	for i = #line - 1, 21, -1 do -- and the other way, so no stretch is steeper than the grade
+	for i = #line - 1, level + 1, -1 do -- and the other way, so no stretch is steeper than the grade
 		ys[i] = math.clamp(ys[i], ys[i + 1] - step, ys[i + 1] + step)
 	end
 	for _ = 1, 3 do -- smooth the bumps out
 		local s = table.clone(ys)
-		for i = 22, #line - 2 do
+		for i = level + 2, #line - 2 do
 			s[i] = (ys[i - 2] + ys[i - 1] + ys[i] + ys[i + 1] + ys[i + 2]) / 5
 		end
 		ys = s
@@ -126,7 +130,8 @@ end
 -- where it's higher. Terrain shows about SHOWS studs above where it's written (WorldBuilder) and
 -- rounds itself off on a slope, so nothing is written closer than 3 studs under the road's surface.
 local SHOWS = 2
-local function shape(line)
+local function shape(line, from)
+	from = from or 18
 	local terrain = workspace.Terrain
 	local W = H.WIDE
 	local grounds = {}
@@ -134,7 +139,7 @@ local function shape(line)
 		local f = frameAt(line, i)
 		local g = ground(p.X, p.Z)
 		grounds[i] = g
-		if i > 18 then
+		if i > from then
 			for k = 0, 9 do -- in steps (a V, like a real road cut), from under the road up
 				local y = k == 0 and p.Y - SHOWS - 3 or p.Y + k * 6
 				if y > g + 8 then
@@ -155,7 +160,7 @@ local function shape(line)
 	for i, p in line do -- then the banks, so no cut takes them away again
 		local f = frameAt(line, i)
 		local g = grounds[i]
-		if i > 18 then
+		if i > from then
 			for k = 0, 8 do -- the bank under it
 				local top = p.Y - SHOWS - 3 - k * 5
 				if top < g - 6 then
@@ -463,6 +468,9 @@ function H.thorn()
 		end
 	end) .. " | wild thorn"
 end
+
+-- for HeightsBuilder: the same road work on its own streets
+H.frameAt, H.shape, H.ground, H.railing = frameAt, shape, ground, railing
 
 function H.all()
 	local out = {}
