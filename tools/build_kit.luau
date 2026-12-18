@@ -28,6 +28,8 @@ Kit.Looks = {
 	Apartments = { { rgb(194, 144, 114), RED }, { TERRACOTTA, CREAM }, { OCHRE, RED }, { TAN, rgb(122, 96, 78) }, { CREAM, TERRACOTTA } },
 	CornerStore = { { rgb(224, 186, 122), RED }, { CREAM, RED }, { CREAM, GREY } },
 	StripMall = { { rgb(214, 174, 124), RED }, { CREAM, TERRACOTTA }, { GREY, RED } },
+	Cottage = { { SAGE, CREAM }, { TERRACOTTA, CREAM }, { rgb(176, 186, 196), rgb(224, 216, 202) }, { TAN, rgb(122, 96, 78) }, { rgb(214, 196, 150), RED }, { rgb(160, 120, 140), CREAM }, { CREAM, rgb(90, 110, 96) } },
+	Fourplex = { { OCHRE, CREAM }, { rgb(194, 144, 114), CREAM }, { rgb(200, 196, 184), RED }, { rgb(150, 170, 160), CREAM }, { TAN, TERRACOTTA } },
 }
 
 local IRON, DARK, WHITE = rgb(46, 42, 40), rgb(38, 37, 38), rgb(224, 216, 202)
@@ -118,6 +120,28 @@ end
 local function window(f, c, w, h, o)
 	o = o or {}
 	local trim = o.trim or WHITE
+	if o.cheap then -- 3 parts, for the packed-in houses nobody goes near: sill, glass, a blind or the dark
+		deco(f, V(w + 1, 0.35, 0.8), c * at(0, -h / 2 - 0.1, -0.05), trim, M.Concrete, o.paint)
+		local glass = deco(f, V(w, h, 0.1), c * at(0, 0, 0.3), rgb(56, 64, 70), M.Glass)
+		glass.Transparency, glass.Reflectance, glass.CanCollide = 0.5, 0.08, true
+		if rng:NextNumber() < 0.55 then
+			local blind = deco(f, V(w, h * rng:NextNumber(0.4, 1), 0.08), c * at(0, 0, 0.5), rgb(196, 178, 140), M.Fabric)
+			blind.CFrame = c * at(0, (h - blind.Size.Y) / 2, 0.5)
+			if rng:NextNumber() < 0.6 then
+				tag(blind, "NightWindow")
+			end
+		end
+		if o.bars then
+			for i = 0, 4 do
+				deco(f, V(0.14, h + 0.6, 0.14), c * at(-w / 2 + w * i / 4, 0, -0.5), IRON, M.Metal)
+			end
+			deco(f, V(w + 0.3, 0.16, 0.16), c * at(0, 0, -0.5), IRON, M.Metal)
+		end
+		if o.ac then
+			prop(f, "WindowAC", c * at(w * 0.2, -h / 2, -0.5))
+		end
+		return
+	end
 	for _, x in { -1, 1 } do
 		deco(f, V(0.35, h + 0.7, 0.5), c * at(x * (w / 2 + 0.05), 0, 0.05), trim, M.Wood, o.paint)
 	end
@@ -804,7 +828,123 @@ local function stripMall(f)
 end
 
 -- -------------------------------------------------------------------------------------
-local BUILD = { Bungalow = bungalow, Apartments = apartments, CornerStore = cornerStore, StripMall = stripMall }
+-- 5. The cottage: a narrow old house squeezed onto half a lot, 5.7 x 7 m. Shut: nobody rents it (yet).
+-- Cheap on purpose (the streets get packed with them): about 110 parts.
+local function cottage(f)
+	local W, D, UP, EAVE = 20, 24, 1.3, 10
+	local shell = model(f, "House")
+	local bands = { { 0, EAVE, SAGE, "Main" } }
+	box(shell, V(W - 0.4, UP, D - 0.4), at(0, UP / 2, 0), SLAB, M.Concrete)
+	box(shell, V(W - 1.6, EAVE - 1, D - 1.6), at(0, (EAVE - 1) / 2 + UP, 0), rgb(40, 36, 34), M.Plaster).Name = "Dark" -- what you see through the glass
+	local front, back = at(0, 0, -D / 2), turn(pi) * at(0, 0, -D / 2)
+	local left, right = turn(pi / 2) * at(0, 0, -W / 2), turn(-pi / 2) * at(0, 0, -W / 2)
+	wall(shell, front, W, bands, { { -4.6, UP + 4.1, 4, 8.2 }, { 4.4, 6.2, 5.6, 4.4 } })
+	wall(shell, back, W, bands, { { 3.5, 6.4, 3.6, 3.4 } })
+	wall(shell, left, D - WALL * 2, bands, { { -3, 6.4, 5, 4.2 } })
+	wall(shell, right, D - WALL * 2, bands, { { 4, 6.6, 3.6, 3.4 } })
+	cracks(shell, front, W, EAVE, 2)
+	cracks(shell, left, D, EAVE, 2)
+	local opts = { paint = "Trim", trim = CREAM, cheap = true, bars = true }
+	window(shell, front * at(4.4, 6.2, 0), 5.6, 4.4, opts)
+	window(shell, back * at(3.5, 6.4, 0), 3.6, 3.4, { paint = "Trim", trim = CREAM, cheap = true, bare = true })
+	window(shell, left * at(-3, 6.4, 0), 5, 4.2, { paint = "Trim", trim = CREAM, cheap = true, bars = true, ac = rng:NextNumber() < 0.6 })
+	window(shell, right * at(4, 6.6, 0), 3.6, 3.4, { paint = "Trim", trim = CREAM, cheap = true, bare = true })
+	door(shell, front * at(-4.6, UP, 0), 4, 8.2, rgb(84, 62, 48), true)
+	pipes(shell, right * at(-5, 0, 0), EAVE, 1)
+	gable(shell, at(0, EAVE, 0), W, D, 3.6, 1.2, SHINGLE, M.RoofShingles, { -D / 2 + 0.4, D / 2 - 0.4 }, "Trim")
+	local yard = model(f, "Yard")
+	local pz = -D / 2 - 1.6
+	box(yard, V(6, UP, 3.2), at(-4.6, UP / 2, pz), SLAB, M.Concrete)
+	box(yard, V(4.6, UP / 2, 1.2), at(-4.6, UP / 4, pz - 2.2), SLAB, M.Concrete)
+	box(yard, V(7, 0.5, 4.2), at(-4.6, EAVE - 1.6, pz - 0.3), rgb(96, 92, 88), M.Metal) -- a tin awning
+	lantern(yard, front * at(-1.6, 7.6, 0))
+	local number = deco(yard, V(1.8, 0.8, 0.12), front * at(-1.6, 6, -0.08), rgb(70, 60, 50), M.Wood)
+	number.Name = "HouseNumber"
+	words(number, tostring(rng:NextInteger(1100, 1990)), rgb(226, 206, 160), Enum.Font.Oswald)
+	local lot = model(f, "Front") -- the little front yard: left off where the houses are packed tight
+	local lawn = box(lot, V(W, 0.3, 6.6), at(0, 0.05, -D / 2 - 3.3), rgb(118, 104, 76), M.Ground)
+	picture(lawn, "GroundGrime", Enum.NormalId.Top, 23, 23, 0.1)
+	local z = -D / 2 - 6.4
+	T.fence(lot, V(-W / 2, 0.1, z), V(-7.2, 0.1, z), 4)
+	T.fence(lot, V(-2, 0.1, z), V(W / 2, 0.1, z), 4)
+	prop(yard, "TrashCan", at(W / 2 - 1.6, 0.2, -D / 2 - 2), 1, true)
+end
+
+-- 6. The fourplex: two floors, four small flats, the stairs outside. 8.5 x 7.5 m, about 150 parts. Shut.
+local function fourplex(f)
+	local W, D, UP, MID, TOP = 30, 26, 1, 10.5, 20.5
+	local shell = model(f, "House")
+	local bands = { { 0, TOP, OCHRE, "Main" } }
+	box(shell, V(W - 0.4, UP, D - 0.4), at(0, UP / 2, 0), SLAB, M.Concrete)
+	box(shell, V(W - 1.6, TOP - 1.4, D - 1.6), at(0, (TOP - 1.4) / 2 + UP, 0), rgb(40, 36, 34), M.Plaster).Name = "Dark"
+	local front, back = at(0, 0, -D / 2), turn(pi) * at(0, 0, -D / 2)
+	local left, right = turn(pi / 2) * at(0, 0, -W / 2), turn(-pi / 2) * at(0, 0, -W / 2)
+	wall(shell, front, W, bands, {
+		{ -9.5, UP + 4.1, 4, 8.2 }, { -3.5, 5.6, 4.4, 4 }, { 3.5, 5.6, 4.4, 4 }, { 9.5, UP + 4.1, 4, 8.2 },
+		{ -9.5, MID + 4.8, 4.4, 4 }, { -3.5, MID + 4.8, 4.4, 4 }, { 3.5, MID + 4.8, 4.4, 4 }, { 9.5, MID + 4.8, 4.4, 4 },
+	})
+	wall(shell, back, W, bands, { { -8, 5.6, 4, 3.6 }, { 8, 5.6, 4, 3.6 }, { -8, MID + 5, 4, 3.6 }, { 8, MID + 5, 4, 3.6 } })
+	wall(shell, left, D - WALL * 2, bands, { { 0, 5.6, 4, 3.6 }, { 0, MID + 5, 4, 3.6 } })
+	wall(shell, right, D - WALL * 2, bands, { { -6, MID + 4.1 + 0.5, 4, 8.2 } })
+	cracks(shell, front, W, TOP, 3)
+	cracks(shell, left, D, TOP, 2)
+	deco(shell, V(W + 0.4, 0.6, D + 0.4), at(0, MID, 0), CREAM, M.Concrete, "Trim") -- the line between the floors
+	local opts = { paint = "Trim", trim = CREAM, cheap = true, bars = true }
+	for _, x in { -3.5, 3.5 } do
+		window(shell, front * at(x, 5.6, 0), 4.4, 4, opts)
+	end
+	for _, x in { -9.5, -3.5, 3.5, 9.5 } do
+		window(shell, front * at(x, MID + 4.8, 0), 4.4, 4, { paint = "Trim", trim = CREAM, cheap = true, ac = rng:NextNumber() < 0.4 })
+	end
+	for _, x in { -8, 8 } do
+		window(shell, back * at(x, 5.6, 0), 4, 3.6, { paint = "Trim", trim = CREAM, cheap = true, bare = true })
+		window(shell, back * at(x, MID + 5, 0), 4, 3.6, { paint = "Trim", trim = CREAM, cheap = true, bare = true })
+	end
+	window(shell, left * at(0, 5.6, 0), 4, 3.6, opts)
+	window(shell, left * at(0, MID + 5, 0), 4, 3.6, { paint = "Trim", trim = CREAM, cheap = true })
+	for _, x in { -9.5, 9.5 } do
+		door(shell, front * at(x, UP, 0), 4, 8.2, rgb(70, 74, 78), true)
+	end
+	door(shell, right * at(-6, MID + 0.5, 0), 4, 8.2, rgb(70, 74, 78), true)
+	pipes(shell, back * at(0, 0, 0), TOP, 2)
+	-- flat roof with a low wall round it, and junk on top
+	box(shell, V(W, 0.6, D), at(0, TOP + 0.3, 0), TAR, M.Concrete)
+	for _, s in { { V(W, 1.6, 0.6), at(0, TOP + 1.4, -D / 2 + 0.3) }, { V(W, 1.6, 0.6), at(0, TOP + 1.4, D / 2 - 0.3) }, { V(0.6, 1.6, D), at(-W / 2 + 0.3, TOP + 1.4, 0) }, { V(0.6, 1.6, D), at(W / 2 - 0.3, TOP + 1.4, 0) } } do
+		box(shell, s[1], s[2], OCHRE, M.Plaster, "Main")
+	end
+	roofUnit(shell, at(-6, TOP + 0.6, 4))
+	local dish = deco(shell, V(0.25, 3, 3), at(8, TOP + 2.6, -6) * CFrame.Angles(0.4, 0.9, 0.3), rgb(182, 178, 170), M.Metal)
+	dish.Shape = Enum.PartType.Cylinder
+	-- the stairs up the right side, and the landing
+	local stairs = model(f, "Stairs")
+	local sx = W / 2 + 2.2
+	box(stairs, V(4.4, 0.6, 6), at(sx, MID + 0.2, -6), rgb(120, 116, 110), M.Concrete)
+	for i = 0, 15 do
+		local y = 0.5 + i * (MID - 0.2) / 16
+		box(stairs, V(4, 0.5, 1.2), at(sx, y, 6 - i * 0.75 + 5) , rgb(128, 124, 118), M.Concrete)
+	end
+	for _, z in { -9, -3 } do
+		box(stairs, V(0.5, MID, 0.5), at(sx + 2, MID / 2, z), IRON, M.Metal)
+	end
+	deco(stairs, V(0.2, 0.2, 18), at(sx + 2, MID + 3.2, 1) , IRON, M.Metal)
+	deco(stairs, V(0.2, 0.2, 6), at(sx + 2, MID + 3.2, -6), IRON, M.Metal)
+	lantern(stairs, right * at(-2.6, MID + 7.8, 0))
+	-- the front: bare dirt, a slab to the doors, a fence
+	local yard = model(f, "Yard")
+	local lot = model(f, "Front")
+	local lawn = box(lot, V(W, 0.3, 6), at(0, 0.05, -D / 2 - 3), rgb(124, 108, 82), M.Ground)
+	picture(lawn, "GroundGrime", Enum.NormalId.Top, 23, 23, 0.1)
+	for _, x in { -9.5, 9.5 } do
+		box(yard, V(5, UP, 2.6), at(x, UP / 2, -D / 2 - 1.3), SLAB, M.Concrete)
+	end
+	local z = -D / 2 - 6
+	T.fence(lot, V(-W / 2, 0.1, z), V(-2.4, 0.1, z), 4)
+	T.fence(lot, V(2.4, 0.1, z), V(W / 2, 0.1, z), 4)
+	prop(yard, "TrashCan", at(0, 0.2, -D / 2 - 1.4), 1, true)
+	prop(yard, "TrashCan", at(1.6, 0.2, -D / 2 - 1.6), 0.95, true)
+end
+
+local BUILD = { Bungalow = bungalow, Apartments = apartments, CornerStore = cornerStore, StripMall = stripMall, Cottage = cottage, Fourplex = fourplex }
 
 -- The front faces -Z, so the sheet's left is our +X: flip everything once, at the end.
 local function mirror(m)

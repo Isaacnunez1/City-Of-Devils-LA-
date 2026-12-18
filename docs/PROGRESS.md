@@ -9,6 +9,10 @@ Newest round first. Each round says what was built, how to test it, and the choi
 - **Play it and tell me what feels wrong.** I can check that things work and how they look, but not whether they're fun.
 
 ## Next up
+**0. Your Dec 17 call: a smaller map, houses packed close together.** First part done in Round 43 (the map is about 60% of the size, La Línea packed). Still to do, before the next map step:
+   - [ ] Re-lay The Flats' home streets at about half the spacing (7th St, Mission Rd, Morales Row, Fence Row, Las Palmas, Cypress Row), keeping every rentable home's address so no save is lost, with crowded back houses and apartments
+   - [ ] More rentable homes in the packed-in houses (they're shut for now)
+
 **1. The full map comes first, before anything else** (you approved [MAP.md](MAP.md) on Dec 17). One step at a time, each tested on an emulated phone and committed before the next:
    - [x] Step 1: finish The Flats: ~~the starter corner from your picture~~ (done, Round 32), ~~the west column and Kingsdale Ave~~ (done, Round 33), ~~the north row and Sereno St~~ (done, Round 34), ~~the dealer's new hidden spots~~ (done, Round 35), ~~the B6 freeway~~ (done, Round 36), ~~Fence Row and the border fence~~ (done, Round 37), ~~the far edge of the city~~ (done, Round 38), ~~drone runs~~ (done, Round 39). The B6/R7 ramps wait for La Línea (step 3)
    - [x] Step 2: ~~the ground, coast, ocean, river and border fence~~ (done, Round 40), ~~the freeways, the ways out of The Flats and the open map~~ (done, Round 41). Hwy 66 and the dirt back road come with step 3, as planned
@@ -23,6 +27,43 @@ Newest round first. Each round says what was built, how to test it, and the choi
 **2. After the map:** everything else in [ROADMAP.md](ROADMAP.md), starting with gun running.
 
 ---
+
+## Round 43 (Dec 17, 2026): a smaller map, and packed-in houses
+
+You said the map was too big, the houses too far apart, and you were afraid it would be 60% driving. This round is the first half of the fix.
+
+### Pictures
+- docs/art/map-plan.png: the new plan, to scale
+- docs/shots/r43-map.jpg: the whole map from above, smaller: Downtown just over The Hills, Barrio Ceniza right across the freeway
+- docs/shots/r43-d1.jpg: the Diablo Fwy between The Hills and Downtown
+- docs/shots/r43-houses.jpg: the two new house types (cottage and fourplex)
+- docs/shots/r43-linea-packed.jpg: La Línea from above, now packed with houses
+- docs/shots/r43-street.jpg: a La Línea street at eye level
+- docs/shots/r43-phone.jpg: the packed street on an emulated budget phone (60 fps)
+
+### What I built
+- **The map is about 60% of the size** it was (3,280 x 2,247 studs instead of 4,096 x 3,072):
+  - Every district now touches the next. Barrio Ceniza is right across the River Fwy from The Flats, and Downtown is just over The Hills. The Industrial Belt and Port Diablo run down the coast, past the river.
+  - The freeways are shorter to match. Driving R7 from The Flats to the north end of the map takes about 30 seconds.
+  - The back of The Hills now slopes down to the Diablo Fwy and Downtown.
+  - The dirt back road is 2,430 studs (it was 4,270), and the desert is narrower.
+- **Two new small house types** for packing streets tight:
+  - A narrow cottage.
+  - A two-storey fourplex with its stairs outside.
+  - Both are cheap in parts, so phones stay smooth.
+- **A tool that packs the streets**: it finds the bare ground left in each block and fills it with these houses, a few steps apart, facing the street, with back houses behind them.
+  - It never moves a home you can rent, a shop, a spot, a yard or parking.
+- **La Línea is packed**: 31 more houses. Its home blocks went from 4 houses each to about 8.
+- **The Flats got only 13 more.** Its blocks are already full of yards, lots, shops and parking, so packing The Flats means re-laying its home streets. That's next (see "Next up").
+
+### What to test
+- Drive from The Flats up R7 to the Diablo Fwy and west toward the port. Does the distance feel right now?
+- Walk a La Línea street. Does it feel crowded enough, or should it be tighter still?
+
+### Choices I made for you
+- **Size.** I shrank the map to about 60% rather than half, so Downtown and the port still feel like somewhere else when you get there. It's easy to tighten more.
+- **Packed houses are shut** (scenery) for now, so no save or address changes. Some can become rentable later.
+- **Homes you already rent stay where they are.** Their addresses are how saves find them.
 
 ## Round 42 (Dec 17, 2026): La Línea, Hwy 66, the checkpoint and the back road
 

@@ -2,14 +2,16 @@
 
 **Status: approved by the owner on 2026-12-17.** Build it step by step, test each step on an emulated phone, and commit after each one.
 
+**Version 2 (2026-12-17, the owner's call):** the first plan was too big. The owner was worried the game would be 60% driving, and said real LA hoods are crowded and bunched up. So the map is now about half the size, every district sits right next to the next one, and homes get packed close together (see "Packed in" below).
+
 This fits the approved picture (`docs/art/los-diablos-map.png`) into a size Roblox and phones can handle. The same plan drawn to scale:
 
 ![The map plan](art/map-plan.png)
 
 ## Size
-- The whole map is **4,096 × 3,072 studs**, as in the picture's game scale box.
+- The whole map is **3,280 × 2,247 studs** (version 1 was 4,096 × 3,072: this is about 59% of the area).
 - Positions are in studs. **(0, 0) is the ATM in The Flats.** x goes east, z goes south.
-- The map runs from x -1960 to 2136 and from z -2245 to 827.
+- The map runs from x -1460 to 1820 and from z -1420 to 827.
 - Nothing already built has to move. Homes, shops, saves and the jail stay where they are.
 
 ## Districts
@@ -19,17 +21,17 @@ Every hood uses the street grid The Flats already has: one block every 140 studs
 |---|---|---|---|---|---|
 | **The Flats** | -350 / 350 | -350 / 210 | 700 × 560 | 20 | Where you start. Mixed working class. 9 blocks are built |
 | **Fence Row** (part of The Flats) | -350 / 350 | 350 / 500 | 700 × 150 | 5 | Homes whose back yards touch the border fence. Drone runs start here |
-| **Barrio Ceniza** | 490 / 1050 | -910 / -210 | 560 × 700 | 20 | Murals, bakeries, swap meet, San Miguel Church |
+| **Barrio Ceniza** | 490 / 1050 | -380 / 56 | 560 × 436 | 12 | Right across R7 from The Flats. Murals, bakeries, San Miguel Church |
 | **Kingsdale** | -910 / -350 | -350 / 210 | 560 × 560 | 16 | Soul food, barbershops, churches, basketball courts |
-| **Jade Row** | -630 / 350 | -1610 / -1190 | 980 × 420 | 21 | Stacked mini-malls, night market, the Jade Gate |
-| **Downtown** | -490 / 350 | -1050 / -490 | 840 × 560 | 24 | Towers, main banks, car dealerships, Civic Center |
-| **The Industrial Belt** | -1610 / -1050 | -1330 / -490 | 560 × 840 | 24 | Warehouses, rail yard, chop shops, junkyards |
-| **Port Diablo** | -1750 / -1120 | -420 / 420 | 630 × 840 | 30, much of it dock | Container terminal, cranes, piers |
+| **Jade Row** | 490 / 1050 | -1330 / -960 | 560 × 370 | 12 | Stacked mini-malls, night market, the Jade Gate |
+| **Downtown** | -490 / 350 | -1380 / -960 | 840 × 420 | 18 | Towers, main banks, car dealerships, Civic Center |
+| **The Industrial Belt** | -1380 / -1045 | -1380 / -380 | 335 × 1,000 | 14 | Warehouses, rail yard, chop shops, junkyards |
+| **Port Diablo** | -1380 / -1045 | -380 / 420 | 335 × 800 | 12, much of it dock | Container terminal, cranes, piers |
 | **La Línea** | 490 / 1330 | 70 / 490 | 840 × 420 | 18 | Border town and the checkpoint |
-| **The Hills** | -1840 / 490 | -2245 / -1680 | 2,330 × 565 | winding roads | Mansions, the observatory, wild Diablo Thorn |
-| **The Desert** | 1050 / 2136 | -2245 / 500 | 1,086 × 2,745 | none | Long and empty |
+| **The Hills** | -904 / 704 | -920 / -416 | 1,608 × 504 | winding roads | Between The Flats and Downtown. Mansions, wild Diablo Thorn. The observatory shows on the hills past the north edge |
+| **The Desert** | 1050 / 1820 | -1420 / 500 | 770 × 1,920 | none | Empty, with the back road |
 
-- **The river channel** runs north to south at x -980. It's 140 studs wide with its concrete banks.
+- **The river channel** runs north to south at x -985. It's 120 studs wide with its concrete banks.
 - **The border fence** runs along z 500, from the river to the east edge.
 - **South of the fence** is 327 studs of the other side: scrub, dirt tracks and the drone drop points.
 
@@ -40,12 +42,12 @@ Every hood uses the street grid The Flats already has: one block every 140 studs
 ## Freeways
 | Sign | Name | Route |
 |---|---|---|
-| D1 | Diablo Fwy | From the northwest coast over the river, then around Downtown |
-| R7 | River Fwy | North to south at x 420, from The Hills to Border Fwy |
-| P4 | Port Fwy | From D1 around The Industrial Belt, then past Port Diablo |
+| D1 | Diablo Fwy | East to west at z -900, between The Hills and Downtown, from R7 over the river to the coast. D1 South cuts back through The Hills to The Flats |
+| R7 | River Fwy | North to south at x 420, from the north edge to Border Fwy |
+| P4 | Port Fwy | From D1 down past The Industrial Belt and Port Diablo, then back to Kingsdale |
 | B6 | Border Fwy | East to west at z 280, between The Flats and Fence Row |
-| C3 | Canyon Fwy | From R7 east into the north desert |
-| 66 | Desert Hwy 66 | From the B6 and R7 junction east, past La Línea |
+| C3 | Canyon Fwy | From R7 at z -1340, past Jade Row, east into the desert |
+| 66 | Desert Hwy 66 | From R7 along the border fence past La Línea, then north to the east edge |
 
 In town they run on bridges about 26 studs up, with streets, parking and camps underneath. The overpass in the golden hour picture is R7. In the desert they run on the ground.
 
@@ -59,10 +61,17 @@ Two ways to the border for a truck full of drums, starting from Rust St:
 
 | | Length | About how long | Risk |
 |---|---|---|---|
-| **Highway** | 1,750 studs | Under a minute, plus the wait at the checkpoint | Trucks get searched. Highway patrol |
-| **Back roads** | 7,050 studs (2,780 paved, 4,270 dirt) | 3 to 4 minutes | Ambushes, border patrol, dust that gives you away, breakdowns |
+| **Highway** | 1,500 studs | Under a minute, plus the wait at the checkpoint | Trucks get searched. Highway patrol |
+| **Back roads** | 5,300 studs (2,870 paved, 2,430 dirt) | About 2 minutes | Ambushes, border patrol, dust that gives you away, breakdowns |
 
 The times are estimates from today's truck speeds. I'd rather test the drive early and stretch it with more bends than find out late. The gap in the fence can only be reached by the back road: a canyon keeps people from cutting across from Hwy 66.
+
+## Packed in (version 2)
+LA hoods are crowded: houses a few steps apart, back houses behind them, apartments everywhere. So:
+- **Homes sit about 30 studs apart along a street**, not 60, with narrow gaps between them, back houses and crowded apartments behind.
+- **Every home already rented keeps its address**, so no save is lost. The new homes in between are filled in around them.
+- **Districts touch.** Barrio Ceniza is right across R7 from The Flats, Downtown is just over The Hills, the port is one freeway exit away.
+- From The Flats: Barrio Ceniza is a short walk, Downtown about 15 seconds by car, the border checkpoint about 20.
 
 ## Keeping it smooth on phones
 - **Nobody's device holds the whole map.** The game already loads the city in pieces around you. Today it aims for 1,024 studs around the player, which would be four districts at once. I'd start testing at 512 to 640.

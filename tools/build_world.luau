@@ -19,34 +19,36 @@ local function rng01()
 	return seed:NextNumber()
 end
 
-W.EDGES = { West = -1960, East = 2136, North = -2245, South = 827 } -- the whole map (docs/MAP.md)
+-- The whole map (docs/MAP.md, version 2: the owner asked for a smaller, tighter city on Dec 17)
+W.EDGES = { West = -1460, East = 1820, North = -1420, South = 827 }
 W.SEA_LEVEL = -3.5
-W.RIVER = { X = -980, Wide = 140, North = -1900, South = 640 } -- the concrete channel
-W.FENCE = { Z = 500, West = -910, East = 2136, Gap = { 1938, 1962 }, Check = { 893, 927 } } -- the border, the gap the back road uses, and the checkpoint
+W.RIVER = { X = -985, Wide = 120, North = -1380, South = 640 } -- the concrete channel
+W.FENCE = { Z = 500, West = -925, East = 1820, Gap = { 1688, 1712 }, Check = { 893, 927 } } -- the border, the gap the back road uses, and the checkpoint
 -- The back road (docs/MAP.md): dirt from Canyon Fwy south through the desert to the gap in the fence.
 -- It is the only way to the gap: Hwy 66 has rails there, and the dirt road goes under it in a dry wash.
 W.DIRT = {
 	points = {
-		{ 1250, -1390 }, { 1330, -1230 }, { 1620, -1260 }, { 1800, -1130 }, { 1660, -960 }, { 1360, -1000 }, { 1230, -860 }, { 1430, -700 }, { 1760, -760 },
-		{ 1960, -600 }, { 1840, -430 }, { 1500, -480 }, { 1300, -330 }, { 1520, -300 }, { 1700, -240 }, { 1760, 0 }, { 1720, 120 }, { 1560, 200 },
-		{ 1580, 330 }, { 1800, 260 }, { 2020, 340 }, { 1950, 470 }, { 1950, 640 },
+		{ 1500, -1153 }, { 1560, -990 }, { 1720, -880 }, { 1600, -720 }, { 1380, -660 }, { 1300, -520 }, { 1480, -430 }, { 1700, -400 },
+		{ 1640, -260 }, { 1690, -150 }, { 1700, 40 }, { 1600, 160 }, { 1560, 300 }, { 1700, 360 }, { 1700, 470 }, { 1700, 640 },
 	},
 	wide = 16,
-	wash = { 1738, -86 }, -- where it goes under Hwy 66
+	wash = { 1693, -87 }, -- where it goes under Hwy 66
 }
 local LINEA = { 472, 1350, 56, 500 } -- La Línea: ground made of parts, like The Flats
 local washAt -- how deep the dry wash is here (0 to 1), made with the roads below
 local CHUNK = 128
-local KEEP = { -904, 704, -864, -416 } -- CityBuilder.hills: x from / to, z from / to (left as it is)
+local KEEP = { -904, 704, -864, -416 } -- CityBuilder.hills: x from / to, z from / to
+local SAVED = -650 -- its front, with the sign, is left as it is; north of here WorldBuilder slopes it down to Downtown
+local HILLS_END = -920 -- where that slope reaches the flat
 local FLATS = { -381, 472, -381, 508 } -- The Flats: its ground is parts (streets, lots), so no terrain comes up there
 -- Smooth terrain shows its top about 2 studs over the height it's written at, so open ground is
 -- written at -2.4 and shows at about -0.4: under the streets (0) and the sidewalks (0.6).
 local SHOWS = 2
 -- Where there is a town (docs/MAP.md districts, plus room around them): flat ground.
 local TOWNS = {
-	{ -350, 350, -350, 500 }, { -910, -350, -350, 210 }, { -490, 350, -1050, -490 }, { -630, 350, -1610, -1190 },
-	{ 490, 1050, -910, -210 }, { 490, 1050, -210, 70 }, { -1610, -1050, -1330, -490 }, { -1750, -1120, -420, 420 }, { 490, 1330, 70, 490 },
-	{ -1050, -350, -490, -350 }, { 350, 490, -1610, 500 }, { 850, 970, 500, 827 },
+	{ -350, 350, -350, 500 }, { -910, -350, -350, 210 }, { -490, 350, -1380, -960 }, { 490, 1050, -1330, -960 },
+	{ 490, 1050, -380, 56 }, { -1380, -1045, -1380, -380 }, { -1380, -1045, -380, 420 }, { 490, 1330, 70, 490 },
+	{ -1050, -350, -490, -350 }, { 350, 490, -1420, 500 }, { 850, 970, 500, 827 }, { -1440, 420, -960, -900 },
 }
 
 -- The coast: where the ocean starts, going north to south (from the map plan's picture).
@@ -59,15 +61,14 @@ do
 			table.insert(COAST, { u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], u * u * a[2] + 2 * u * t * c[2] + t * t * b[2] })
 		end
 	end
-	table.insert(COAST, { -1840, -2245 })
-	quad({ -1840, -2245 }, { -1700, -1900 }, { -1790, -1500 })
-	quad({ -1790, -1500 }, { -1850, -1200 }, { -1760, -900 })
-	quad({ -1760, -900 }, { -1720, -700 }, { -1800, -420 })
-	for _, p in { { -1800, 120 }, { -1500, 420 }, { -1230, 560 }, { -1060, 600 } } do
+	table.insert(COAST, { -1400, -1420 })
+	quad({ -1400, -1420 }, { -1370, -1100 }, { -1405, -800 })
+	quad({ -1405, -800 }, { -1430, -560 }, { -1395, -380 })
+	for _, p in { { -1395, 300 }, { -1260, 520 }, { -1100, 600 } } do
 		table.insert(COAST, p)
 	end
-	quad({ -1060, 600 }, { -980, 700 }, { -1010, 827 })
-	table.insert(COAST, { -1010, 960 })
+	quad({ -1100, 600 }, { -1020, 700 }, { -1050, 827 })
+	table.insert(COAST, { -1050, 960 })
 end
 function W.coast(z) -- x of the shore at z: the ocean is west of it
 	if z <= COAST[1][2] then
@@ -107,6 +108,16 @@ function W.height(x, z)
 		local ridge = 1 - math.abs(math.noise(x / 260, z / 260, 7.1)) * 1.6
 		h += hills * (60 + ridge * 120 + math.noise(x / 70, z / 70, 2.2) * 18)
 		if hills > 0.25 then
+			kind = "hills"
+		end
+	end
+	-- the back of the hills behind The Flats, sloping down to Downtown
+	if x > KEEP[1] - 120 and x < KEEP[2] + 120 and z < SAVED + 40 and z > HILLS_END - 10 then
+		local t = smooth((-430 - z) / 260) * smooth((z - HILLS_END) / (SAVED - HILLS_END + 60)) * smooth((x - KEEP[1] + 120) / 120) * smooth((KEEP[2] + 120 - x) / 120)
+		local ridge = 1 - math.abs(math.noise(x / 210, z / 210, 3.3)) * 1.7
+		local bumps = math.noise(x / 60, z / 60, 8.1) * 22 + math.noise(x / 24, z / 24, 1.7) * 7
+		h = math.max(h, t * (95 + ridge * 110 + bumps) - 6)
+		if t > 0.2 then
 			kind = "hills"
 		end
 	end
@@ -170,7 +181,7 @@ end
 W.ROWS = math.ceil((W.EDGES.South + 128 - (W.EDGES.North - 3)) / CHUNK)
 function W.ground(first, last)
 	local terrain = workspace.Terrain
-	local x0, z0 = W.EDGES.West, -2248
+	local x0, z0 = math.floor(W.EDGES.West / 4) * 4, math.floor((W.EDGES.North - 3) / 4) * 4 -- on the voxel grid
 	for row = first or 1, last or W.ROWS do
 		for col = 1, math.ceil((W.EDGES.East - W.EDGES.West) / CHUNK) do
 			local cx, cz = x0 + (col - 1) * CHUNK, z0 + (row - 1) * CHUNK
@@ -191,7 +202,7 @@ function W.ground(first, last)
 			local y1 = math.ceil((math.max(high, W.SEA_LEVEL) + 4) / 4) * 4
 			local layers = (y1 - y0) / 4
 			local region = Region3.new(V(cx, y0, cz), V(cx + CHUNK, y1, cz + CHUNK))
-			local keep = cx < KEEP[2] and cx + CHUNK > KEEP[1] and cz < KEEP[4] and cz + CHUNK > KEEP[3]
+			local keep = cx < KEEP[2] and cx + CHUNK > KEEP[1] and cz < KEEP[4] and cz + CHUNK > SAVED
 			local oldM, oldO
 			if keep then
 				oldM, oldO = terrain:ReadVoxels(region, 4)
@@ -216,7 +227,7 @@ function W.ground(first, last)
 							m, o = M.Water, math.clamp((W.SEA_LEVEL - y) / 4, 0, 1)
 						end
 						local vx, vz = cx + i * 4 - 2, cz + k * 4 - 2
-						if keep and vx > KEEP[1] and vx < KEEP[2] and vz > KEEP[3] and vz < KEEP[4] and oldO[i][j][k] > 0 and oldM[i][j][k] ~= M.Air then
+						if keep and vx > KEEP[1] and vx < KEEP[2] and vz > SAVED and vz < KEEP[4] and oldO[i][j][k] > 0 and oldM[i][j][k] ~= M.Air then
 							m, o = oldM[i][j][k], oldO[i][j][k]
 						end
 						mats[i][j][k], occ[i][j][k] = m, o
@@ -224,6 +235,19 @@ function W.ground(first, last)
 				end
 			end
 			terrain:WriteVoxels(region, 4, mats, occ)
+			-- and nothing left above it from before (old banks, the old back of the hills)
+			local zTop = keep and math.min(cz + CHUNK, math.floor(SAVED / 4) * 4) or cz + CHUNK
+			if zTop > cz then
+				terrain:FillRegion(Region3.new(V(cx, y1, cz), V(cx + CHUNK, 600, zTop)), 4, M.Air)
+			end
+			if keep then -- the parts of the chunk beside the hills
+				for _, xs in { { cx, math.floor(KEEP[1] / 4) * 4 }, { math.ceil(KEEP[2] / 4) * 4, cx + CHUNK } } do
+					local a, b = math.max(xs[1], cx), math.min(xs[2], cx + CHUNK)
+					if b > a and cz + CHUNK > zTop then
+						terrain:FillRegion(Region3.new(V(a, y1, zTop), V(b, 600, cz + CHUNK)), 4, M.Air)
+					end
+				end
+			end
 			task.wait()
 		end
 	end
@@ -319,18 +343,18 @@ end
 -- (the height of that road there: where two roads join, they meet at the same height).
 -- closed = { start, finish }: a road that stops there gets barriers and a sign.
 W.ROADS = {
-	{ name = "R7", points = { { 420, -350 }, { 420, -1660 } }, fixed = { { 420, -350, 27 }, { 420, -420, 27 } }, closed = { false, true } },
-	{ name = "D1", points = { { -1700, -1700 }, { -1190, -1640 }, { -900, -1480 }, { -700, -1240 }, { -560, -1120 }, { 420, -1120 } }, fixed = { { 420, -1120, "R7" } }, closed = { true, false } },
-	{ name = "D1 South", points = { { -560, -1120 }, { -560, -500 }, { -480, -420 }, { 420, -420 } }, fixed = { { -560, -1120, "D1" }, { 420, -420, 27 } } },
-	{ name = "P4", points = { { -1190, -1640 }, { -1500, -1420 }, { -1680, -1180 }, { -1680, -560 }, { -1600, -455 }, { -1180, -455 }, { -1085, -380 }, { -1085, 280 }, { -420, 280 } }, fixed = { { -1190, -1640, "D1" }, { -420, 280, 40 } } },
-	{ name = "C3", points = { { 420, -1540 }, { 900, -1500 }, { 1250, -1390 }, { 2120, -1350 } }, fixed = { { 420, -1540, "R7" } }, closed = { false, true }, cap = 22, open = true }, -- open: a canyon cut through the rocks, never a tunnel
+	{ name = "R7", grade = 0.07, points = { { 420, -350 }, { 420, -1410 } }, fixed = { { 420, -350, 27 }, { 420, -420, 27 }, { 420, -900, 3, 60 } }, closed = { false, true } }, -- flat where D1 joins
+	{ name = "D1", points = { { -1440, -900 }, { 420, -900 } }, fixed = { { 420, -900, "R7" } }, closed = { true, false } },
+	{ name = "D1 South", points = { { -560, -900 }, { -560, -500 }, { -480, -420 }, { 420, -420 } }, fixed = { { -560, -900, "D1" }, { 420, -420, 27 } } },
+	{ name = "P4", points = { { -1190, -900 }, { -1190, -455 }, { -1085, -380 }, { -1085, 280 }, { -420, 280 } }, fixed = { { -1190, -900, "D1" }, { -420, 280, 40 } } },
+	{ name = "C3", points = { { 420, -1340 }, { 1050, -1340 }, { 1250, -1180 }, { 1816, -1120 } }, fixed = { { 420, -1340, "R7" } }, closed = { false, true }, cap = 22, open = true }, -- open: a canyon cut through the rocks, never a tunnel
 	-- ways on from The Flats: two short ones off Sereno St, and a ramp up to B6 past Kingsdale Ave
 	{ name = "B6 Ramp", wide = 18, grade = 0.085, points = { { -380, 236 }, { -690, 236 }, { -760, 254 }, { -800, 280 } }, fixed = { { -380, 236, 0.6 }, { -800, 280, "P4" } }, gate = "W_KingsdaleAve" },
 	{ name = "Sereno West", wide = 18, grade = 0.085, points = { { -280, -378 }, { -280, -420 } }, fixed = { { -280, -378, 0.6 }, { -280, -420, "D1 South" } }, gate = "N_SerenoSt" },
 	{ name = "Sereno East", wide = 18, grade = 0.085, points = { { -100, -378 }, { -100, -420 } }, fixed = { { -100, -378, 0.6 }, { -100, -420, "D1 South" } }, gate = "N_SerenoSt" },
 	-- Desert Hwy 66: two lanes off the end of R7, along the border past La Línea, then out into the desert.
 	-- rails = from this x on it has barriers both sides, so nobody drives off it toward the gap in the fence.
-	{ name = "Hwy 66", wide = 30, grade = 0.085, open = true, rails = 1335, points = { { 420, 350 }, { 420, 468 }, { 1440, 468 }, { 1440, -40 }, { 2132, -150 } }, fixed = { { 420, 350, 27 } }, closed = { false, true } },
+	{ name = "Hwy 66", wide = 30, grade = 0.085, open = true, rails = 1335, points = { { 420, 350 }, { 420, 468 }, { 1440, 468 }, { 1440, -40 }, { 1816, -110 } }, fixed = { { 420, 350, 27 } }, closed = { false, true } },
 	{ name = "Checkpoint", wide = 30, points = { { 910, 468 }, { 910, 812 } }, fixed = { { 910, 468, "Hwy 66" } }, closed = { false, true } },
 }
 local CollectionService = game:GetService("CollectionService")
@@ -479,10 +503,11 @@ local function plan(road)
 	end
 	local fixes = {}
 	for _, f in road.fixed or {} do
-		local h = f[3]
+		local h, flat = f[3], f[4] or 0
 		if type(h) == "string" then
 			local other = built[h]
 			h = other.y[nearest(other, f[1], f[2])]
+			flat = f[4] or other.wide / 2 + 4 -- level across the other road's deck, so there's no step where they meet
 		end
 		local best, bi = math.huge, 1
 		for i, p in xz do
@@ -491,13 +516,14 @@ local function plan(road)
 				best, bi = d, i
 			end
 		end
-		table.insert(fixes, { bi, h, type(f[3]) == "string" })
+		table.insert(fixes, { bi, h, type(f[3]) == "string", flat / STEP }) -- a 4th number: flat that far each way (where another road joins)
 	end
 	for i = 1, n do
 		local lo, hi = -math.huge, math.huge
 		for _, f in fixes do
-			lo = math.max(lo, f[2] - G * math.abs(i - f[1]))
-			hi = math.min(hi, f[2] + G * math.abs(i - f[1]))
+			local away = math.max(0, math.abs(i - f[1]) - f[4])
+			lo = math.max(lo, f[2] - G * away)
+			hi = math.min(hi, f[2] + G * away)
 		end
 		y[i] = math.clamp(y[i], lo, hi)
 	end

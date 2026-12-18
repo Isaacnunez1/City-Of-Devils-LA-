@@ -1676,12 +1676,12 @@ end
 -- Plain shapes, always loaded, nothing to touch. When a district is really built, its shapes go.
 local FAR = {
 	-- name, x from / to, z from / to, what's there
-	{ "Downtown", -490, 350, -1050, -490, "towers" },
-	{ "Jade Row", -630, 350, -1610, -1190, "mid" },
+	-- (map version 2, Dec 17: a smaller city, everything closer)
+	{ "Downtown", -490, 350, -1380, -960, "towers" },
+	{ "Jade Row", 490, 1050, -1330, -960, "mid" },
 	{ "Kingsdale", -910, -490, -350, 210, "low" }, -- the first column is the far side of Kingsdale Ave, already there
-	{ "Barrio Ceniza", 490, 1050, -910, -210, "low" },
-	{ "East Side", 490, 1050, -210, 70, "sheds" },
-	{ "Industrial Belt", -1610, -1050, -1330, -490, "sheds" },
+	{ "Barrio Ceniza", 490, 1050, -380, 56, "low" }, -- right across R7 from The Flats
+	{ "Industrial Belt", -1380, -1045, -1380, -380, "sheds" },
 }
 F.FAR = FAR
 
@@ -1727,7 +1727,7 @@ function F.farCity()
 				for iz = math.ceil((z0 + 70) / 140), math.floor((z1 - 70) / 140) do
 					local cx, cz = ix * 140, iz * 140
 					if kind == "towers" then
-						local heart = 1 - math.min(1, (V(cx, 0, cz) - V(-70, 0, -770)).Magnitude / 520)
+						local heart = 1 - math.min(1, (V(cx, 0, cz) - V(-70, 0, -1190)).Magnitude / 520)
 						for _ = 1, rr:NextInteger(2, 3) do
 							local w, dd = rr:NextNumber(24, 46), rr:NextNumber(24, 46)
 							local h = rr:NextNumber(50, 100) + heart * rr:NextNumber(60, 190)
@@ -1755,6 +1755,8 @@ function F.farCity()
 								box(V(w * 0.8, 4, 0.6), at(px, h + 2, pz - dd / 2), ({ rgb(150, 40, 36), rgb(46, 100, 70), rgb(170, 130, 50) })[rr:NextInteger(1, 3)], M.Metal)
 							end
 						end
+					elseif kind == "low" and cx == 700 and cz == -140 then
+						-- the church's block (below)
 					elseif kind == "low" then
 						-- houses and two-storey buildings around the edge of the block, a yard in the middle
 						for k = 1, rr:NextInteger(7, 10) do
@@ -1787,7 +1789,7 @@ function F.farCity()
 			end
 		end
 		-- San Miguel Church in Barrio Ceniza: the one shape people should know from far away
-		local church = at(700, 0, -560)
+		local church = at(700, 0, -140)
 		box(V(34, 30, 64), church * at(0, 15, 0), rgb(222, 212, 190), M.Plaster)
 		for _, s in { -1, 1 } do
 			box(V(18.5, 1.5, 66), church * at(s * 8.6, 35, 0) * CFrame.Angles(0, 0, s * -0.55), rgb(150, 84, 62), M.Slate)
@@ -1799,7 +1801,7 @@ function F.farCity()
 		-- (La Línea is built now: tools/build_linea.luau)
 		-- Port Diablo: the cranes over the docks, stacks of containers
 		for k = 0, 4 do
-			local c = at(-1300, 0, -300 + k * 150)
+			local c = at(-1300, 0, -300 + k * 140)
 			for _, z in { -12, 12 } do
 				for _, x in { -10, 10 } do
 					box(V(2.4, 70, 2.4), c * at(x, 35, z), rgb(168, 60, 44), M.Metal)
@@ -1811,22 +1813,22 @@ function F.farCity()
 		local BOXES = { rgb(130, 56, 44), rgb(46, 84, 110), rgb(160, 120, 46), rgb(70, 100, 70), rgb(120, 120, 120) }
 		for _ = 1, 40 do
 			local h = rr:NextInteger(1, 4) * 8.5
-			box(V(40, h, 8), at(rr:NextNumber(-1700, -1180), h / 2, rr:NextNumber(-400, 400)), BOXES[rr:NextInteger(1, #BOXES)], M.Metal)
+			box(V(40, h, 8), at(rr:NextNumber(-1360, -1100), h / 2, rr:NextNumber(-370, 400)), BOXES[rr:NextInteger(1, #BOXES)], M.Metal)
 		end
 		-- The Hills behind Downtown, and the observatory on top
-		for k = 0, 11 do
-			local x = -1800 + k * 210 + rr:NextNumber(-60, 60)
-			lump(x, rr:NextNumber(-2150, -1850), rr:NextNumber(380, 640), rr:NextNumber(140, 300), rr:NextNumber(300, 460), rgb(98, 92, 70):Lerp(rgb(120, 104, 78), rr:NextNumber()))
+		for k = 0, 15 do
+			local x = -1500 + k * 220 + rr:NextNumber(-60, 60)
+			lump(x, rr:NextNumber(-1800, -1620), rr:NextNumber(380, 640), rr:NextNumber(140, 300), rr:NextNumber(300, 420), rgb(98, 92, 70):Lerp(rgb(120, 104, 78), rr:NextNumber()))
 		end
-		lump(-300, -1900, 520, 260, 380, rgb(104, 96, 72))
-		box(V(30, 14, 18), at(-300, 263, -1900), rgb(226, 222, 212), M.Plaster)
-		box(V(16, 16, 16), at(-300, 270, -1900), rgb(150, 156, 150), M.Metal, Enum.PartType.Ball)
+		lump(-300, -1700, 520, 260, 380, rgb(104, 96, 72))
+		box(V(30, 14, 18), at(-300, 263, -1700), rgb(226, 222, 212), M.Plaster)
+		box(V(16, 16, 16), at(-300, 270, -1700), rgb(150, 156, 150), M.Metal, Enum.PartType.Ball)
 		for _, x in { -312, -288 } do
-			box(V(8, 8, 8), at(x, 270, -1900), rgb(150, 156, 150), M.Metal, Enum.PartType.Ball)
+			box(V(8, 8, 8), at(x, 270, -1700), rgb(150, 156, 150), M.Metal, Enum.PartType.Ball)
 		end
 		-- the desert to the east and the mountains past the border
 		for k = 0, 9 do
-			lump(rr:NextNumber(1650, 2050), -2000 + k * 270, rr:NextNumber(260, 420), rr:NextNumber(50, 110), rr:NextNumber(600, 900), rgb(150, 118, 86):Lerp(rgb(124, 100, 80), rr:NextNumber()))
+			lump(rr:NextNumber(2050, 2350), -1600 + k * 270, rr:NextNumber(260, 420), rr:NextNumber(50, 110), rr:NextNumber(600, 900), rgb(150, 118, 86):Lerp(rgb(124, 100, 80), rr:NextNumber()))
 		end
 		for k = 0, 7 do
 			lump(-900 + k * 380 + rr:NextNumber(-80, 80), rr:NextNumber(900, 1050), rr:NextNumber(700, 1000), rr:NextNumber(50, 100), 260, rgb(140, 112, 86))
