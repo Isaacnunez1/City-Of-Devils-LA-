@@ -10,6 +10,9 @@
 	things in a bag and the uniform on (booking[player].step). Time served, bail or bonds: your
 	things back at the property cage (leaving[player]), out the steel door, and County 9 from the
 	bus stop to the city. Admin release and the drain still put you straight outside.
+	Chow is in the chow hall (JailBuilder J.chow): people sit on the stools (spots Chow, seats from
+	Objects.seat), a tray at ChowLine once a meal feeds you. The dayroom (J.dayroom) has the TV
+	(TVScreen, the radio's city news), chairs (spots TVSeat) and the showers (ShowerHead).
 	Saved as data.Jail = { Left, Of, L = level, Why, Phone, Cutters, Asked, Loads, Worked = seconds laundry took off }.
 ]]
 
@@ -18,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local County = require(ReplicatedStorage.Shared.County)
 local Data = require(script.Parent.Data)
 local Death = require(script.Parent.Death)
@@ -25,6 +29,8 @@ local Dialog = require(script.Parent.Dialog)
 local Inventory = require(script.Parent.Inventory)
 local Looks = require(script.Parent.Looks)
 local Moderation = require(script.Parent.Moderation)
+local Needs = require(script.Parent.Needs)
+local Objects = require(script.Parent.Objects)
 local Orgs = require(script.Parent.Orgs)
 local People = require(script.Parent.People)
 local Phone = require(script.Parent.Phone)
@@ -50,6 +56,8 @@ local booking = {} -- [player] = { step = "photo" | "prints" | "bag", at = when 
 local leaving = {} -- [player] = { collected = got their bag back }: free, walking out
 local wing = {} -- the parts that matter: camera, door, doorAt (closed), bag
 local walkOut -- (player, title, text): set further down, once the people are known
+local seats = {} -- [spot part] = the Objects.seat spot: { pos, seat, look, user }
+local ate = {} -- [player] = the chow they already ate at (a County.Schedule entry)
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -499,6 +507,19 @@ local function where(one) -- where the schedule has them now
 	if now and now.Where == "Cell" and one.cell then
 		return one.cell
 	end
+	local sitAt = now and (now.Where == "Chow" and "Chow" or now.Is == "Free" and rng:NextNumber() < 0.4 and "TVSeat")
+	if sitAt and parts[sitAt] then -- a free stool or chair
+		local free = {}
+		for _, part in parts[sitAt] do
+			if seats[part] and not seats[part].user then
+				table.insert(free, part)
+			end
+		end
+		if #free > 0 then
+			local part = pick(free)
+			return part.CFrame, nil, part
+		end
+	end
 	local list = now and spots[now.Where] or (rng:NextNumber() < 0.6 and spots.Yard or spots.Stand)
 	if now and now.Is == "Free" then
 		list = rng:NextNumber() < 0.75 and spots.Stand or spots.Yard
@@ -519,8 +540,31 @@ local function live(one) -- walks around, stands around, goes where the schedule
 			task.wait(2)
 			continue
 		end
-		local goal, look = where(one)
+		local goal, look, seatPart = where(one)
 		local seen = phase
+		if seatPart then -- walk up behind it, sit, and stay till the schedule moves on
+			local s = seats[seatPart]
+			local mine = { there = false }
+			s.user = mine
+			person:go(s.pos, 5.4)
+			if person:alive() and s.user == mine and (person.root.Position - s.pos).Magnitude < 4 then
+				mine.there = true
+				person:sit(CFrame.lookAlong(Vector3.new(s.seat.X, s.pos.Y + Config.SeatHeight, s.seat.Z), s.look))
+				local stay = os.clock() + rng:NextNumber(40, 90)
+				while os.clock() < stay and phase == seen and person:alive() and not (one.until_ and os.clock() < one.until_) do
+					task.wait(0.5)
+				end
+				person:stand()
+			end
+			if s.user == mine then
+				s.user = nil
+			end
+			if not person:alive() then
+				return
+			end
+			task.wait(rng:NextNumber(1, 3))
+			continue
+		end
 		local home = one.cell and goal == one.cell
 		if home and (person.root.Position - goal.Position).Magnitude > 9 then
 			-- a cell door is too narrow to find a way through: walk up to it, then step in
@@ -1051,6 +1095,110 @@ local function busStop(part)
 	end)
 end
 
+-- Chow, the TV, the showers ---------------------------------------------------------------------
+local function chowLine(part)
+	local prompt = Use.prompt(part, "Get a tray", "Chow")
+	prompt.MaxActivationDistance = 7
+	Use.on(prompt, part, function(player)
+		if not of(player) then
+			return
+		end
+		local say = speaker("Lou", player)
+		local C = County.Chow
+		if not (phase and phase.Is == "Chow") then
+			say(pick(C.Closed))
+		elseif ate[player] == phase then
+			say(pick(C.Again))
+		else
+			ate[player] = phase
+			Needs.feed(player, C.Food, C.Water)
+			Remotes.WorldSound:FireAllClients("HitMetal", part.Position + Vector3.yAxis)
+			say(pick(C.Menu))
+		end
+	end)
+end
+
+local function tv(screen)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.LightInfluence, gui.Brightness = Enum.NormalId.Front, 0, 1.3
+	gui.CanvasSize = Vector2.new(600, 340)
+	local back = Instance.new("Frame")
+	back.Size, back.BorderSizePixel = UDim2.fromScale(1, 1), 0
+	back.BackgroundColor3 = Color3.fromRGB(22, 34, 52)
+	back.Parent = gui
+	local function label(text, y, h, size, color, bold)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.new(0, 24, 0, y), UDim2.new(1, -48, 0, h)
+		l.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+		l.TextSize, l.TextColor3, l.TextWrapped = size, color, true
+		l.TextXAlignment, l.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+		l.Text = text
+		l.Parent = back
+		return l
+	end
+	label(County.TV.Channel .. "  NEWS", 18, 30, 24, Color3.fromRGB(214, 196, 120), true)
+	local bar = Instance.new("Frame")
+	bar.Position, bar.Size, bar.BorderSizePixel = UDim2.new(0, 0, 1, -46), UDim2.new(1, 0, 0, 46), 0
+	bar.BackgroundColor3 = Color3.fromRGB(150, 40, 36)
+	bar.Parent = back
+	local story = label("", 76, 200, 38, Color3.fromRGB(232, 232, 226), true)
+	local ticker = label("", 0, 46, 22, Color3.fromRGB(240, 236, 226), false)
+	ticker.Parent, ticker.Position, ticker.TextYAlignment = bar, UDim2.new(0, 24, 0, 0), Enum.TextYAlignment.Center
+	gui.Parent = screen
+	local glow = Instance.new("SurfaceLight")
+	glow.Face, glow.Range, glow.Brightness, glow.Angle = Enum.NormalId.Front, 12, 0.6, 120
+	glow.Color = Color3.fromRGB(150, 170, 210)
+	glow.Parent = screen
+	local n = 0
+	task.spawn(function()
+		while screen.Parent do
+			local off = phase and County.Phases[phase.Is].Dim
+			back.Visible, glow.Enabled = not off, not off
+			local lines = {}
+			for line in string.gmatch(ReplicatedStorage:GetAttribute("RadioNews") or "", "[^\n]+") do
+				table.insert(lines, line)
+			end
+			for _, line in County.TV.Filler do
+				table.insert(lines, line)
+			end
+			n += 1
+			story.Text = lines[(n - 1) % #lines + 1]
+			ticker.Text = hourText(game:GetService("Lighting").ClockTime) .. "   " .. lines[n % #lines + 1]
+			task.wait(County.TV.Every)
+		end
+	end)
+end
+
+local function shower(head)
+	local hole = head:FindFirstChild("Hole")
+	if not hole then
+		return
+	end
+	local at = Instance.new("Attachment") -- in the stall, where you stand
+	at.Position = Vector3.new(0, -4, -2.4)
+	at.Parent = head
+	local prompt = Use.prompt(head, "Shower", "")
+	prompt.MaxActivationDistance = 6
+	prompt.Parent = at
+	local running = false
+	Use.on(prompt, head, function()
+		if running then
+			return
+		end
+		running = true
+		prompt.Enabled = false
+		hole.Spray.Enabled, hole.Steam.Enabled = true, true
+		local stop = os.clock() + County.Shower.Seconds
+		while os.clock() < stop do
+			Remotes.WorldSound:FireAllClients("Pour", head.Position - Vector3.yAxis * 3)
+			task.wait(2.4)
+		end
+		hole.Spray.Enabled, hole.Steam.Enabled = false, false
+		prompt.Enabled = true
+		running = false
+	end)
+end
+
 local function greet(player) -- somebody says something to the new guy
 	task.delay(spots.BookIn and 45 or 9, function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1085,6 +1233,26 @@ function Jail.init()
 			tubes[light] = light.Brightness
 		end
 	end
+	for _, name in { "Chow", "TVSeat" } do
+		for _, part in parts[name] or {} do
+			local s = { pos = (part.CFrame * CFrame.new(0, 0, 1.6)).Position, seat = part.Position, look = part.CFrame.LookVector }
+			seats[part] = s
+			Objects.seat(s, place)
+		end
+	end
+	local line = place:FindFirstChild("ChowLine", true)
+	if line then
+		chowLine(line)
+	end
+	local screen = place:FindFirstChild("TVScreen", true)
+	if screen then
+		tv(screen)
+	end
+	for _, head in place:GetDescendants() do
+		if head.Name == "ShowerHead" then
+			shower(head)
+		end
+	end
 	local room = place:FindFirstChild("Wing")
 	if room then
 		wing.camera = room:FindFirstChild("BookCamera", true)
@@ -1106,7 +1274,7 @@ function Jail.init()
 		busStop(part)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		booking[player], leaving[player] = nil, nil
+		booking[player], leaving[player], ate[player] = nil, nil, nil
 		Police.notes[player] = nil
 	end)
 	task.spawn(function()
@@ -1192,7 +1360,7 @@ function Jail.init()
 				end
 				for _, who in County.Staff do
 					if not templates[who] then
-						local ok, model = pcall(Looks.npc, "CO", who.Seed, who.Her and "her" or "him")
+						local ok, model = pcall(Looks.npc, who.Kind or "CO", who.Seed, who.Her and "her" or "him")
 						templates[who] = ok and model or nil
 					end
 				end

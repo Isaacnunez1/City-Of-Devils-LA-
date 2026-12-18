@@ -81,7 +81,7 @@ return {
 	Phases = {
 		Lockdown = { Name = "Lockdown", Where = "Cell", Dim = true, Call = { "Lights out! Lockdown! On your bunks!", "Lockdown. I don't want to hear a voice on this tier.", "That's lights out, gentlemen." } },
 		Count = { Name = "Count", Where = "Cell", Call = { "Count time! On your doors!", "Count! Stand by your cell and stay there!", "Count's up! Nobody moves till it clears!" } },
-		Chow = { Name = "Chow", Where = "Stand", Call = { "Chow! Line up, single file.", "Chow time. Move it.", "Chow's up. You snooze, you don't eat." } },
+		Chow = { Name = "Chow", Where = "Chow", Call = { "Chow! Line up, single file.", "Chow time. Move it.", "Chow's up. You snooze, you don't eat." } },
 		Yard = { Name = "Yard", Where = "Yard", Call = { "Yard's open!", "Yard time. Out you go.", "Yard. One hour, no nonsense." } },
 		Free = { Name = "Dayroom", Where = "Stand", Call = { "Dayroom's open. Keep it down.", "Free time. Phones are on the wall, don't fight over them." } },
 	},
@@ -89,7 +89,33 @@ return {
 	Staff = {
 		{ Key = "Pruitt", Name = "Officer Pruitt", Seed = 171, Post = "BookOfficer", Lines = { "Line's on the floor. Stand on it.", "Smile. Or don't. Nobody looks at these.", "I've booked your cousin. I'll book your kids." } },
 		{ Key = "Dunbar", Name = "Ms. Dunbar", Seed = 188, Post = "BookClerk", Her = true, Lines = { "Your things stay in the bag till you leave. Don't ask me for them before then.", "I don't make the rules, baby. I just sign the forms.", "Next." } },
+		{ Key = "Lou", Name = "Big Lou", Seed = 203, Post = "Cook", Kind = "Inmate", Lines = { "Line moves when it moves.", "Six years on this spoon. I know what you want before you do.", "Extra scoop costs a soup. Don't look at me like that." } },
 	},
+	-- The chow hall (JailBuilder J.chow): a tray at the serving line, once a meal, fills you up (Server.Needs)
+	Chow = {
+		Food = 45,
+		Water = 30,
+		Menu = { "Beans, rice, a square of cornbread. Next.", "Chili mac. Don't ask what's in it.", "Bologna sandwich and an orange. Move.", "Pancakes and a carton of milk. Lucky day.", "Turkey loaf and green beans. Turkey's a strong word." },
+		Closed = { "Kitchen's closed. Chow's at seven and four.", "Nothing on the line right now. Come back at chow." },
+		Again = { "You already ate. Out my line.", "One tray. That's the rule, not mine." },
+	},
+	-- The dayroom TV (part TVScreen): the city news the radio has, between these
+	TV = {
+		Channel = "KDLA 6",
+		Every = 10, -- seconds a story stays up
+		Filler = {
+			"Smog advisory for the basin through Thursday. Keep the kids inside.",
+			"R7 closed overnight between Sereno St and the river for repaving.",
+			"Water main break floods a stretch of Flats Ave.",
+			"Heat wave: cooling centers open at the rec centers until 9.",
+			"Port talks drag into a third week at Terminal 4.",
+			"Coyote sightings up in The Hills, neighbors say.",
+			"Council votes again on bus lanes Downtown.",
+			"Clear skies and 94 tomorrow. No rain in sight.",
+			"Taco truck permits: the city backs down after a packed meeting.",
+		},
+	},
+	Shower = { Seconds = 9 },
 	Booking = {
 		Line = { "Booked for %s. Stand on the line. Look at the camera.", "%s, huh. On the line. Eyes here." },
 		Turn = { "Turn to your right.", "Profile. Right side." },

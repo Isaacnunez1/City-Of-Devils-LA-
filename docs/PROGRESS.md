@@ -62,7 +62,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **001. Right after the playtest fixes: County Jail, a whole world inside** (owner, Dec 18; full plan in DESIGN.md 12b item 14). Correctional officers instead of police; booking, housing units with a dayroom, chow hall, yard, commissary, kitchen, library, infirmary, visiting room, the hole; a daily schedule; money on your books, soups and stamps; jobs and trustees; basketball, weights, handball, dominoes and chess (no stakes); respect, groups, favors that pay off outside; tattoos, haircuts, shakedowns; visits; bigger escapes. Build it in steps and commit after each.
    - [x] ~~Correctional officers (khaki and green, Officer Hale, Ruiz, Stark and Sgt. Okafor) and the daily schedule: count, chow, yard, dayroom, lockdown, called out, on a board, missing count adds time~~ (Round 133)
    - [x] ~~The building, part 1: booking (photo, prints, property bag, the uniform) and the walk out through the gate to the bus stop when your time is done~~ (Round 134)
-   - [ ] The building, part 2: the chow hall and the dayroom (TV with city news, phones, showers)
+   - [x] ~~The building, part 2: the chow hall and the dayroom (TV with city news, phones, showers)~~ (Round 135)
    - [ ] Money on your books (crew and friends from the Bank app, jobs pay into it), soups and stamps, the commissary window
    - [ ] Jobs and trustees: kitchen, mopping, library cart, barber (laundry already works)
    - [ ] The yard: pickup basketball with a score, the weight pile and pull-ups (you get a bit more built), handball
@@ -128,6 +128,41 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 **5. Next:** the "Later" list in ROADMAP.md (prison yard, tattoos and crew logos, the laptop, and so on), and the one open item in section 0 above (The Flats' home streets re-laid tight).
 
 ---
+
+## Round 135 (Dec 18, 2026): County Jail, step 3: the chow hall, the TV and the showers
+
+**What I did**
+- **A chow hall** through a doorway in the west end of the cell block. It has:
+  - a steel serving line with steam pans under a sneeze glass, a tray stack and a "NO TALKING IN LINE" sign
+  - the kitchen behind a pass, with big kettles and a shelf, plus a doorway for the kitchen crew later
+  - six steel tables with four stools each
+- **Big Lou** is an inmate who works the serving line. Press E for "Get a tray" at chow (7 AM and 4 PM) and you get one meal. It fills about half your hunger and a third of your thirst, and he says what's on it. A second tray gets "You already ate." Outside chow, the kitchen is closed.
+- **At chow, inmates walk to the hall, sit on the stools** and stay until the schedule moves on. You can sit on any free stool yourself.
+- **The dayroom TV:** a TV in a steel cage on the yard wall shows KDLA 6 news. It shows the same city news the car radio DJs read, mixed with everyday local stories (smog, freeway closures, the port), plus the time on a red bar. It goes dark at lockdown. Eight plastic chairs face it, and at free time some inmates sit and watch.
+- **Showers:** three tiled stalls against the yard wall. E on "Shower" runs the water (spray, steam and sound) for about 9 seconds.
+- The phones were already on the wall from before.
+
+**Tested in Studio**
+- At chow time, inmates walked into the hall and sat at the tables, at the right height.
+- With my hunger low, I got a tray: hunger went from 39 to 84, Lou called out the meal, and a second tray was refused.
+- The TV showed the news and the game time.
+- The shower ran when I pressed E inside the stall.
+- The console was clean. Saved as version 503.
+
+**Fixed while testing**
+- The nearest stool's "Sit" button was closer than the serving line, so it took the E key and you couldn't get a tray. I moved the tables away from the line.
+- The TV overlapped the schedule board, so I moved it over.
+- The kettles were hidden below the pass, so I made them taller.
+
+**What to test**
+- At 7 AM or 4 PM in game time, walk to the chow hall, get a tray and sit down. Does it feel like a meal time?
+- Watch the TV for a minute during free time.
+- Is a tray giving too much food or too little? (`County.Chow`)
+
+**Decisions**
+- One tray per meal. Extra food will come from the commissary in the next step (soups).
+- The showers are just something to do for now. Nothing in the game tracks being clean yet.
+- Big Lou's line about an extra scoop costing a soup is a hint for the soup trading that comes next.
 
 ## Round 134 (Dec 18, 2026): County Jail, step 2: booking in, walking out, the County 9 bus
 

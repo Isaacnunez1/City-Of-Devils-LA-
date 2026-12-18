@@ -503,6 +503,202 @@ function J.wing(f)
 	T.streetLamp(m, C * at(w.road - 9, 0, w.exit - 12) * turn(-pi / 2))
 	return m
 end
+-- A doorway through one of the block's long walls along z (and its painted band), at x. Safe to rerun:
+-- the pieces left are shorter than the gap test.
+local function opening(f, x, a, b, top)
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") and math.abs(p.Position.X - (J.ORIGIN.X + x)) < 1.2 and p.Size.Z > 40 and p.Size.X < 1.5 then
+			local z0, z1 = p.Position.Z - J.ORIGIN.Z - p.Size.Z / 2, p.Position.Z - J.ORIGIN.Z + p.Size.Z / 2
+			local y0, y1 = p.Position.Y - p.Size.Y / 2, p.Position.Y + p.Size.Y / 2
+			for _, piece in { { z0, a, y0, y1 }, { b, z1, y0, y1 }, { a, b, top, y1 } } do
+				if piece[4] > piece[3] and piece[2] > piece[1] then
+					local c = p:Clone()
+					c.Size = V(p.Size.X, piece[4] - piece[3], piece[2] - piece[1])
+					c.CFrame = CFrame.new(p.Position.X, J.ORIGIN.Y + (piece[3] + piece[4]) / 2, J.ORIGIN.Z + (piece[1] + piece[2]) / 2)
+					c.Parent = f
+				end
+			end
+			p:Destroy()
+		end
+	end
+end
+
+local function fresh(f, name, tag) -- takes away an old copy and its spots
+	local old = f:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+	local spots = f:FindFirstChild("Spots")
+	for _, s in spots:GetChildren() do
+		if s:GetAttribute(tag) then
+			s:Destroy()
+		end
+	end
+	return model(f, name), spots, function(name2, cf)
+		local s = spot(spots, name2, cf)
+		s:SetAttribute(tag, true)
+		return s
+	end
+end
+
+local function room(m, x0, x1, z0, z1, high, skip) -- floor, roof, painted walls (skip = which side is the block's)
+	local floor = solid(m, V(x1 - x0, 0.4, z1 - z0), C * at((x0 + x1) / 2, -0.14, (z0 + z1) / 2), rgb(118, 116, 108), M.Concrete)
+	floor.MaterialVariant = "CityConcrete"
+	solid(m, V(x1 - x0 + 2, 1, z1 - z0 + 2), C * at((x0 + x1) / 2, high + 0.5, (z0 + z1) / 2), rgb(104, 104, 100), M.Concrete)
+	local function side(ax, az, bx, bz, into)
+		grime(wall(m, ax, az, bx, bz, 0, high, BLOCK, nil, 1), 0.15)
+		deco(m, V(math.max(math.abs(bx - ax), 0.06), 4.6, math.max(math.abs(bz - az), 0.06)), C * at((ax + bx) / 2 + into.X * 0.52, 2.3, (az + bz) / 2 + into.Z * 0.52), TRIM, M.Plaster).CastShadow = false
+	end
+	side(x0, z0, x1, z0, V(0, 0, 1))
+	side(x0, z1, x1, z1, V(0, 0, -1))
+	if skip ~= "west" then
+		side(x0, z0, x0, z1, V(1, 0, 0))
+	end
+	if skip ~= "east" then
+		side(x1, z0, x1, z1, V(-1, 0, 0))
+	end
+end
+
+-- The chow hall, off the west end of the cell block: the serving line, the kitchen behind its pass,
+-- and steel tables with stools (spots Chow, one per stool, looking at the table). Server.Jail seats
+-- people there at chow and hands out trays at the part ChowLine.
+J.CHOW = { x0 = -86, x1 = -50, z0 = -76, z1 = -32, high = 14, door = -40 }
+function J.chow(f)
+	local w = J.CHOW
+	local m, _, mark = fresh(f, "Chow", "Chow")
+	opening(f, -HALF, w.door - 2.2, w.door + 2.2, 8.5)
+	room(m, w.x0, w.x1, w.z0, w.z1, w.high, "east")
+	for _, p in { { -70, -66 }, { -58, -66 }, { -70, -46 }, { -58, -46 }, { -79, -56 } } do
+		tube(m, p[1], w.high - 0.8, p[2], 8, 30, 0.85)
+	end
+	words(deco(f, V(9, 1.2, 0.1), C * at(-HALF + 0.62, 9.6, w.door) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "CHOW HALL", rgb(200, 198, 184), Enum.Font.SpecialElite).Parent = m
+
+	-- the kitchen wall, with the pass you see the pots through, and a door for the kitchen crew
+	local K = -81
+	wall(m, K, w.z0, K, -70, 0, w.high, BLOCK, nil, 0.8)
+	wall(m, K, -70, K, -48, 0, 3.6, BLOCK, nil, 0.8)
+	wall(m, K, -70, K, -48, 7.4, w.high, BLOCK, nil, 0.8)
+	wall(m, K, -48, K, -46, 0, w.high, BLOCK, nil, 0.8)
+	wall(m, K, -46, K, -42, 8, w.high, BLOCK, nil, 0.8)
+	wall(m, K, -42, K, w.z1, 0, w.high, BLOCK, nil, 0.8)
+	deco(m, V(0.06, 4.6, 6), C * at(K + 0.45, 2.3, -73), TRIM, M.Plaster).CastShadow = false
+	deco(m, V(0.06, 4.6, 10), C * at(K + 0.45, 2.3, -37), TRIM, M.Plaster).CastShadow = false
+	words(deco(m, V(6, 1, 0.1), C * at(K + 0.48, 9.2, -59) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "NO TALKING IN LINE", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	tube(m, -83.5, w.high - 0.8, -59, 6, 22, 0.7)
+	for k = 0, 2 do -- the kettles and the stove
+		local z = -68 + k * 6
+		cyl(m, 4.6, 3.2, C * at(-84, 2.3, z), STEEL, M.Metal)
+		cyl(m, 0.3, 3.3, C * at(-84, 4.75, z), rgb(90, 92, 92), M.Metal)
+	end
+	prop(m, "Shelf", C * at(-85.2, 0, -50) * turn(-pi / 2), 1, true)
+
+	-- the serving line: steel counter, steam pans under the glass, a rail to slide the tray on
+	local line = solid(m, V(2.8, 0.25, 22.4), C * at(-76, 3.5, -59), STEEL, M.Metal)
+	line.Name = "ChowLine"
+	solid(m, V(2, 3.4, 22), C * at(-76, 1.7, -59), rgb(92, 96, 92), M.Metal)
+	solid(m, V(0.9, 0.15, 22), C * at(-74.5, 3.05, -59), STEEL, M.Metal)
+	for k = 0, 5 do
+		deco(m, V(1.8, 0.2, 2.6), C * at(-76.3, 3.63, -68 + k * 3.4), rgb(52, 54, 52), M.Metal)
+		deco(m, V(1.5, 0.12, 2.2), C * at(-76.3, 3.7, -68 + k * 3.4), ({ rgb(150, 112, 70), rgb(196, 184, 150), rgb(112, 74, 48), rgb(176, 150, 92) })[k % 4 + 1], M.SmoothPlastic)
+	end
+	local glass = solid(m, V(0.12, 1.6, 22), C * at(-75.4, 5.1, -59) * CFrame.Angles(0, 0, -0.25), rgb(150, 162, 160), M.Glass)
+	glass.Transparency = 0.55
+	for k = 0, 7 do
+		deco(m, V(1.3, 0.12, 1.7), C * at(-76.1, 3.7 + k * 0.13, -48.6) * turn(rng:NextNumber(-0.05, 0.05)), rgb(176, 160, 120), M.Plastic) -- the trays
+	end
+	mark("Cook", C * at(-79, 0, -60) * turn(-pi / 2))
+
+	-- the tables, each with four stools bolted to it (far enough from the line that a stool's Sit doesn't take the E key from the tray)
+	for _, x in { -64, -55 } do
+		for _, z in { -70, -58, -46 } do
+			steelTable(m, C * at(x, 0, z))
+			for _, sx in { -2.4, 2.4 } do
+				for _, sz in { -3, 3 } do
+					mark("Chow", C * at(x + sx, 0, z + sz) * turn(sz > 0 and 0 or pi))
+				end
+			end
+		end
+	end
+	mark("Guard", C * at(-62, 0, -36))
+	for _ = 1, 8 do
+		local k = rng:NextNumber(3, 7)
+		local stain = deco(m, V(k, 0.02, k), C * at(rng:NextNumber(-84, -52), 0.07, rng:NextNumber(-74, -34)) * turn(rng:NextNumber(0, 6)), rgb(90, 88, 80), M.Concrete)
+		stain.Transparency = 1
+		T.picture(stain, "GroundGrime", Enum.NormalId.Top, nil, nil, 0.45)
+	end
+	return m
+end
+
+-- The dayroom's TV in its steel cage (part TVScreen, drawn by Server.Jail), plastic chairs in front
+-- of it (spots TVSeat), and the showers against the yard wall (parts ShowerHead with a Spray).
+function J.dayroom(f)
+	local m, _, mark = fresh(f, "Dayroom", "Dayroom")
+	local tx = -29
+	solid(m, V(7, 4.4, 1.2), C * at(tx, 9, -31.1), rgb(40, 42, 44), M.Metal)
+	local screen = solid(m, V(6, 3.4, 0.1), C * at(tx, 9, -31.76), rgb(10, 12, 14), M.SmoothPlastic)
+	screen.Name = "TVScreen"
+	for k = -3, 3 do -- the cage
+		deco(m, V(0.12, 4.6, 0.12), C * at(tx + k * 1.1, 9, -32.2), BAR, M.Metal)
+	end
+	for _, y in { 6.8, 11.2 } do
+		deco(m, V(7.2, 0.14, 1.4), C * at(tx, y, -31.5), BAR, M.Metal)
+	end
+	deco(m, V(1, 4, 0.6), C * at(tx, 13.2, -30.8), rgb(60, 62, 64), M.Metal) -- the bracket
+	for row = 0, 1 do
+		for k = 0, 3 do
+			local c = C * at(tx - 4 + k * 2.7, 0, -37 - row * 3) * turn(pi)
+			local blue = rgb(70 + rng:NextInteger(-6, 6), 80, 92)
+			solid(m, V(1.8, 0.25, 1.7), c * at(0, 1.8, 0), blue, M.Plastic)
+			solid(m, V(1.8, 1.8, 0.2), c * at(0, 2.8, 0.85) * CFrame.Angles(-0.12, 0, 0), blue, M.Plastic)
+			for _, lx in { -0.75, 0.75 } do
+				for _, lz in { -0.7, 0.7 } do
+					deco(m, V(0.14, 1.7, 0.14), c * at(lx, 0.85, lz), rgb(64, 66, 68), M.Metal)
+				end
+			end
+			mark("TVSeat", c)
+		end
+	end
+
+	-- the showers: tile, three stalls, a drain in each
+	local s0, s1, deep = 16, 32, 6
+	deco(m, V(s1 - s0, 0.1, deep), C * at((s0 + s1) / 2, 0.08, -30.5 - deep / 2), rgb(168, 170, 162), M.CeramicTiles)
+	deco(m, V(s1 - s0, 7, 0.14), C * at((s0 + s1) / 2, 3.5, -30.62), rgb(176, 180, 172), M.CeramicTiles)
+	for k = 0, 3 do
+		local x = s0 + k * (s1 - s0) / 3
+		solid(m, V(0.3, 6.5, deep - 0.4), C * at(x, 3.25, -30.5 - deep / 2 + 0.2), rgb(150, 152, 146), M.Concrete)
+	end
+	for k = 0, 2 do
+		local x = s0 + (k + 0.5) * (s1 - s0) / 3
+		deco(m, V(0.2, 2.4, 0.2), C * at(x, 6.6, -30.8), STEEL, M.Metal)
+		local head = solid(m, V(0.6, 0.3, 0.6), C * at(x, 7.7, -31.2), STEEL, M.Metal)
+		head.Name = "ShowerHead"
+		local hole = Instance.new("Attachment")
+		hole.Name = "Hole"
+		hole.Position = V(0, -0.2, 0)
+		hole.Parent = head
+		local spray = Instance.new("ParticleEmitter")
+		spray.Name, spray.Enabled = "Spray", false
+		spray.EmissionDirection = Enum.NormalId.Bottom
+		spray.Rate, spray.Speed, spray.SpreadAngle = 90, NumberRange.new(14, 18), Vector2.new(12, 12)
+		spray.Lifetime = NumberRange.new(0.45, 0.55)
+		spray.Acceleration = V(0, -20, 0)
+		spray.Size = NumberSequence.new(0.06)
+		spray.Transparency = NumberSequence.new(0.35)
+		spray.Color = ColorSequence.new(rgb(206, 216, 220))
+		spray.LightEmission = 0.1
+		spray.Parent = hole
+		local steam = Instance.new("ParticleEmitter")
+		steam.Name, steam.Enabled = "Steam", false
+		steam.Rate, steam.Speed, steam.Lifetime = 4, NumberRange.new(0.5, 1), NumberRange.new(3, 5)
+		steam.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 5) })
+		steam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.85), NumberSequenceKeypoint.new(1, 1) })
+		steam.SpreadAngle = Vector2.new(40, 40)
+		steam.Parent = hole
+		cyl(m, 0.08, 0.9, C * at(x, 0.12, -33.5), rgb(30, 30, 32), M.Metal)
+	end
+	words(deco(m, V(5, 0.9, 0.1), C * at((s0 + s1) / 2, 8.4, -30.72), rgb(52, 58, 56), M.Metal), "SHOWERS", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	return m
+end
 
 function J.build()
 	return T.stage("Jail", function(f)
@@ -513,6 +709,8 @@ function J.build()
 		yard(f, spots)
 		J.board(f)
 		J.wing(f)
+		J.chow(f)
+		J.dayroom(f)
 	end)
 end
 
