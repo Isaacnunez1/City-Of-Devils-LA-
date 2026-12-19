@@ -63,10 +63,31 @@ local function kindOf(name)
 	return "box", "Shop"
 end
 
+-- The small shops say what they are by what's on their shelves: { icon, word, the stocks }
+local SELLS = {
+	{ "diamond", "Pawn shop", { "Jewelry", "Pawned" } }, { "person", "Haircuts", { "Haircut" } }, { "person", "Clothes", { "Shirts" } },
+	{ "phone", "Phones", { "Gadgets" } }, { "box", "Laundromat", { "LostFound" } }, { "box", "Furniture", { "Furniture" } }, { "gear", "Parts and tools", { "Parts" } },
+	{ "box", "Records", { "Records" } }, { "food", "Food and water", { "Fridge", "Snacks", "Deli", "Bread", "TacoTruck", "Kitchen", "Noodles", "Boba" } },
+}
+local function sells(spot)
+	local has = {}
+	for _, part in spot:GetDescendants() do
+		has[part:GetAttribute("Stock") or ""] = true
+	end
+	for _, kind in SELLS do
+		for _, stock in kind[3] do
+			if has[stock] then
+				return kind[1], kind[2]
+			end
+		end
+	end
+	return "box", "Shop"
+end
+
 local function publicList()
 	local list = {}
-	local function add(name, icon, p, what)
-		table.insert(list, { N = name, I = icon, X = math.floor(p.X), Z = math.floor(p.Z), W = what })
+	local function add(name, icon, p, what, small)
+		table.insert(list, { N = name, I = icon, X = math.floor(p.X), Z = math.floor(p.Z), W = what, S = small })
 	end
 	for _, place in Shapes.Places do
 		if not place[6] then
@@ -77,8 +98,9 @@ local function publicList()
 	for _, spot in shops and shops:GetChildren() or {} do
 		local p = where(spot)
 		if p then
-			local icon, what = kindOf(spot.Name)
-			add(spot.Name, icon, p, what)
+			local small = spot:GetAttribute("Small") and 1 or nil -- only on the map when you're zoomed in
+			local icon, what = (small and sells or kindOf)(small and spot or spot.Name)
+			add(spot.Name, icon, p, what, small)
 		end
 	end
 	for _, atm in CollectionService:GetTagged("ATM") do

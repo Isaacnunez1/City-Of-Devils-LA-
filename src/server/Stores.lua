@@ -87,9 +87,9 @@ local function sold(part, id, price)
 end
 
 -- Things for your pockets: the same window everywhere (Server.Counter).
-local function counter(part, stock)
+local function counter(part, stock, title, stand)
 	return {
-		Title = stock.Name, Part = part,
+		Title = title or stock.Name, Part = stand or part,
 		List = function()
 			local list = {}
 			for _, id in stock.Items do
@@ -106,6 +106,21 @@ local function counter(part, stock)
 			coins(part)
 		end,
 	}
+end
+
+-- Asking whoever runs the place: everything on their shelves, right across the counter.
+local function wares(shop)
+	local items, at = {}, nil
+	for _, part in shop.spot:GetDescendants() do
+		local stock = part:IsA("BasePart") and Stock[part:GetAttribute("Stock") or ""]
+		for _, id in stock and stock.Items or {} do
+			at = at or part
+			if not table.find(items, id) then
+				table.insert(items, id)
+			end
+		end
+	end
+	return items, at
 end
 
 local function wear(player, id)
@@ -333,6 +348,18 @@ function Stores.nearest(name, position, toward)
 end
 
 function Stores.init()
+	Shops.extra(function(shop)
+		local _, at = wares(shop)
+		return nil, at and { { "wares", "What you got?" } } or nil
+	end, function(shop, player)
+		local items, at = wares(shop)
+		local why = at and Shops.shut(at)
+		if why then
+			Remotes.notify(player, why)
+		elseif at and shop.person then
+			Counter.show(player, counter(at, { Items = items }, shop.name, shop.person.root))
+		end
+	end)
 	local shops = workspace:FindFirstChild("Shops")
 	for _, part in shops and shops:GetDescendants() or {} do
 		if part:IsA("BasePart") and part:GetAttribute("Stock") then

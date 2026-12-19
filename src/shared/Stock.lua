@@ -30,6 +30,7 @@ return {
 	Gadgets = { Name = "On the wall", Verb = "See what they got", Items = { "Flashlight", "Speaker" } },
 	Pawned = { Name = "Pawned stuff", Verb = "Look through it", Items = { "Flashlight", "Speaker", "Lockpick", "Record2", "Record4", "TV", "Laptop", "HomeCam" } },
 	Furniture = { Name = "Used furniture", Verb = "Look it over", Items = { "Sofa", "Armchair", "FloorBed", "CoffeeTable", "TV", "FloorLamp", "Rug" } },
+	Parts = { Name = "Parts and tools", Verb = "Look at the shelf", Items = { "GasCan", "EmptyCan", "Flashlight", "Lockpick" } },
 	Jewelry = { Name = "Chains", Verb = "Look in the case", Wear = chains },
 	Haircut = { Name = "Haircuts", Verb = "Sit down", Wear = hair },
 	LostFound = { Name = "Lost and found", Verb = "Dig through the rack", Wear = { "DirtyTank", "BlackTank", "GreyTee", "StainJeans", "GreySweats", "BlackJorts", "OldSneakers", "Beanie" } },

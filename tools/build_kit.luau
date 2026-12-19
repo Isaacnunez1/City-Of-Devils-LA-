@@ -810,7 +810,7 @@ local function stripMall(f)
 		for _, y in { -1.75, 1.75 } do
 			deco(u, V(20.4, 0.2, 0.7), front * at(x, 13.5 + y, -3.6), rgb(170, 164, 154), M.Metal)
 		end
-		poster(u, front * at(x - 11.3, 5.6, 0), i % 2 == 1 and "FOR\nLEASE\nASK INSIDE" or "LOST\nDOG", rgb(204, 196, 172))
+		poster(u, front * at(x - 11.3, 5.6, 0), i % 2 == 1 and "RESTROOM\nCUSTOMERS\nONLY" or "LOST\nDOG", rgb(204, 196, 172))
 		if i < #Kit.Units then
 			box(shop, V(0.5, 13 - UP, D - 1.6), at(x + each / 2, (13 + UP) / 2, 0), rgb(176, 170, 156), M.Plaster)
 		end
@@ -1656,6 +1656,7 @@ function Kit.shopInsides()
 			local inside = model(m, "Inside")
 			-- floors, the walls between the shops, the flat's floor with the stair hole
 			local ground = deco(inside, V(W - 1.6, 0.06, D - 1.6), L * at(0, UP + 0.03, 0), rgb(122, 116, 106), M.Concrete)
+			ground.Name = "DryFloor"
 			picture(ground, "GroundGrime", Enum.NormalId.Top, 20, 20, 0.2)
 			for _, x in { -6, 6 } do
 				local split = box(inside, V(0.5, MID - UP - 0.1, D - 1.6), L * at(x, (MID + UP - 0.1) / 2, 0), rgb(150, 142, 126), M.Plaster)
@@ -1714,10 +1715,13 @@ function Kit.shopInsides()
 				end
 				local bay = model(m, "ShopBay")
 				bay:SetAttribute("Bay", i)
-				local roll = r:NextNumber()
-				local state = roll < 0.4 and "Down" or roll < 0.62 and "Half" or "Open"
-				if stairs and state == "Open" then
-					state = "Half"
+				r:NextNumber() -- (the dice that used to close some of them: every shop is open now, ShopsBuilder fills them)
+				local state = "Open"
+				if stairs then -- a wall, so the shop doesn't run into the stairs
+					local split = box(inside, V(0.4, MID - UP - 0.1, D - 1.6), L * at(stairX * 14.4, (MID + UP - 0.1) / 2, 0), rgb(150, 142, 126), M.Plaster)
+					for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+						picture(split, "WallGrime", face, 22, 12, 0.3)
+					end
 				end
 				bay:SetAttribute("State", state)
 				if state ~= "Down" then -- tags and stains sprayed on the old shutter would hang in the air
@@ -1761,7 +1765,9 @@ function Kit.shopInsides()
 							tag(board, "GlowSign")
 						end
 					end
-					SHOP_FILL[kind](bay, L, x0, x1)
+					if state ~= "Open" then
+						SHOP_FILL[kind](bay, L, x0, x1)
+					end
 				end
 			end
 			-- the flat upstairs

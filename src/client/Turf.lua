@@ -272,7 +272,7 @@ local function draw()
 	end
 	for _, spot in spots do
 		local atm = spot.N == "ATM"
-		local seen = shows(spot.at, 20) and (spot.Mine or (atm and span < 700) or (not atm and (span < 1600 or spot.I ~= "food" and spot.I ~= "box")))
+		local seen = shows(spot.at, 20) and (spot.Mine or ((atm or spot.S) and span < 700) or (not atm and not spot.S and (span < 1600 or spot.I ~= "food" and spot.I ~= "box")))
 		spot.chip.Visible = seen
 		if seen then
 			spot.chip.Position = place(spot.at)

@@ -33,10 +33,13 @@ local rng = Random.new()
 local shops = {} -- [name] = { name, spot, hood, chain, owner, person, payer, pressure, ... }
 
 local NAMES = {
-	"Mr. Ortega", "Doña Carmen", "Mr. Kim", "Old Walt", "Miss Renee", "Beto", "Mr. Sarkis", "Yolanda", "Big Earl", "Mrs. Tran",
-	"Nando", "Mr. Petrov", "Auntie Pearl", "Chava", "Mr. Osei", "Gloria", "Manny", "Mr. Haddad",
+	"Mr. Ortega", "Doña Carmen", "Mr. Kim", "Old Walt", "Miss Renee", "Efraín", "Mr. Sarkis", "Yolanda", "Big Earl", "Mrs. Tran",
+	"Rogelio", "Mr. Petrov", "Auntie Pearl", "Chava", "Mr. Osei", "Gloria", "Manny", "Mr. Haddad",
+	"Mr. Salas", "Lupe", "Mr. Nguyen", "Miss Dolores", "Mrs. Park", "Mr. Castellanos", "Big Tina", "Wilmer", "Mr. Boyd", "Miss Loretta",
+	"Octavio", "Mrs. Aguirre", "Samir", "Old Cleo", "Teresa", "Mr. Huang", "Berta", "Isidro",
 }
-local WOMEN = { ["Doña Carmen"] = true, ["Miss Renee"] = true, Yolanda = true, ["Mrs. Tran"] = true, ["Auntie Pearl"] = true, Gloria = true }
+local WOMEN = { Lupe = true, ["Miss Dolores"] = true, ["Mrs. Park"] = true, ["Big Tina"] = true, ["Miss Loretta"] = true, ["Mrs. Aguirre"] = true, Teresa = true, Berta = true,
+	["Doña Carmen"] = true, ["Miss Renee"] = true, Yolanda = true, ["Mrs. Tran"] = true, ["Auntie Pearl"] = true, Gloria = true }
 -- How they talk. tough = how much it takes.
 local KINDS = {
 	{
@@ -344,7 +347,7 @@ local function lookAt(shop) -- they watch the door
 	return (shop.spot.CFrame * CFrame.new(shop.doorAt, 0, 0)).Position
 end
 
-local talk, after, fold
+local talk, after, fold, wake
 
 local function score(shop, org)
 	local value = (shop.pressure[org.id] or 0)
@@ -582,7 +585,7 @@ function after(shop, org, player)
 	end
 end
 local function died(shop, killer)
-	shop.person = nil
+	shop.person, shop.staffed = nil, nil
 	shop.pressure = {}
 	shop.openAt = os.clock() + rng:NextInteger(Config.OwnerReplaceSeconds[1], Config.OwnerReplaceSeconds[2])
 	local org = killer and Orgs.of(killer)
@@ -602,22 +605,65 @@ function opened(shop)
 	shop.owner = pick(NAMES)
 	shop.pressure, shop.asked = {}, {}
 	shop.look = rng:NextInteger(1000, 99999)
-	local person = People.make(home(shop), shop.look, WOMEN[shop.owner] and "her" or "him")
+	shop.staffed = true
+end
+
+-- There are close to 200 shops: the owner only has a body while somebody is around to see it.
+local AWAKE, ASLEEP = 150, 210
+function wake(shop)
+	if shop.person or shop.waking or not shop.staffed then
+		return
+	end
+	shop.waking = true
+	local ok, person = pcall(People.make, home(shop), shop.look, WOMEN[shop.owner] and "her" or "him")
+	shop.waking = nil
+	if not ok then
+		return
+	end
 	person.brave = true -- it's their shop
 	person.onFall = function(killer)
 		died(shop, killer)
 	end
 	person:face(lookAt(shop))
 	shop.person = person
-	local prompt = Use.first(Use.prompt(person.root, "Talk", shop.owner, 0))
+	local prompt = Use.prompt(person.root, "Talk", shop.owner, 0) -- (no Use.first: their counter is right in front of them, so what you look at decides)
 	prompt.MaxActivationDistance = 8.5 -- across the counter
 	Use.on(prompt, person.root, function(player)
 		talk(shop, player)
 	end)
 end
 
+local function tend() -- wake them or let them go, the ones closest to somebody first
+	local near, due = {}, {}
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			table.insert(near, root.Position)
+		end
+	end
+	for _, shop in shops do
+		local far = math.huge
+		for _, at in near do
+			far = math.min(far, (at - shop.spot.Position).Magnitude)
+		end
+		if shop.staffed and not shop.person and far < AWAKE then
+			table.insert(due, { shop, far })
+		elseif shop.person and far > ASLEEP and not shop.hit and not shop.person.held then
+			shop.person:remove()
+			shop.person = nil
+		end
+	end
+	table.sort(due, function(a, b)
+		return a[2] < b[2]
+	end)
+	for i = 1, math.min(4, #due) do
+		task.spawn(wake, due[i][1])
+	end
+end
+
 -- Some fool off the street tries a shop that pays you.
 local function trouble(shop, org)
+	wake(shop)
 	local ok, fool = pcall(People.make, People.hiddenCorner(shop.spot.Position, 50, 170))
 	if not ok then
 		return
@@ -692,6 +738,7 @@ local function trouble(shop, org)
 end
 Shops.trouble = trouble
 
+local panes
 local function setup(spot)
 	local shop = {
 		name = spot:GetAttribute("Name"), spot = spot, chain = spot:GetAttribute("Chain"), width = spot:GetAttribute("Width"),
@@ -703,8 +750,16 @@ local function setup(spot)
 	shop.district = Hoods.district(spot.Position)
 	shops[shop.name] = shop
 	Trade.add(shop.name)
-	for _, part in workspace.City:GetDescendants() do
-		if part.Name == "ShopGlass" and (part.Position - (spot.CFrame * CFrame.new(shop.paneAt, 5.3, 0)).Position).Magnitude < 1 then
+	if not panes then -- every shop window in the city, looked up once
+		panes = {}
+		for _, part in workspace.City:GetDescendants() do
+			if part.Name == "ShopGlass" then
+				table.insert(panes, part)
+			end
+		end
+	end
+	for _, part in panes do
+		if (part.Position - (spot.CFrame * CFrame.new(shop.paneAt, 5.3, 0)).Position).Magnitude < 1.2 then
 			shop.glass, shop.clear = part, part.Transparency
 		end
 	end
@@ -826,7 +881,7 @@ function Shops.init()
 		local district = near and Hoods.district(near) or "The Flats"
 		local open = {}
 		for _, shop in shops do
-			if shop.person and not shop.wrecked and not shop.hit and shop.district == district then
+			if shop.staffed and not shop.wrecked and not shop.hit and shop.district == district then
 				table.insert(open, shop)
 			end
 		end
@@ -850,6 +905,12 @@ function Shops.init()
 			table.sort(view.shops, function(a, b)
 				return a.d < b.d
 			end)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			tend()
+			task.wait(0.7)
 		end
 	end)
 	task.spawn(function()
@@ -901,7 +962,7 @@ function Shops.init()
 			local paying = {}
 			for _, shop in shops do
 				local org = payerOf(shop)
-				if org and shop.person and not shop.hit and #Orgs.here(org) > 0 then
+				if org and shop.staffed and not shop.hit and #Orgs.here(org) > 0 then
 					table.insert(paying, { shop, org })
 				end
 			end

@@ -20,7 +20,7 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 
 - [x] 1. Traffic: cars flash red, move weirdly, vanish, and change into another car when you get close. Parked cars change too. (Round 156: brake lights are calm, cars keep the same body near and far)
 - [x] 2. Deliveries: the customer turns into two people after you hand over the box. (Round 156)
-- [ ] 3. Shops: some have nobody in them and nothing to buy. Every shop on the map needs a person, things to buy, and to be extortable.
+- [x] 3. Shops: some have nobody in them and nothing to buy. Every shop on the map needs a person, things to buy, and to be extortable. (Round 156: 154 closed shopfronts opened, so all 181 shops have an owner, shelves and something to pay you for; the owner sells across the counter too)
 - [x] 4. Extortion never works, whether you ask nicely or rough them up. (Round 156: they pay)
 - [ ] 5. Guns: one click on the AK fires about 5 shots and the sound is a mess. Go through every gun's animation and sound. (Round 156: one click is one shot; the sound no longer stutters, roars or crackles, and every gun is balanced against the others. The motion pass waits for Studio to be signed in again: gun models do not load until then)
 - [x] 6. The $60 car delivery never brings the car. (Round 156: it arrives)
@@ -41,7 +41,7 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use.
 
 ## Needs you
-- **Publish Round 155:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
+- **Publish Round 156:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
 - **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
@@ -184,6 +184,17 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Monetization (needs you)
 
 ---
+
+## Round 156: your second playtest (Dec 19, still going)
+
+The list at the top says what's done. The biggest pieces so far:
+- **Every shop is open.** 154 shopfronts that were only a sign and a dark window now have a door, light, furniture, shelves and an owner you can lean on. Small shops show in the Maps app once you zoom in.
+- **Talking to an owner** has a new first choice, "What you got?", which opens everything they sell. Before this, "Talk" took the E key from the counter right in front of them, so in some shops you couldn't order at all.
+- **Doors** open away from you. **The duffel** is a canvas bag held by its handles. **Guns** sound clean on full auto.
+
+**What to test:** walk into any shop in La Línea, Kingsdale or Jade Row, buy something, then come back with a crew and say they need protection.
+
+**Choices I made:** shops with nothing a player could use (dentist, taxes, insurance) got a new sign. An owner only has a body while somebody is within about 150 studs, so 181 shops don't slow the game down.
 
 ## Round 155: the second hour on a phone, and duffel bags (Dec 19)
 
