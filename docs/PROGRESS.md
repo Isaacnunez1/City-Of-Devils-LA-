@@ -12,10 +12,10 @@ The owner played the published game: "incredibly buggy, almost unplayable, no re
 4. Smooth the core actions of that hour.
 5. After each round: commit, push, update this file, publish if the place is in a good state. Then the next hour, the same way.
 
-**Where it stands:** the first hour plays from start to finish with no errors on a computer and on an emulated phone (Round 153). The second hour works too: bank, raised bed, corner, dealer, still, car (Round 154). Still to do: 2 players (needs you to sign in to Studio), the second hour on a phone, starting a crew.
+**Where it stands:** the first hour plays from start to finish with no errors on a computer and on an emulated phone (Round 153). The second hour works too: bank, raised bed, corner, dealer, still, car (Round 154), and car and crew on a phone (Round 155). Still to do: 2 players (needs you to sign in to Studio), the raised bed, corner and dealer on a phone.
 
 ## Needs you
-- **Publish Round 154:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
+- **Publish Round 155:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
 - **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
@@ -158,6 +158,26 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Monetization (needs you)
 
 ---
+
+## Round 155: the second hour on a phone, and duffel bags (Dec 19)
+
+I played the whole first hour twice more, once on an emulated small phone and once on a computer. Both runs got from broke to the first sale without getting stuck and without script errors.
+
+**Fixed**
+- **On a phone, the camera sometimes ignored who you were dealing with.** If it was told to turn twice in a row, the second turn was lost. The last one counts now.
+- **The store was sold out of hot dogs** just when Nene tells you to eat. Food and drink never run out completely anymore.
+- **Driving on a phone:** the buttons sit by your thumb, don't overlap, and hide when the phone or a screen is open.
+- **Messages on a phone** show next to the open phone, not on top of it.
+- **Starting a crew** takes the money from your bank first. It used to want $2,500 in your pockets.
+- **Searching a body:** once it's empty the window closes, the light over it goes away, and it stops taking the E button from everything around it.
+- **Something lying at your feet** (cash, a duffel) gets the button before an ATM or anything else a few steps away.
+- The storage window tells you to tap, not "double-click", on a phone.
+
+**Checked with a duffel full of cash:** dying with it and taking it back off your body, putting it down and picking it up, and getting arrested with it (dirty money is taken, clean money goes to your bank, then the fine). The money was right every time. Mirror, Settings, storage and body windows fit a small phone.
+
+**Not checked:** being robbed of a duffel by another player, and carrying one over the border. How things look: Studio's login ran out, so clothes, cars and some ground textures don't load for me.
+
+**To test:** start over on your phone and play to the first sale. Then drive a car with the buttons.
 
 ## Round 154: the second hour (Dec 19)
 

@@ -295,6 +295,9 @@ local function sortOut(root, camera)
 			if Prompts.idle and Prompts.idle(prompt) then
 				s += 4 -- (more than looking away can cost)
 			end
+			if prompt.Parent.Name == "Grab" and side.Magnitude < 3 then
+				s -= 0.7 -- something lying at your feet: you walked up to it (Server.Drops)
+			end
 			if prompt:HasTag("FirstPrompt") then
 				if flat and (side.Magnitude < 1.5 or side.Unit:Dot(flat) > 0.5 or seen) then
 					s -= 100

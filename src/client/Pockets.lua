@@ -504,7 +504,7 @@ UIKit.icon("chevL", storeFrame, { Size = UDim2.fromOffset(26, 26), AnchorPoint =
 
 -- the strip along the bottom: the picked thing and the move buttons
 local strip = make("Frame", { Size = UDim2.new(1, -32, 0, 40), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -10), BackgroundTransparency = 1 }, storeFrame)
-local stripText = UIKit.label("Drag things across, or double-click them.", strip, { Size = UDim2.new(1, -330, 1, 0), TextSize = 14, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+local stripText = UIKit.label("", strip, { Size = UDim2.new(1, -330, 1, 0), TextSize = 14, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
 local stripButtons = make("Frame", { Size = UDim2.fromOffset(320, 34), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1 }, strip)
 make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, stripButtons)
 
@@ -575,7 +575,7 @@ end
 local function stripFor(info, direction)
 	UIKit.clear(stripButtons)
 	if not info then
-		stripText.Text = "Drag things across, or double-click them."
+		stripText.Text = UIKit.touch() and "Tap something to move it, or double-tap to send all of it across." or "Drag things across, or double-click them."
 		return
 	end
 	local name = (info.what == "cash" or info.what == "bag") and info.name .. " " .. UIKit.money(info.amount) or (info.count and info.count > 1 and info.count .. "  " or "") .. info.name

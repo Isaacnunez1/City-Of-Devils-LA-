@@ -267,7 +267,10 @@ local function createBody(player, character, carried, lastPosition, life)
 	prompt.RequiresLineOfSight = false
 	prompt.Style = Enum.ProximityPromptStyle.Custom
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt:AddTag("FirstPrompt") -- a body next to a parked car: searching it wins E over the car's trunk and windows (Client.Prompts)
+	if body.cash > 0 or #body.weapons > 0 or #body.goods > 0 then
+		prompt:AddTag("FirstPrompt") -- a body next to a parked car: searching it wins E over the car's trunk and windows (Client.Prompts)
+	end
+	body.prompt = prompt
 	prompt.Parent = part
 	prompt.Triggered:Connect(function(looter)
 		if not bodies[id] or not lootRange(looter, body) then
@@ -396,6 +399,23 @@ local function take(looter, id, what)
 	end
 	if took then
 		Moderation.log("Loot", looter.Name .. " looted " .. body.ownerName .. "'s body (" .. what .. ")")
+	end
+	if took and body.cash <= 0 and #body.weapons == 0 and #body.goods == 0 then -- nothing left: the window shuts, and it's just a body now
+		for viewer in body.viewers do
+			if viewer.Parent then
+				Remotes.LootClose:FireClient(viewer, id)
+			end
+		end
+		table.clear(body.viewers)
+		if body.prompt then
+			body.prompt:Destroy()
+			body.prompt = nil
+		end
+		local owner = Players:GetPlayerByUserId(body.ownerId)
+		if owner then
+			Remotes.Waypoint:FireClient(owner, nil, "Your body")
+		end
+		return
 	end
 	sendToViewers(id)
 end
