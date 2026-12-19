@@ -177,6 +177,21 @@ return {
 
 	-- The supplier
 	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "FloorSafe", "Vault", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone", "EmptyDrum", "DrumFiller" },
+	BackRoom = { -- who gets through the steel door at the back of the Diablo Mart (Server.Supplier)
+		Boxes = 1, -- boxes moved for Beto
+		Rep = 15, -- or a name on the street ("Heard of")
+		Cash = 1000, -- or this much on you
+		Seed = 7731, Gone = 60, -- the one behind the door; how long until somebody takes over for them
+		Lines = {
+			Known = { "It's you. Come in.", "Yeah, I know you. Hurry up.", "Back already? Come on." },
+			Beto = { "You're the one running Beto's boxes. Alright, come in.", "Beto said somebody might come by. In. Quick." },
+			Name = { "I heard about you. Come in. Hands where I see them.", "Yeah, I know the name. Come in." },
+			Money = { "That's real money you're holding. Come in.", "You came to spend? Then come in." },
+			No = { "Don't know you. Go run some boxes for Beto, then we'll talk.", "Who sent you? Nobody? Then nobody's here.", "Bathroom's broken. Come back when somebody knows your name, or with real money." },
+			Hot = { "You got cops on you and you come HERE? Walk.", "Lose them first. I never saw you." },
+			Cop = { "It's a storage room, officer. Mops.", "Employees only. Have a nice day." },
+		},
+	},
 	StarterGear = { "Pot", "Soil", "Seeds", "Press", "CanningBench", "EmptyCan", "Planter" }, -- all he shows somebody in their first hour, in the order they need it
 	WholesalePrice = 30, -- per can at 90 octane
 	-- Bulk: 55-gallon drums on a hand truck (Server.Haul), in the back of a box truck (Server.Cars),
@@ -246,7 +261,13 @@ return {
 	BuyerPatience = 45, -- seconds at the front of the line
 	CornerHotSeconds = 75, -- nobody comes for this long after a shooting
 	GunshotRange = 95, -- how far people run from a shot
-	LookoutPrice = 60, -- for one in-game day
+	Lookouts = { -- on a payroll (Server.Lookouts): hired once, paid by themselves every in-game day
+		Day = 20, -- each one, for one in-game day
+		Back = 240, -- seconds until somebody takes over for one who got dropped
+		Awake = 230, -- he has a body while a player is this close
+		Quiet = 180, -- seconds between two warnings about the same block
+		Hold = 1.3, -- how much longer a watched block takes to take
+	},
 
 	-- The neighborhood (who they are is in Server.Lives)
 	PeopleBodies = 16, -- how many neighbors can be walking around for real at once
@@ -306,7 +327,7 @@ return {
 	ShopPay = { Family = { 120, 200 }, Chain = { 320, 460 } },
 	ShopFixDays = 0.6, -- a broken window gets fixed after this
 	OwnerReplaceSeconds = { 90, 150 }, -- a dead owner's replacement: family opens back up (owner, Dec 19: no shop stands empty)
-	ShopHelpSeconds = 90, -- somebody hits a shop you protect: this long to show up
+	ShopHelp = { Least = 90, Most = 300, Pace = 13, Stay = 30 }, -- somebody hits a shop you protect: seconds to show up (more when you're far, at Pace studs a second), and how long he stays once you're close
 	TradePrices = 0.16, -- how far prices move when a shop is doing great or going under
 	TroubleEvery = { 420, 840 }, -- some fool tries a shop you protect
 

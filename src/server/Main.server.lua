@@ -113,6 +113,7 @@ Territory.init()
 Reputation.init()
 War.init()
 Street.init()
+require(script.Parent.Lookouts).init() -- after Territory: it watches the blocks crews hold
 Shops.init()
 Fronts.init()
 Broker.init()

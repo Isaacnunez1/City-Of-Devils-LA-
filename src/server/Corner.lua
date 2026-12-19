@@ -22,6 +22,7 @@ local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
 local Moderation = require(script.Parent.Moderation)
 local Supplier = require(script.Parent.Supplier)
+local Data = require(script.Parent.Data)
 local Orders = require(script.Parent.Orders)
 local People = require(script.Parent.People)
 local Use = require(script.Parent.Use)
@@ -361,10 +362,6 @@ local function close(corner)
 		end
 	end
 	corner.line = {}
-	if corner.lookout then
-		corner.lookout:leave()
-		corner.lookout = nil
-	end
 	if corner.shoes then
 		corner.shoes:Destroy()
 		corner.shoes = nil
@@ -393,58 +390,33 @@ function Corner.warn(corner, position, what)
 	Remotes.Say:FireAllClients(lookout.model, text, 140)
 end
 
-local function postLookout(corner, player)
-	if corner.lookout then
+-- Who pays a lookout, and where he stands, is Server.Lookouts. At the post you hire him once or let him go.
+Corner.onLookout = function() end
+local function lookoutPrompt(corner)
+	if corner.prompts.lookout then
+		corner.prompts.lookout:Destroy()
+		corner.prompts.lookout = nil
+	end
+	local owner = corner.owner
+	local data = owner and Data.get(owner)
+	if not data then
 		return
 	end
-	if not Orgs.payFor(player, Config.LookoutPrice, "Paid a lookout") then
-		Remotes.notify(player, "$" .. Config.LookoutPrice .. ", cash. You're short.")
-		return
-	end
-	local person = People.make(People.hiddenCorner(corner.spot.Position, 50, 160))
-	if corner.owner ~= player then
-		person:remove()
-		return
-	end
-	corner.lookout = person
-	corner.seen = {}
-	person.brave = true -- it's his job
-	person.onFall = function()
-		if corner.lookout == person then
-			corner.lookout = nil
-			Remotes.notify(player, "Your lookout got dropped.")
-		end
-	end
-	Remotes.notify(player, "He's on his way.")
-	task.spawn(function()
-		local at = corner.spot.CFrame * CFrame.new(-9, 0, 2)
-		person:go(Vector3.new(at.X, 0.6, at.Z))
-		person:say("I got eyes on it.")
-		local off = os.clock() + Config.DayLengthMinutes * 60
-		while corner.lookout == person and person:alive() and os.clock() < off do
-			for _, other in Players:GetPlayers() do
-				local root = other ~= corner.owner and not Orgs.same(other, corner.owner) and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-				local far = root and (root.Position - person.root.Position).Magnitude or math.huge
-				if far < 85 then
-					local tool = other.Character:FindFirstChildOfClass("Tool")
-					if tool and tool:GetAttribute("IsGun") then
-						Corner.warn(corner, root.Position, "Yo! Somebody strapped")
-					elseif not corner.seen[other] and far < 60 then
-						corner.seen[other] = true
-						Corner.warn(corner, root.Position, "Ay, somebody coming")
-					end
-				elseif far > 120 then
-					corner.seen[other] = nil
-				end
-			end
-			task.wait(0.7)
-		end
-		if corner.lookout == person and person:alive() then
-			corner.lookout = nil
-			person:say("That's my shift. I'm out.")
-			person:leave()
+	private(corner, "lookout", owner.UserId, nil, data.Watch and "Let your lookout go" or "Put a lookout on payroll", "$" .. Config.Lookouts.Day .. " a day", 0.6, Enum.KeyCode.R, function(player)
+		if corner.owner == player then
+			Corner.onLookout(player)
 		end
 	end)
+end
+function Corner.redraw(player)
+	for _, corner in corners do
+		if corner.owner == player then
+			lookoutPrompt(corner)
+		end
+	end
+end
+function Corner.all()
+	return corners
 end
 
 -- The corner stays yours while the shoes are up; whether you're selling is up to you (owner, Dec 19).
@@ -484,11 +456,7 @@ local function opened(corner)
 			close(corner)
 		end
 	end)
-	private(corner, "lookout", owner.UserId, nil, "Post a lookout", "$" .. Config.LookoutPrice .. " for the day", 0.6, Enum.KeyCode.R, function(player)
-		if corner.owner == player then
-			postLookout(corner, player)
-		end
-	end)
+	lookoutPrompt(corner)
 	private(corner, "cut", nil, owner.UserId, "Cut the shoes down", "Somebody's corner", 4, Enum.KeyCode.E, function(player)
 		local victim = corner.owner
 		if not victim or victim == player then

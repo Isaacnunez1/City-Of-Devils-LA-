@@ -52,7 +52,10 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] Stashes: type the exact amount to take or put in (Enter does it), or slide
 - [x] Corners: you're told when you run out, and people stop coming until you have more. F at the post stops and starts selling. Walk off and the line goes home
 - [x] Messages in three tabs: Services, Customers, People
-- [ ] Chuy moves: a normal shop in front, a back room you knock at
+- [x] Placing a hydro rack or anything else: there's room for one in all 319 homes. A green or red pad on the floor now shows where it will stand, and you turn see-through so you can aim (the pad itself still has to be looked at in play)
+- [x] Chuy moved: the Diablo Mart by the gas pumps is a normal shop, and he's behind the steel door in the back. Knock (E), a slot opens, a pair of eyes looks at you: yes if Beto knows you, you have a name or a crew, or you carry $1,000; no if cops are after you. Inside: his desk and one of every machine with its price
+- [x] Lookouts: hire once, they're paid by themselves. $20 a day each instead of $60. Your own corner: R at the post. A crew: Crew app, Lookouts, "Every block, new ones too". The Vault pays, then the Street Fund. They warn you when another crew walks in, and a watched block takes longer to take
+- [x] "Somebody's hitting your shop" with nobody there: the robber used to get stuck on the way. Now he's really inside, he stays longer the farther away you are (up to 5 minutes), and he won't leave while you're pulling up
 - [ ] Driveways into every shop and strip mall parking lot
 - [ ] The Hills (21 above)
 

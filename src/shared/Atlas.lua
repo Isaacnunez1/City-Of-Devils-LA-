@@ -72,7 +72,7 @@ Atlas.Places = {
 	{ "Paquetería", "box", 31, 52, "Beto: packages, cash for running them" },
 	{ "Nando's Tires", "gear", -107, -118, "Chop shop out back. He buys hot cars" },
 	{ "Rust St Warehouse", "lock", -181, -95, "Warehouse units for rent" },
-	{ "Chuy", "gear", 30, 134, "Behind the gas station. Machines, seeds, soil, cans" },
+	{ "Chuy", "gear", 28, 125, "Back of the Diablo Mart. Knock on the steel door" },
 	{ "Police substation", "badge", -153, -175, "Flats substation" },
 	{ "First Diablo Bank", "bank", -75, -952, "The bank" },
 	{ "County General ER", "heart", 140, -1156, "Emergency room" },

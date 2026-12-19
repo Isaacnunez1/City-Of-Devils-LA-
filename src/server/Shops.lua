@@ -288,8 +288,27 @@ local function quit(shop, org, why)
 	end
 end
 
+-- How long they'll hold out: long enough for whoever's closest to really get there (owner, Dec 19).
+local function patience(shop, org)
+	local closest = math.huge
+	for _, member in Orgs.here(org) do
+		local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			closest = math.min(closest, (root.Position - shop.spot.Position).Magnitude)
+		end
+	end
+	local H = Config.ShopHelp
+	return math.clamp(H.Least + (closest < math.huge and closest or 0) / H.Pace, H.Least, H.Most)
+end
+-- Takes the mark off everybody's map again.
+local function unmark(shop, org)
+	for _, member in Orgs.here(org) do
+		Remotes.Waypoint:FireClient(member, nil, shop.name)
+	end
+end
+
 -- Somebody hit a place that pays for protection. by = the player, or nil for some fool off the street.
-local function attacked(shop, by)
+local function attacked(shop, by, seconds)
 	local org = payerOf(shop)
 	if not org or shop.hit then
 		return
@@ -302,11 +321,12 @@ local function attacked(shop, by)
 		end
 		return
 	end
-	local hit = { by = by, till = os.clock() + Config.ShopHelpSeconds }
+	seconds = seconds or patience(shop, org)
+	local hit = { by = by, till = os.clock() + seconds }
 	shop.hit = hit
-	Orgs.news(org, 1, "Somebody's hitting " .. shop.name .. "! Get over there.")
+	Orgs.news(org, 1, by and ("Somebody's smashing up %s! %s."):format(shop.name, Looks.describe(by)) or "Somebody's hitting " .. shop.name .. "! Get over there.")
 	for _, member in Orgs.here(org) do
-		Remotes.Waypoint:FireClient(member, shop.spot.Position, shop.name, Config.ShopHelpSeconds)
+		Remotes.Waypoint:FireClient(member, shop.spot.Position, shop.name, seconds)
 	end
 	task.spawn(function()
 		while shop.hit == hit and os.clock() < hit.till do
@@ -323,10 +343,11 @@ local function attacked(shop, by)
 		if shop.hit ~= hit then
 			return
 		end
-		shop.hit = nil
 		if not by then
-			return -- the fool's own story decides that one
+			return -- the fool's own story decides that one (trouble)
 		end
+		shop.hit = nil
+		unmark(shop, org)
 		if hit.helped then
 			Orgs.nudge(org, "Shops", shop.name, "L", 5)
 			Territory.feel(org, shop.hood, 0, 3)
@@ -664,11 +685,29 @@ end
 -- Some fool off the street tries a shop that pays you.
 local function trouble(shop, org)
 	wake(shop)
-	local ok, fool = pcall(People.make, People.hiddenCorner(shop.spot.Position, 50, 170))
+	local at = home(shop) + shop.spot.CFrame.LookVector * 5 -- across the counter from them
+	local function watched(range) -- is a player close enough to see him show up?
+		for _, player in Players:GetPlayers() do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and (root.Position - at).Magnitude < range then
+				return true
+			end
+		end
+		return false
+	end
+	-- nobody around: he's in there already. He only walks in when somebody could watch him do it.
+	local walks = watched(120)
+	local ok, fool = pcall(People.make, walks and People.hiddenCorner(shop.spot.Position, 50, 170) or at)
 	if not ok then
 		return
 	end
 	fool.brave = true
+	local function there()
+		return ((fool.root.Position - at) * Vector3.new(1, 0, 1)).Magnitude < 5 and math.abs(fool.root.Position.Y - at.Y) < 6
+	end
+	local function put()
+		fool.model:PivotTo(CFrame.new(at + Vector3.new(0, (fool.model:GetAttribute("StandHeight") or 3) + 0.1, 0)))
+	end
 	local over = false
 	local function finish(chased)
 		if over then
@@ -676,6 +715,7 @@ local function trouble(shop, org)
 		end
 		over = true
 		shop.hit = nil
+		unmark(shop, org)
 		if payerOf(shop) ~= org then
 			return
 		end
@@ -698,17 +738,25 @@ local function trouble(shop, org)
 	fool.onFall = function()
 		finish(true)
 	end
-	local at = home(shop) + shop.spot.CFrame.LookVector * 5
-	fool:go(at)
+	if walks then
+		fool:go(at)
+	end
 	if not fool:alive() then
 		return
+	elseif not there() then -- a door or a fence stopped him: never a call for help with nobody there (owner, Dec 19)
+		if watched(25) then
+			fool:leave()
+			return
+		end
+		put()
 	end
 	if shop.person then
 		fool:face(shop.person.root.Position)
 	end
 	fool:say("Open the register. Now!")
-	attacked(shop, nil)
-	local prompt = Use.prompt(fool.root, "Run him off", "Trouble at " .. shop.name, 1)
+	local seconds = patience(shop, org)
+	attacked(shop, nil, seconds)
+	local prompt = Use.first(Use.prompt(fool.root, "Run him off", "Trouble at " .. shop.name, 1))
 	Use.on(prompt, fool.root, function(player)
 		if Orgs.of(player) == org and not over then
 			prompt:Destroy()
@@ -722,9 +770,18 @@ local function trouble(shop, org)
 			fool:leave(19)
 		end
 	end)
-	local till = os.clock() + Config.ShopHelpSeconds
+	local began = os.clock()
+	local till = began + seconds
 	while not over and fool:alive() and os.clock() < till do
 		task.wait(1)
+		for _, member in Orgs.here(org) do -- you're pulling up: he's still at it when you walk in
+			if Use.alive(member) and Use.near(member, shop.spot, 160) and os.clock() - began < Config.ShopHelp.Most + 60 then
+				till = math.max(till, os.clock() + Config.ShopHelp.Stay)
+			end
+		end
+		if not over and fool:alive() and not there() and not watched(25) then
+			put()
+		end
 		if rng:NextNumber() < 0.06 then
 			fool:say(pick({ "I said everything!", "Hurry up!", "You think I'm playing?" }))
 		end
@@ -734,7 +791,23 @@ local function trouble(shop, org)
 		prompt:Destroy()
 		finish(false)
 		fool:leave(19)
+	elseif not over then -- gone some other way
+		over = true
+		shop.hit = nil
+		unmark(shop, org)
 	end
+end
+-- Test hook: one at this shop, now.
+function Shops.rob(name)
+	local shop = shops[name]
+	local org = shop and payerOf(shop)
+	if org then
+		task.spawn(trouble, shop, org)
+	end
+	return org ~= nil
+end
+function Shops.pay(name, player) -- test hook: they pay the player's crew
+	return agree(shops[name], Orgs.of(player), player)
 end
 Shops.trouble = trouble
 

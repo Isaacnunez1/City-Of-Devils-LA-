@@ -552,7 +552,7 @@ function TALK.Cruz(player, one, say)
 		say(data.Jail.Loads == 0 and "Sit down. You're blocking my sun. Or go fold something, then maybe we talk." or "I see you working. " .. left .. (left == 1 and " more load" or " more loads") .. ", then come see me.")
 	else
 		data.Vouched = true
-		say("You work. I like that. My nephew's Chuy, behind the gas station. I'll tell him to pay you right.")
+		say("You work. I like that. My nephew's Chuy, back of the Diablo Mart. Steel door. I'll tell him to pay you right.")
 		Remotes.notify(player, "Chuy pays you more for cans now.")
 	end
 end

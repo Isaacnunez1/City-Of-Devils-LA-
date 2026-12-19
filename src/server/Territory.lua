@@ -84,12 +84,19 @@ local function census()
 	return found
 end
 
+Territory.watched = function() -- is the crew's lookout on this block? (Server.Lookouts)
+	return false
+end
+
 local function need(hood, org)
 	local known = math.max(Territory.fear(org, hood.name), Territory.respect(org, hood.name)) / 100
 	local seconds = Config.ClaimSeconds * (1 - 0.4 * known)
 	local holder = Territory.owner(hood.name)
 	if holder then
 		seconds *= 1 + 0.5 * Territory.respect(holder, hood.name) / 100
+		if Territory.watched(holder, hood.name) then
+			seconds *= Config.Lookouts.Hold
+		end
 		if War.fighting(org, holder) then
 			seconds *= Config.War.ClaimSpeed
 		end

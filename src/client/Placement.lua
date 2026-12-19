@@ -116,7 +116,17 @@ local function near(root, position)
 	return Vector3.new(root.Position.X + offset.X, position.Y, root.Position.Z + offset.Z)
 end
 
--- Without a mouse you aim past yourself: you go see-through so you can tell where it lands.
+-- The floor it will take, under the see-through copy: green or red, with a bright edge on its front.
+local pad = UIKit.make("Part", { Name = "PlacePad", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Transparency = 0.6 })
+local front = UIKit.make("Part", { Name = "PlaceFront", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Transparency = 0.15 })
+local function showPad(base, w, d, turns, long, deep, color)
+	pad.Size, pad.CFrame, pad.Color = Vector3.new(w, 0.06, d), base * CFrame.new(0, 0.05, 0), color
+	front.Size = Vector3.new(long, 0.07, 0.18)
+	front.CFrame, front.Color = base * CFrame.Angles(0, turns * math.pi / 2, 0) * CFrame.new(0, 0.07, -deep / 2 + 0.09), color
+	pad.Parent, front.Parent = workspace, workspace
+end
+
+-- You're in your own way: you go see-through so you can tell where it lands.
 local function ghostly(on)
 	for _, part in player.Character and player.Character:GetDescendants() or {} do
 		if part:IsA("BasePart") then
@@ -138,9 +148,7 @@ local function update()
 	if not current or not root then
 		return
 	end
-	if UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then
-		ghostly(true)
-	end
+	ghostly(true)
 	crate(true)
 	local def, ghost, turns = current.def, current.ghost, current.turns
 	local w, d = Rooms.footprint(def, turns)
@@ -217,11 +225,13 @@ local function update()
 	current.spot, current.turned = base.Position, turns
 	ghost.CFrame = base * CFrame.Angles(0, turns * math.pi / 2, 0) * CFrame.new(0, ghost.Size.Y / 2, 0)
 	ghost.Color = current.ok and FITS or BLOCKED
+	showPad(base, w, d, turns, def.W, def.D, ghost.Color)
 end
 
 function Placement.stop()
 	if current then
 		current.ghost:Destroy()
+		pad.Parent, front.Parent = nil, nil
 		current, tapped = nil, nil
 		ghostly(false)
 		crate(false)

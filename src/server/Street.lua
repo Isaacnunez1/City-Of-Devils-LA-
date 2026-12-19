@@ -89,7 +89,7 @@ local function tipOff(org, hood, player, chance)
 		return
 	end
 	local _, corner = Corner.holder(hood)
-	local posted = corner and corner.lookout and corner.lookout:alive()
+	local posted = corner and corner.watched
 	if not posted and rng:NextNumber() > chance then
 		return
 	end

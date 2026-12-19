@@ -223,6 +223,9 @@ function pages.home()
 		end
 		button(ready > 0 and "Shops, " .. ready .. " ready" or "Shops (" .. #view.shops .. ")", to("shops"), ready > 0 and UIKit.GREEN or nil)
 	end
+	if view.watch and #view.watch.list > 0 then
+		button(("Lookouts, %d of %d blocks"):format(view.watch.on, #view.watch.list), to("watch"), view.watch.unpaid and UIKit.RED or nil)
+	end
 	button("Call backup", function() act("backup") end)
 	if view.canInvite then
 		button("Bring somebody in", to("invite"))
@@ -464,6 +467,37 @@ function pages.shops()
 	end
 	if #(view.shops or {}) == 0 then
 		small("Nobody pays you here.")
+	end
+end
+
+-- Lookouts on the blocks you run (Server.Lookouts): hired once, paid by the Vault every day.
+function pages.watch()
+	app.title("Lookouts")
+	local w = view.watch
+	if not w then
+		return pages.home()
+	end
+	local day = Config.Lookouts.Day
+	small(("$%d a day each. The Vault pays them by itself, then the Street Fund. They tell you when another crew walks in, and a watched block takes longer to take."):format(day))
+	line("On the payroll", ("%d, $%d a day"):format(w.on, w.on * day))
+	if w.unpaid then
+		small(("No money for %d of them. Put some in the Vault."):format(w.unpaid))
+	end
+	if w.can then
+		button("Every block, new ones too", function() act("watch", "all") end, w.all and UIKit.GREEN or nil)
+		if w.on > 0 or w.all then
+			button("Let them all go", function() act("watch", "none") end)
+		end
+	end
+	for _, block in w.list do
+		if w.can then
+			button(block.n .. (block.on and ": on" or ": off"), function() act("watch", block.n) end, block.on and UIKit.GREEN or nil)
+		else
+			line(block.n, block.on and "Watched" or "Nobody")
+		end
+	end
+	if #w.list == 0 then
+		small("You don't run any blocks here.")
 	end
 end
 

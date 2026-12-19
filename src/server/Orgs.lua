@@ -215,6 +215,9 @@ local function pushAll(org) -- a moment later, so ten changes are one update
 	end)
 end
 
+-- Everybody here in the crew sees it on their phone.
+Orgs.refresh = pushAll
+
 -- News between servers -------------------------------------------------------------
 -- to = a rank ("this rank and up") or a member's uid
 local function deliver(org, to, text, title)

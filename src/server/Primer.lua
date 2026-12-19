@@ -188,9 +188,8 @@ end
 local function beto(player) -- him, unless you're still carrying his boxes
 	return holding(player, "Parcel") == 0 and BETO or nil
 end
-local function chuy()
-	local npc = workspace:FindFirstChild("Supplier")
-	return npc and npc:GetPivot().Position
+local function chuy(player) -- the shop, then the door in the back, then him
+	return require(script.Parent.Supplier).where(player)
 end
 local function home(_, data)
 	local first = (data.Homes or {})[1]
@@ -237,7 +236,7 @@ local MARK = {
 			return wayIn(player, old.part), old.part -- (the same store till they've been in it)
 		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local shelf = root and require(script.Parent.Stores).nearest("Fridge", root.Position, chuy()) -- (he is the next one they need to find)
+		local shelf = root and require(script.Parent.Stores).nearest("Fridge", root.Position, chuy(player)) -- (he is the next one they need to find)
 		return wayIn(player, shelf), shelf
 	end,
 	save = beto,
@@ -255,7 +254,7 @@ local MARK = {
 	gear = chuy,
 	plant = home,
 	press = function(player, data)
-		return money(player) >= short(player, data) and chuy() or beto(player)
+		return money(player) >= short(player, data) and chuy(player) or beto(player)
 	end,
 	cans = home,
 	sell = chuy,
@@ -331,8 +330,8 @@ local NEXT = {
 				return grows(kind) and kind ~= "Pot"
 			end, true)
 		end,
-		at = function()
-			return chuy(), "Buy from Chuy"
+		at = function(player)
+			return chuy(player), "Buy from Chuy"
 		end,
 	},
 	corner = {
@@ -341,7 +340,7 @@ local NEXT = {
 		end,
 		at = function(player)
 			if not shod(player) then
-				return chuy(), "Buy from Chuy"
+				return chuy(player), "Buy from Chuy"
 			end
 			local spots = workspace:FindFirstChild("ShoeSpots")
 			local Wanted = require(script.Parent.Wanted)
@@ -363,8 +362,8 @@ local NEXT = {
 				return kind == "BoilerStill" or kind == "ColumnRefinery" or kind == "Cracker"
 			end, true)
 		end,
-		at = function()
-			return chuy(), "Buy from Chuy"
+		at = function(player)
+			return chuy(player), "Buy from Chuy"
 		end,
 	},
 	car = {
@@ -380,8 +379,8 @@ local NEXT = {
 }
 -- "Take me there" on a Guide page (Shared.Primer, Go).
 local GO = {
-	Chuy = function()
-		return chuy(), "Buy from Chuy"
+	Chuy = function(player)
+		return chuy(player), "Buy from Chuy"
 	end,
 	Wire = function(player)
 		local spots = workspace:FindFirstChild("ShoeSpots")
