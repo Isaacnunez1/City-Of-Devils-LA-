@@ -56,6 +56,60 @@ function Rooms.fits(size, x, z, w, d, others)
 	return true
 end
 
+-- Can somebody standing at `me` still walk up to the door and to everything in the room?
+function Rooms.open(size, me, others)
+	local halfW, halfD = math.floor(size.Width / 2), math.floor(size.Depth / 2)
+	local function free(x, z)
+		if math.abs(x) > halfW - 1 or math.abs(z) > halfD - 1 then
+			return false
+		end
+		for _, o in others do
+			if overlaps(x, z, 2, 2, o.X, o.Z, o.W, o.D) then
+				return false
+			end
+		end
+		return true
+	end
+	local best, sx, sz = math.huge, nil, nil
+	for x = 1 - halfW, halfW - 1 do
+		for z = 1 - halfD, halfD - 1 do
+			local away = (x - me.X) ^ 2 + (z - me.Z) ^ 2
+			if away < best and free(x, z) then
+				best, sx, sz = away, x, z
+			end
+		end
+	end
+	if not sx then
+		return false
+	end
+	local seen, queue, left = { [sx * 1000 + sz] = true }, { { sx, sz } }, table.clone(others)
+	for _, b in size.Blocks do
+		table.insert(left, { X = b[1], Z = b[2], W = b[3] - 2, D = b[4] })
+	end
+	local i = 1
+	while queue[i] do
+		local x, z = queue[i][1], queue[i][2]
+		i += 1
+		for n = #left, 1, -1 do
+			if overlaps(x, z, 3, 3, left[n].X, left[n].Z, left[n].W, left[n].D) then
+				table.remove(left, n)
+			end
+		end
+		if #left == 0 then
+			return true
+		end
+		for _, step in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local nx, nz = x + step[1], z + step[2]
+			local key = nx * 1000 + nz
+			if not seen[key] and free(nx, nz) then
+				seen[key] = true
+				table.insert(queue, { nx, nz })
+			end
+		end
+	end
+	return false
+end
+
 -- Snaps so the edges of a machine always land on whole studs.
 function Rooms.snap(value, width)
 	local half = width % 2 == 1 and 0.5 or 0

@@ -310,8 +310,8 @@ return {
 	Stabilizer = { Kind = "Good", Name = "Stabilizer", Price = 55, Weight = 1.5, Boost = 4, Note = "Mixing drum: +4 octane for 12" },
 
 	-- Machines
-	Pot = { Kind = "Machine", Name = "Clay pot", Price = 40, Weight = 5, W = 2, D = 2, Power = 0, Grow = { Plants = 1, Speed = 1, Octane = 0, Scale = 0.5 }, Note = "One Diablo Thorn" },
-	Planter = { Kind = "Machine", Name = "Raised bed", Price = 110, Weight = 12, W = 6, D = 3, Power = 1, Grow = { Plants = 3, Speed = 1, Octane = 1, Scale = 0.56 }, Note = "Three Diablo Thorn" },
+	Pot = { Kind = "Machine", Name = "Clay pot", Price = 40, Weight = 5, W = 2, D = 2, Power = 0, Grow = { Plants = 1, Speed = 1, Octane = 0, Scale = 0.5 }, Note = "Holds one plant" },
+	Planter = { Kind = "Machine", Name = "Raised bed", Price = 110, Weight = 12, W = 6, D = 3, Power = 1, Grow = { Plants = 3, Speed = 1, Octane = 1, Scale = 0.56 }, Note = "Holds three plants" },
 	HydroRack = { Kind = "Machine", Name = "Hydro rack", Price = 1450, Weight = 26, W = 8, D = 3, Power = 4, Grow = { Plants = 4, Speed = 1.5, Octane = 4, Auto = true, Scale = 0.52 }, Note = "Four plants. No soil, waters itself, faster" },
 	BoilerStill = { Kind = "Machine", Name = "Boiler Still", Price = 750, Weight = 22, W = 4, D = 2, Power = 2, Work = { Seconds = 10, Holds = 12, Octane = 5 }, Note = "Resin in, raw Redline out. +5 octane" },
 	ColumnRefinery = { Kind = "Machine", Name = "Column Refinery", Price = 2800, Weight = 26, W = 4, D = 3, Power = 5, Work = { Seconds = 5, Holds = 24, Octane = 10 }, Note = "Twice as fast. +10 octane" },

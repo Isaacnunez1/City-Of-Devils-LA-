@@ -297,12 +297,13 @@ end
 -- They open up when you're close.
 local function comeOut(player, job)
 	local client = job.client
-	if client and client.def.Wait and not job.waited then -- not home yet: wait a minute
+	local easy = not Phone.settled(player) -- the first ones are just: walk up, hand it over
+	if client and client.def.Wait and not job.waited and not easy then -- not home yet: wait a minute
 		job.waited = true
 		Clients.text(player, client, "Wait")
 		task.wait(rng:NextNumber(25, 40))
 	end
-	if client and client.def.Cop and not job.circled and Clients.copsNear(client) then -- a cop on the street: go around
+	if client and client.def.Cop and not job.circled and not easy and Clients.copsNear(client) then -- a cop on the street: go around
 		job.circled = true
 		Clients.text(player, client, "Cop")
 		task.wait(ClientData.CopWait)

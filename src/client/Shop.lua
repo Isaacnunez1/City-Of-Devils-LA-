@@ -72,10 +72,11 @@ Pockets.changed:Connect(weigh)
 
 Remotes:WaitForChild("ShopOpen").OnClientEvent:Connect(function(total, count)
 	local new = Players.LocalPlayer:GetAttribute("Story") ~= nil -- their first hour (Server.Primer): just the starter gear
+	local need = NEED[Players.LocalPlayer:GetAttribute("Story") or ""] or {}
 	for kind, line in lines do
 		local at = table.find(Config.StarterGear, kind)
 		line.row.Visible = not new or at ~= nil
-		line.row.LayoutOrder = new and at or line.order
+		line.row.LayoutOrder = table.find(need, kind) or 10 + (new and at or line.order) -- what they came for is at the top
 	end
 	list.CanvasPosition = Vector2.zero
 	sell.Visible = count > 0

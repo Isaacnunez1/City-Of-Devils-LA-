@@ -13,6 +13,7 @@ local UIKit = require(script.Parent.UIKit)
 local make = UIKit.make
 
 local Prompts = {
+	idle = nil, -- function(prompt) -> true for a machine you have nothing for: the one next to it goes first (Client.Pockets)
 	hint = nil, -- function(prompt) -> one plain line to show under it, or nil (Client.Primer)
 }
 
@@ -252,6 +253,8 @@ local function restore(prompt)
 end
 local winner = {} -- [key] = who has it now
 local FACING, RIGHT_AT = 0.2, 0.8 -- how squarely you have to look toward a thing (1 = dead on)
+local LOW = Vector3.new(1, 0.4, 1) -- something at your feet is hardly "off to the side"
+local SEEN = 0.75 -- or it's this close to the middle of the picture
 local picky = {} -- [prompt] = true: parked cars and trash
 -- Nothing works through a wall: the fridge in a store isn't for somebody out in the alley behind it.
 local wallRay = RaycastParams.new()
@@ -280,14 +283,19 @@ local function sortOut(root, camera)
 		if reach > 0 and away <= reach then
 			local key = prompt.KeyboardKeyCode
 			local side = (at - from) * Vector3.new(1, 0, 1)
-			if free and side.Magnitude > 1.5 and side.Unit:Dot(flat) < (picky[prompt] and RIGHT_AT or FACING) or walled(prompt, root.Parent, from, at) then
+			local seen = flat and ((at - eye) * Vector3.new(1, 0, 1)).Unit:Dot(flat) > SEEN -- the camera is behind you: somebody at your elbow is in plain sight
+			local ahead = not flat or side.Magnitude < 1.5 or side.Unit:Dot(flat) > (picky[prompt] and RIGHT_AT or FACING) or seen and not picky[prompt]
+			if free and not ahead or walled(prompt, root.Parent, from, at) then
 				quiet[prompt] = true
 				continue
 			end
-			local off = math.deg(look:Angle(at - eye))
+			local off = math.deg((look * LOW):Angle((at - eye) * LOW))
 			local s = away / reach * 0.8 + math.min(off / LOOK, 3)
+			if Prompts.idle and Prompts.idle(prompt) then
+				s += 4 -- (more than looking away can cost)
+			end
 			if prompt:HasTag("FirstPrompt") then
-				if flat and (side.Magnitude < 1.5 or side.Unit:Dot(flat) > 0.5) then
+				if flat and (side.Magnitude < 1.5 or side.Unit:Dot(flat) > 0.5 or seen) then
 					s -= 100
 				end
 			elseif winner[key] == prompt then

@@ -46,6 +46,10 @@ local why = UIKit.round(UIKit.label("", UIKit.gui, { -- why it's red
 	BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.3, TextSize = 15, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, Visible = false,
 }), 6)
 UIKit.make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, why)
+UIKit.onSmall(function(small) -- on a phone they go up top, off the floor you're looking at
+	bar.AnchorPoint, bar.Position = Vector2.new(0.5, small and 0 or 1), small and UDim2.new(0.62, 0, 0, 6) or UDim2.new(0.5, 0, 1, -84)
+	why.Position = small and UDim2.new(0.62, 0, 0, 74) or UDim2.new(0.5, 0, 1, -128)
+end)
 local function because(words)
 	why.Visible = words ~= nil
 	why.Text = words or ""
@@ -54,20 +58,34 @@ end
 -- The closest spot to where you're aiming that it fits in, so you never have to hunt for the exact stud.
 -- If it only fits turned the other way it turns by itself, and it only says no when the room is really full.
 local SLIDE = 5 -- how far it slides over before it tries turning
-local function closest(size, at, def, turns, others)
+local WALL = 2.5 -- closer to a wall than this and it goes right up against it, so there's room left to walk
+local function closest(size, at, def, turns, others, good)
 	local function try(turned, reach)
 		local w, d = Rooms.footprint(def, turned)
+		local function fits(x, z)
+			return Rooms.fits(size, x, z, w, d, others) and (not good or good(x, z, w, d))
+		end
 		local x = math.clamp(Rooms.snap(at.X, w), -size.Width / 2 + w / 2, size.Width / 2 - w / 2)
 		local z = math.clamp(Rooms.snap(at.Z, d), -size.Depth / 2 + d / 2, size.Depth / 2 - d / 2)
+		if not (def.Decor and def.Decor.Flat) then
+			local sideX, sideZ = size.Width / 2 - w / 2 - math.abs(x), size.Depth / 2 - d / 2 - math.abs(z)
+			if math.min(sideX, sideZ) < WALL then
+				if sideX < sideZ then
+					x += sideX * (x < 0 and -1 or 1)
+				else
+					z += sideZ * (z < 0 and -1 or 1)
+				end
+			end
+		end
 		x, z = Rooms.snap(x, w), Rooms.snap(z, d)
-		if Rooms.fits(size, x, z, w, d, others) then
+		if fits(x, z) then
 			return x, z, turned, true
 		end
 		local best, bx, bz = math.huge, x, z
 		for dx = -reach, reach do
 			for dz = -reach, reach do
 				local away = dx * dx + dz * dz
-				if away < best and Rooms.fits(size, x + dx, z + dz, w, d, others) then
+				if away < best and fits(x + dx, z + dz) then
 					best, bx, bz = away, x + dx, z + dz
 				end
 			end
@@ -200,12 +218,27 @@ local function update()
 		local x, z, fits
 		local me, apart = origin:PointToObjectSpace(root.Position), table.clone(others) -- not on your own feet if there's anywhere else
 		table.insert(apart, { X = me.X, Z = me.Z, W = 1.8, D = 1.8 })
-		local x2, z2, turns2, clear = closest(size, spot, def, turns, apart)
-		if clear then
-			x, z, turns, fits = x2, z2, turns2, true
-		else
-			x, z, turns, fits = closest(size, spot, def, turns, others)
+		-- The same spot gives the same answer, so it's only worked out again when something moved.
+		local key = table.concat({ math.floor(spot.X * 2), math.floor(spot.Z * 2), math.floor(me.X), math.floor(me.Z), turns, #others }, ",")
+		if current.key ~= key then
+			local function good(x2, z2, w2, d2) -- never walls in another machine, the door or you
+				if def.Decor and def.Decor.Flat then
+					return true
+				end
+				local all = table.clone(others)
+				table.insert(all, { X = x2, Z = z2, W = w2, D = d2 })
+				return Rooms.open(size, me, all)
+			end
+			local found = { closest(size, spot, def, turns, apart, good) }
+			if not found[4] then
+				found = { closest(size, spot, def, turns, others, good) }
+			end
+			if not found[4] then
+				found = { closest(size, spot, def, turns, others) }
+			end
+			current.key, current.found = key, found
 		end
+		x, z, turns, fits = table.unpack(current.found)
 		base = origin * CFrame.new(x, 0, z)
 		local mine = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
 		current.ok = mine and power <= size.Power and fits

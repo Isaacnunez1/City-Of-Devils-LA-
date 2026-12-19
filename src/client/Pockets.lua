@@ -30,6 +30,19 @@ local Pockets = { goods = {} }
 local changed = Instance.new("BindableEvent")
 Pockets.changed = changed.Event -- other modules listen for new contents
 
+require(script.Parent.Prompts).idle = function(prompt) -- a press when you have no pods on you (Server.Machines sets Takes)
+	local takes = prompt.Parent and prompt.Parent:GetAttribute("Takes")
+	if not takes then
+		return false
+	end
+	for _, kind in takes:split("|") do
+		if Goods.count(Pockets.goods, kind) > 0 then
+			return false
+		end
+	end
+	return true
+end
+
 local CARD = Color3.fromRGB(27, 28, 30)
 local WELL = Color3.fromRGB(15, 15, 17)
 

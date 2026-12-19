@@ -154,7 +154,8 @@ RunService:BindToRenderStep("DoorFade", Enum.RenderPriority.Camera.Value + 3, fu
 						enter, leave = math.max(enter, math.min(t1, t2)), math.min(leave, math.max(t1, t2))
 					end
 				end
-				goal = enter <= leave and 0.85 or 0
+				local beside = Vector3.new(math.max(math.abs(b.X) - half.X, 0), math.max(math.abs(b.Y) - half.Y, 0), math.max(math.abs(b.Z) - half.Z, 0)).Magnitude
+				goal = (enter <= leave or beside < 2.5) and 0.85 or 0
 			end
 			local now = faded[model] or 0
 			now += (goal - now) * (1 - math.exp(-12 * dt))

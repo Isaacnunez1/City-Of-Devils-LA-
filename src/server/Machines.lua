@@ -145,6 +145,9 @@ local function grower(kind)
 		look = function(live)
 			local s = live.record.S
 			local soil, grown = grow.Auto and 1 or s.Soil or 0, (s.G or 0) / Config.GrowSeconds
+			local dry = s.Seed and grown < 1 and not grow.Auto and (s.W or 0) < 0.6
+			-- what it's waiting for, so a thing you can use right now gets the key first (Client.Prompts); "-" = just growing
+			live.parts.Body:SetAttribute("Takes", soil <= 0 and "Soil|RichSoil" or not s.Seed and "Seeds" or grown < 1 and not dry and "-" or nil)
 			if soil <= 0 then
 				write(live.use, "Fill with soil", title)
 			elseif not s.Seed then
@@ -301,6 +304,7 @@ local function worker(info)
 			local s = live.record.S
 			local waiting, done = s.In or 0, s.Out or 0
 			local busy = waiting >= info.per
+			live.parts.Body:SetAttribute("Takes", done <= 0 and table.concat(info.from, "|") or nil) -- nothing to take out: what it's waiting for (Client.Prompts)
 			if done > 0 and not busy then
 				write(live.use, "Take " .. done .. " " .. info.outWord(done), outputOctane(s) .. " octane", 0.4)
 			elseif busy then
