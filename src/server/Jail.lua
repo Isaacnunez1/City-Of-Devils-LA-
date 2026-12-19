@@ -208,6 +208,14 @@ local function out(player, title, text, walk, here)
 		Inventory.addCash(player, dirty, nil, nil, true)
 	end
 	Dialog.close(player)
+	-- nothing from the arrest or the booking photo follows them out: cuffs off, feet free
+	if Police.holding(player) then
+		Police.free(player)
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.Anchored = false
+	end
 	if walk and walkOut and spots.BookIn and player.Character then
 		walkOut(player, title, text)
 		return

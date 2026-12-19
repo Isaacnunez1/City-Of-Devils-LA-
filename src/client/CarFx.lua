@@ -145,10 +145,13 @@ local function bar(car)
 end
 
 -- Signs somebody's been at it ------------------------------------------------------------
-local GLASS = rgb(170, 196, 200)
+-- Broken safety glass reads as dull grey crumbs. Never Glass material: small Glass pieces catch the
+-- streetlights and bloom into glowing white squares.
+local GLASS = rgb(92, 100, 100)
 local function bit(car, folder, size, cf, color, material, see)
 	local p = Instance.new("Part")
-	p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material or Enum.Material.Glass
+	p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material or Enum.Material.SmoothPlastic
+	p.Reflectance = 0
 	p.Transparency = see or 0
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
 	local weld = Instance.new("WeldConstraint")
@@ -175,21 +178,19 @@ local function signs(car, fresh)
 	local doorZ = def.Door.Z + 0.4
 	local winY = cabin[4] + cabin[2] * 0.12
 	if smashed then
-		-- what's left in the frame: jagged teeth along the edges, crazed and milky
+		-- what's left in the frame: a thin fringe of crumbs along the bottom of it, flat to the door.
+		-- (No dark patch over the window: the body is one mesh with the windows painted on, and a flat
+		-- slab never fits their slanted shape.)
 		local rng = Random.new(#model.Name)
 		local h, w = cabin[2] * 0.62, 2.6
-		for i = 1, 9 do
-			local edge = rng:NextInteger(1, 3)
-			local y = edge == 1 and winY - h / 2 + 0.15 or rng:NextNumber(winY - h / 2, winY + h / 2)
-			local z = edge == 1 and doorZ + rng:NextNumber(-w / 2, w / 2) or doorZ + (edge == 2 and -w / 2 or w / 2) + (edge == 2 and 0.2 or -0.2)
-			local tooth = bit(car, folder, V3(0.04, rng:NextNumber(0.25, 0.7), rng:NextNumber(0.2, 0.55)), ground * CFrame.new(side, y, z) * CFrame.Angles(rng:NextNumber(-0.8, 0.8), 0, 0), GLASS, nil, 0.35)
+		for i = 1, 11 do
+			local z = doorZ + (i - 6) / 5.4 * (w * 0.42) + rng:NextNumber(-0.05, 0.05)
+			local tooth = bit(car, folder, V3(0.03, rng:NextNumber(0.04, 0.1), rng:NextNumber(0.06, 0.16)), ground * CFrame.new(side + 0.02, winY - h * 0.43 + 0.03, z) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), 0, 0), GLASS, nil, 0.4)
 			tooth.Name = "Glass"
 		end
-		-- the dark hole where the window was
-		bit(car, folder, V3(0.03, h * 0.86, w * 0.9), ground * CFrame.new(side + 0.05, winY, doorZ), rgb(14, 14, 16), Enum.Material.SmoothPlastic, 0.25).Name = "Hole"
 		-- bits on the seat
 		for i = 1, 6 do
-			bit(car, folder, V3(0.15, 0.03, 0.15), ground * CFrame.new(-1.5 + rng:NextNumber(-0.5, 0.5), def.Low[4] + def.Low[2] / 2 - 0.3, def.Door.Z + rng:NextNumber(-0.4, 0.8)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), GLASS, nil, 0.2)
+			bit(car, folder, V3(0.1, 0.03, 0.1), ground * CFrame.new(-1.5 + rng:NextNumber(-0.5, 0.5), def.Low[4] + def.Low[2] / 2 - 0.3, def.Door.Z + rng:NextNumber(-0.4, 0.8)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), GLASS, nil, 0.2)
 		end
 		if fresh then -- it just went: a burst, and glass left on the road where it happened
 			Fx.burst("Glass", ground * CFrame.new(side, winY, doorZ) * CFrame.Angles(0, -math.pi / 2, 0), 1.6, 1.4)
@@ -199,7 +200,7 @@ local function signs(car, fresh)
 				local p = Instance.new("Part")
 				p.Size = V3(rng:NextNumber(0.08, 0.22), 0.03, rng:NextNumber(0.08, 0.22))
 				p.CFrame = ground * CFrame.new(side - rng:NextNumber(0.2, 2.2), 0.03, doorZ + rng:NextNumber(-1.4, 1.4)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
-				p.Color, p.Material, p.Transparency = GLASS, Enum.Material.Glass, 0.15
+				p.Color, p.Material, p.Transparency, p.Reflectance = GLASS, Enum.Material.SmoothPlastic, 0.2, 0
 				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 				p.Parent = spill
 			end
@@ -209,16 +210,20 @@ local function signs(car, fresh)
 	end
 	if wired then
 		-- under the wheel: the column's plastic hanging off, the wires pulled out and twisted
-		local column = ground * CFrame.new(-1.5, def.Low[4] + def.Low[2] / 2 + 1.25, def.Door.Z - 1.5)
-		bit(car, folder, V3(0.7, 0.08, 0.9), column * CFrame.new(0, -0.45, 0.1) * CFrame.Angles(0.9, 0, 0.3), rgb(30, 30, 32), Enum.Material.SmoothPlastic).Name = "Cover"
-		local colors = { rgb(196, 40, 32), rgb(222, 186, 40), rgb(24, 24, 26), rgb(40, 90, 190), rgb(220, 220, 214), rgb(196, 40, 32) }
+		-- Measured from the driver's seat, so it sits low under the wheel in every car (never up on the
+		-- dash, where it showed through the windshield).
+		local seat = model:FindFirstChild("Seat1", true)
+		local column = seat and seat.CFrame * CFrame.new(0, 0.75, -1.05)
+			or ground * CFrame.new(-1.5, def.Low[4] + def.Low[2] / 2 + 0.6, def.Door.Z - 1.2)
+		bit(car, folder, V3(0.5, 0.06, 0.6), column * CFrame.new(0, -0.3, 0.1) * CFrame.Angles(0.9, 0, 0.3), rgb(28, 28, 30), Enum.Material.SmoothPlastic).Name = "Cover"
+		local colors = { rgb(110, 34, 30), rgb(120, 104, 40), rgb(22, 22, 24), rgb(36, 56, 96), rgb(110, 34, 30) }
 		for i, c in colors do
-			local swing = (i - 3.5) * 0.11
-			local len = 0.9 + (i % 3) * 0.3
-			local wire = bit(car, folder, V3(0.06, len, 0.06), column * CFrame.new(swing, -0.3 - len / 2, (i % 2) * 0.12) * CFrame.Angles((i % 2 - 0.5) * 0.5, 0, swing), c, Enum.Material.SmoothPlastic)
+			local swing = (i - 3) * 0.06
+			local len = 0.3 + (i % 3) * 0.1
+			local wire = bit(car, folder, V3(0.035, len, 0.035), column * CFrame.new(swing, -0.2 - len / 2, (i % 2) * 0.06) * CFrame.Angles((i % 2 - 0.5) * 0.4, 0, swing), c, Enum.Material.SmoothPlastic)
 			wire.Name = "Wire"
 		end
-		bit(car, folder, V3(0.2, 0.18, 0.2), column * CFrame.new(0.05, -1.2, 0.05), rgb(22, 22, 24), Enum.Material.Fabric).Name = "Tape" -- the twist, taped
+		bit(car, folder, V3(0.12, 0.1, 0.12), column * CFrame.new(0.02, -0.55, 0.03), rgb(20, 20, 22), Enum.Material.Fabric).Name = "Tape" -- the twist, taped
 	end
 	folder.Parent = root
 end
