@@ -26,6 +26,7 @@ local Orders = require(script.Parent.Orders)
 local People = require(script.Parent.People)
 local Use = require(script.Parent.Use)
 local Orgs = require(script.Parent.Orgs)
+local Wanted = require(script.Parent.Wanted)
 
 local Corner = {}
 
@@ -41,6 +42,7 @@ local ASKS = { "You open?", "You got that Redline?", "Yo, what you got?", "Heard
 local THANKS = { "Good looks.", "Appreciate it.", "That's what I'm talking about.", "I'll be back.", "Bet." }
 local DRY = { "You're dry? Come on, man.", "Nothing? Then take the shoes down.", "Wasting my time." }
 local WEAK = { "That's weak. I need %d or better.", "My engine won't run on that. %d at least." }
+local WATCHED = { "Not with that cop looking.", "You see that cop? Wait.", "Nah. That cop sees us." }
 local BORED = { "Forget it.", "I ain't got all night.", "Man, I'm gone." }
 
 local function pick(list)
@@ -118,8 +120,8 @@ local function drop(corner, buyer)
 	end
 end
 
--- Takes cans that are good enough, weakest first. Returns how many, and the price.
-function Corner.sellCans(player, want, least, base)
+-- Takes cans that are good enough, weakest first. Returns how many, and the price. look = only says what it would be.
+function Corner.sellCans(player, want, least, base, look)
 	local good = {}
 	for _, entry in Inventory.goods(player) do
 		if entry.K == "Can" and (entry.Q or 90) >= least then
@@ -133,7 +135,7 @@ function Corner.sellCans(player, want, least, base)
 	for _, stack in good do
 		local n = math.min(stack.count, want - sold)
 		if n > 0 then
-			sold += Inventory.takeGoods(player, stack.key, n)
+			sold += look and n or Inventory.takeGoods(player, stack.key, n)
 			money += Supplier.canPrice(base, stack.octane) * n
 		end
 	end
@@ -151,6 +153,11 @@ local function sell(corner, buyer, player)
 		drop(corner, buyer)
 		person:leave()
 		return
+	end
+	if Wanted.copSees(player) then
+		person:say(pick(WATCHED))
+		corner.hotUntil = math.max(corner.hotUntil, os.clock() + 6)
+		return -- they wait, if you do
 	end
 	local sold, money = Corner.sellCans(player, buyer.want, buyer.least, buyer.pay)
 	if sold == 0 then
@@ -178,13 +185,31 @@ function serve(corner, buyer)
 	local person = buyer.person
 	person:say(pick(ASKS):format(buyer.want))
 	local words = ("Sell %d %s"):format(buyer.want, buyer.want == 1 and "can" or "cans")
-	local terms = ("$%d each%s"):format(buyer.pay, buyer.least > 0 and (", " .. buyer.least .. " octane or better") or "")
-	local prompt = Use.first(Use.prompt(person.root, words, terms, 0.6))
+	local function terms() -- what they'd really pay you for what's in your pockets
+		local n, money = 0, 0
+		if corner.owner then
+			n, money = Corner.sellCans(corner.owner, buyer.want, buyer.least, buyer.pay, true)
+		end
+		if n == 0 then
+			return buyer.least > 0 and "Wants " .. buyer.least .. " octane or better" or "You're out of cans"
+		end
+		return "$" .. money .. (n < buyer.want and " for the " .. n .. " you got" or "")
+	end
+	local prompt = Use.first(Use.prompt(person.root, words, terms(), 0.4))
 	prompt.Parent = nil
 	prompt:SetAttribute("OnlyFor", corner.owner and corner.owner.UserId or 0)
 	CollectionService:AddTag(prompt, "Private")
 	prompt.Parent = person.root
 	buyer.prompt = prompt
+	task.spawn(function()
+		while prompt.Parent do
+			task.wait(1)
+			local now = terms()
+			if prompt.ObjectText ~= now then
+				prompt.ObjectText = now
+			end
+		end
+	end)
 	Use.on(prompt, person.root, function(player)
 		sell(corner, buyer, player)
 	end)
@@ -428,6 +453,9 @@ function closed(corner)
 		if not best then
 			Remotes.notify(player, "You need a pair of shoes to throw up there.")
 			return
+		elseif Wanted.copSees(player) then
+			Remotes.notify(player, "Not with a cop looking right at you. Wait till they walk off.")
+			return
 		end
 		Inventory.takeGoods(player, best, 1)
 		Protection.crime(player, "opened a corner", "Corner")
@@ -436,7 +464,7 @@ function closed(corner)
 		corner.spot:SetAttribute("OwnerId", player.UserId)
 		hangModel(corner, player)
 		opened(corner)
-		Remotes.notify(player, "Shoes are up. Word gets around.")
+		Remotes.notify(player, Wanted.covered(corner.spot.Position) and "Shoes are up. That camera sees every sale here, so keep your face covered." or "Shoes are up. Word gets around.")
 	end)
 end
 

@@ -16,7 +16,7 @@ Law.Crimes = {
 	Making = { Name = "making Redline", Heat = 60 },
 	Extortion = { Name = "leaning on a shop", Heat = 24 },
 	Redline = { Name = "dealing Redline", Heat = 30 },
-	Corner = { Name = "running a corner", Heat = 12, Every = 60 },
+	Corner = { Name = "hanging around on a corner", Small = true, Heat = 12, Every = 60 },
 	Robbery = { Name = "armed robbery", Heat = 46, Every = 40 },
 	Looting = { Name = "robbing a body", Heat = 26 },
 	BreakIn = { Name = "breaking and entering", Heat = 34, Loud = 45 },

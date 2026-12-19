@@ -77,6 +77,10 @@ local function handOver(player, order)
 		person:say("Where's it at? You came empty?")
 		return
 	end
+	if require(script.Parent.Wanted).copSees(player) then
+		person:say("Not with that cop looking. Wait.")
+		return
+	end
 	local sold, money = require(script.Parent.Corner).sellCans(player, order.want, order.least, order.pay)
 	if sold == 0 then
 		person:say("I said " .. order.least .. " octane. Go get the good stuff.")
@@ -186,7 +190,7 @@ local function order(player, forced)
 		want = rng:NextInteger(2, 4 + math.floor(loyal / 3)), least = info.Octane,
 		pay = math.floor(info.Pay * (1 + loyal * 0.02) + 0.5), deadline = os.clock() + Config.OrderSeconds,
 	}
-	local words = ("Need %d cans%s. $%d each. I'm at %s."):format(made.want, made.least > 0 and (", " .. made.least .. " or better") or "", made.pay, made.address)
+	local words = ("Need %d cans%s. $%d each if it's 90 octane. I'm at %s."):format(made.want, made.least > 0 and (", " .. made.least .. " or better") or "", made.pay, made.address)
 	if forced then
 		Phone.text(player, who, words)
 	elseif not Phone.offer(player, who, words) then

@@ -59,6 +59,17 @@ function Wanted.camera(position) -- the one that can see this spot, if any
 	return nil
 end
 
+-- A camera sees somebody standing around here (not just on the exact spot).
+function Wanted.covered(spot)
+	for _, off in { Vector3.zero, Vector3.new(6, 0, 0), Vector3.new(-6, 0, 0), Vector3.new(0, 0, 6), Vector3.new(0, 0, -6) } do
+		local camera = Wanted.camera(spot + off + Vector3.yAxis * 2)
+		if camera then
+			return camera
+		end
+	end
+	return nil
+end
+
 local function findCameras()
 	for _, model in CollectionService:GetTagged("SecurityCamera") do
 		local camera = { model = model, eye = model.Lens.CFrame, name = model:GetAttribute("Place") }

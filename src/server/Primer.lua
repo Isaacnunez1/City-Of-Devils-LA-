@@ -344,8 +344,10 @@ local NEXT = {
 				return chuy(), "Buy from Chuy"
 			end
 			local spots = workspace:FindFirstChild("ShoeSpots")
-			local spot = nearest(player, spots and spots:GetChildren(), function(part)
-				return (part:GetAttribute("OwnerId") or player.UserId) == player.UserId
+			local Wanted = require(script.Parent.Wanted)
+			local spot = nearest(player, spots and spots:GetChildren(), function(part) -- (theirs, or a free one no camera can see)
+				local owner = part:GetAttribute("OwnerId") or 0
+				return owner == player.UserId or owner == 0 and not Wanted.covered(part.Position)
 			end)
 			return spot and spot.Position, "Open corner"
 		end,
