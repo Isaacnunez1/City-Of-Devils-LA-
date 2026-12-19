@@ -81,9 +81,20 @@ local function ghost(part)
 end
 
 -- Returns the model, standing on the ground at cf. Used for the lot too.
-local function bodyFor(def, tint, dented, open)
+-- look = one of the bodies parked along the curbs (Server.Theft): it stays the car you saw, in its own paint.
+local function bodyFor(def, tint, dented, open, look)
 	local name = def.Body[1]
 	local assets = ServerStorage.CityAssets
+	if look and assets:FindFirstChild(look) then
+		local body = assets[look]:Clone()
+		body.Name = "Body"
+		body.Anchored, body.CanCollide, body.CanTouch, body.Massless = false, false, false, true
+		body.CollisionGroup = "Cars"
+		if dented then
+			body.SurfaceAppearance.Color = body.SurfaceAppearance.Color:Lerp(Color3.fromRGB(64, 58, 52), 0.35)
+		end
+		return body, at(V(0, body.Size.Y / 2, 0))
+	end
 	local source = open and assets:FindFirstChild(name .. "Open") or assets[name .. (dented and "Dent" or "")]
 	local body = source:Clone()
 	body.Name = "Body"
@@ -94,7 +105,7 @@ local function bodyFor(def, tint, dented, open)
 	return body, at(V(0, def.Body[2], 0) + (source:GetAttribute("Off") or Vector3.zero))
 end
 
-local function build(kind, tint, cf, dented)
+local function build(kind, tint, cf, dented, look)
 	local def = Motors.Kinds[kind]
 	local assets = ServerStorage.CityAssets
 	local model = Instance.new("Model")
@@ -122,13 +133,14 @@ local function build(kind, tint, cf, dented)
 	local cabin = box("Cabin", V(high[1], high[2], high[3]), at(0, high[4], high[5]))
 	cabin.Massless, cabin.CanTouch = true, false
 	stick(cabin)
-	local body, where = bodyFor(def, tint, dented)
+	local body, where = bodyFor(def, tint, dented, nil, look)
 	body.CFrame = cf * where
 	stick(body)
 	local name, radius, track, front, back, scale = table.unpack(def.Wheel)
 	for i, spot in { V(-track, radius, front), V(track, radius, front), V(-track, radius, back), V(track, radius, back) } do
 		local wheel = ghost(assets[name]:Clone())
 		wheel.Name, wheel.Anchored, wheel.Size = "Wheel" .. i, false, wheel.Size * (scale or 1)
+		wheel.Transparency = look and 1 or 0 -- (those bodies have their wheels on already)
 		local joint = Instance.new("Motor6D") -- devices turn these (Client.Drive)
 		joint.Name = "Joint"
 		joint.C0 = root.CFrame:ToObjectSpace(cf * at(spot) * CFrame.Angles(0, i % 2 == 0 and math.pi or 0, 0))
@@ -556,7 +568,7 @@ end
 
 -- player = whose it is. Nobody in particular: nil.
 local function spawnCar(player, record, cf)
-	local model, root, def = build(record.Kind, record.Tint, cf, (record.Hurt or 0) >= Motors.Damage.Dent)
+	local model, root, def = build(record.Kind, record.Tint, cf, (record.Hurt or 0) >= Motors.Damage.Dent, record.Look)
 	local car = { model = model, root = root, def = def, record = record, owner = player, seats = {}, hit = {}, loud = 0 }
 	local low = def.Low
 	local rows = { V(-1.5, 0, def.Door.Z + 0.2), V(1.5, 0, def.Door.Z + 0.2), V(-1.5, 0, def.Door.Z + 3.8), V(1.5, 0, def.Door.Z + 3.8) }
@@ -853,6 +865,53 @@ local function recordOf(data, id)
 	return nil
 end
 
+-- A free bit of street close to somebody, anywhere in the city: real asphalt, at their height, room to drive off.
+local function streetNear(near, kind)
+	local def = Motors.Kinds[kind]
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { folder, workspace:FindFirstChild("People") }
+	local function asphalt(p)
+		local hit = workspace:Raycast(V(p.X, near.Y + 7, p.Z), V(0, -22, 0), params)
+		return hit and hit.Material == Enum.Material.Asphalt and hit.Normal.Y > 0.97 and hit.Position.Y or nil
+	end
+	local long, wide = def.Low[3] / 2 + 2, def.Low[1] / 2 + 0.6
+	for _, r in { 14, 20, 27, 35, 44, 54, 66, 80, 96, 115, 140 } do
+		local best, bestFree
+		local turns = math.ceil(r / 3)
+		for i = 1, turns do
+			local a = i / turns * math.pi * 2
+			local p = V(near.X + math.cos(a) * r, 0, near.Z + math.sin(a) * r)
+			local y = asphalt(p)
+			if y and math.abs(y - (near.Y - 3)) < 8 then
+				for _, turn in { 0, math.pi / 2, math.pi, -math.pi / 2 } do
+					local cf = at(p.X, y, p.Z) * CFrame.Angles(0, turn, 0)
+					local ok = clear(cf, kind)
+					for _, c in ok and { V(-wide, 0, -long), V(wide, 0, -long), V(-wide, 0, long), V(wide, 0, long) } or {} do
+						local h = asphalt((cf * at(c)).Position)
+						ok = ok and h ~= nil and math.abs(h - y) < 0.6
+					end
+					if ok then
+						local free = 0 -- how far it can just drive off, and at the side of the road rather than in the middle of it
+						for k = 1, 8 do
+							free += asphalt((cf * at(0, 0, -long - k * 6)).Position) and 1 or 0
+						end
+						local edge = asphalt((cf * at(wide + 5, 0, 0)).Position)
+						free += (edge and 0 or 4) + (asphalt((cf * at(-wide - 6, 0, 0)).Position) and 1 or 0)
+						if not bestFree or free > bestFree then
+							best, bestFree = cf, free
+						end
+					end
+				end
+			end
+		end
+		if best then
+			return best
+		end
+	end
+	return nil
+end
+Cars.streetNear = streetNear
+
 local function homeOf(player)
 	local place = Property.placeOf(player)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -868,7 +927,7 @@ local function wear(car) -- the bent body goes where the good one was, or the ot
 		return
 	end
 	local old = car.model:FindFirstChild("Body")
-	local body, where = bodyFor(car.def, car.record.Tint, dented, open)
+	local body, where = bodyFor(car.def, car.record.Tint, dented, open, car.record.Look)
 	local root, low = car.root, car.def.Low
 	body.CFrame = root.CFrame * at(0, -low[4], -low[5]) * where
 	local weld = Instance.new("WeldConstraint")
@@ -1250,6 +1309,7 @@ local function bring(player, record)
 	else
 		towing[player] = true
 		local fee = Cars.fee(record)
+		local hurt, wrecked = record.Hurt, record.Wrecked
 		say(player, record.Wrecked and "Four wheels, two doors and a miracle. $" .. fee .. "." or pick({ "On the way. $" .. fee .. ".", "Two minutes. $" .. fee .. ".", "Alright. Stay where I can see you." }))
 		if record.Wrecked or (record.Hurt or 0) >= 100 then
 			record.Hurt = nil
@@ -1259,16 +1319,24 @@ local function bring(player, record)
 		towing[player] = nil
 		root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		car = out[player]
-		if not player.Parent or not root or not recordOf(data, record.Id) or car and busy(car) then
+		if not player.Parent or not recordOf(data, record.Id) then
+			return
+		end
+		if not root or player:GetAttribute("Jailed") or car and busy(car) then -- couldn't drop it off: nobody pays for that
+			record.Hurt, record.Wrecked = hurt, wrecked
+			Inventory.addBank(player, fee, "Tow money back")
+			say(player, "Couldn't get it to you. Your $" .. fee .. " is back in the bank.")
 			return
 		end
 		local near = player:GetAttribute("Inside") and homeOf(player) or root.Position
 		if car then
 			remove(car)
 		end
-		car = spawnCar(player, record, curb(near, record.Kind))
-		say(player, "It's on the street. Keys are in it.")
-		Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 90, "light")
+		car = spawnCar(player, record, streetNear(near, record.Kind) or curb(near, record.Kind))
+		Remotes.WorldSound:FireAllClients("Horn", car.root.Position)
+		local far = math.floor((car.root.Position - near).Magnitude / 3)
+		say(player, "It's right by you, " .. far .. " steps away. Look for the light. Keys are in it.")
+		Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 900, "light")
 	end
 end
 

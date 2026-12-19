@@ -40,19 +40,19 @@ local WOMEN = { ["Doña Carmen"] = true, ["Miss Renee"] = true, Yolanda = true, 
 -- How they talk. tough = how much it takes.
 local KINDS = {
 	{
-		tough = { 0.5, 1.6 }, hello = "Please, no trouble. What do you need?", no = "I... I need to think about it.",
+		tough = { 0.3, 0.5 }, near = "Please... just tell me what you want.", hello = "Please, no trouble. What do you need?", no = "I... I need to think about it.",
 		yes = "Okay, okay. Just don't hurt nobody.", due = "Here, it's all there.", hit = "Please! I got kids!",
 	},
 	{
-		tough = { 1.6, 3 }, hello = "Buying something, or just standing there?", no = "I already pay rent. I ain't paying you too.",
+		tough = { 1, 1.8 }, near = "Alright, alright, stop. Let me think.", hello = "Buying something, or just standing there?", no = "I already pay rent. I ain't paying you too.",
 		yes = "Fine. But if somebody comes in here, I better see you.", due = "Count it if you want.", hit = "You're gonna regret that!",
 	},
 	{
-		tough = { 3, 4.6 }, hello = "Thirty years I been on this block. What do you want?", no = "I buried better men than you. Get out.",
+		tough = { 2, 3 }, near = "...My wife said this day would come.", hello = "Thirty years I been on this block. What do you want?", no = "I buried better men than you. Get out.",
 		yes = "...You win. Don't make me say it twice.", due = "Take it and go.", hit = "That all you got?",
 	},
 	{
-		tough = { 4.6, 6.5 }, hello = "I know your type. Keep walking.", no = "Never. You hear me? Never.",
+		tough = { 3, 4.2 }, near = "Enough. ...Enough. Say it one more time.", hello = "I know your type. Keep walking.", no = "Never. You hear me? Never.",
 		yes = "God forgive me. Fine.", due = "I hope you choke on it.", hit = "Do it again. I ain't scared of you.",
 	},
 }
@@ -344,7 +344,7 @@ local function lookAt(shop) -- they watch the door
 	return (shop.spot.CFrame * CFrame.new(shop.doorAt, 0, 0)).Position
 end
 
-local talk
+local talk, after, fold
 
 local function score(shop, org)
 	local value = (shop.pressure[org.id] or 0)
@@ -440,6 +440,11 @@ end
 local function answer(shop, player, key)
 	local org = Orgs.of(player)
 	local person, kind = shop.person, shop.kind
+	if key == "ask" and not org and person and person:alive() then
+		person:say("Protection from who? You're by yourself.")
+		Remotes.notify(player, "You need a crew first. Start one in the Crew app on your phone.")
+		return
+	end
 	if not org or not person or not person:alive() then
 		return
 	end
@@ -460,22 +465,22 @@ local function answer(shop, player, key)
 			Orgs.news(payer, 1, shop.owner .. " at " .. shop.name .. ": somebody's in here asking me to pay them. " .. Looks.describe(player) .. ".")
 		end
 		if os.clock() > (shop.asked[org.id] or 0) then
-			shop.asked[org.id] = os.clock() + 60
-			if (shop.pressure[org.id] or 0) < 1 then -- words only go so far
-				press(shop, org, 0.5)
+			shop.asked[org.id] = os.clock() + 20
+			if (shop.pressure[org.id] or 0) < 1.2 then -- words only go so far
+				press(shop, org, 0.6)
 			end
 			Territory.feel(org, shop.hood, 1)
 		end
-		if score(shop, org) >= shop.tough and agree(shop, org, player) then
+		if fold(shop, org, player) then
 			talk(shop, player, kind.yes)
 		else
-			talk(shop, player, payer and payer ~= org and "I already pay somebody. Talk to them." or kind.no)
+			talk(shop, player, payer and payer ~= org and "I already pay somebody. Talk to them." or shop.tough - score(shop, org) < 1 and kind.near or kind.no)
 		end
 	elseif key == "hit" then
 		if os.clock() < (shop.swung or 0) then
 			return
 		end
-		shop.swung = os.clock() + 4
+		shop.swung = os.clock() + 3
 		Protection.crime(player, "roughed up a shop owner", "Assault")
 		swing(player)
 		task.wait(0.22)
@@ -493,6 +498,7 @@ local function answer(shop, player, key)
 		if person.humanoid.Health > 30 then
 			person.humanoid:TakeDamage(12)
 		end
+		task.spawn(after, shop, org, player)
 	end
 end
 
@@ -514,13 +520,9 @@ function talk(shop, player, line)
 			by[c[1]] = e
 		end
 	end
-	if not org and #more == 0 then
-		line = line or rng:NextNumber() < 0.6 and Trade.word(shop.name) or shop.kind.hello
-		person:say(line)
-		return
-	end
 	if not org then
-		line = line or shop.kind.hello
+		line = line or rng:NextNumber() < 0.6 and Trade.word(shop.name) or shop.kind.hello
+		table.insert(choices, { "ask", "You need protection around here" })
 		table.insert(choices, { "leave", "Leave" })
 	elseif payerOf(shop) == org then
 		local left = Shops.due(shop) or 0
@@ -553,10 +555,36 @@ end
 
 local opened
 
+-- They've had enough: they pay from now on. True if they do.
+function fold(shop, org, player)
+	if payerOf(shop) == org or score(shop, org) < shop.tough or not agree(shop, org, player) then
+		return false
+	end
+	Remotes.notify(player, shop.name .. " pays your crew now. Come back in a day for the envelope.")
+	return true
+end
+
+-- After a hit, a window or a wrecked shop: what that did to them.
+function after(shop, org, player)
+	task.wait(2.9) -- getting up
+	local person = shop.person
+	if not person or not person:alive() or payerOf(shop) == org then
+		return
+	end
+	if fold(shop, org, player) then
+		person:say(shop.kind.yes)
+	else
+		local close = shop.tough - score(shop, org) < 1.5
+		person:say(close and shop.kind.near or shop.kind.no)
+		if close and Use.near(player, person.root) then
+			talk(shop, player, shop.kind.near)
+		end
+	end
+end
 local function died(shop, killer)
 	shop.person = nil
 	shop.pressure = {}
-	shop.openAt = os.clock() + rng:NextInteger(Config.OwnerReplaceDays[1], Config.OwnerReplaceDays[2]) * DAY
+	shop.openAt = os.clock() + rng:NextInteger(Config.OwnerReplaceSeconds[1], Config.OwnerReplaceSeconds[2])
 	local org = killer and Orgs.of(killer)
 	if org then
 		Territory.feel(org, shop.hood, 9, -8, 10)
@@ -717,6 +745,7 @@ local function setup(spot)
 		if shop.person then
 			shop.person:say(pick({ "My window!", "Are you crazy?", "You're paying for that!" }))
 		end
+		task.spawn(after, shop, org, player)
 	end)
 	shop.door = handle(CFrame.new(shop.doorAt - 1, 3.6, 8), "Wreck the place", 6, function(player, org)
 		if shop.wrecked or not shop.broken then
@@ -733,6 +762,7 @@ local function setup(spot)
 		if shop.person then
 			shop.person:say("Stop! Stop it! That's everything I have!")
 		end
+		task.spawn(after, shop, org, player)
 	end)
 	shop.door.Enabled = false
 end

@@ -175,6 +175,34 @@ local function goTo(player, index)
 	return "Went to " .. place[1] .. "."
 end
 
+-- Puts somebody next to somebody else.
+local function putBy(who, other)
+	local there = rootOf(other)
+	if who == other then
+		return "That's you."
+	elseif not there or not rootOf(who) then
+		return "One of you has no body right now."
+	elseif who:GetAttribute("Jailed") or other:GetAttribute("Jailed") then
+		return "Somebody's in jail. Let them out first."
+	end
+	if who:GetAttribute("InCar") then
+		mod("Cars").getOut(who, true)
+		task.wait(0.3)
+	end
+	local spot = (there.CFrame * CFrame.new(0, 0, -5)).Position
+	if workspace:Raycast(there.Position, spot - there.Position) then -- a wall right there
+		spot = there.Position + Vector3.new(0, 1, 0)
+	end
+	pcall(who.RequestStreamAroundAsync, who, spot, 5)
+	local root = rootOf(who)
+	if not root then
+		return who.Name .. " has no body right now."
+	end
+	Security.allowTeleport(who, 4)
+	who.Character:PivotTo(CFrame.lookAt(spot, Vector3.new(there.Position.X, spot.Y, there.Position.Z + 0.01)))
+	return who.Name .. " is next to " .. other.Name .. "."
+end
+
 local function heal(target)
 	if mod("Down").up(target) then
 		return "Got " .. target.Name .. " up."
@@ -267,6 +295,15 @@ function Admin.init()
 			mod("Police").letGo(target)
 			Moderation.log("Admin", "Wanted cleared by " .. player.Name, target)
 			Remotes.notify(player, target.Name .. " isn't wanted now.")
+		elseif action == "goplayer" or action == "bring" then
+			local said
+			if action == "bring" then
+				said = putBy(target, player)
+			else
+				said = putBy(player, target)
+			end
+			Moderation.log("Admin", said .. " (" .. player.Name .. ")", target)
+			Remotes.notify(player, said)
 		elseif action == "heal" then
 			local said = heal(target)
 			Moderation.log("Admin", said .. " (" .. player.Name .. ")", target)

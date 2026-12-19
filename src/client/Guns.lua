@@ -78,6 +78,8 @@ local owed = Vector2.zero -- kick your arms will pull back down by themselves
 local bob, lastStance = 0, 0
 local reloadPose = HOME
 local wantAim, wantFire, held, leanLeft, leanRight = false, false, false, false, false
+local pressedAt = 0 -- when the trigger went down
+local TAP = 0.2 -- seconds: let go before this and an automatic fires just the one
 local zoom = 9 -- how far back the camera was before you drew
 local over = false -- aiming over the shoulder right now (else through your own eyes)
 local NEAR, FAR = 4.5, 13 -- how close and how far the camera sits over your shoulder
@@ -647,7 +649,7 @@ local function step(dt)
 			if not fire(now) and not look.Auto and now < gun.ready and gun.ready - now < 0.12 then
 				wantFire = held -- a click a hair early still counts
 			end
-		elseif held and look.Auto then
+		elseif held and look.Auto and now - pressedAt > TAP then
 			fire(now)
 		end
 	end
@@ -898,7 +900,7 @@ end
 
 local K = Enum.KeyCode
 control("Fire", { K.MouseLeftButton, K.ButtonR2 }, "Fire", UDim2.new(1, -110, 1, -120), function()
-	wantFire, held = true, true
+	wantFire, held, pressedAt = true, true, os.clock()
 end, function()
 	held = false
 end)

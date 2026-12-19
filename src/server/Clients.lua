@@ -125,7 +125,9 @@ end
 function Clients.hold(c, seconds)
 	c.busy = os.clock() + seconds
 	c.door:SetAttribute("Expecting", true) -- (takes the FOR RENT sign down: Server.Property)
-	c.life.called = { till = os.clock() + seconds, spot = c.life.home }
+	-- inside until it's over: the one who opens the door is made by Server.Deliveries, and there's only one of them
+	c.away = os.clock() + seconds
+	c.life.away = math.max(c.life.away or 0, c.away)
 	task.delay(seconds, function()
 		if c.busy and os.clock() >= c.busy - 0.1 then
 			c.door:SetAttribute("Expecting", nil)
@@ -134,10 +136,12 @@ function Clients.hold(c, seconds)
 	end)
 end
 
-function Clients.free(c)
+function Clients.free(c, met) -- met = they came to the door, and are still walking off
 	c.door:SetAttribute("Expecting", nil)
 	c.busy = nil
-	c.life.called = nil
+	if c.life.away == c.away then -- (not if somebody put them in the hospital)
+		c.life.away = os.clock() + (met and 150 or 0)
+	end
 end
 
 -- Where they meet you, and who.

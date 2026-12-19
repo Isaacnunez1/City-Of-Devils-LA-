@@ -45,7 +45,7 @@ local function step(player, data)
 	local root = player.Character:FindFirstChild("HumanoidRootPart")
 	local running = root and not player:GetAttribute("InCar") and root.AssemblyLinearVelocity.Magnitude > 14
 	data.Food = math.max(data.Food - 100 * EVERY / (Config.FoodMinutes * 60), 0)
-	data.Water = math.max(data.Water - 100 * EVERY / (Config.WaterMinutes * 60) * (running and 2 or 1), 0)
+	data.Water = math.max(data.Water - 100 * EVERY / (Config.WaterMinutes * 60) * (running and 1.3 or 1), 0)
 	show(player, data)
 	local mine = told[player] or {}
 	told[player] = mine

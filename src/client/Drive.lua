@@ -545,7 +545,16 @@ RunService.PreAnimation:Connect(function(dt)
 			local cf, velocity = root.CFrame, root.AssemblyLinearVelocity
 			local speed = velocity:Dot(cf.LookVector)
 			car.gas += ((speed > car.speed + 0.02 and 0.8 or 0.15) - car.gas) * math.min(dt * 3, 1)
-			car.braking = speed > 3 and speed < car.speed - 0.12
+			-- how hard they're slowing down, smoothed: what comes over the network jumps around every frame, and the lights flickered
+			car.slow = (car.slow or 0) + ((car.speed - speed) / math.max(dt, 1 / 240) - (car.slow or 0)) * math.min(dt * 5, 1)
+			local now = os.clock()
+			if speed > 2 and car.slow > 7 then
+				car.brakeTill = now + 0.5
+			end
+			car.braking = now < (car.brakeTill or 0) or math.abs(speed) < 1 and model:GetAttribute("Driver") ~= 0 -- foot on it at a red light
+			if model:GetAttribute("Driver") == -1 then -- people who live here: the server knows when they mean it
+				car.braking = model:GetAttribute("Brake") == true
+			end
 			car.speed = speed
 			local turn = math.abs(speed) > 3 and math.clamp(root.AssemblyAngularVelocity.Y * 9 / speed, -0.6, 0.6) or 0
 			car.steer += (turn - car.steer) * math.min(dt * 7, 1)

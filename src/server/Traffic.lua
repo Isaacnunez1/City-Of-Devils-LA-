@@ -522,6 +522,16 @@ local function think(d)
 		want, d.lost, d.stuck = 0, 0, 0
 	end
 	d.want = want
+	-- the red lights at the back (Client.Drive): on when they really slow down or stand still, never blinking
+	local slowing = want < 0.6 or want < speed - (d.slowing and 1 or 5)
+	if slowing then
+		d.slowTill = now + 0.8
+	end
+	slowing = slowing or now < (d.slowTill or 0) and speed > want - 6
+	if slowing ~= (d.slowing or false) then
+		d.slowing = slowing
+		car.model:SetAttribute("Brake", slowing or nil)
+	end
 end
 
 local function steer(d, dt)
@@ -769,7 +779,7 @@ local function quit(d)
 		return
 	end
 	table.insert(Traffic.quits, ("%s (%d, %d) way %d stuck %.1f lost %.1f off %s wants %.1f, %s in front, up %.2f, height %.1f, ground %d, touching %s"):format(d.kind, p.X, p.Z, d.way, d.stuck, d.lost, tostring(d.off), d.want, tostring(d.behind), car.root.CFrame.UpVector.Y, p.Y, d.chassis.ground, touching(car)))
-	if watcher(car.root.Position) > 110 then
+	if watcher(car.root.Position) > 260 then
 		forget(d)
 		car.npc = nil
 		Cars.remove(car)
@@ -1011,7 +1021,7 @@ local function join(police, near, kind, tint) -- kind and tint: a set one (Serve
 				local gap = ((near - at) * FLAT).Magnitude
 				away = away > 100 and gap < 330 and away - gap * 0.9 + 400 or 0
 			end
-			if away > 100 and (not far or away > far) then
+			if away > (near and 100 or 220) and (not far or away > far) then
 				best, far = { at = at, ix = jx, iz = jz, way = way }, away
 			end
 		end

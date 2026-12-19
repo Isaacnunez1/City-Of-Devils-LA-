@@ -14,6 +14,32 @@ The owner played the published game: "incredibly buggy, almost unplayable, no re
 
 **Where it stands:** the first hour plays from start to finish with no errors on a computer and on an emulated phone (Round 153). The second hour works too: bank, raised bed, corner, dealer, still, car (Round 154), and car and crew on a phone (Round 155). Still to do: 2 players (needs you to sign in to Studio), the raised bed, corner and dealer on a phone.
 
+## Your second playtest (Dec 19): the list I'm working through, before anything else
+
+Bugs first, then how things feel, then the bigger builds. Ticked only when it's been tested.
+
+- [ ] 1. Traffic: cars flash red, move weirdly, vanish, and change into another car when you get close. Parked cars change too.
+- [ ] 2. Deliveries: the customer turns into two people after you hand over the box.
+- [ ] 3. Shops: some have nobody in them and nothing to buy. Every shop on the map needs a person, things to buy, and to be extortable.
+- [ ] 4. Extortion never works, whether you ask nicely or rough them up.
+- [ ] 5. Guns: one click on the AK fires about 5 shots and the sound is a mess. Go through every gun's animation and sound.
+- [ ] 6. The $60 car delivery never brings the car.
+- [ ] 7. Map: a trail to follow to your pin, markers that don't vanish, changes live with your pins.
+- [ ] 8. Hunger and thirst drain too fast, food and drinks fill too little.
+- [ ] 9. Admin panel: go to a player, bring a player to you, fill health, hunger and thirst.
+- [ ] 10. Wire fences across the streets between neighborhoods: open the roads up.
+- [ ] 11. Duffel bag only above $30,000 to $50,000, and it has to be carried properly (grip, strap, swing).
+- [ ] 12. Doors at rented homes: open away from you, and never pass through your body.
+- [ ] 13. Item bar: drag things to whichever slot you want, fists and keys too.
+- [ ] 14. Ammo: real magazines that take up room, not 1,000 rounds in one pistol.
+- [ ] 15. People in Jade Row, the Industrial Belt and the other districts: they react, talk, and run from gunshots.
+- [ ] 16. Every seller: pictures, descriptions and prices, and drag what you buy into your pockets.
+- [ ] 17. A short guide to crews, streets and the shoes (where to buy them), and one for the chop shop.
+- [ ] 18. Furniture that comes with a home: pick it up, throw it out, turn it.
+- [ ] 19. Street meets: a crowd that feels alive.
+- [ ] 20. About 20 different cars.
+- [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use.
+
 ## Needs you
 - **Publish Round 155:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
 - **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.

@@ -280,7 +280,7 @@ function F.under()
 		for i = 0, 2 do
 			deco(f, V(0.5, 0.2, 3.2), at(411, g + 3.3, 14) * turn(i * 1.05), rgb(96, 72, 50), M.Wood)
 		end
-		for _, z in { -188, -92, -48, 48, 92, 188 } do -- torn chain link along the edges
+		for _, z in { -188, -48, 48, 188 } do -- torn chain link along the edges (never across a street)
 			T.fence(f, V(382, g, z), V(382, g, z + (z > 0 and -26 or 26)), 7)
 		end
 	end)
@@ -1420,9 +1420,7 @@ function F.north()
 		end
 		picture(solid(f, V(EDGE + 377, CURB, 9), at((EDGE - 377) / 2, CURB / 2, -372.6), rgb(134, 130, 123), M.Concrete), "GroundGrime", Enum.NormalId.Top, 47, 47, 0)
 		solid(f, V(EDGE + 368, CURB + 0.02, 0.9), at((EDGE - 368) / 2, CURB / 2, -368.4), rgb(178, 175, 168), M.Concrete)
-		solid(f, V(9, CURB, 30), at(-372.6, CURB / 2, -353), rgb(134, 130, 123), M.Concrete) -- the corner with Kingsdale Ave
-		solid(f, V(0.9, CURB + 0.02, 30), at(-368.4, CURB / 2, -353), rgb(178, 175, 168), M.Concrete)
-		T.fence(f, V(-376.6, CURB, -376.6), V(-376.6, CURB, -338), 9)
+		-- (open to the west: Sereno St goes on into Kingsdale)
 		for x = -376.6, EDGE - 80, 84.5 do
 			T.fence(f, V(x, CURB, -376.6), V(math.min(x + 84.5, EDGE), CURB, -376.6), 9)
 		end
@@ -1716,7 +1714,7 @@ function F.border()
 		end
 		local deep = solid(f, V(LONG, 0.3, 100), at(MID, CURB + 0.05, 280), DIRT, M.Ground)
 		picture(deep, "GroundGrime", Enum.NormalId.Top, 41, 41, 0.15)
-		T.fence(f, V(LOW + 2, CURB, 232), V(HIGH - 2, CURB, 232), 8)
+		-- (no fence on this side: the streets at x 70 and 210 go on to Frontera St. Owner, Dec 19)
 		for k = 1, 3 do
 			prop(f, "Wreck", at(LOW + 30 * k, CURB, 290) * turn(k), nil, true)
 		end

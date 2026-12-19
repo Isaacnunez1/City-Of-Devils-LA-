@@ -119,7 +119,7 @@ local function finish(player, how) -- how = what the job's card on the phone say
 		job.done = true
 		active[player] = nil
 		if job.client then
-			Clients.free(job.client)
+			Clients.free(job.client, job.person ~= nil)
 		end
 		if player.Parent then
 			Remotes.Waypoint:FireClient(player, nil, "Delivery")

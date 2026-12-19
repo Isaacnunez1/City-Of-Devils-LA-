@@ -1492,9 +1492,9 @@ function B.edge()
 			put(-280, i * 140, EAST)
 			put(280, i * 140, WEST)
 		end
-		-- closed roads at the edge of the map
+		-- closed roads at the edge of the map (none: every side has a district behind it now, so all four streets go on. Owner, Dec 19)
 		for _, road in ROADS do
-			for r = 0, 3 do
+			for r = 0, -1 do
 				local c = turn(r * pi / 2) * at(road, 0, -334)
 				for k = -1, 1 do
 					solid(f, V(11.4, 3.6, 2), c * at(k * 12, 1.8, 0), rgb(176, 172, 164), M.Concrete)
@@ -2698,7 +2698,7 @@ B.LANDMARKS = {
 	{ "PAQUETERÍA", "ENVÍOS  ·  PARCELS", rgb(232, 176, 52), 31, 52, 24 },
 	{ "NANDO'S TIRES", "TIRES  ·  BODY  ·  SMOG", rgb(232, 190, 60), -108, -103, 28 },
 	{ "RUST ST WAREHOUSE", "UNITS FOR RENT", rgb(60, 150, 200), -182, -96, 34 },
-	{ "FIRST DIABLO BANK", "ATM INSIDE", rgb(60, 150, 200), -76, -953, 30 },
+	{ "FIRST DIABLO BANK", "ATM INSIDE", rgb(60, 150, 200), -103, -953, 30 },
 	{ "EMERGENCY", "COUNTY GENERAL", rgb(220, 40, 40), 165, -1137, 30 },
 	{ "PORT DIABLO", "TERMINAL 4  ·  TRUCKS", rgb(232, 176, 52), -1104, 142, 38 },
 }

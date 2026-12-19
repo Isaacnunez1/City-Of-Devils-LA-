@@ -82,12 +82,12 @@ local function nearest(position)
 end
 
 -- Somebody's car, with whatever they left in it.
-local function make(kind, spot, tint)
+local function make(kind, spot, tint, look)
 	local trunk = { Items = {}, Cash = rng:NextNumber() < 0.3 and rng:NextInteger(6, 60) or 0, Guns = {} }
 	for _ = 1, rng:NextInteger(0, 3) do
 		Goods.add(trunk.Items, pick(GLOVEBOX), 1)
 	end
-	return Cars.spawn(nil, { Id = HttpService:GenerateGUID(false), Kind = kind, Tint = tint or rng:NextInteger(1, #Motors.Kinds[kind].Tints), Trunk = trunk }, spot)
+	return Cars.spawn(nil, { Id = HttpService:GenerateGUID(false), Kind = kind, Tint = tint or rng:NextInteger(1, #Motors.Kinds[kind].Tints), Look = look, Trunk = trunk }, spot)
 end
 Theft.make = make
 
@@ -147,7 +147,7 @@ local function wake(prop)
 	local spot = body.CFrame * CFrame.new(0, -body.Size.Y / 2, 0) -- the ground under it: Cars.spawn stands it up from there
 	local parent = prop.Parent
 	prop.Parent = nil
-	local ok, car = pcall(make, what[1], spot, what[2] or rng:NextInteger(1, #def.Tints))
+	local ok, car = pcall(make, what[1], spot, what[2] or rng:NextInteger(1, #def.Tints), not what[2] and body.Name or nil)
 	if not ok or not car then
 		prop.Parent = parent
 		return

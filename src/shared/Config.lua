@@ -5,8 +5,8 @@
 
 return {
 	-- Food and water (how much each thing gives you is in Items)
-	FoodMinutes = 26, -- from full to nothing
-	WaterMinutes = 18,
+	FoodMinutes = 75, -- from full to nothing
+	WaterMinutes = 60,
 	NeedLow = 25, -- below this you can't catch your breath
 	LowBreath = 0.65, -- the most stamina you can have then, and when one of them is empty
 	EmptyBreath = 0.35,
@@ -301,8 +301,8 @@ return {
 	-- Shops
 	ShopPayDays = 3, -- in-game days between envelopes
 	ShopPay = { Family = { 120, 200 }, Chain = { 320, 460 } },
-	ShopFixDays = 2, -- a broken window gets fixed after this
-	OwnerReplaceDays = { 3, 7 }, -- a dead owner's replacement
+	ShopFixDays = 0.6, -- a broken window gets fixed after this
+	OwnerReplaceSeconds = { 90, 150 }, -- a dead owner's replacement: family opens back up (owner, Dec 19: no shop stands empty)
 	ShopHelpSeconds = 90, -- somebody hits a shop you protect: this long to show up
 	TradePrices = 0.16, -- how far prices move when a shop is doing great or going under
 	TroubleEvery = { 420, 840 }, -- some fool tries a shop you protect
