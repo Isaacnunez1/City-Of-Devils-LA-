@@ -39,7 +39,7 @@ for i, kind in Config.SupplierStock do
 		Size = UDim2.new(1, -110, 0, 20), Position = UDim2.fromOffset(10, 5),
 		FontFace = UIKit.BOLD, TextSize = 15,
 	})
-	UIKit.label(def.Note or "", line, {
+	lines[kind].note = UIKit.label(def.Note or "", line, {
 		Size = UDim2.new(1, -110, 0, 16), Position = UDim2.fromOffset(10, 26),
 		TextColor3 = UIKit.GREY, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
 	})
@@ -50,7 +50,19 @@ for i, kind in Config.SupplierStock do
 	end)
 end
 
+-- The step Nene has you on, and what it takes: those lines say so until you have one.
+local NEED = { gear = { "Pot", "Soil", "Seeds" }, plant = { "Pot", "Soil", "Seeds" }, press = { "Press", "CanningBench", "EmptyCan" }, cans = { "EmptyCan" } }
+local function mark()
+	local need = NEED[Players.LocalPlayer:GetAttribute("Story") or ""] or {}
+	for kind, line in lines do
+		local wanted = table.find(need, kind) ~= nil and Goods.count(Pockets.goods, kind) == 0
+		line.note.Text = (wanted and "You need this now  ·  " or "") .. (Items[kind].Note or "")
+		line.note.TextColor3 = wanted and UIKit.WHITE or UIKit.GREY
+	end
+end
+
 local function weigh()
+	mark()
 	carrying.Text = ("You have %s  ·  carrying %.0f of %d lb"):format(UIKit.money(Pockets.cash()), Pockets.load(), Config.CarryLimit)
 end
 for _, name in { "Pocket", "BagCash" } do

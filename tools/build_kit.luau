@@ -1815,6 +1815,11 @@ function Kit.numbers()
 			end
 			if best then
 				label.Text, real = best.n, real + 1
+				local twin = best.d:FindFirstChild("Number") -- the door's own little plate says the same thing: one is enough
+				local words = twin and twin:FindFirstChildWhichIsA("TextLabel", true)
+				if words and words.Text == best.n and (twin.Position - plate.Position).Magnitude < 8 then
+					twin:Destroy()
+				end
 			else
 				local p = plate.Position
 				label.Text, made = tostring(1100 + (math.floor(p.X * 7 + p.Z * 13) % 890)), made + 1

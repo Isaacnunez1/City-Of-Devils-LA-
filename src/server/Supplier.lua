@@ -67,9 +67,7 @@ function Supplier.init()
 			Remotes.Say:FireAllClients(npc, "I sell plants, officer. Regular plants.")
 			return
 		end
-		if Phone.add(player, "Supplier") then
-			Phone.text(player, "Supplier", "Cash only. You carry it out yourself.")
-		end
+		Phone.add(player, "Supplier")
 		open(player)
 	end)
 

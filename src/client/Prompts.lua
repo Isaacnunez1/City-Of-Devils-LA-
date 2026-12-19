@@ -253,6 +253,19 @@ end
 local winner = {} -- [key] = who has it now
 local FACING, RIGHT_AT = 0.2, 0.8 -- how squarely you have to look toward a thing (1 = dead on)
 local picky = {} -- [prompt] = true: parked cars and trash
+-- Nothing works through a wall: the fridge in a store isn't for somebody out in the alley behind it.
+local wallRay = RaycastParams.new()
+wallRay.RespectCanCollide = true
+local function walled(prompt, character, from, at)
+	local cars = workspace:FindFirstChild("Cars")
+	if cars and prompt:IsDescendantOf(cars) then
+		return false
+	end
+	wallRay.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(from, at - from, wallRay)
+	local wall = hit and hit.Instance
+	return wall ~= nil and wall.Anchored and wall.Size.Y >= 6 and math.max(wall.Size.X, wall.Size.Z) >= 6 and hit.Distance < (at - from).Magnitude - 1
+end
 local function sortOut(root, camera)
 	local from, eye, look = root.Position, camera.CFrame.Position, camera.CFrame.LookVector
 	local flat = look * Vector3.new(1, 0, 1)
@@ -267,7 +280,7 @@ local function sortOut(root, camera)
 		if reach > 0 and away <= reach then
 			local key = prompt.KeyboardKeyCode
 			local side = (at - from) * Vector3.new(1, 0, 1)
-			if free and side.Magnitude > 1.5 and side.Unit:Dot(flat) < (picky[prompt] and RIGHT_AT or FACING) then
+			if free and side.Magnitude > 1.5 and side.Unit:Dot(flat) < (picky[prompt] and RIGHT_AT or FACING) or walled(prompt, root.Parent, from, at) then
 				quiet[prompt] = true
 				continue
 			end

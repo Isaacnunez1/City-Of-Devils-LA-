@@ -135,11 +135,20 @@ local function near(root, position)
 	return Vector3.new(root.Position.X + offset.X, position.Y, root.Position.Z + offset.Z)
 end
 
+-- The crate you carry it home in sits right where you're aiming, so you don't see it while you place.
+local function crate(hidden)
+	local box = player.Character and player.Character:FindFirstChild("CarriedCrate")
+	if box then
+		box.LocalTransparencyModifier = hidden and 1 or 0
+	end
+end
+
 local function update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not current or not root then
 		return
 	end
+	crate(true)
 	local def, ghost, turns = current.def, current.ghost, current.turns
 	local w, d = Rooms.footprint(def, turns)
 	local ray = aim()
@@ -168,7 +177,14 @@ local function update()
 			end
 		end
 		local x, z, fits
-		x, z, turns, fits = closest(size, spot, def, turns, others)
+		local me, apart = origin:PointToObjectSpace(root.Position), table.clone(others) -- not on your own feet if there's anywhere else
+		table.insert(apart, { X = me.X, Z = me.Z, W = 1.8, D = 1.8 })
+		local x2, z2, turns2, clear = closest(size, spot, def, turns, apart)
+		if clear then
+			x, z, turns, fits = x2, z2, turns2, true
+		else
+			x, z, turns, fits = closest(size, spot, def, turns, others)
+		end
 		base = origin * CFrame.new(x, 0, z)
 		local mine = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
 		current.ok = mine and power <= size.Power and fits
@@ -202,6 +218,7 @@ function Placement.stop()
 	if current then
 		current.ghost:Destroy()
 		current = nil
+		crate(false)
 	end
 	bar.Visible = false
 	because(nil)

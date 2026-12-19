@@ -209,6 +209,23 @@ local function short(player, data)
 	end
 	return cost
 end
+-- The light goes over a shop's door, and moves to the shelf once they're in.
+local function wayIn(player, shelf)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local shops = workspace:FindFirstChild("Shops")
+	local shop = shelf and root and shops and shelf:IsDescendantOf(shops) and shelf
+	while shop and shop.Parent ~= shops do
+		shop = shop.Parent
+	end
+	if not shop or not shop:IsA("BasePart") then
+		return shelf and shelf.Position
+	end
+	local at = shop.CFrame:PointToObjectSpace(root.Position)
+	if at.Z > 0 and at.Z < 40 and math.abs(at.X) < (shop:GetAttribute("Width") or 0) / 2 then
+		return shelf.Position
+	end
+	return shop.CFrame * Vector3.new(shop:GetAttribute("Door") or (shop:GetAttribute("Width") or 7.2) / 2 - 3.6, 3, 0) -- (where Server.Shops has it)
+end
 local MARK = {
 	beto = beto,
 	eat = function(player)
@@ -217,11 +234,11 @@ local MARK = {
 		end
 		local old = marks[player]
 		if old and old.part and old.part.Parent then
-			return old.part.Position, old.part -- (the same store till they've been in it)
+			return wayIn(player, old.part), old.part -- (the same store till they've been in it)
 		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local shelf = root and require(script.Parent.Stores).nearest("Fridge", root.Position, chuy()) -- (he is the next one they need to find)
-		return shelf and shelf.Position, shelf
+		return wayIn(player, shelf), shelf
 	end,
 	save = beto,
 	rent = function(player)

@@ -176,7 +176,7 @@ return {
 
 	-- The supplier
 	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "FloorSafe", "Vault", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone", "EmptyDrum", "DrumFiller" },
-	StarterGear = { "Seeds", "Soil", "Pot", "Planter", "Press", "CanningBench", "EmptyCan" }, -- all he shows somebody in their first hour, in the order they need it
+	StarterGear = { "Pot", "Soil", "Seeds", "Press", "CanningBench", "EmptyCan", "Planter" }, -- all he shows somebody in their first hour, in the order they need it
 	WholesalePrice = 30, -- per can at 90 octane
 	-- Bulk: 55-gallon drums on a hand truck (Server.Haul), in the back of a box truck (Server.Cars),
 	-- sold to Ozzie at the Terminal 4 workshop (Server.Dock)

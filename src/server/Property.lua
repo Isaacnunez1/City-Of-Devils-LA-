@@ -1123,13 +1123,15 @@ function Property.init()
 						end
 						continue
 					end
-					home.Left -= 1
+					if not owner:GetAttribute("Story") or home.Late then -- (Lenny waits till you've sold your first cans: Server.Primer)
+						home.Left -= 1
+					end
 					if home.Left <= 0 then
 						rentDue(owner, place)
 					elseif home.Left <= 60 and not home.Warned and not home.Late
 						and Inventory.bank(owner) + Inventory.cash(owner) < Rooms.Sizes[place.size].Rent then
 						home.Warned = true
-						say(owner, "Rent's due in a minute. I don't see it in the bank.")
+						say(owner, ("Rent's due in a minute. It's $%d, and you don't have it."):format(Rooms.Sizes[place.size].Rent))
 					end
 				end
 				if owner and place.owner == owner then

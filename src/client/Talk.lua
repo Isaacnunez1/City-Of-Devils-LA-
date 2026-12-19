@@ -4,10 +4,23 @@
 ]]
 
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(script.Parent.UIKit)
+
+-- Somebody right in front of you: their words are never cut in half by a pole or a door frame.
+local ray = RaycastParams.new()
+ray.RespectCanCollide = true
+local function facing(model, head)
+	local mine = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("Head")
+	if not mine or (mine.Position - head.Position).Magnitude > 14 then
+		return false
+	end
+	ray.FilterDescendantsInstances = { Players.LocalPlayer.Character, model }
+	return workspace:Raycast(mine.Position, head.Position - mine.Position, ray) == nil
+end
 
 local current = {} -- [head] = what they're saying now
 
@@ -25,7 +38,7 @@ ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Say").OnClientEvent:Conn
 	end
 	local gui = UIKit.make("BillboardGui", {
 		Size = UDim2.fromOffset(240, 44), StudsOffset = Vector3.new(0, 1.9, 0), MaxDistance = reach,
-		LightInfluence = 0, AlwaysOnTop = reach > 42, Adornee = head,
+		LightInfluence = 0, AlwaysOnTop = reach > 42 or facing(model, head), Adornee = head,
 	}, head)
 	current[head] = gui
 	local line = UIKit.round(UIKit.label(text, gui, {

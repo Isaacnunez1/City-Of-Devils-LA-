@@ -126,4 +126,47 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
+-- An open door standing between the camera and you goes nearly see-through: in a small room it used
+-- to fill the whole screen.
+local Players = game:GetService("Players")
+local faded = {} -- [model] = how far (0 = solid)
+RunService:BindToRenderStep("DoorFade", Enum.RenderPriority.Camera.Value + 3, function(dt)
+	local character = Players.LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	local eye = workspace.CurrentCamera.CFrame.Position
+	if not head then
+		return
+	end
+	for model, d in doors do
+		if d.kind == "swing" and (d.at > 0 or faded[model]) then
+			local slab = model:FindFirstChild("Slab")
+			local goal = 0
+			if slab and d.at > 0 and (slab.Position - eye).Magnitude < 14 then
+				-- does the line from your head to the camera go through the slab (or is the camera right up against it)?
+				local a, b, half = slab.CFrame:PointToObjectSpace(head.Position), slab.CFrame:PointToObjectSpace(eye), slab.Size / 2 + Vector3.new(0.5, 0.5, 0.5)
+				local enter, leave = 0, 1
+				for _, axis in { "X", "Y", "Z" } do
+					local from, way = a[axis], b[axis] - a[axis]
+					if math.abs(way) < 1e-4 then
+						leave = math.abs(from) > half[axis] and -1 or leave
+					else
+						local t1, t2 = (-half[axis] - from) / way, (half[axis] - from) / way
+						enter, leave = math.max(enter, math.min(t1, t2)), math.min(leave, math.max(t1, t2))
+					end
+				end
+				goal = enter <= leave and 0.85 or 0
+			end
+			local now = faded[model] or 0
+			now += (goal - now) * (1 - math.exp(-12 * dt))
+			now = math.abs(goal - now) < 0.02 and goal or now
+			if now ~= faded[model] then
+				for part in d.base do
+					part.LocalTransparencyModifier = now
+				end
+			end
+			faded[model] = now > 0 and now or nil
+		end
+	end
+end)
+
 return {}

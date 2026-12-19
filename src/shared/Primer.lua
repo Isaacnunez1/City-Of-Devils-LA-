@@ -29,7 +29,7 @@ Primer.Story = {
 	{ Id = "save", Title = "Save up for a place", Text = "now stack some money. Beto got more boxes. get to $150 and you can get your own room",
 		Now = "Go back to Beto and run more boxes. You need $150 to get a room and have a little left over." },
 	{ Id = "rent", Title = "Rent a room", Text = "thats enough for your own room. look for a door that says FOR RENT, theres one under the light. first day is $60",
-		Now = "Walk up to the door with the light over it and rent it. The first day comes out of your pocket now, then it's every day." },
+		Now = "Walk up to the door with the light over it and rent it. It comes out of your pocket now. Lenny won't ask for more until you've sold your first cans. After that it's every day." },
 	{ Id = "gear", Title = "Get a planter from Chuy", Text = "ok now real money. everybody racing out here needs fuel, and you can make it at home. Chuy behind the gas station on 7th got the gear. get a clay pot, soil and a seed. like $60",
 		Now = "Go see Chuy behind the gas station on 7th. Buy a clay pot (or the raised bed: three plants), potting soil, and a seed for every plant." },
 	{ Id = "plant", Title = "Plant your first Diablo Thorn", Text = "take it home. open your pockets, tap the planter and hit Set up. soil first, then the seeds, then water it",
@@ -89,7 +89,7 @@ Primer.Pages = {
 		"Selling things you make pays a lot more, and it's dirty money. See \"Redline\".",
 	} },
 	{ Id = "place", Title = "Your own place", Open = "home", Text = {
-		"Any door with a FOR RENT sign: walk up and rent it. The first day is paid now, then Lenny takes rent from your bank every day.",
+		"Any door with a FOR RENT sign: walk up and rent it. The first day is paid now, then Lenny takes rent every day: from your bank, or your pockets if that's empty.",
 		"Miss rent too long and you lose it, and whatever's inside goes in boxes. Text Lenny to get your stuff back.",
 		"Inside your place you can set down machines and storage. Neighbors notice smells and noise, and too much brings a raid.",
 	} },
