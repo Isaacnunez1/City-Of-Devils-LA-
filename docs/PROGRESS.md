@@ -57,7 +57,7 @@ Quick fixes first, then the bigger builds. Ticked only when it's been tested.
 - [x] 11. Backpacks and bags from the store add carrying space, with their own inventory next to your pockets. Take one off, put it away, and everything is still in it.
 - [ ] 12. Chuy's place: much bigger, a shop in front and a small warehouse behind it. Somebody checks who you are and rolls the door up, you drive in, buy from Chuy, load your trunk, and open the door yourself to leave.
 - [ ] 13. Safe house in a territory you hold: every business in it belongs to it. Hire dealers who sell your product, lookouts, muscle who deal with people starting trouble, and a collector who drives round the shops and brings the cash. Everything goes into the safe house's storage, and wages come out of it by themselves. You just pick up the money.
-- [ ] 14. Jail: people inside do more and make noise, not standing bunched up in one spot. The jail twice as big.
+- [x] 14. Jail: people inside do more and make noise, not standing bunched up in one spot. The jail twice as big. (Round 162: a whole rec hall between the cells and the yard, as big as the cell block: weights, heavy sacks, table tennis, more TVs, phones and tables. Each group sits at its own table and talks, plays cards, raps; others train, pace, call home, lean on the rail. You hear the crowd, doors, radios and shouting)
 - [ ] 15. A second dealership in a nicer part of town with high-end SUVs, sedans, coupes and sports cars. The run-down lot keeps the cheap ugly ones.
 - [ ] 16. Every car in the game looks much better, not boxy.
 

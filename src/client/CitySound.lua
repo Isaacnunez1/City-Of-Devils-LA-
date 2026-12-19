@@ -17,6 +17,7 @@ local SIRENS = { 9112871933, 9112871822 }
 local RAIN = 9112855479
 local ROOF = 9118033647
 local WIND = 81404060588532
+local VOICES, ROWDY = 9112842418, 9113273896 -- a room full of people talking; a room full of people yelling
 local THUNDER = { 9120018411, 9120018695, 9120018861, 9120018692 } -- long rolling recordings: we use a piece of one
 local DOGS = { 8678449977, 9120051478, 9120051636 }
 
@@ -54,7 +55,8 @@ end
 -- indoors it all comes through the walls
 local function mix(seconds)
 	local night = isNight()
-	local indoors = Players.LocalPlayer:GetAttribute("Inside") and 0.3 or 1
+	local indoors = workspace.CurrentCamera.CFrame.Position.Z > 2000 and 0.05 -- County's a long way from the freeway
+		or Players.LocalPlayer:GetAttribute("Inside") and 0.3 or 1
 	volume(freeway, (night and 0.16 or 0.26) * indoors, seconds)
 	volume(street, (night and 0.1 or 0.2) * indoors, seconds)
 	volume(crickets, night and Sky.now.Rain < 0.1 and 0.16 * indoors or 0, seconds)
@@ -69,6 +71,44 @@ end)
 Players.LocalPlayer:GetAttributeChangedSignal("Inside"):Connect(function()
 	mix(0.3)
 end)
+
+-- County: forty people talking at once under a concrete roof. How loud goes by the hour, and where you are.
+do
+	local HOURS = { Dayroom = 1, Yard = 0.75, Chow = 1.1, Showers = 0.6, Count = 0.22, Lockdown = 0.07 }
+	local hollow = Instance.new("AudioReverb")
+	hollow.DecayTime, hollow.WetLevel, hollow.DryLevel = 2.4, -6, -4
+	hollow.Parent = speakers
+	local far = Instance.new("AudioFilter")
+	far.FilterType, far.Frequency = Enum.AudioFilterType.Lowpass12dB, 1500
+	far.Parent = speakers
+	for _, w in { { far, hollow }, { hollow, speakers } } do
+		local wire = Instance.new("Wire")
+		wire.SourceInstance, wire.TargetInstance, wire.Parent = w[1], w[2], w[1]
+	end
+	local voices, rowdy
+	task.spawn(function()
+		while true do
+			local at = workspace.CurrentCamera.CFrame.Position
+			local inside = at.Z > 2880 and at.Z < 3160 and math.abs(at.X) < 130
+			if inside and not voices then
+				voices, rowdy = play(VOICES, true, far), play(ROWDY, true, far)
+				rowdy.TimePosition = math.random(0, 50)
+			end
+			if voices then
+				local level = inside and (HOURS[workspace:GetAttribute("JailPhase") or ""] or 0.1) or 0
+				local room = math.abs(at.X) < 50 and at.Z > 2918 and (at.Z < 3031 and 1 or 0.45) or 0.5 -- the block and the hall, the yard, any other room
+				volume(voices, 0.55 * level * room, 1.4)
+				volume(rowdy, 0.2 * level ^ 2 * room, 1.4)
+				if not inside and voices.Volume < 0.01 then
+					voices:Destroy()
+					rowdy:Destroy()
+					voices, rowdy = nil, nil
+				end
+			end
+			task.wait(1)
+		end
+	end)
+end
 
 -- Weather. Walls keep the hiss out and leave the low end.
 local muffle = Instance.new("AudioFilter")

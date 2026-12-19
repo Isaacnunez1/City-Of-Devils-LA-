@@ -120,6 +120,22 @@ return {
 	CarHit = { Ids = { 9113481220 }, Vol = 1.8, Reach = 140, Speed = { 0.8, 0.95 }, Region = { 0, 0.6 } },
 	Crunch = { Ids = { 9116546326, 9116546593, 9116547037 }, Vol = 0.9, Reach = 240, Speed = { 1.05, 1.25 }, Region = { 0, 2.4 } },
 	CarAlarm = { Ids = { 9113719335 }, Vol = 0.8, Reach = 300, Region = { 0, 4 } },
+	-- County, all day long (Server.Daily)
+	ManLaugh = { Ids = { 9116452672, 9116452494, 9116452733 }, Vol = 0.55, Reach = 70, Speed = { 0.92, 1.08 } },
+	ManWhistle = { Ids = { 9120675895, 9120675904, 9120676115 }, Vol = 0.35, Reach = 110 },
+	Cough = { Ids = { 9113948416, 9113948283, 9113948417 }, Vol = 0.4, Reach = 60, Speed = { 0.9, 1.05 } },
+	Whoop = { Ids = { 9114015614, 9114015321 }, Vol = 0.3, Reach = 100, Cut = 5000 },
+	CrowdOoh = { Ids = { 9114013034, 9114010229, 9120974378 }, Vol = 0.35, Reach = 110, Cut = 3800 },
+	CellSlam = { Ids = { 9114885622, 9117911726, 9117909655 }, Vol = 0.55, Reach = 140 },
+	FarDoor = { Ids = { 9116632772, 9116632786, 9114225400 }, Vol = 0.4, Reach = 160, Cut = 1600 },
+	COradio = { Ids = { 9118905862, 9118906782, 9118907577, 9118906194, 9118906453 }, Vol = 0.32, Reach = 45 },
+	TableSlap = { Ids = { 9114771792, 9114772106, 9114771714, 9114772035 }, Vol = 0.5, Reach = 60, Speed = { 0.8, 0.95 }, Cut = 4500 },
+	TableDrum = { Ids = { 9114058322 }, Vol = 0.5, Reach = 60, Region = { 0, 0.35 }, Speed = { 0.95, 1 }, Cut = 2200 },
+	Sack = { Ids = { 9117969420, 9117969314, 9117967965, 9117967642 }, Vol = 0.5, Reach = 75 },
+	SackHard = { Ids = { 9117968656, 9117968670, 9117969078 }, Vol = 0.75, Reach = 90, Speed = { 0.85, 0.95 } },
+	Weights = { Ids = { 9113269991, 9113269783, 9113271308, 9113269973 }, Vol = 0.5, Reach = 70 },
+	PongHit = { Ids = { 9117374026, 9117373573, 9117373811, 9117373789 }, Vol = 0.5, Reach = 55 },
+	PongTable = { Ids = { 9117374754, 9117374240, 9117374756 }, Vol = 0.4, Reach = 50, Region = { 0, 0.22 } },
 	JailAlarm = { Ids = { 9113084891, 9113085006 }, Vol = 0.75, Reach = 260, Region = { 0, 12 } }, -- a riot or a stabbing in County (Server.Trouble)
 	Blast = { Ids = { 138533090376585 }, Vol = 1, Reach = 700 }, -- a charge on the armored truck's doors (Server.Heists)
 	Heartbeat = { Ids = { 114700932959965 }, Vol = 0.5, Reach = 14 }, -- your own, while you're down (Client.Down)

@@ -533,7 +533,7 @@ end
 -- The towers ------------------------------------------------------------------------------------------------
 local fights = {} -- { at, warned, shots, next, position }
 local function inYard(position)
-	return position.Z > 2972 and position.Z < 3140 and math.abs(position.X) < 50
+	return position.Z > 3031 and position.Z < 3140 and math.abs(position.X) < 50
 end
 
 local function tower(position) -- the nearest one

@@ -135,6 +135,7 @@ require(script.Parent.Yard).init() -- after the jail: it borrows its inmates
 require(script.Parent.Muscle).init() -- working out, here and anywhere
 require(script.Parent.Rec).init() -- the yard: what the inmates do out there
 require(script.Parent.Tables).init() -- after the jail too
+require(script.Parent.Daily).init() -- the free hours: their tables, the sacks, the phones, and the noise
 require(script.Parent.Inside).init() -- after the jail: its chow stools
 require(script.Parent.Hustle).init() -- after Inside: it wraps Jail.onRelease
 require(script.Parent.Faces).init() -- after Inside: it wraps Jail.onEnter, onRelease and Brawl.onKnock

@@ -53,9 +53,11 @@ local BEATS = {
 	Day = { at(0, 0, -57), at(-17, 0, -45), at(0, 0, -36), at(17, 0, -45) },
 	DayWest = { at(-18, 0, -36), at(-35, 0, -46), at(-20, 0, -57) },
 	DayEast = { at(26, 0, -38), at(42, 0, -44), at(24, 0, -54) },
-	Yard = { at(-26, 0, 24), at(-12, 0, 8), at(6, 0, 24) },
+	Hall = { at(-26, 0, 20), at(-5, 0, 6), at(6, 0, 25) },
+	HallWest = { at(-24, 0, -23), at(-44, 0, -14), at(-26, 0, 2) },
+	Yard = { at(-14, 0, 38), at(0, 0, 44), at(-8, 0, 56) },
 	YardSouth = { at(0, 0, 50), at(18, 0, 34), at(-20, 0, 46) },
-	YardEast = { at(44, 0, 24), at(40, 0, 0), at(24, 0, 12) },
+	HallEast = { at(44, 0, 24), at(45, 0, 3), at(24, 0, 12) },
 	YardDoor = { at(0, 0, -20), at(-20, 0, -14), at(20, 0, -16) },
 	Chow = { at(-56, 0, -39.5), at(-69.8, 0, -40), at(-60, 0, -52) },
 	ChowBack = { at(-60, 0, -64), at(-60, 0, -88), at(-60, 0, -111) },
@@ -71,9 +73,9 @@ local POSTS = {
 	Count = { "Low", "High", "HighEast", "LowEast", "Day", "High", "DayWest", "DayEast", "Low", "LowEast", "HighEast", "YardDoor" },
 	Locked = { "Low", "High", "HighEast", "LowEast", "Day", "High", "DayWest", "DayEast", "Low", "LowEast", "HighEast", "YardDoor" },
 	Chow = { "Chow", "ChowBack", "ChowFar", "High", "Day", "ChowBack", "DayWest", "Chow", "YardDoor", "ChowFar", "DayEast", "LowEast" },
-	Showers = { "Wash", "WashIn", "YardEast", "YardDoor", "Day", "High", "Wash", "DayEast", "Tables", "Yard", "Low", "WashIn" },
-	Yard = { "Yard", "YardSouth", "YardEast", "Day", "YardDoor", "High", "Iron", "Court", "Tables", "Iron", "DayEast", "Court" },
-	Free = { "Day", "DayWest", "DayEast", "HighEast", "YardDoor", "Yard", "Low", "High", "Tables", "Iron", "DayWest", "YardSouth" },
+	Showers = { "Wash", "WashIn", "HallEast", "YardDoor", "Day", "High", "Wash", "DayEast", "HallEast", "Hall", "Low", "WashIn" },
+	Yard = { "Yard", "YardSouth", "HallEast", "Day", "YardDoor", "High", "Iron", "Court", "Tables", "Iron", "Hall", "Court" },
+	Free = { "Day", "DayWest", "Hall", "HighEast", "YardDoor", "HallEast", "Low", "High", "HallWest", "DayEast", "Yard", "Hall" },
 }
 
 local function rootOf(player)
@@ -113,6 +115,9 @@ local function nearest(position, skip)
 end
 
 local function spotName(position)
+	if position.Z > 2971 and position.Z < 3031 and math.abs(position.X) < 50 then
+		return L.Where.Hall
+	end
 	return position.Z > 2971 and (position.X > 50 and L.Where.Wash or L.Where.Yard) or position.X < -50 and L.Where.Chow or L.Where.Tier
 end
 

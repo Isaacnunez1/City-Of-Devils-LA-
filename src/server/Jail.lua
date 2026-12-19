@@ -911,6 +911,10 @@ local function live(one) -- walks around, stands around, goes where the schedule
 			task.wait(rng:NextNumber(0.5, 2))
 			continue
 		end
+		if phase and phase.Is == "Free" and Jail.daily and Jail.daily(one) then -- (Server.Daily: their table, the sacks, the phones)
+			task.wait(rng:NextNumber(0.5, 2))
+			continue
+		end
 		local goal, _, seatPart = where(one)
 		local seen = phase
 		if seatPart then -- walk up behind it, sit, and stay till the schedule moves on
@@ -2427,7 +2431,7 @@ function Jail.init()
 			tubes[light] = light.Brightness
 		end
 	end
-	for _, name in { "Chow", "TVSeat", "Barber" } do
+	for _, name in { "Chow", "TVSeat", "Barber", "TableSeat", "BenchSeat" } do
 		for _, part in parts[name] or {} do
 			local s = { pos = (part.CFrame * CFrame.new(0, 0, 1.6)).Position, seat = part.Position, look = part.CFrame.LookVector }
 			seats[part] = s
@@ -2454,9 +2458,10 @@ function Jail.init()
 			end
 		end
 	end
-	local screen = place:FindFirstChild("TVScreen", true)
-	if screen then
-		tv(screen)
+	for _, screen in place:GetDescendants() do
+		if screen.Name == "TVScreen" then
+			tv(screen)
+		end
 	end
 	local room = place:FindFirstChild("Wing")
 	if room then

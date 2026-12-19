@@ -417,10 +417,60 @@ return {
 		},
 	},
 
-	-- Where people stand around in the dayroom: x, z.
+	-- Where people stand around in the dayroom and the rec hall: x, z.
 	Floor = {
-		{ 0, -57 }, { 0, -47 }, { 0, -37 }, { -15, -57 }, { -15, -47 }, { -15, -38 }, { 15, -47 }, { 15, -56 },
-		{ 16, -38 }, { 22, -50 }, { 30, -46 }, { 34, -53 }, { -22, -55 }, { -28, -47 }, { -30, -56 }, { 25, -40 },
+		{ 0, -55 }, { -15, -47 }, { 16, -55 }, { 22, -44 }, { 34, -53 }, { -22, -57 }, { -30, -46 },
+		{ -42, -25 }, { -24, -20 }, { 8, -24 }, { 24, -24 }, { 44, -18 }, { 22, -12 }, { 42, 4 }, { -6, 14 }, { 22, 13 },
+		{ 44, 13 }, { 24, 25 }, { -8, 22 }, { 6, 26 }, { -26, 24 }, { 36, 24 },
+	},
+	-- What they do with themselves at the free hours (Server.Daily). Seconds, unless it says otherwise.
+	Daily = {
+		Sit = { 45, 100 }, Stand = { 20, 50 }, Quiet = { 3, 8 }, -- at their table; between one thing and the next there
+		Rounds = { 2, 4 }, -- on the heavy sacks
+		Noise = { 2.2, 5 }, -- something to hear, near every player inside
+		Rail = { -37, -24, -11, 3, 14 }, -- x, on the rail upstairs
+		Shouts = { -- one across the block, the other back, and the last word (%s = a name)
+			{ "EY, %s!", "WHAT?", "NOTHING!" },
+			{ "YO %s! You still owe me!", "I SAID FRIDAY!" },
+			{ "%s! Your lawyer's ugly!", "SO'S YOURS!" },
+			{ "Ey %s, what time is it?", "Time for you to be quiet!" },
+			{ "%s! Come here!", "YOU come here!", "I'm sitting down!" },
+			{ "WHO TOOK MY TOWEL?", "Nobody wants your towel!" },
+			{ "YO %s! Tell him what you told me!", "I ain't telling him nothing!" },
+			{ "%s, you singing again tonight?", "Every night, baby!", "Please don't!" },
+			{ "Forty-one days! FORTY-ONE!", "Nobody asked!" },
+			{ "Ey %s, they got your picture on the TV!", "Where? WHERE?", "I'm playing, I'm playing!" },
+		},
+		Cards = { "Read them and cry.", "Boom.", "That's game.", "Deal, man. Deal.", "You're hiding one. I seen you.", "Who taught you to play?", "Pass.", "Oh, you thought.", "My grandma's faster than you." },
+		Bars = { -- made up on the spot, over somebody drumming on the table
+			{ "Woke up on steel, same gray wall", "Sarge on the mic with the same old call", "Count me once, count me twice", "Traded my soup for a bowl of rice" },
+			{ "Judge said sixty like he's ordering lunch", "I said your honor, that's a whole lot much", "He hit that hammer, I hit that bus", "Now it's two to a cell and it smells like us" },
+			{ "Seven-seven Sereno, that's where I'm from", "Sold a whole drum before the race begun", "Now I fold these sheets for a quarter a day", "But the block still hot and my name still say" },
+			{ "Mama on the phone, she don't cry no more", "She say keep your head down, keep away from the door", "I say yes ma'am, I'm a brand new man", "Then they served that meat and I lost my plan" },
+		},
+		Ooh = { "OHHH!", "He said what?!", "Run that back!", "Okay! OKAY!", "That's cold!", "Somebody write that down!" },
+		Puff = { "Whew.", "That's the judge right there.", "Who's next?", "I got hands. Ask anybody.", "Ten more.", "That one was for my lawyer." },
+		Calls = {
+			{ "Mom? Yeah. Yeah, I'm eating.", "No, they don't have that here.", "Because it's JAIL, Mom.", "I love you too. Don't cry. Mom." },
+			{ "You sold my WHAT?", "That was my good TV!", "No. No. Put my brother on.", "Hello? Hello?" },
+			{ "Is he walking yet? For real?", "Put the phone by him. Let me hear.", "Hey, little man. It's me." },
+			{ "I need you to call the lawyer again.", "Tell him I said it's Thursday.", "Because he thinks it's next month!" },
+			{ "Who's at the house right now?", "I hear somebody. Who is that?", "That don't sound like no cousin." },
+			{ "Fifteen minutes, so listen.", "Water my plants. No, the OTHER plants.", "Don't say it on the phone, man!" },
+		},
+		HungUp = { "She hung up on me.", "Hello? ...Man.", "This phone's broke!", "Unbelievable." },
+		Alone = { "Nine steps up, nine steps back.", "I'm good. I'm good.", "Thursday. It's on Thursday.", "Nobody talk to me right now.", "They're gonna call my name today. I feel it." },
+		PongWon = { "Wipe that up!", "Too fast for you.", "Game point, baby.", "Go sit down." },
+		PongLost = { "That hit the edge!", "The table's crooked!", "That net's too high.", "I wasn't ready!", "Again. Run it again." },
+		PongAsk = { "Who wants this?", "I need somebody to beat.", "Come get this work. Anybody." },
+		TV = {
+			{ "That's my street! That's MY street!", "You don't have a street." },
+			{ "Turn it up!", "Turn it DOWN!" },
+			{ "I know that guy.", "You don't know that guy.", "He owes me money. I know him." },
+			{ "Look at his hair.", "That's the weatherman.", "That's what I'm saying." },
+			{ "They never show who did it.", "'Cause you're sitting in here watching it." },
+			{ "Who's got the remote?", "There is no remote. There was never a remote." },
+		},
 	},
 
 	-- What goes on in there all day (Server.Block). Every few seconds, near a player, something happens:
@@ -428,7 +478,7 @@ return {
 	-- another table mad-dogging you or stepping to you. War = two groups that are at it right now; it
 	-- changes every few minutes. Press / Jump = seconds between being stepped to / being jumped, per player.
 	Block = {
-		Tick = { 4, 9 },
+		Tick = { 2.5, 5.5 },
 		Near = 75, -- only what a player could see or hear
 		War = { 420, 660 },
 		Press = { 70, 150 }, Jump = { 170, 330 }, First = 40, -- nobody touches you in the first seconds
@@ -523,7 +573,7 @@ return {
 			Hurt = { "Agh!", "My leg!", "Okay! Okay!" },
 			Break = { "Break it up! Break it up!", "Hey! HEY! On the wall, both of you!", "That's enough! Hands on your head!" },
 			Radio = { "Fight, %s. Need one more.", "Ten-ten, %s. Moving.", "Got two going at it, %s." },
-			Where = { Tier = "on the tier", Yard = "in the yard", Chow = "in the chow hall", Wash = "in the showers" },
+			Where = { Tier = "on the tier", Hall = "in the rec hall", Yard = "in the yard", Chow = "in the chow hall", Wash = "in the showers" },
 			Off = { "Aight, aight. I'm good.", "He started it!", "We're just playing, CO.", "I'm done. I'm done." },
 			Order = { "Fists down! Now!", "Put your hands down or you're getting tased!", "You! Step back! Hands down!" },
 			Warned = { "That's one. I'm writing it down.", "That's two. One more and you go to the box.", "I'm not telling you again." },

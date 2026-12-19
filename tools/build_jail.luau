@@ -814,6 +814,253 @@ function J.showers(f)
 	return m
 end
 
+-- The hall: as big as the cell block again, between the block and the yard. Two wide ways through from
+-- the block, the weights indoors at the west end, heavy punching sacks, table tennis, a second TV, more
+-- phones, and a steel table for each group (spots TableSeat and Hang with Group; Sack; Pong; Pace).
+-- Server.Daily is what people do in here. Safe to run again.
+J.HALL = { z1 = 31, ways = { { -48, -34 }, { 17, 34 } } }
+J.TABLES = { -- whose table it is: x, z
+	Flats = { -16, 7 }, Ceniza = { -16, 25 }, Harbor = { 14, 5 }, Kingsdale = { 31, 5 }, Jade = { 12, -13 },
+}
+function J.hall(f)
+	local Z1 = J.HALL.z1
+	-- two ways through the old outside wall
+	for _, way in J.HALL.ways do
+		for _, p in f:GetChildren() do
+			if p:IsA("BasePart") and math.abs(p.Position.Z - J.ORIGIN.Z - NEAR) < 0.7 and p.Size.X > 10 and p.Size.Z < 1.1 and p.Position.Y < 13 and p.Position.Y - p.Size.Y / 2 < 0.2 then
+				local x0, x1 = p.Position.X - p.Size.X / 2, p.Position.X + p.Size.X / 2
+				local y1 = p.Position.Y + p.Size.Y / 2
+				if x0 < way[1] and x1 > way[2] then
+					for _, piece in { { x0, way[1], 0, y1 }, { way[2], x1, 0, y1 }, { way[1], way[2], 12, y1 } } do
+						if piece[4] > piece[3] then
+							local c = p:Clone()
+							c.Size = V(piece[2] - piece[1], piece[4] - piece[3], p.Size.Z)
+							c.CFrame = CFrame.new((piece[1] + piece[2]) / 2, (piece[3] + piece[4]) / 2, p.Position.Z)
+							c.Parent = f
+						end
+					end
+					p:Destroy()
+				end
+			end
+		end
+	end
+	local function within(p, x, z0, z1) -- near the side walls, in this stretch
+		local a = p - J.ORIGIN
+		return math.abs(math.abs(a.X) - x) < 2.4 and a.Z > z0 and a.Z < z1
+	end
+	for _, p in f:GetChildren() do
+		if p.Name == "Bush" then
+			if within(p:GetPivot().Position, 49, NEAR, Z1) then
+				p:Destroy()
+			end
+		elseif p:IsA("BasePart") then
+			local a = p.Position - J.ORIGIN
+			if a.Y > 16.8 and a.Y < 19.2 and p.Size.Y < 1.3 and p.Size.X < 1.3 and p.Size.Z < 1.3 and within(p.Position, 50, NEAR, Z1 + 0.5) then
+				p:Destroy() -- the razor wire that was over the yard here
+			elseif math.abs(a.Y - 24.5) < 1 and a.Z < NEAR + 1 and a.Z > NEAR - 1 and p.Size.X > 40 then
+				p.CFrame += V(0, 0, Z1 - NEAR) -- the name on the front
+			end
+		end
+	end
+	local m, spots, mark = fresh(f, "Hall", "Hall")
+	for _, p in spots:GetChildren() do -- nobody stands around "outside" in here any more
+		local z = p.Position.Z - J.ORIGIN.Z
+		if p.Name == "Yard" and z < Z1 + 1 then
+			p:Destroy()
+		elseif p.Name == "Guard" and math.abs(p.Position.X + 43) < 0.5 and z > 30 and z < 32 then
+			p.CFrame += V(0, 0, 5)
+		end
+	end
+	for _, p in { { -10, 42 }, { 6, 37 }, { -14, 52 }, { 4, 56 }, { 22, 40 }, { 36, 37 } } do
+		mark("Yard", C * at(p[1], 0, p[2]))
+	end
+	local floor = solid(m, V(HALF * 2, 0.4, Z1 - NEAR - 0.5), C * at(0, -0.14, (NEAR + 0.5 + Z1) / 2), rgb(120, 118, 110), M.Concrete)
+	floor.MaterialVariant = "CityConcrete"
+	-- the roof: two halves and a long barred skylight
+	local ROOF = rgb(104, 104, 100)
+	solid(m, V(HALF * 2 + 2, 1, 23), C * at(0, TALL + 0.5, NEAR + 12.5), ROOF, M.Concrete)
+	solid(m, V(HALF * 2 + 2, 1, Z1 + 1 - 3), C * at(0, TALL + 0.5, (Z1 + 1 + 3) / 2), ROOF, M.Concrete)
+	solid(m, V(HALF * 2 + 2, 0.3, 8), C * at(0, TALL + 0.8, -1), rgb(176, 186, 180), M.Glass).Transparency = 0.45
+	for _, z in { -5, 3 } do
+		solid(m, V(HALF * 2, 1.6, 0.5), C * at(0, TALL - 0.6, z), rgb(84, 90, 88), M.Metal)
+	end
+	for x = -48, 48, 6 do
+		deco(m, V(0.4, 0.5, 8), C * at(x, TALL + 0.3, -1), BAR, M.Metal)
+	end
+	-- walls: the yard's, taller, painted half way up
+	for _, side in { -1, 1 } do
+		grime(wall(m, side * HALF, NEAR, side * HALF, Z1 + 0.5, 17, TALL + 1, BLOCK, nil, 1.2), 0.2)
+		local gap = side < 0 and { -20.5, -15.5 } or { 15.6, 22.4 } -- the infirmary, the showers
+		for _, s in { { NEAR + 0.5, gap[1] }, { gap[2], Z1 - 0.5 } } do
+			deco(m, V(0.06, 4.6, s[2] - s[1]), C * at(side * (HALF - 0.63), 2.3, (s[1] + s[2]) / 2), TRIM, M.Plaster).CastShadow = false
+		end
+	end
+	for _, side in { -1, 1 } do
+		grime(wall(m, side * 6, Z1, side * HALF, Z1, 0, TALL, BLOCK), 0.15)
+		for _, z in { -1, 1 } do -- painted in here and out there
+			deco(m, V(HALF - 6, 4.6, 0.06), C * at(side * (HALF + 6) / 2, 2.3, Z1 + z * 0.52), TRIM, M.Plaster).CastShadow = false
+		end
+		deco(m, V(HALF - 6, 4.6, 0.06), C * at(side * (HALF + 6) / 2, 2.3, NEAR + 0.53), TRIM, M.Plaster).Name = "OldWall"
+		solid(m, V(0.6, 11, 1.6), C * at(side * 6, 5.5, Z1), TRIM, M.Metal)
+	end
+	for _, p in m:GetChildren() do -- (the paint on the block's side stops where the ways through are)
+		if p.Name == "OldWall" then
+			for _, way in J.HALL.ways do
+				if (way[1] + way[2]) * (p.Position.X - J.ORIGIN.X) > 0 then
+					local s = way[1] < 0 and -1 or 1
+					local a, b = math.min(math.abs(way[1]), math.abs(way[2])), math.max(math.abs(way[1]), math.abs(way[2]))
+					for _, piece in { { 6, a }, { b, HALF } } do
+						deco(m, V(piece[2] - piece[1], 4.6, 0.06), C * at(s * (piece[1] + piece[2]) / 2, 2.3, NEAR + 0.53), TRIM, M.Plaster).CastShadow = false
+					end
+				end
+			end
+			p:Destroy()
+		end
+	end
+	wall(m, -6, Z1, 6, Z1, 11, TALL)
+	words(deco(m, V(11, 1.6, 0.1), C * at(0, 12, Z1 - 0.58), rgb(52, 58, 56), M.Metal), "YARD", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	for _, way in J.HALL.ways do
+		for _, x in way do
+			solid(m, V(0.5, 12, 1.5), C * at(x, 6, NEAR), TRIM, M.Metal)
+		end
+		solid(m, V(way[2] - way[1], 0.5, 1.5), C * at((way[1] + way[2]) / 2, 12, NEAR), TRIM, M.Metal)
+		words(deco(m, V(8, 1.3, 0.1), C * at((way[1] + way[2]) / 2, 13.2, NEAR - 0.62), rgb(52, 58, 56), M.Metal), "REC HALL", rgb(200, 198, 184), Enum.Font.SpecialElite)
+		words(deco(m, V(8, 1.3, 0.1), C * at((way[1] + way[2]) / 2, 13.2, NEAR + 0.62) * turn(pi), rgb(52, 58, 56), M.Metal), "CELLS", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	end
+	for x = -38, 38, 19 do -- high windows over the yard
+		if math.abs(x) > 8 then
+			for _, z in { -0.56, 0.56 } do
+				deco(m, V(9, 3.4, 0.1), C * at(x, 15.5, Z1 + z), rgb(150, 158, 150), M.Glass)
+			end
+			for k = -4, 4 do
+				deco(m, V(0.16, 3.4, 0.16), C * at(x + k, 15.5, Z1 - 0.7), BAR, M.Metal)
+			end
+		end
+	end
+	for x = -36, 36, 24 do
+		for _, z in { -20, 9, 23 } do
+			tube(m, x, TALL - 1.2, z, 8, 36, 0.8)
+		end
+	end
+	for _, x in { -25, 25 } do -- what holds the roof up
+		for _, z in { -6, 14 } do
+			solid(m, V(1.6, TALL, 1.6), C * at(x, TALL / 2, z), BLOCK, M.Concrete)
+			deco(m, V(1.66, 4.6, 1.66), C * at(x, 2.3, z), TRIM, M.Plaster)
+		end
+	end
+
+	-- a table for each group, their name scratched into it, and floor around it to stand on
+	for group, t in J.TABLES do
+		local c = C * at(t[1], 0, t[2])
+		steelTable(m, c)
+		local name = deco(m, V(1.1, 0.02, 3), c * at(0, 3.14, 0) * turn(pi / 2), STEEL, M.Metal)
+		name.Transparency = 1
+		words(name, group == "Jade" and "JADE ROW" or group:upper(), rgb(46, 46, 46), Enum.Font.PermanentMarker, Enum.NormalId.Top)
+		for _, x in { -2.4, 2.4 } do
+			mark("TableSeat", c * at(x, 0, 3)):SetAttribute("Group", group)
+			mark("TableSeat", c * at(x, 0, -3) * turn(pi)):SetAttribute("Group", group)
+		end
+		for i, k in { { 5.6, 0.8, 1 }, { -5.6, -0.6, -1 }, { 5.2, -3.4, 1 } } do
+			local s = mark("DayHang", c * at(k[1], 0, k[2]) * turn(k[3] * pi / 2))
+			s:SetAttribute("Group", group)
+			s:SetAttribute("N", i)
+		end
+	end
+	for _, t in { { 40, -24 }, { -14, -25 } } do -- and two that are nobody's
+		steelTable(m, C * at(t[1], 0, t[2]))
+	end
+
+	-- the weights' corner: rubber on the floor and a sign
+	local mat = solid(m, V(23, 0.06, 29), C * at(-38, 0.08, 16), rgb(58, 57, 55), M.Rubber)
+	mat.CanCollide = false
+	words(deco(m, V(0.1, 1.5, 9), C * at(-HALF + 0.68, 9, 8), rgb(52, 58, 56), M.Metal), "WEIGHTS", rgb(200, 198, 184), Enum.Font.SpecialElite, Enum.NormalId.Right)
+
+	-- three heavy sacks on chains, off a steel beam
+	solid(m, V(22, 0.7, 0.7), C * at(-37, 10.6, -8), BAR, M.Metal)
+	for _, x in { -48, -26 } do
+		solid(m, V(0.7, 10.6, 0.7), C * at(x, 5.3, -8), BAR, M.Metal)
+	end
+	for n, x in { -44, -37, -30 } do
+		local sack = model(m, "HeavySack")
+		local body = cyl(sack, 4.4, 1.7, C * at(x, 4.6, -8), n == 2 and rgb(58, 40, 34) or rgb(44, 44, 46), M.Leather)
+		body.Name = "Body"
+		for _, y in { 3.6, 5.6 } do -- tape, where everybody hits it
+			cyl(sack, 0.5, 1.74, C * at(x, y, -8), rgb(150, 146, 134), M.Fabric).CanCollide = false
+		end
+		deco(sack, V(0.1, 3.6, 0.1), C * at(x, 8.6, -8), STEEL, M.Metal).Name = "Chain"
+		sack.PrimaryPart = body
+		sack:SetAttribute("N", n)
+		mark("Sack", C * at(x, 0, -11) * turn(pi)):SetAttribute("N", n)
+	end
+
+	-- table tennis, the net held up with tape
+	local p = C * at(-14, 0, -9)
+	solid(m, V(9, 0.25, 5), p * at(0, 2.9, 0), rgb(44, 74, 62), M.Wood)
+	for _, z in { -2.45, 2.45 } do
+		deco(m, V(9, 0.02, 0.1), p * at(0, 3.04, z), rgb(200, 198, 188), M.SmoothPlastic)
+	end
+	deco(m, V(9, 0.02, 0.06), p * at(0, 3.04, 0), rgb(200, 198, 188), M.SmoothPlastic)
+	deco(m, V(0.06, 0.5, 5.4), p * at(0, 3.3, 0), rgb(196, 194, 182), M.Fabric).Transparency = 0.25
+	for _, x in { -3.6, 3.6 } do
+		for _, z in { -1.9, 1.9 } do
+			solid(m, V(0.25, 2.8, 0.25), p * at(x, 1.4, z), BAR, M.Metal)
+		end
+	end
+	mark("Pong", p * at(6.2, 0, 0) * turn(pi / 2)):SetAttribute("N", 1)
+	mark("Pong", p * at(-6.2, 0, 0) * turn(-pi / 2)):SetAttribute("N", 2)
+
+	-- the other TV, on the east wall, and chairs
+	local tv = C * at(HALF - 1.2, 9, -8) * turn(pi / 2)
+	solid(m, V(7, 4.4, 1.2), tv, rgb(40, 42, 44), M.Metal)
+	local screen = solid(m, V(6, 3.4, 0.1), tv * at(0, 0, -0.66), rgb(10, 12, 14), M.SmoothPlastic)
+	screen.Name = "TVScreen"
+	for k = -3, 3 do
+		deco(m, V(0.12, 4.6, 0.12), tv * at(k * 1.1, 0, -1.1), BAR, M.Metal)
+	end
+	for row = 0, 1 do
+		for k = 0, 3 do
+			local c = C * at(42 - row * 3.2, 0, -12 + k * 2.7) * turn(-pi / 2)
+			local blue = rgb(96, 84 + rng:NextInteger(-6, 6), 70)
+			solid(m, V(1.8, 0.25, 1.7), c * at(0, 1.8, 0), blue, M.Plastic)
+			solid(m, V(1.8, 1.8, 0.2), c * at(0, 2.8, 0.85) * CFrame.Angles(-0.12, 0, 0), blue, M.Plastic)
+			for _, lx in { -0.75, 0.75 } do
+				for _, lz in { -0.7, 0.7 } do
+					deco(m, V(0.14, 1.7, 0.14), c * at(lx, 0.85, lz), rgb(64, 66, 68), M.Metal)
+				end
+			end
+			mark("TVSeat", c)
+		end
+	end
+
+	-- three more phones, and benches along the wall by the yard door
+	for k = 0, 2 do
+		local c = C * at(12 + k * 4.4, 0, Z1 - 0.8) * turn(0)
+		phone(m, c)
+		mark("Payphone", c * at(0, 4.4, -1))
+	end
+	for _, x in { 33, 43 } do
+		solid(m, V(8, 0.3, 1.8), C * at(x, 1.8, Z1 - 1.8), rgb(96, 82, 62), M.Wood)
+		for _, k in { -3.2, 3.2 } do
+			solid(m, V(0.3, 1.7, 1.4), C * at(x + k, 0.85, Z1 - 1.8), BAR, M.Metal)
+		end
+		for _, k in { -2, 2 } do
+			mark("BenchSeat", C * at(x + k, 0, Z1 - 1.8))
+		end
+	end
+	for _, way in { { -44, -23, -10, -23 }, { 36, 11, 8, 11 }, { 9, 22, 46, 24 }, { -8, -58, 30, -58 }, { -23, -2, -23, 28 } } do -- up and down, up and down
+		local s = mark("Pace", C * at(way[1], 0, way[2]))
+		s:SetAttribute("X", way[3])
+		s:SetAttribute("Z", J.ORIGIN.Z + way[4])
+	end
+	for _ = 1, 16 do
+		local k = rng:NextNumber(3, 8)
+		local stain = deco(m, V(k, 0.02, k), C * at(rng:NextNumber(-44, 44), 0.07, rng:NextNumber(NEAR + 4, Z1 - 4)) * turn(rng:NextNumber(0, 6)), rgb(90, 88, 80), M.Concrete)
+		stain.Transparency = 1
+		T.picture(stain, "GroundGrime", Enum.NormalId.Top, nil, nil, 0.45)
+	end
+	return m
+end
+
 -- Jail jobs (Server.Jail): the pot sink in the kitchen (PotSink), the mop bucket by the chow hall door
 -- (MopBucket; spots MopSpot with Near = where it is, in words), the book cart by the release window
 -- (BookCart; spots BookSlip on the cell bars) and the barber chair (BarberChair; spot Barber to sit in).
@@ -1637,7 +1884,7 @@ function J.lines(f)
 				local piece = math.min(worn:NextNumber(2.5, 6), long - d)
 				local mid = a + way * (d + piece / 2)
 				-- (each colour at its own height, so two that cross never flicker)
-				local y = (mid.Z < NEAR and 0.09 or 0.03) + n * 0.004 -- (the floor inside is a little higher)
+				local y = (mid.Z < J.HALL.z1 and 0.09 or 0.03) + n * 0.004 -- (the floor inside is a little higher)
 				local p = paint(V(0.34, 0.04, piece + (d + piece >= long - 0.01 and 0.17 or 0)), C * CFrame.lookAt(V(mid.X, y, mid.Z), V(mid.X, y, mid.Z) + way), color)
 				p.Transparency = worn:NextNumber(0.05, 0.35)
 				d += piece
@@ -1645,7 +1892,7 @@ function J.lines(f)
 			if long > 25 and math.abs(way.X) > 0.5 then -- its name beside it, read while walking that way
 				for _, k in long > 40 and { 0.42, 0.82 } or { 0.6 } do
 					local at0 = a + way * long * k
-					local tag = paint(V(1.1, 0.02, #text * 0.62), C * CFrame.new(at0.X, at0.Z < NEAR and 0.1 or 0.04, at0.Z - 0.95) * turn(pi / 2), color) -- (a top face writes along Z)
+					local tag = paint(V(1.1, 0.02, #text * 0.62), C * CFrame.new(at0.X, at0.Z < J.HALL.z1 and 0.1 or 0.04, at0.Z - 0.95) * turn(pi / 2), color) -- (a top face writes along Z)
 					tag.Transparency = 1
 					words(tag, text, color, Enum.Font.SpecialElite, Enum.NormalId.Top)
 				end
@@ -1685,6 +1932,7 @@ function J.build()
 		J.laundry(f)
 		J.infirmary(f)
 		J.showers(f)
+		J.hall(f)
 		J.lines(f)
 	end)
 end
