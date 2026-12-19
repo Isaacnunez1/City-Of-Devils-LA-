@@ -75,15 +75,17 @@ if player.Character then
 	task.spawn(onCharacter, player.Character)
 end
 
--- Nobody's name and cash listed in the corner.
-task.spawn(function()
-	for _ = 1, 20 do
-		if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false) then
-			return
+-- Nobody's name and cash listed in the corner, and no Roblox health bar on top of ours when you're hurt.
+for _, what in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Health } do
+	task.spawn(function()
+		for _ = 1, 20 do
+			if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, what, false) then
+				return
+			end
+			task.wait(0.5)
 		end
-		task.wait(0.5)
-	end
-end)
+	end)
+end
 
 local Intro = {}
 

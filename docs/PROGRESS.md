@@ -56,13 +56,16 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] Chuy moved: the Diablo Mart by the gas pumps is a normal shop, and he's behind the steel door in the back. Knock (E), a slot opens, a pair of eyes looks at you: yes if Beto knows you, you have a name or a crew, or you carry $1,000; no if cops are after you. Inside: his desk and one of every machine with its price
 - [x] Lookouts: hire once, they're paid by themselves. $20 a day each instead of $60. Your own corner: R at the post. A crew: Crew app, Lookouts, "Every block, new ones too". The Vault pays, then the Street Fund. They warn you when another crew walks in, and a watched block takes longer to take
 - [x] "Somebody's hitting your shop" with nobody there: the robber used to get stuck on the way. Now he's really inside, he stays longer the farther away you are (up to 5 minutes), and he won't leave while you're pulling up
-- [ ] Driveways into every shop and strip mall parking lot
+- [x] Driveways into the shop and strip mall parking lots: 64 of them, with the curb cut and nothing parked in the way (one driven over for real, into Lalo's garage; the rest checked by looking)
+- [x] A place to fix your car: **Lalo's garage** on Rust St (the open bay at Rust St Llantas, on the map). Drive in, get out, talk to him: fix all of it, or just make it run right for half. He also hires, as before
+- [x] Cars as cover: crouch behind a car with a gun, hold aim, and you come up over the hood or roof (or lean out at the side) and shoot over it. Let go and you drop back down. The gun doesn't point at the sky anymore
+- [x] Roblox's own green health bar no longer shows up on top of ours when you're hurt
 - [ ] The Hills (21 above)
 
-Not tested: long car chases, the new car bodies up close (Studio has to be signed in to show them), two players.
+Not tested: long car chases, the new car bodies up close (Studio has to be signed in to show them), two players, leaning out at the side of a tall SUV or van.
 
 ## Needs you
-- **Publish Round 156:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
+- **Publish Round 157:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
 - **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.

@@ -213,8 +213,31 @@ local function talk(player, name, person)
 	end)
 end
 
+-- A boss who's already somebody in the world (Lalo, Server.Mechanic) does his own talking: he puts
+-- the job's choices in with his, and gives us their answers.
+function Jobs.host(name, person)
+	bosses[name] = { base = person.root, person = person, hosted = true }
+end
+function Jobs.offer(name, player)
+	local s = shifts[player]
+	if s and s.name == name then
+		return { "quit", "I'm done for today" }
+	end
+	return not s and { "work", "Got any work?" } or nil
+end
+function Jobs.answer(name, player, key)
+	if key == "work" then
+		start(player, name)
+	elseif key == "quit" then
+		finish(player, "quit")
+	end
+end
+
 local function bodies()
 	for name, b in bosses do
+		if b.hosted then
+			continue
+		end
 		local near = false
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)
@@ -343,7 +366,8 @@ function Jobs.init()
 		addSpot(part)
 	end
 	for _, part in CollectionService:GetTagged("JobBoss") do
-		bosses[part:GetAttribute("Job")] = { base = part }
+		local job = part:GetAttribute("Job")
+		bosses[job] = bosses[job] or { base = part }
 	end
 	Shops.extra(offer, answer)
 	Police.cover = function(player)

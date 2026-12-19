@@ -164,8 +164,14 @@ RunService.Heartbeat:Connect(function(dt)
 		character:SetAttribute("Winded", winded or nil)
 	end
 	stand = stand or humanoid.HipHeight
-	drop += ((crouching and Config.CrouchDrop or 0) - drop) * (1 - math.exp(-10 * dt))
-	humanoid.HipHeight = stand - (drop > 0.004 and drop or 0)
+	local peek = Guns.current() and Guns.peek or 0 -- up from behind cover to shoot (Client.Guns)
+	local low = crouching and Config.CrouchDrop or 0
+	drop += (low - peek - drop) * (1 - math.exp(-(peek > 0 and 15 or 10) * dt))
+	local share = crouching and peek > 0 and math.min(math.round(peek / Config.CrouchDrop * 10) / 10, 1) or nil
+	if character:GetAttribute("Peek") ~= share then
+		character:SetAttribute("Peek", share)
+	end
+	humanoid.HipHeight = stand - (math.abs(drop) > 0.004 and drop or 0)
 	local gulp = character:GetAttribute("Breath") or 0 -- water, coffee
 	if gulp > (swallowed[character] or 0) then
 		breath += gulp - (swallowed[character] or 0)

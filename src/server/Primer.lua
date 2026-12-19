@@ -402,6 +402,9 @@ local GO = {
 		end
 		return wayIn(player, best), "Lockpicks"
 	end,
+	Lalo = function()
+		return require(game:GetService("ReplicatedStorage").Shared.Motors).Lalo.Bay + Vector3.new(22, 0, 0), "Car repair"
+	end,
 	Nando = function()
 		local yard = workspace:FindFirstChild("ChopShop")
 		return yard and yard:FindFirstChild("Nando") and yard.Nando.Position, "Nando"

@@ -1013,10 +1013,10 @@ local function tireShop(f, c)
 		local light = Instance.new("PointLight")
 		light.Range, light.Brightness, light.Color, light.Parent = 18, 0.6, rgb(236, 240, 226), low
 	end
-	prop(m, "EngineHoist", c * at(-2, 0, 6) * turn(0.5), nil, true)
+	prop(m, "EngineHoist", c * at(16.75, 0, 6) * turn(0.5), nil, true)
 	prop(m, "ToolChest", c * at(27, 0, 11) * turn(-pi / 2), nil, true)
 	prop(m, "ToolChest", c * at(-6, 0, 13.4) * turn(pi), nil, true)
-	T.car(f, c * at(18.75, 0, 1) * turn(0.04))
+	T.car(f, at(-297, CURB, -130) * turn(0.3)) -- out back in the yard: the middle bay is Lalo's, the north one has the job's car
 	for k = 0, 9 do -- the racks along the back
 		tires(f, c * at(-27 + k * 3, 0, D / 2 - 2.2), rng:NextInteger(3, 7))
 	end
@@ -1027,7 +1027,7 @@ local function tireShop(f, c)
 	local board = deco(m, V(34, 3.4, 0.25), c * at(-4, 12.4, -D / 2 - 0.15), rgb(164, 42, 34), M.Wood)
 	words(board, "LLANTAS   TIRES", rgb(240, 204, 86), Enum.Font.Oswald)
 	local small = deco(m, V(15, 2.4, 0.2), c * at(21, 12.4, -D / 2 - 0.15), rgb(222, 212, 190), M.Wood)
-	words(small, "USED & NEW  FLATS FIXED", rgb(150, 40, 32), Enum.Font.Oswald)
+	words(small, "MECÁNICO  AUTO REPAIR", rgb(150, 40, 32), Enum.Font.Oswald)
 	-- a tower of tires by the street, the top one painted
 	local tower = c * at(-27, 0, -D / 2 - 12)
 	tires(f, tower, 8)

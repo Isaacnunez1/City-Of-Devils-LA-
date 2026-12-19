@@ -471,7 +471,7 @@ function Combat.init()
 	end)
 
 	-- pitch, lean and aiming: only how you look to other people (and which side you lean out)
-	Remotes.Stance.OnServerEvent:Connect(function(player, pitch, lean, aiming, yaw, shoulder)
+	Remotes.Stance.OnServerEvent:Connect(function(player, pitch, lean, aiming, yaw, shoulder, peek)
 		local character = player.Character
 		if not character or type(pitch) ~= "number" or type(lean) ~= "number" or type(aiming) ~= "boolean" or pitch ~= pitch or lean ~= lean then
 			return
@@ -482,6 +482,8 @@ function Combat.init()
 		yaw = type(yaw) == "number" and yaw == yaw and math.clamp(yaw, -3.2, 3.2) or 0
 		character:SetAttribute("Yaw", math.round(yaw * 20) / 20)
 		character:SetAttribute("Shoulder", shoulder == true or nil)
+		peek = type(peek) == "number" and peek > 0 and character:GetAttribute("Crouching") and math.min(math.round(peek / Config.CrouchDrop * 10) / 10, 1) or nil
+		character:SetAttribute("Peek", peek)
 	end)
 
 	task.spawn(function()

@@ -111,8 +111,8 @@ local function publicList()
 	end
 	for _, boss in CollectionService:GetTagged("JobBoss") do
 		local p, job = where(boss), Work.Jobs[boss:GetAttribute("Job") or ""]
-		if p and job then
-			add("Hiring", "clipboard", p, "Work as a " .. tostring(job.Name or "hand"))
+		if p and job and job.Boss ~= "Lalo" then -- his garage is on the map already (Shared.Atlas)
+			add("Hiring", "clipboard", p, "Work as a " .. tostring(job.Title or "hand"))
 		end
 	end
 	return list

@@ -71,6 +71,7 @@ Atlas.Places = {
 	{ "Ray's Autos", "car", 13, 30, "Cars for sale" },
 	{ "Paquetería", "box", 31, 52, "Beto: packages, cash for running them" },
 	{ "Nando's Tires", "gear", -107, -118, "Chop shop out back. He buys hot cars" },
+	{ "Lalo's Garage", "gear", -240, -140, "Car repair. Drive into the open bay. He's hiring too" },
 	{ "Rust St Warehouse", "lock", -181, -95, "Warehouse units for rent" },
 	{ "Chuy", "gear", 28, 125, "Back of the Diablo Mart. Knock on the steel door" },
 	{ "Police substation", "badge", -153, -175, "Flats substation" },

@@ -22,6 +22,7 @@ local Shared = ReplicatedStorage.Shared
 local Ballistics = require(Shared.Ballistics)
 local Items = require(Shared.Items)
 local Motion = require(Shared.Motion)
+local Config = require(Shared.Config)
 local Weapons = require(Shared.Weapons)
 local Audio = require(script.Parent.Audio)
 local Bodies = require(script.Parent.Bodies)
@@ -217,6 +218,72 @@ local function passes()
 	return { player.Character, Fx.folder, camera, ride() }
 end
 
+-- Cover. Crouched behind a car (or a low wall) with a gun out, your body hides you. Aim or shoot and you
+-- come up just far enough to see over it (Client.Movement reads Guns.peek); if it's too tall for that you
+-- lean out at the side that's open. Let go and you're back down.
+local COVER, SIDESTEP, SILL = 4.6, 0.9, 1.35 -- how near it has to be, how far you lean, and how much higher a foot on the car's sill gets you
+local TUCKED = 0.95 -- how far beside your head the camera sits then (over the shoulder)
+local EYES = 1.45 -- how far your head is above your hips
+local tuck = 0
+local covered -- { Up = studs to come up, Side = -1 or 1, Low = you can see over it standing up }
+local function isCar(part)
+	local at = part
+	while at and at ~= workspace do
+		if at.Name == "CurbCar" or at.Name == "ParkedCar" or at.Name == "Cars" and at.Parent == workspace then
+			return true
+		end
+		at = at.Parent
+	end
+	return false
+end
+local function blocked(from, way, far)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = passes()
+	local hit = workspace:Raycast(from, way * far, params)
+	if hit and isCar(hit.Instance) then -- (a car's body is only a picture to walk into, but not to shoot into)
+		return hit
+	elseif not hit or not hit.Instance.CanCollide then
+		return nil
+	end
+	local model = hit.Instance:FindFirstAncestorOfClass("Model")
+	return not (model and model:FindFirstChildOfClass("Humanoid")) and hit or nil
+end
+local function findCover(head, crouched)
+	local way = camera.CFrame.LookVector
+	way = V3(way.X, math.max(way.Y, -0.12), way.Z).Unit
+	-- where your eyes are when you aren't coming up, from the ground (your body is always a little behind)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local under = RaycastParams.new()
+	under.FilterDescendantsInstances = { character }
+	local floor = root and workspace:Raycast(root.Position, V3(0, -7, 0), under)
+	if not floor then
+		return nil
+	end
+	local eyes = floor.Position.Y + (character:GetAttribute("StandHeight") or 3.3) + EYES - (crouched and Config.CrouchDrop or 0)
+	local base = V3(head.Position.X, eyes, head.Position.Z)
+	local front = blocked(base, way, COVER) or blocked(base - V3(0, 0.3, 0), way, COVER)
+	if not front then
+		return nil
+	end
+	local car = isCar(front.Instance)
+	local most = (crouched and Config.CrouchDrop or 0) + (car and SILL or 0)
+	local right = camera.CFrame.RightVector
+	local eye = over and right * TUCKED + V3(0, 0.3, 0) -- over the shoulder your view has to clear it too
+	for up = 0.15, most, 0.1 do
+		local at = base + V3(0, up, 0)
+		if not blocked(at, way, COVER) and not blocked(at - V3(0, 0.22, 0), way, COVER) and not (eye and blocked(at + eye, way, COVER + 1)) then
+			return { Up = math.min(up + 0.08, most), Low = true, Eyes = eyes }
+		end
+	end
+	for _, side in { 1, -1 } do
+		if not blocked(base, right * side, SIDESTEP + 0.3) and not blocked(base + right * side * SIDESTEP, way, COVER) then
+			return { Side = side, Low = car }
+		end
+	end
+	return { Low = car or not blocked(base + V3(0, most + 1.2, 0), way, COVER) }
+end
+
 local function rootVelocity()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	return root and not ride() and root.AssemblyLinearVelocity or Vector3.zero -- in a car you sit still
@@ -384,8 +451,8 @@ local function fire(now)
 	if gun.look.Melee then
 		return now >= gun.ready and swing(now)
 	end
-	if run > 0.35 or wall > 0.6 then
-		return false
+	if run > 0.35 or wall > 0.6 or covered and covered.Up and player.Character.Head.Position.Y < covered.Eyes + covered.Up - 0.3 or covered and covered.Side and math.abs(lean) < 0.75 then
+		return false -- (still coming out from behind the car)
 	end
 	if gun.step then
 		if not gun.look.Reload.Each or gun.mag <= 0 then
@@ -548,6 +615,7 @@ local function draw(tool)
 	end
 	gun.connection = tool.AttributeChanged:Connect(check)
 	up, aim, run, wall, lean, roll = 0, 0, 0, 0, 0, 0
+	Guns.peek, covered = 0, nil
 	aimSpring.p, aimSpring.v = Vector3.zero, Vector3.zero
 	climb, owed, reloadPose = Vector2.zero, Vector2.zero, HOME
 	camera = workspace.CurrentCamera
@@ -661,7 +729,7 @@ local function step(dt)
 	if not busy then
 		if wantFire then
 			wantFire = false
-			if not fire(now) and not look.Auto and now < gun.ready and gun.ready - now < 0.12 then
+			if not fire(now) and (covered and (covered.Up or covered.Side) and now - pressedAt < 0.6 or not look.Auto and now < gun.ready and gun.ready - now < 0.12) then
 				wantFire = held -- a click a hair early still counts
 			end
 		elseif held and look.Auto and now - pressedAt > TAP and pressedAt > busyAt + 0.15 then
@@ -685,6 +753,16 @@ local function step(dt)
 			Audio.play("Gear", view.parts.Frame.part, { Vol = 0.5 })
 		end
 	end
+	local face = character:FindFirstChild("Head")
+	covered = face and not look.Melee and not ride() and findCover(face, crouched) or nil
+	local popped = wantAim or held or wantFire or now - gun.firedAt < 0.7
+	local rise = covered and covered.Up and popped and not busy and not moving and covered.Up or 0
+	if rise > 0 and Guns.peek > 0 and math.abs(rise - Guns.peek) < 0.25 then
+		rise = math.max(rise, Guns.peek) -- don't bob up and down over a bump in the hood
+		covered.Up = rise
+	end
+	Guns.peek = rise
+	tuck = ease(tuck, rise > 0 and 1 or 0, 9, dt)
 	local quick = 0.2 / handling.AimTime
 	aimSpring.k, aimSpring.d = 420 * quick * quick, 36 * quick
 	aim = settle(aimSpring, dt, V3(aimed and wall < 0.5 and 1 or 0, 0, 0)).X
@@ -692,6 +770,9 @@ local function step(dt)
 	run = ease(run, sprinting and not moving and 1 or 0, 8 / weight ^ 0.5, dt)
 	low = ease(low, crouched and 1 or 0, 9, dt)
 	local leanGoal = aimed and (leanRight and 1 or 0) - (leanLeft and 1 or 0) or 0
+	if leanGoal == 0 and covered and covered.Side and popped and not busy and not moving then
+		leanGoal = covered.Side
+	end
 	lean = ease(lean, leanGoal, 8, dt)
 
 	-- the kick goes into your aim, then your arms bring most of it back down
@@ -767,7 +848,7 @@ local function step(dt)
 	end
 	local head = character:FindFirstChild("Head")
 	if over and head then -- over your right shoulder, closer in while you aim, never through a wall
-		local want = final * CF(2.3, 0.55, -1.1 * steady)
+		local want = final * CF(2.3 - (2.3 - TUCKED) * tuck, 0.55 - 0.15 * tuck, -1.1 * steady)
 		local from = head.Position + V3(0, 0.4, 0)
 		local params = RaycastParams.new()
 		params.FilterDescendantsInstances = passes()
@@ -791,7 +872,11 @@ local function step(dt)
 	params.FilterDescendantsInstances = passes()
 	local long = math.max(-look.Muzzle.Z - look.Hip.Z * 1, 2.2) + 0.25
 	local hit = workspace:Raycast(over and head and head.Position or final.Position, final.LookVector * long, params)
-	wall = ease(wall, hit and not look.Melee and hit.Instance.CanCollide and clamp((long - hit.Distance) / (long * 0.4), 0, 1) or 0, 11 / weight ^ 0.4, dt)
+	local tight = hit and not look.Melee and hit.Instance.CanCollide and clamp((long - hit.Distance) / (long * 0.4), 0, 1) or 0
+	if covered and (covered.Low or covered.Side) then
+		tight = math.min(tight, 0.25) -- a car or a low wall: the gun stays pointed where you look
+	end
+	wall = ease(wall, tight, 11 / weight ^ 0.4, dt)
 
 	-- the gun: it's heavier than your eyes, so it follows them
 	local sw = settle(sway, dt, V3(turn.X, turn.Y, 0), weight)
@@ -883,7 +968,7 @@ local function step(dt)
 
 	if now - lastStance > 0.1 then
 		lastStance = now
-		remotes.Stance:FireServer(pitch, math.abs(lean) < 0.05 and 0 or lean, aimed, nil, over == true)
+		remotes.Stance:FireServer(pitch, math.abs(lean) < 0.05 and 0 or lean, aimed, nil, over == true, Guns.peek)
 	end
 end
 RunService:BindToRenderStep("GunView", Enum.RenderPriority.Camera.Value + 1, step)

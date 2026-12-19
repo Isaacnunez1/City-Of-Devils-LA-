@@ -168,6 +168,8 @@ Primer.Pages = {
 	{ Id = "cars", Title = "Cars", Open = "car", Text = {
 		"Ray's Autos sells cars, and brings yours to you when you text him.",
 		"Strangers' cars can be broken into and hotwired. Nando at the chop shop pays for them, if you aren't followed.",
+		"A beat up car loses power, smokes, then dies. Drive it into the open bay at Lalo's, get out and talk to him. He fixes any car, for cash.",
+		{ "If it doesn't start anymore, text Ray. He tows it to you fixed.", Go = "Lalo", Say = "Take me to Lalo's garage" },
 		"Your trunk holds what your pockets can't.",
 	} },
 }
@@ -182,10 +184,11 @@ Primer.Hints = {
 	Knock = { Text = "Somebody's behind it. Knock and see if they open." },
 	Dealer = { Text = "Guns and rounds. He moves around." },
 	Ray = { Text = "Cars. He brings yours when you text him." },
+	Lalo = { Text = "Fixes cars. Pull into the bay first." },
 	Mirror = { Tag = "Mirror", Text = "Change your face, skin and build." },
 }
 Primer.ByText = { -- object text on the prompt -> hint kind
-	Beto = "Beto", Chuy = "Chuy", ["Steel door"] = "Knock", Ray = "Ray", ["Black Market"] = "Dealer", Lefty = "Dealer", Mirror = "Mirror",
+	Beto = "Beto", Chuy = "Chuy", ["Steel door"] = "Knock", Ray = "Ray", Lalo = "Lalo", ["Black Market"] = "Dealer", Lefty = "Dealer", Mirror = "Mirror",
 }
 
 return Primer

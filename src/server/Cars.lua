@@ -534,6 +534,10 @@ local function getIn(player, car, index)
 	local seat = car.seats[index]
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if car.strip then
+		Remotes.notify(player, "Somebody's working on it.")
+		return
+	end
 	if riding[player] or seat.who or not humanoid or humanoid.Health <= 0 or humanoid.Sit or player:GetAttribute("Jailed") or player:GetAttribute("CarryingBox") then
 		return
 	elseif player:GetAttribute("Hauling") then
@@ -1117,6 +1121,7 @@ end
 Cars.onWreck = function() end -- (car) the engine just died for good (Server.Traffic, Server.Patrol)
 Cars.onCrash = function() end -- (car, studs a second it lost)
 
+local hinted = setmetatable({}, { __mode = "k" })
 function Cars.hurt(car, amount, how) -- how = "shot" or "crash"
 	local record = car.record
 	local before = record.Hurt or 0
@@ -1126,6 +1131,11 @@ function Cars.hurt(car, amount, how) -- how = "shot" or "crash"
 	record.Hurt = math.min(before + amount, 100)
 	car.model:SetAttribute("Hurt", math.floor(record.Hurt))
 	wear(car)
+	local driver = car.seats[1].who
+	if driver and before < Motors.Damage.Weak and record.Hurt >= Motors.Damage.Weak and record.Hurt < 100 and not hinted[driver] then
+		hinted[driver] = true -- once each time they play
+		Remotes.notify(driver, "It's losing power. Lalo on Rust St fixes cars.")
+	end
 	if record.Hurt < 100 then
 		return
 	end
@@ -1148,11 +1158,14 @@ function Cars.hurt(car, amount, how) -- how = "shot" or "crash"
 	task.spawn(Cars.onWreck, car)
 end
 
-function Cars.fix(car)
-	car.record.Hurt, car.burning, car.record.Smashed, car.record.Wired = nil, nil, nil, nil
-	car.model:SetAttribute("Smashed", nil)
-	car.model:SetAttribute("Wired", nil)
-	car.model:SetAttribute("Hurt", nil)
+function Cars.fix(car, left) -- left = how beat up it stays (Server.Mechanic's half job: the engine, not the window)
+	car.record.Hurt, car.burning = left, nil
+	car.model:SetAttribute("Hurt", left)
+	if not left then
+		car.record.Smashed, car.record.Wired = nil, nil
+		car.model:SetAttribute("Smashed", nil)
+		car.model:SetAttribute("Wired", nil)
+	end
 	car.model:SetAttribute("Burning", nil)
 	wear(car)
 end

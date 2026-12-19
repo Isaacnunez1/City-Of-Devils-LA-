@@ -163,6 +163,21 @@ return {
 	Mph = 0.78, -- studs a second to what the dash says
 	PryTime = 8, -- seconds to get into somebody's trunk
 	Hurts = 17, -- hitting somebody faster than this does damage
+	Lalo = { -- the mechanic at Rust St Llantas (Server.Mechanic)
+		Bay = V(-256, 0.65, -140), Stand = V(-250.5, 0.65, -131.2), Front = 25, -- the middle of his bay, where he waits, how far out front of it still counts
+		Seconds = 12, HalfPay = 0.5, HalfLeft = 38, -- how long it takes, and "just make it run": what share of the price, how beat up it stays
+		Hello = { "Who'd you hit? Don't tell me.", "I've seen worse. Not today, but I have.", "You drive like my cousin. He walks now." },
+		Pull = "Kill the engine, get out, come talk to me.",
+		None = { "Bring it in. This door right here.", "I fix cars. You need a car for that.", "Pull it into the bay, then we talk." },
+		Out = "Everybody out of it first. I'm not lifting you too.",
+		Busy = "Let me finish this one.",
+		Fire = "It's on fire! Get it away from my shop!",
+		Fine = "Nothing wrong with that %s. Save your money.",
+		Short = "It's $%d. Come back when you got it.",
+		Start = { "Alright. Stand back, watch your eyes.", "Give me a minute. Don't touch the tools.", "Let me see what you did to it." },
+		Done = { "There. Like it never happened.", "Good as new. Newer than new.", "All yours. Try the brakes this time." },
+		Half = { "It runs. It's still ugly.", "That'll hold. Don't hit anything." },
+	},
 	Ray = {
 		Hello = { "Everything on this lot runs. Today.", "No test drives. Last guy's still test driving.", "You want a warranty? Drive slower." },
 		Sold = { "She's yours. Keys are in it.", "No refunds. I mean that.", "Title's clean. Cleaner than the seats." },
