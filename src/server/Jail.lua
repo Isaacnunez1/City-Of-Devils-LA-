@@ -880,6 +880,10 @@ local function live(one) -- walks around, stands around, goes where the schedule
 			task.wait()
 			continue
 		end
+		if phase and phase.Is == "Yard" and Jail.rec and Jail.rec(one) then -- (Server.Rec: the iron, a game, their people)
+			task.wait(rng:NextNumber(0.5, 2))
+			continue
+		end
 		local goal, _, seatPart = where(one)
 		local seen = phase
 		if seatPart then -- walk up behind it, sit, and stay till the schedule moves on

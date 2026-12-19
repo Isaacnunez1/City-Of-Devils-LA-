@@ -20,6 +20,7 @@ local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Audio = require(script.Parent.Audio)
 local Fx = require(script.Parent.Fx)
 local Settings = require(script.Parent.Settings)
+local Workouts = require(script.Parent.Workouts)
 
 local models = ReplicatedStorage:WaitForChild("GunModels")
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -419,6 +420,7 @@ local function add(character)
 	local gone
 	gone = root.AncestryChanged:Connect(function()
 		if not root:IsDescendantOf(workspace) then
+			Workouts.gone(person)
 			people[character] = nil
 			gone:Disconnect()
 		end
@@ -555,12 +557,17 @@ local function gaze(person, now)
 	return clamp(yaw, -1.1, 1.1), clamp(math.atan2(to.Y, V3(to.X, 0, to.Z).Magnitude), -0.4, 0.4)
 end
 
+local tools = { resting = resting, setPose = setPose, stretch = stretch, ends = ends, rig = rig, stance = stance, ease = ease }
+
 RunService.PreSimulation:Connect(function(dt)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local far, now = Settings.level().People, os.clock()
 	for character, person in people do
 		local root, humanoid = person.root, person.humanoid
 		if root.Parent and humanoid.Health > 0 and (root.Position - eye).Magnitude < far then
+			if Workouts.draw(person, tools, dt) then -- a set of something: the whole body is busy
+				continue
+			end
 			local tool = character:FindFirstChildOfClass("Tool")
 			local armed = tool ~= nil and tool:GetAttribute("IsWeapon") == true
 			if armed and not person.right then

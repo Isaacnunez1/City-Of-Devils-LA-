@@ -184,7 +184,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local back = need < Config.NeedLow and 0.5 or 1 -- you don't catch it as fast either
 	local bag = player:GetAttribute("Bag") or 0 -- pounds of duffel bag in your left hand (Server.Inventory)
 	local lugging = 1 + bag / Config.Duffel.Breath -- running with it takes it out of you
-	breath = math.clamp(breath + (running and -dt / Config.StaminaSeconds * wired * lugging or dt / Config.StaminaRecoverSeconds * back), 0, Moving.cap)
+	breath = math.clamp(breath + (running and -dt / (Config.StaminaSeconds * (1 + (player:GetAttribute("Wind") or 0))) * wired * lugging or dt / Config.StaminaRecoverSeconds * back), 0, Moving.cap)
 	if character:GetAttribute("Sprinting") ~= running then
 		character:SetAttribute("Sprinting", running)
 	end

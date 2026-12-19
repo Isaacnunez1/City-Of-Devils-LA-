@@ -5,9 +5,7 @@
 	  wherever you stand: the odds fall off with distance from the rim. "Run one" at the chalk
 	  wall (part ScoreWall) starts a game to County.Yard.Hoop.To against an inmate (Jail.borrow),
 	  by ones, possession changing every shot; the score is chalked on the wall.
-	- Weights: curls at the dumbbells (part Dumbbells), pull-ups (part PullUpBar). Every set counts
-	  in data.Lift; every Lift.Every sets add Lift.Step to your punches (player attribute Strong,
-	  used by Server.Brawl), up to Lift.Most.
+	- The weights are Server.Muscle.
 	- Handball (part HandballSpot): a rally against the wall, Remotes.Yard "hit" to send it back
 	  (character attribute Rally while it's on). The best rally is chalked on the wall (part
 	  HandballBoard), for this server.
@@ -19,7 +17,6 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local County = require(ReplicatedStorage.Shared.County)
-local Data = require(script.Parent.Data)
 local Jail = require(script.Parent.Jail)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
@@ -138,8 +135,8 @@ local function give(player) -- the ball in their hands
 	return true
 end
 
--- Moves the ball along an arc from a to b, and waits till it's there.
-local function arc(a, b, seconds, high)
+-- Moves a ball along an arc from a to b, and waits till it's there. (Server.Rec has its own ball.)
+function Yard.arc(ball, a, b, seconds, high)
 	ball.Anchored = true
 	local start = os.clock()
 	while true do
@@ -151,6 +148,9 @@ local function arc(a, b, seconds, high)
 		end
 		RunService.Heartbeat:Wait()
 	end
+end
+local function arc(a, b, seconds, high)
+	Yard.arc(ball, a, b, seconds, high)
 end
 
 local function bounceOut()
@@ -345,58 +345,6 @@ local function shoot(player)
 	rest(landed)
 end
 
--- Weights -------------------------------------------------------------------------------------
-local function strong(player)
-	local data = Data.get(player)
-	local sets = data and data.Lift or 0
-	player:SetAttribute("Strong", math.min(math.floor(sets / Y.Lift.Every) * Y.Lift.Step, Y.Lift.Most))
-end
-
--- stand = where your feet go for this lift, in the part's frame, facing its +X
-local function lift(part, verb, pose, stand)
-	local prompt = Use.prompt(part, verb, "", Y.Lift.Hold)
-	prompt.MaxActivationDistance = 6
-	prompt.PromptButtonHoldBegan:Connect(function(player)
-		if Jail.inside(player) then
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			if root then
-				-- step up to it: under the bar, in front of the rack
-				local spot = (part.CFrame * stand).Position
-				spot = Vector3.new(spot.X, root.Position.Y, spot.Z)
-				Security.allowTeleport(player, 2)
-				player.Character:PivotTo(CFrame.lookAt(spot, spot + part.CFrame.RightVector))
-			end
-			act(player, pose)
-		end
-	end)
-	prompt.PromptButtonHoldEnded:Connect(function(player)
-		if player.Character and player.Character:GetAttribute("Act") == pose then
-			act(player, nil)
-		end
-	end)
-	local last = {}
-	Use.on(prompt, part, function(player)
-		local data = Data.get(player)
-		if not data or not Jail.inside(player) or os.clock() - (last[player] or 0) < Y.Lift.Hold * 0.85 then
-			return
-		end
-		if not open() then
-			Remotes.notify(player, L.Shut)
-			return
-		end
-		last[player] = os.clock()
-		local was = player:GetAttribute("Strong") or 0
-		data.Lift = (data.Lift or 0) + 1
-		strong(player)
-		local now = player:GetAttribute("Strong") or 0
-		if now > was then
-			Remotes.notify(player, now >= Y.Lift.Most and L.Strongest or L.Stronger)
-		else
-			Remotes.notify(player, L.Set:format(data.Lift))
-		end
-	end)
-end
-
 -- Handball ------------------------------------------------------------------------------------
 local function handball(spot, face)
 	local prompt = Use.prompt(spot, "Play handball", "", 0)
@@ -507,10 +455,6 @@ local function hit(player)
 end
 
 -- Setup ----------------------------------------------------------------------------------------
-function Yard.setup(player)
-	strong(player)
-end
-
 function Yard.init()
 	local jail = workspace.City:FindFirstChild("Jail")
 	place = jail and jail:FindFirstChild("Games")
@@ -556,11 +500,7 @@ function Yard.init()
 		board()
 	end
 	for _, part in place:GetChildren() do
-		if part.Name == "Dumbbells" then
-			lift(part, "Curls", "Curl", CFrame.new(1.6, 0, 0))
-		elseif part.Name == "PullUpBar" then
-			lift(part, "Pull-ups", "Bar", CFrame.new(0, 0, 0))
-		elseif part.Name == "HandballSpot" and place:FindFirstChild("HandballBoard") then
+		if part.Name == "HandballSpot" and place:FindFirstChild("HandballBoard") then
 			handball(part, place.HandballBoard)
 			chalk(place.HandballBoard, "BEST RALLY\n-")
 		end

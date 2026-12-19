@@ -55,12 +55,10 @@ return {
 	-- The yard (Server.Yard, places from JailBuilder J.games): no stakes, bragging rights only.
 	-- Hoop: one ball, shoot from where you stand (Remotes.Yard "shoot"); odds fall off with distance.
 	-- A game to To against an inmate, by ones, possession changes every shot, chalked on the wall.
-	-- Lift: a set of curls or pull-ups; every Every sets adds Step to your punches, up to Most (saved
-	-- as data.Lift, player attribute Strong). Handball: a rally against the wall, each return faster.
+	-- Handball: a rally against the wall, each return faster.
 	Yard = {
 		Open = { Yard = true, Free = true },
 		Hoop = { To = 7, Best = 0.78, Worst = 0.12, Drop = 0.028, Them = 0.45, Leave = 60, Turn = 3 },
-		Lift = { Hold = 6, Every = 10, Step = 0.02, Most = 0.2 },
 		Handball = { Out = 0.5, Back = 0.55, Window = 1.3, Faster = 0.04, Least = 0.55 },
 		Lines = {
 			Shut = "Yard's closed.",
@@ -72,11 +70,38 @@ return {
 			Won = { "Good game. Don't tell nobody.", "Run it back tomorrow." },
 			Lost = { "Seven. Go sit down.", "Come back when you got a jumper." },
 			Quit = "Ball don't lie. You walked off.",
-			Set = "Set done. %d so far.",
-			Stronger = "You're getting stronger. Hands hit harder now.",
-			Strongest = "That's about as strong as you'll get in here.",
 			Rally = "Rally of %d.",
 			Record = "Rally of %d. That's the best on the wall.",
+		},
+	},
+
+	-- Yard time for the inmates (Server.Rec): sets on the iron pile, a pick-up game, their group's table.
+	Rec = {
+		Sets = { 2, 4 }, Reps = { 6, 12 }, Rest = { 5, 11 },
+		Stay = { 50, 110 }, -- seconds at their table
+		Quiet = { 4, 12 }, -- seconds between conversations at a table
+		Team = 4, Game = { 60, 140 }, -- on the court, and for how long
+		HitOdds = 0.3, HitAfter = { 45, 160 }, -- somebody gets stuck: how often per yard time, and when
+		Down = 22, Healing = 200, Bed = 3.1, -- seconds on the ground, then in the infirmary
+		Stab = { "That's from %s.", "You knew this was coming.", "Nobody saw nothing." },
+		Grunt = { "One more. One more.", "Light weight.", "Whew. That's it, that's it.", "Rack it, rack it.", "You next.", "I'm bigger than when I came in." },
+		Made = { "Cash!", "All day.", "Too easy.", "You can't guard me.", "Buckets." },
+		Missed = { "Off!", "That rim's crooked.", "Get the board!", "Brick!", "Pass the ball, man!" },
+		Talk = { -- one line each, around the table
+			{ "My court date got moved again.", "Again? That's three times.", "My lawyer says be patient. He goes home at night.", "Ha. That's cold." },
+			{ "You hear about the tier last night?", "I heard the keys. I stayed asleep.", "Smart.", "Nobody saw nothing, right?", "Nobody ever does." },
+			{ "First thing I'm doing when I'm out? Tacos.", "From where?", "The truck on Sereno. Six of them. Sitting on the curb.", "Don't do that to me, man. I'm eating bread and beans." },
+			{ "My daughter turned five yesterday.", "For real? You call her?", "Ten minutes. She sang to me.", "That's good, man. That's real good." },
+			{ "They tossed my cell again.", "They find anything?", "They found my good soup.", "That's a crime right there." },
+			{ "Who's got the court?", "Those guys. They been out there an hour.", "None of them can shoot.", "You can't either." },
+			{ "Watch that CO by the gate.", "The new one?", "He writes everything down.", "Then don't give him nothing to write." },
+			{ "How much time you got left?", "Enough.", "That's not a number.", "That's why I said it like that." },
+			{ "My cousin sent pictures of the block.", "It look the same?", "They painted over the mural.", "Nah. That was up since we were kids." },
+			{ "You benching today?", "My shoulder's messed up.", "Your shoulder's been messed up since you got here.", "It's a long injury!" },
+			{ "Somebody's looking at us.", "Let them look.", "I don't like how he's looking.", "Nobody moves till I say." },
+			{ "Judge gave him eight.", "Eight? For that?", "He had the wrong lawyer.", "He had the free one." },
+			{ "When I get out, I'm done. No more.", "You said that last time.", "Last time I was lying.", "We'll see you in the spring, then." },
+			{ "It's gonna rain.", "How you know?", "My knee knows.", "Your knee said that in August." },
 		},
 	},
 

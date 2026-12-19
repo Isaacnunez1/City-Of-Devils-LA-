@@ -20,6 +20,7 @@ local County = require(ReplicatedStorage.Shared.County)
 local Brawl = require(script.Parent.Brawl)
 local Dialog = require(script.Parent.Dialog)
 local Jail = require(script.Parent.Jail)
+local Muscle = require(script.Parent.Muscle)
 local Remotes = require(script.Parent.Remotes)
 local Trouble = require(script.Parent.Trouble)
 
@@ -238,26 +239,11 @@ function SCENES.Pushups(near)
 	note("push-ups " .. one.who.Name)
 	Trouble.hold(one)
 	one.stop = nil
-	local root = one.person.root
-	local stand = root.CFrame
-	local flat = CFrame.fromMatrix(one.person:feet() + Vector3.new(0, 1.15, 0), -stand.RightVector, stand.LookVector, Vector3.yAxis) -- face down
-	one.person:lie(flat, stand)
-	one.person.model:SetAttribute("Act", "PushUp")
-	local n = rng:NextInteger(10, 18)
-	for i = 1, n do
-		for k = 1, 12 do
-			if not one.person:alive() or one.stop or not one.person.sitting then
-				break
-			end
-			root.CFrame = flat + Vector3.yAxis * (math.sin(k / 12 * math.pi) * 0.85)
-			task.wait(0.09)
-		end
-		if one.stop or not one.person:alive() then
-			break
-		end
-		if i == n - 3 then
-			one.person:say(pick(B.Rest))
-		end
+	Muscle.person(one.person, nil, rng:NextInteger(8, 16), function()
+		return one.stop
+	end)
+	if not one.stop and one.person:alive() then
+		one.person:say(pick(B.Rest))
 	end
 	one.person:stand()
 	one.person.model:SetAttribute("Act", nil)

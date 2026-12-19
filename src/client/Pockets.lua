@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Fitness = require(Shared.Fitness)
 local Items = require(Shared.Items)
 local Goods = require(Shared.Goods)
 local Threads = require(Shared.Threads)
@@ -335,10 +336,12 @@ local function tabButton(name, x)
 end
 local itemsTab = tabButton("Items", 16)
 local clothesTab = tabButton("Clothes", 118)
+local bodyTab = tabButton("Body", 220)
 make("Frame", { Size = UDim2.new(1, -32, 0, 1), Position = UDim2.fromOffset(16, 90), BackgroundColor3 = UIKit.LINE, BackgroundTransparency = 0.4, BorderSizePixel = 0 }, frame)
 
 local itemsPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1 }, frame)
 local clothesPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1, Visible = false }, frame)
+local bodyPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1, Visible = false }, frame)
 local itemGrid = grid(itemsPage, { Size = UDim2.new(1, -232, 1, 0) })
 local clothesList = UIKit.list(clothesPage, {})
 
@@ -636,13 +639,39 @@ function Pockets.draw()
 		button.BackgroundColor3 = on and UIKit.BLUE or CARD
 		button.Edge.Color = on and UIKit.HOT or UIKit.LINE
 	end
-	itemsPage.Visible, clothesPage.Visible = tab == "Items", tab == "Clothes"
+	itemsPage.Visible, clothesPage.Visible, bodyPage.Visible = tab == "Items", tab == "Clothes", tab == "Body"
 	if tab == "Items" then
 		drawItems()
-	else
+	elseif tab == "Clothes" then
 		drawClothes()
 	end
 end
+
+-- Your body: how strong you are, how long you can run, and a set of something wherever you're standing (Server.Muscle)
+local function bodyRow(y, name, attribute, note)
+	local row = UIKit.round(make("Frame", { Size = UDim2.new(1, 0, 0, 64), Position = UDim2.fromOffset(0, y), BackgroundColor3 = CARD }, bodyPage), 6)
+	UIKit.label(name, row, { Size = UDim2.new(0.5, 0, 0, 22), Position = UDim2.fromOffset(12, 6), FontFace = UIKit.BOLD, TextSize = 16 })
+	UIKit.label(note, row, { Size = UDim2.new(0.5, 0, 0, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), TextSize = 13, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Right })
+	local fill = bar(row, { Size = UDim2.new(1, -24, 0, 8), Position = UDim2.fromOffset(12, 40) })
+	local function set()
+		fill.Size = UDim2.fromScale(math.clamp((player:GetAttribute(attribute) or 0) / 100, 0.01, 1), 1)
+	end
+	set()
+	player:GetAttributeChangedSignal(attribute):Connect(set)
+end
+bodyRow(0, "Strength", "Strength", "How hard your hands hit")
+bodyRow(72, "Wind", "Lungs", "How long you can run")
+UIKit.label("Work out right where you are. It fades if you stop for long enough. Equipment builds you up faster.", bodyPage, { Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(2, 144), TextSize = 14, TextColor3 = UIKit.GREY })
+for i, kind in Fitness.Anywhere do
+	UIKit.button(Fitness.Kinds[kind].Name, UIKit.BLUE, bodyPage, { Size = UDim2.new(1 / 3, -8, 0, 44), Position = UDim2.new((i - 1) / 3, (i - 1) * 4, 0, 188), TextSize = 16 }).Activated:Connect(function()
+		frame.Visible = false
+		Remotes.Muscle:FireServer(kind)
+	end)
+end
+bodyTab.Activated:Connect(function()
+	tab = "Body"
+	Pockets.draw()
+end)
 
 itemsTab.Activated:Connect(function()
 	tab = "Items"

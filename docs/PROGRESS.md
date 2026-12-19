@@ -66,15 +66,15 @@ Life inside
 - [x] 13. Chow: talking, fights, food fights
 - [x] 14. Sit at another group's table: they make it an issue, then fight, shanks too
 - [ ] 15. Inmates carry hidden shanks; somebody sells them; sharpen a toothbrush in your own cell
-- [ ] 16. Yard: basketball with each other, working out, burpees, whole groups standing together, conversations you can read, hits that blow up into a shutdown
+- [x] 16. Yard: basketball with each other, working out, burpees, whole groups standing together, conversations you can read, hits that blow up into a shutdown
 - [ ] 17. A cellmate. You lie down to sleep, and the cell shuts
 - [x] 18. Showers: a room of their own, a lot more of them, everybody at once, shorts and a tank top, washing motions
 - [ ] 19. The jail about twice as big and easier to find your way in
 
 Getting stronger
-- [ ] 20. Real animations for pull-ups, barbells and weights; the bench press works
-- [ ] 21. Push-ups and burpees anywhere, the hole too
-- [ ] 22. Working out gives stamina and harder punches, with a cap; it stays with you outside and fades when you stop
+- [x] 20. Real animations for pull-ups, barbells and weights; the bench press works
+- [x] 21. Push-ups and burpees anywhere, the hole too
+- [x] 22. Working out gives stamina and harder punches, with a cap; it stays with you outside and fades when you stop
 
 Getting out, and the outside
 - [ ] 23. Bail that fits the crime (7 dead cops is not $10,000). Lawyers in tiers: public defender, about $10,000, about $30,000, each with its own odds

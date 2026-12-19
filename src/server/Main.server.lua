@@ -131,6 +131,8 @@ Wanted.init()
 Police.init()
 Jail.init()
 require(script.Parent.Yard).init() -- after the jail: it borrows its inmates
+require(script.Parent.Muscle).init() -- working out, here and anywhere
+require(script.Parent.Rec).init() -- the yard: what the inmates do out there
 require(script.Parent.Tables).init() -- after the jail too
 require(script.Parent.Inside).init() -- after the jail: its chow stools
 require(script.Parent.Hustle).init() -- after Inside: it wraps Jail.onRelease
@@ -216,7 +218,7 @@ local function onPlayerAdded(player)
 	end
 
 	Badge.setup(player)
-	require(script.Parent.Yard).setup(player)
+	require(script.Parent.Muscle).setup(player)
 	require(script.Parent.Tables).setup(player)
 	require(script.Parent.Inside).setup(player)
 	Holdup.setup(player)
