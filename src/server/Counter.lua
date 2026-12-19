@@ -9,7 +9,8 @@
 	    Sold = function(player, kind, price, n) after it, or nil,
 	    Sell = function(player) -> text on the sell button, or nil; OnSell = function(player),
 	  }
-	What you buy goes in your pockets, or on the ground in front of you (Server.Drops).
+	What you buy goes in your pockets or your bag, then in a crate in your arms (Server.Crates), or on the
+	ground in front of you (Server.Drops).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Goods = require(ReplicatedStorage.Shared.Goods)
+local Crates = require(script.Parent.Crates)
 local Drops = require(script.Parent.Drops)
 local Inventory = require(script.Parent.Inventory)
 local Remotes = require(script.Parent.Remotes)
@@ -51,7 +53,8 @@ local function give(player, kind, n)
 	if def.Kind == "Weapon" then
 		return Inventory.addWeapon(player, kind, def.StartAmmo)
 	end
-	return Inventory.addGoods(player, kind, n, def.Rounds) > 0
+	Crates.deliver(player, kind, n, def.Rounds)
+	return true
 end
 
 local function buy(player, kind, n, floor)
@@ -83,12 +86,9 @@ local function buy(player, kind, n, floor)
 			Remotes.notify(player, "You can't carry more than " .. Config.MaxWeapons .. " weapons. Drag it out of the window to set it down.")
 			return
 		end
-	else
-		n = math.min(n, Inventory.room(player, kind))
-		if n < 1 then
-			Remotes.notify(player, "Too heavy to carry. Drag it out of the window to set it on the floor.")
-			return
-		end
+	elseif Inventory.room(player, kind) < n and Inventory.box(player) and not Drops.canLay(player) then
+		Remotes.notify(player, "Your arms are full. Put that crate somewhere first.")
+		return
 	end
 	local price = item.Price * n
 	if not shop.Pay(player, price, "Bought " .. (n > 1 and n .. " x " or "") .. def.Name) then

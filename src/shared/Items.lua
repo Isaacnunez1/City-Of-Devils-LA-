@@ -299,6 +299,9 @@ local Items = {
 	-- A bag of cash. Only ever a stack of its own in storage or on the ground: { K = "Duffel", N = 1, B = id,
 	-- C = cash, D = dirty }. The one you carry is data.Bag (Server.Inventory), in your left hand.
 	Duffel = { Kind = "Good", Name = "Duffel bag", Weight = 3, Note = "Cash, in stacks. You carry it in your left hand: you can still shoot, one-handed" },
+	-- A backpack somebody took off, with everything still in it: { K = "Pack", N = 1, B = id, P = which one
+	-- (Threads), Items = {...} }. The one on your back is data.Pack plus Closet.Wear.Carry (Server.Crates).
+	Pack = { Kind = "Good", Name = "Backpack", Weight = 2, Note = "Everything you put in it is still in it" },
 	Parcel = { Kind = "Good", Name = "Sealed package", Weight = 2.5, Note = "Not yours to open", Look = { "Parcel", Color3.fromRGB(158, 122, 82) } },
 	Can = { Kind = "Good", Name = "Redline can", Weight = 1 },
 	Drum = { Kind = "Good", Name = "Redline drum", Weight = 400, Note = "55 gallons, sealed. It goes on a hand truck, never in your pockets" }, -- Server.Haul
@@ -315,15 +318,15 @@ local Items = {
 	HydroRack = { Kind = "Machine", Name = "Hydro rack", Price = 1450, Weight = 26, W = 8, D = 3, Power = 4, Grow = { Plants = 4, Speed = 1.5, Octane = 4, Auto = true, Scale = 0.52 }, Note = "Four plants. No soil, waters itself, faster" },
 	BoilerStill = { Kind = "Machine", Name = "Boiler Still", Price = 750, Weight = 22, W = 4, D = 2, Power = 2, Work = { Seconds = 10, Holds = 12, Octane = 5 }, Note = "Resin in, raw Redline out. +5 octane" },
 	ColumnRefinery = { Kind = "Machine", Name = "Column Refinery", Price = 2800, Weight = 26, W = 4, D = 3, Power = 5, Work = { Seconds = 5, Holds = 24, Octane = 10 }, Note = "Twice as fast. +10 octane" },
-	Cracker = { Kind = "Machine", Name = "Industrial Cracker", Price = 12500, Weight = 27, W = 12, D = 7, Power = 18, Work = { Seconds = 2, Holds = 60, Octane = 16 }, Only = "Warehouse", Note = "Warehouse only. Fast. +16 octane" },
+	Cracker = { Kind = "Machine", Name = "Industrial Cracker", Price = 12500, Weight = 27, W = 12, D = 7, Power = 18, Work = { Seconds = 2, Holds = 60, Octane = 16 }, Note = "Big and loud. Fast. +16 octane" },
 	MixingDrum = { Kind = "Machine", Name = "Mixing drum", Price = 900, Weight = 24, W = 6, D = 4, Power = 2, Work = { Seconds = 4, Holds = 24, Octane = 1 }, Note = "Raw and jugs in, a blend out" },
 	Press = { Kind = "Machine", Name = "Resin press", Price = 100, Weight = 12, W = 4, D = 3, Power = 2, Note = "Pods in, resin out" },
 	DrumFiller = { Kind = "Machine", Name = "Drum filler", Price = 1100, Weight = 22, W = 4, D = 4, Power = 2, Work = { Seconds = 30, Holds = 110 }, Note = "Pumps a blend, raw or cans into 55-gallon drums" },
 	CanningBench = { Kind = "Machine", Name = "Canning bench", Price = 80, Weight = 12, W = 6, D = 3, Power = 1, Note = "Fills empty cans with blend, raw or resin" },
 	Shelf = { Kind = "Machine", Name = "Metal shelf", Price = 90, Weight = 12, W = 4, D = 2, Power = 0, Holds = 60, Note = "Storage anybody can see" },
-	Stash = { Kind = "Machine", Name = "Floor stash", Price = 600, Weight = 10, W = 3, D = 3, Power = 0, Holds = 40, Hidden = true, Note = "Hidden under the boards. Holds cash too" },
-	FloorSafe = { Kind = "Machine", Name = "Floor safe", Price = 2400, Weight = 18, W = 3, D = 3, Power = 0, Holds = 120, Hidden = true, Note = "A steel box set in the floor under a rug. Holds cash too" },
-	Vault = { Kind = "Machine", Name = "Hidden vault", Price = 9000, Weight = 30, W = 4, D = 4, Power = 0, Holds = 400, Hidden = true, Only = "Warehouse", Note = "Warehouse only. A pit under the concrete with a steel lid" },
+	Stash = { Kind = "Machine", Name = "Floor stash", Price = 600, Weight = 10, W = 3, D = 3, Power = 0, Holds = 40, Hidden = true, Note = "Looks just like the floor you set it in. Holds cash too" },
+	FloorSafe = { Kind = "Machine", Name = "Floor safe", Price = 2400, Weight = 18, W = 3, D = 3, Power = 0, Holds = 120, Hidden = true, Note = "A steel box under a piece of your own floor. Holds cash too" },
+	Vault = { Kind = "Machine", Name = "Hidden vault", Price = 9000, Weight = 30, W = 4, D = 4, Power = 0, Holds = 400, Hidden = true, Note = "A pit under the floor. The lid looks like the floor around it" },
 	Filter = { Kind = "Machine", Name = "Carbon filter", Price = 450, Weight = 14, W = 2, D = 2, Power = 1, Note = "Eats most of the smell. Neighbors stop asking" },
 	Foam = { Kind = "Machine", Name = "Moving blanket", Price = 140, Weight = 10, W = 4, D = 1, Power = 0, Note = "Hang it up and the press gets quiet" },
 	Boxes = { Kind = "Fixture", Name = "Your boxes", W = 3, D = 3, Power = 0, Holds = 0 },

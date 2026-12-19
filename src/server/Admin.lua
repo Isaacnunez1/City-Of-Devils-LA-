@@ -4,6 +4,8 @@
 	A normal player poking these remotes is hard proof of a cheat tool -> ban.
 	Test tools (owner's playtest, Dec 18): release from jail, clear wanted, heal / get up,
 	test cash (logged in the ledger as admin money), and "Go to" a place. Every use is logged.
+	"give" hands out anything in the game (the Items page): guns, machines, goods, full drums on a hand
+	truck, clothes and cars, also a box truck loaded with drums. A test car replaces the last test car.
 ]]
 
 local Players = game:GetService("Players")
@@ -11,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Items = require(ReplicatedStorage.Shared.Items)
 local Remotes = require(script.Parent.Remotes)
 local Data = require(script.Parent.Data)
 local Security = require(script.Parent.Security)
@@ -135,6 +138,66 @@ local function placeNames()
 	return names
 end
 
+local function giveCar(admin, player, kind, loaded)
+	local Cars, Motors = mod("Cars"), require(ReplicatedStorage.Shared.Motors)
+	local data, def = Data.get(player), Motors.Kinds[kind]
+	if not data or not def then
+		return "No such car."
+	elseif player:GetAttribute("InCar") or player:GetAttribute("Inside") or player:GetAttribute("Jailed") then
+		return "Go stand outside, on foot, then try again."
+	end
+	local record = Cars.give(player, kind)
+	if not record then
+		return "There's no road close enough for that."
+	end
+	if loaded and def.Cargo then
+		for _ = 1, Config.Port.Load do
+			table.insert(record.Drums, 95)
+		end
+		Cars.showDrums(Cars.out[player])
+	end
+	return def.Name .. (loaded and ", full of drums," or "") .. " is right by you."
+end
+
+local function give(admin, player, what, count)
+	local data = Data.get(player)
+	if not data then
+		return "They're still loading."
+	end
+	count = math.clamp(math.floor(count), 1, 50)
+	local car = what:match("^Car:(%a+)$")
+	if car then
+		return giveCar(admin, player, car == "BoxFull" and "Box" or car, car == "BoxFull")
+	end
+	local thread = what:match("^Thread:(%w+)$")
+	if thread then
+		local item = require(ReplicatedStorage.Shared.Threads).Items[thread]
+		if not item or item.Duty or player:GetAttribute("Jailed") or player:GetAttribute("OnDuty") then
+			return "They can't wear that right now."
+		end
+		mod("Looks").lose(player, item.Slot)
+		mod("Stores").find(player, thread)
+		return item.Name .. ", on you."
+	end
+	local def = Items[what]
+	if not def or def.Kind == "Fixture" or what == "Pack" then
+		return "No such thing."
+	elseif what == "Drum" then
+		return mod("Haul").take(player, 95) and "A full drum, on the hand truck." or "Their hands aren't free."
+	elseif what == "Duffel" then
+		return Inventory.holdBag(player, { C = 50000, D = 0 }, "Admin test cash (" .. admin.Name .. ")") and "A duffel with $50,000." or "Their left hand is full."
+	elseif def.Kind == "Weapon" then
+		if not Inventory.addWeapon(player, what, def.StartAmmo) then
+			mod("Drops").lay(player, what, 1)
+			return def.Name .. ", on the floor. Their hands are full."
+		end
+		return def.Name .. "."
+	end
+	local octane = def.Rounds or (what == "Can" or what == "Blend" or what == "Raw" or what == "Resin" or what == "Pods") and 90 or nil
+	mod("Crates").deliver(player, what, def.Kind == "Machine" and math.min(count, 3) or count, octane)
+	return count .. " x " .. def.Name .. "."
+end
+
 local function rootOf(player)
 	local character = player.Character
 	return character and character:FindFirstChild("HumanoidRootPart")
@@ -245,7 +308,7 @@ function Admin.init()
 		return nil
 	end
 
-	Remotes.AdminAction.OnServerEvent:Connect(function(player, action, userId)
+	Remotes.AdminAction.OnServerEvent:Connect(function(player, action, userId, what, count)
 		if not Admin.isAdmin(player) then
 			Security.hardProof(player, "non-admin fired AdminAction")
 			return
@@ -286,6 +349,13 @@ function Admin.init()
 		elseif action == "givecash" then
 			Inventory.addCash(target, TEST_CASH, "Admin test cash (" .. player.Name .. ")", false)
 			Moderation.log("Admin", "$" .. TEST_CASH .. " test cash from " .. player.Name, target)
+		elseif action == "give" then
+			if type(what) ~= "string" or #what > 40 or type(count) ~= "number" or count ~= count then
+				return
+			end
+			local said = give(player, target, what, count)
+			Moderation.log("Admin", "Gave " .. what .. " x" .. count .. ": " .. said .. " (" .. player.Name .. ")", target)
+			Remotes.notify(player, said)
 		elseif action == "release" then
 			local ok = mod("Jail").release(target)
 			Moderation.log("Admin", ok and ("Let out of jail by " .. player.Name) or "Release tried, not in jail", target)

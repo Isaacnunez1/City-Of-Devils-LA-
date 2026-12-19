@@ -15,6 +15,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Smuggle = require(ReplicatedStorage.Shared.Smuggle)
 local Cars = require(script.Parent.Cars)
 local Data = require(script.Parent.Data)
@@ -71,13 +72,23 @@ local function done(t)
 	t.Next = os.time() + rng:NextInteger(S.Every[1], S.Every[2])
 end
 
-local function newOrder(player, t, forced)
-	local want = rng:NextInteger(S.Want[1], S.Want[2])
-	if not (forced or Phone.offer(player, "Teo", pick(L.Order):format(want))) then
-		return
+-- He asks if you have them. Nothing starts until you say yes (Phone.deal). Never more than you could fill.
+local function newOrder(player, t, forced, asked)
+	local want = math.clamp(rng:NextInteger(S.Want[1], S.Want[2]), 1, math.max(S.Want[1], Data.made(player, "Drum")))
+	local function start()
+		t.Order = { N = want, Left = want, Until = os.time() + S.Within }
+		showWay(player)
 	end
-	t.Order = { N = want, Left = want, Until = os.time() + S.Within }
-	showWay(player)
+	if forced then
+		start()
+		return true
+	end
+	return Phone.deal(player, "Teo", t, pick(L.Order):format(want), {
+		Title = want .. " drums", Note = ("Pier 9, after dark. About $%d."):format(ShipRun.worth(90) * want), Yes = "I got you", No = "I don't have any",
+	}, S.Every, function()
+		Phone.text(player, "Teo", L.Where)
+		start()
+	end, asked)
 end
 
 local function think(player)
@@ -95,7 +106,7 @@ local function think(player)
 		end
 		return
 	end
-	if not Phone.has(player, "Teo") then -- he only writes people he's met
+	if t.Off or Data.made(player, "Drum") < Config.Wholesale.Drums or not Phone.has(player, "Teo") then -- he only writes people he's met
 		return
 	end
 	if not t.Next then
@@ -108,7 +119,7 @@ end
 -- You found him at Pier 9, or somebody sent you (Server.Primer). Only people who fill drums.
 function ShipRun.meet(player)
 	local t = recordOf(player)
-	if t and not Protection.isProtected(player) and Phone.has(player, "Ozzie") and Phone.add(player, "Teo") then
+	if t and not Protection.isProtected(player) and Data.made(player, "Drum") >= Config.Wholesale.Drums and Phone.add(player, "Teo") then
 		t.Met = true
 		Phone.later(player, "Teo", L.Hello, "Teo")
 		return true
@@ -276,7 +287,7 @@ function ShipRun.init()
 		if index == 1 then
 			if t and t.Order then
 				Phone.text(player, "Teo", L.Status:format(t.Order.Left, math.max(1, math.floor((t.Order.Until - os.time()) / 60))))
-			else
+			elseif not t or Data.made(player, "Drum") < Config.Wholesale.Drums or not newOrder(player, t, false, true) then
 				Phone.text(player, "Teo", L.None)
 			end
 		elseif index == 2 then

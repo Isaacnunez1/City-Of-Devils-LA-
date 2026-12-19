@@ -335,26 +335,24 @@ end
 -- and the moving boxes if there's no room at all. Nothing is lost.
 local function fit(player, place, home)
 	local shape = place.shape
-	local kept, boxed, others, power, moved = {}, {}, {}, 0, 0
+	local kept, boxed, others, moved = {}, {}, {}, 0
 	for _, record in home.Machines do
 		local def = Items[record.K]
 		local placed = false
 		if def then
-			local w, d = Rooms.footprint(def, record.R or 0)
+			local w, d, t = Rooms.footprint(def, record.R or 0)
 			local function try(x, z, stood) -- stood = it was right there before: good enough
-				if power + (def.Power or 0) <= shape.Power and (Rooms.fits(shape, x, z, w, d, others) or stood and shape.Core and Rooms.fits(shape.Core, x, z, w, d, others)) then
+				if Rooms.fits(shape, x, z, w, d, others, t) or stood and shape.Core and Rooms.fits(shape.Core, x, z, w, d, others, t) then
 					record.X, record.Z = x, z
-					table.insert(others, { X = x, Z = z, W = w, D = d })
-					power += def.Power or 0
+					table.insert(others, { X = x, Z = z, W = w, D = d, T = t })
 					return true
 				end
 				return false
 			end
 			if record.Came == place.address then -- it was here before they were
 				placed = true
-				power += def.Power or 0
 				if not (def.Decor and def.Decor.Flat) then
-					table.insert(others, { X = record.X, Z = record.Z, W = w, D = d })
+					table.insert(others, { X = record.X, Z = record.Z, W = w, D = d, T = t })
 				end
 			else
 				record.Came = nil
@@ -705,28 +703,29 @@ local function streetSite(player)
 	return site
 end
 
-local function placeInside(player, place, kind, x, z, r)
+-- Anything goes anywhere it fits (owner, Dec 19): no wiring limit, nothing only for warehouses.
+-- moving = something of theirs that's already standing in there.
+local function placeInside(player, place, kind, x, z, r, moving)
 	local def = Items[kind]
 	if place.owner ~= player then
 		Remotes.notify(player, "This isn't your place.")
 		return
 	end
-	local w, d = Rooms.footprint(def, r)
-	local others, power = {}, def.Power
+	local w, d, t = Rooms.footprint(def, r)
+	local others = {}
 	local flat = def.Decor and def.Decor.Flat -- a rug goes under things, and things go on a rug
 	for _, live in place.site.live do
-		local w2, d2 = Rooms.footprint(live.def, live.record.R)
-		if not flat and not (live.def.Decor and live.def.Decor.Flat) then
-			table.insert(others, { X = live.record.X, Z = live.record.Z, W = w2, D = d2 })
+		local w2, d2, t2 = Rooms.footprint(live.def, live.record.R)
+		if live ~= moving and not flat and not (live.def.Decor and live.def.Decor.Flat) then
+			table.insert(others, { X = live.record.X, Z = live.record.Z, W = w2, D = d2, T = t2 })
 		end
-		power += live.def.Power
 	end
-	if not Rooms.fits(place.site.size, x, z, w, d, others) then
+	if not Rooms.fits(place.site.size, x, z, w, d, others, t) then
 		Remotes.notify(player, "It doesn't fit there.")
 		return
 	end
-	if def.Only and place.size ~= def.Only then
-		Remotes.notify(player, "That only goes in a warehouse.")
+	if moving then
+		Machines.move(moving, x, z, r)
 		return
 	end
 	if def.Decor then -- furniture: a cap per place, so it stays quick on phones
@@ -738,10 +737,6 @@ local function placeInside(player, place, kind, x, z, r)
 			Remotes.notify(player, ("That's all the furniture this place takes (%d)."):format(Config.Decor.Most))
 			return
 		end
-	end
-	if power > place.site.size.Power then
-		Remotes.notify(player, "The wiring in here can't take any more.")
-		return
 	end
 	if Inventory.takeGoods(player, kind, 1) == 1 then
 		local record = { K = kind, X = x, Z = z, R = r, S = {} }
@@ -759,9 +754,6 @@ local function placeOutside(player, kind, position, r)
 	elseif def.Decor then
 		Remotes.notify(player, "Furniture goes inside your place.")
 		return
-	elseif def.Only then
-		Remotes.notify(player, "That only goes in a warehouse.")
-		return
 	end
 	if #site.records >= Config.StreetMachines then
 		Remotes.notify(player, "You can't watch any more machines out here.")
@@ -774,11 +766,10 @@ local function placeOutside(player, kind, position, r)
 	if not ground or ground.Normal.Y < 0.95 then
 		return
 	end
-	local w, d = Rooms.footprint(def, r)
 	local overlap = OverlapParams.new()
 	overlap.FilterDescendantsInstances = { player.Character }
 	overlap.RespectCanCollide = true
-	if #workspace:GetPartBoundsInBox(CFrame.new(ground.Position + Vector3.new(0, 2.2, 0)), Vector3.new(w, 3, d), overlap) > 0 then
+	if #workspace:GetPartBoundsInBox(CFrame.new(ground.Position + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, r * math.pi / 2, 0), Vector3.new(def.W, 3, def.D), overlap) > 0 then
 		return
 	end
 	if Inventory.takeGoods(player, kind, 1) == 1 then
@@ -790,7 +781,14 @@ local function placeOutside(player, kind, position, r)
 	end
 end
 
-local function onPlace(player, kind, position, r)
+local function onPlace(player, kind, position, r) -- kind = an item, or "@" and the id of something that's already standing there
+	local moving = kind:sub(1, 1) == "@" and Machines.byId(kind:sub(2)) or nil
+	if moving then
+		kind = moving.record.K
+		if not insideOf[player] or moving.site ~= insideOf[player].site then
+			return
+		end
+	end
 	local def = Items[kind]
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -800,11 +798,11 @@ local function onPlace(player, kind, position, r)
 	if (position - root.Position).Magnitude > 24 then
 		return
 	end
-	r = math.floor(r) % 4
+	r = math.floor(r * 100 + 0.5) / 100 % 4 -- quarter turns, down to about a degree
 	local place = insideOf[player]
 	if place then
 		local spot = place.origin:PointToObjectSpace(position)
-		placeInside(player, place, kind, spot.X, spot.Z, r)
+		placeInside(player, place, kind, spot.X, spot.Z, r, moving)
 	else
 		placeOutside(player, kind, position, r)
 	end

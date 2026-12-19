@@ -1,12 +1,14 @@
 --[[
 	Placement: setting a machine up. A see-through copy follows your aim, green
 	where it fits and red where it doesn't. It goes exactly where you point, with no grid, anywhere in
-	your place, and slides along walls and other machines. Click (or Place) to put it down, R to
-	turn it, X to put it back in your pocket. The server checks it all again.
+	your place, and slides along walls and other machines. Hold Q or E and it turns,
+	slowly at first. Click (or Place) to put it down, X to put it back in your pocket. Something that's
+	already standing in your place moves the same way (its Move prompt). The server checks it all again.
 ]]
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -25,11 +27,13 @@ local FITS, BLOCKED = Color3.fromRGB(110, 190, 110), Color3.fromRGB(205, 70, 58)
 local REACH = 18
 
 local Placement = {}
-local current = nil -- { kind, def, ghost, turns, spot, ok }
+local current = nil -- { kind, def, ghost, turns, spot, ok, moving = the model already standing there }
+local SLOW, FAST, RAMP = 40, 170, 0.8 -- degrees a second: a tap, then after holding it this long
+local held = { 0, 0 } -- when Q and E went down (0 = not held)
 
 -- Three buttons that also work on touch screens and show the keys on a keyboard.
 local bar = UIKit.make("Frame", {
-	Size = UDim2.fromOffset(330, 38),
+	Size = UDim2.fromOffset(450, 38),
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -84),
 	BackgroundTransparency = 1,
@@ -66,18 +70,22 @@ local function control(order, words, keys, pad)
 	return action, button
 end
 local placeAction, placeButton = control(1, "Place", Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2)
-local turnAction, turnButton = control(2, "Turn", Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
-local stopAction, stopButton = control(3, "Cancel", Enum.KeyCode.X, Enum.KeyCode.ButtonB)
+local leftAction, leftButton = control(2, "Turn left", Enum.KeyCode.Q, Enum.KeyCode.ButtonL1)
+local rightAction, rightButton = control(3, "Turn right", Enum.KeyCode.E, Enum.KeyCode.ButtonR1)
+local stopAction, stopButton = control(4, "Cancel", Enum.KeyCode.X, Enum.KeyCode.ButtonB)
 
 local function relabel()
 	local preferred = UserInputService.PreferredInput
-	local names = { "", "", "" }
+	local names = { "", "", "", "" }
 	if preferred == Enum.PreferredInput.KeyboardAndMouse then
-		names = { "  Click", "  R", "  X" }
+		names = { "  Click", "  Q", "  E", "  X" }
 	elseif preferred == Enum.PreferredInput.Gamepad then
-		names = { "  RT", "  LB", "  B" }
+		names = { "  RT", "  LB", "  RB", "  B" }
 	end
-	placeButton.Text, turnButton.Text, stopButton.Text = "Place" .. names[1], "Turn" .. names[2], "Cancel" .. names[3]
+	placeButton.Text, leftButton.Text, rightButton.Text, stopButton.Text = "Place" .. names[1], "Turn" .. names[2], "Turn" .. names[3], "Cancel" .. names[4]
+	if preferred == Enum.PreferredInput.Touch then
+		leftButton.Text, rightButton.Text = "Turn left", "Turn right"
+	end
 end
 relabel()
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(relabel)
@@ -119,8 +127,8 @@ end
 -- The floor it will take, under the see-through copy: green or red, with a bright edge on its front.
 local pad = UIKit.make("Part", { Name = "PlacePad", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Transparency = 0.6 })
 local front = UIKit.make("Part", { Name = "PlaceFront", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Transparency = 0.15 })
-local function showPad(base, w, d, turns, long, deep, color)
-	pad.Size, pad.CFrame, pad.Color = Vector3.new(w, 0.06, d), base * CFrame.new(0, 0.05, 0), color
+local function showPad(base, turns, long, deep, color)
+	pad.Size, pad.CFrame, pad.Color = Vector3.new(long, 0.06, deep), base * CFrame.Angles(0, turns * math.pi / 2, 0) * CFrame.new(0, 0.05, 0), color
 	front.Size = Vector3.new(long, 0.07, 0.18)
 	front.CFrame, front.Color = base * CFrame.Angles(0, turns * math.pi / 2, 0) * CFrame.new(0, 0.07, -deep / 2 + 0.09), color
 	pad.Parent, front.Parent = workspace, workspace
@@ -140,18 +148,33 @@ local function crate(hidden)
 	local box = player.Character and player.Character:FindFirstChild("CarriedCrate")
 	if box then
 		box.LocalTransparencyModifier = hidden and 1 or 0
+		for _, sign in box:GetChildren() do
+			if sign:IsA("SurfaceGui") then
+				sign.Enabled = not hidden
+			end
+		end
 	end
 end
 
-local function update()
+local function update(dt)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not current or not root then
 		return
 	end
 	ghostly(true)
 	crate(true)
+	for i, since in held do
+		if since > 0 then
+			local speed = SLOW + (FAST - SLOW) * math.clamp((os.clock() - since) / RAMP, 0, 1)
+			current.turns = (current.turns + (i == 1 and 1 or -1) * speed / 90 * (dt or 0)) % 4
+		end
+	end
+	if current.moving and not current.moving.Parent then -- it's standing in its new spot (or somebody took it)
+		current.done = true
+		return
+	end
 	local def, ghost, turns = current.def, current.ghost, current.turns
-	local w, d = Rooms.footprint(def, turns)
+	local w, d, tilt = Rooms.footprint(def, turns)
 	local ray = aim()
 	local room = myRoom()
 	local base
@@ -160,7 +183,7 @@ local function update()
 		local size = Rooms.Sizes[room:GetAttribute("Size")]
 		if room:GetAttribute("Width") then -- a real room in the city, measured (Server.Property)
 			size = {
-				Width = room:GetAttribute("Width"), Depth = room:GetAttribute("Depth"), Power = room:GetAttribute("Power"),
+				Width = room:GetAttribute("Width"), Depth = room:GetAttribute("Depth"),
 				Blocks = HttpService:JSONDecode(room:GetAttribute("Blocks") or "[]"),
 			}
 		end
@@ -183,26 +206,24 @@ local function update()
 			flat = wall.Position + wall.Normal * 0.2
 		end
 		local spot = origin:PointToObjectSpace(near(root, Vector3.new(flat.X, origin.Y, flat.Z)))
-		local others, power = {}, def.Power
+		local others = {}
 		for _, machine in room:GetChildren() do
-			if machine:GetAttribute("W") then
+			if machine:GetAttribute("W") and machine ~= current.moving then
 				if not (def.Decor and def.Decor.Flat) and not machine:GetAttribute("Flat") then -- rugs go under things
-					table.insert(others, { X = machine:GetAttribute("X"), Z = machine:GetAttribute("Z"), W = machine:GetAttribute("W"), D = machine:GetAttribute("D") })
+					table.insert(others, { X = machine:GetAttribute("X"), Z = machine:GetAttribute("Z"), W = machine:GetAttribute("W"), D = machine:GetAttribute("D"), T = machine:GetAttribute("T") })
 				end
-				power += machine:GetAttribute("Power") or 0
 			end
 		end
 		local me, apart = origin:PointToObjectSpace(root.Position), table.clone(others) -- not on your own feet if there's anywhere else
 		table.insert(apart, { X = me.X, Z = me.Z, W = 1.6, D = 1.6 })
-		local x, z, fits = Rooms.settle(size, spot.X, spot.Z, w, d, def.Decor and def.Decor.Flat and others or apart)
+		local x, z, fits = Rooms.settle(size, spot.X, spot.Z, w, d, def.Decor and def.Decor.Flat and others or apart, tilt)
 		if not fits then
-			x, z, fits = Rooms.settle(size, spot.X, spot.Z, w, d, others)
+			x, z, fits = Rooms.settle(size, spot.X, spot.Z, w, d, others, tilt)
 		end
 		base = origin * CFrame.new(x, 0, z)
 		local mine = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
-		current.ok = mine and power <= size.Power and fits
-		because(not mine and "This isn't your place." or power > size.Power and "The wiring in here can't take any more."
-			or not fits and (UIKit.touch() and "It doesn't fit there. Turn it or try another spot." or "It doesn't fit there. Turn it with R or try another spot.") or UIKit.touch() and "Tap the floor where you want it." or nil)
+		current.ok = mine and fits
+		because(not mine and "This isn't your place." or not fits and (UIKit.touch() and "It doesn't fit there. Turn it or try another spot." or "It doesn't fit there. Turn it with Q and E, or try another spot.") or UIKit.touch() and "Tap the floor where you want it." or nil)
 	else
 		local params = RaycastParams.new()
 		params.FilterDescendantsInstances = { player.Character, ghost }
@@ -219,17 +240,28 @@ local function update()
 		overlap.FilterDescendantsInstances = { player.Character, ghost }
 		overlap.RespectCanCollide = true
 		current.ok = not def.Hidden and ground.Normal.Y > 0.95
-			and #workspace:GetPartBoundsInBox(base * CFrame.new(0, 2.2, 0), Vector3.new(w, 3, d), overlap) == 0
+			and #workspace:GetPartBoundsInBox(base * CFrame.Angles(0, turns * math.pi / 2, 0) * CFrame.new(0, 2.2, 0), Vector3.new(def.W, 3, def.D), overlap) == 0
 		because(def.Hidden and "That goes under a floor." or not current.ok and "No room for it there." or (player:GetAttribute("Homes") or "") ~= "" and "Out here anybody can take from it. Your place is safer." or nil)
 	end
 	current.spot, current.turned = base.Position, turns
 	ghost.CFrame = base * CFrame.Angles(0, turns * math.pi / 2, 0) * CFrame.new(0, ghost.Size.Y / 2, 0)
 	ghost.Color = current.ok and FITS or BLOCKED
-	showPad(base, w, d, turns, def.W, def.D, ghost.Color)
+	showPad(base, turns, def.W, def.D, ghost.Color)
+end
+
+local function fade(model, share) -- the one you're moving, where it stood
+	for _, part in model and model:GetDescendants() or {} do
+		if part:IsA("BasePart") or part:IsA("Decal") then
+			part.LocalTransparencyModifier = share
+		end
+	end
 end
 
 function Placement.stop()
 	if current then
+		fade(current.moving, 0)
+		held[1], held[2] = 0, 0
+		ProximityPromptService.Enabled = player:GetAttribute("InCar") == nil
 		current.ghost:Destroy()
 		pad.Parent, front.Parent = nil, nil
 		current, tapped = nil, nil
@@ -242,7 +274,7 @@ function Placement.stop()
 	context.Enabled = false
 end
 
-function Placement.start(kind)
+function Placement.start(kind, moving)
 	Placement.stop()
 	local def = Items[kind]
 	local original = ReplicatedStorage:WaitForChild("MachineModels"):FindFirstChild(kind)
@@ -261,7 +293,14 @@ function Placement.start(kind)
 	if humanoid then
 		humanoid:UnequipTools() -- so a click never fires your gun
 	end
-	current = { kind = kind, def = def, ghost = ghost, turns = 0, turned = 0, ok = false }
+	current = { kind = kind, def = def, ghost = ghost, turns = 0, turned = 0, ok = false, moving = moving, id = moving and moving:GetAttribute("Id") }
+	if moving then
+		local room = myRoom()
+		local look = room and room:GetAttribute("Origin"):ToObjectSpace(moving:GetPivot()).LookVector or Vector3.new(0, 0, -1)
+		current.turns = math.atan2(-look.X, -look.Z) / (math.pi / 2) % 4
+		fade(moving, 0.85)
+	end
+	ProximityPromptService.Enabled = false -- E turns it
 	player:SetAttribute("Placing", true) -- (Client.Movement makes room for the buttons)
 	update()
 	ghost.Parent = workspace
@@ -275,30 +314,46 @@ placeAction.Pressed:Connect(function()
 	end
 	-- a click on Turn or Cancel isn't a click on the floor
 	local mouse = UserInputService:GetMouseLocation() - game:GetService("GuiService"):GetGuiInset()
-	for _, button in { turnButton, stopButton } do
+	for _, button in { leftButton, rightButton, stopButton } do
 		local offset = mouse - button.AbsolutePosition
 		if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 			and offset.X >= 0 and offset.Y >= 0 and offset.X <= button.AbsoluteSize.X and offset.Y <= button.AbsoluteSize.Y then
 			return
 		end
 	end
-	PlaceRemote:FireServer(current.kind, current.spot, current.turned)
+	PlaceRemote:FireServer(current.id and "@" .. current.id or current.kind, current.spot, current.turned)
 end)
-turnAction.Pressed:Connect(function()
-	if current then
-		current.turns = ((current.turned or current.turns) + 1) % 4
-	end
-end)
+for i, action in { leftAction, rightAction } do
+	action.Pressed:Connect(function()
+		held[i] = os.clock()
+	end)
+	action.Released:Connect(function()
+		held[i] = 0
+	end)
+end
 stopAction.Pressed:Connect(Placement.stop)
 
 -- It left your pockets, so it's standing there now. Keep going if you have more.
 Pockets.changed:Connect(function()
-	if current and Goods.count(Pockets.goods, current.kind) == 0 then
+	if current and not current.moving and Goods.count(Pockets.goods, current.kind) == 0 then
 		Placement.stop()
 	end
 end)
 player:GetAttributeChangedSignal("Inside"):Connect(Placement.stop)
 player.CharacterRemoving:Connect(Placement.stop)
-RunService.RenderStepped:Connect(update)
+RunService.RenderStepped:Connect(function(dt)
+	update(dt)
+	if current and current.done then
+		Placement.stop()
+	end
+end)
+PlaceRemote.OnClientEvent:Connect(function(kind, id) -- you want to move something that's already up
+	local room = myRoom()
+	for _, model in room and room:GetChildren() or {} do
+		if model:GetAttribute("Id") == id then
+			Placement.start(kind, model)
+		end
+	end
+end)
 
 return Placement

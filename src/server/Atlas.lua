@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Shapes = require(Shared.Atlas)
 local Work = require(Shared.Work)
 local Data = require(script.Parent.Data)
@@ -19,18 +20,22 @@ local Property = require(script.Parent.Property)
 
 local Atlas = {}
 
+local function made(data, kind) -- nobody puts a buyer on your map before you make that much
+	return (data.Made or {})[kind] or 0
+end
+
 local SECRETS = { -- what in your save means you know the place
 	Fausto = function(data) -- (Next alone is only the clock to his first text: he hasn't said where yet)
 		local f = data.Fausto
-		return f ~= nil and (f.Order ~= nil or (data.Contacts or {}).Fausto == true)
+		return f ~= nil and (f.Order ~= nil or (data.Contacts or {}).Fausto == true and made(data, "Can") >= Config.Wholesale.Cans)
 	end,
 	Chato = function(data)
 		local t = data.Fausto and data.Fausto.Truck
-		return t ~= nil and (t.Order or t.Met) ~= nil
+		return t ~= nil and (t.Order or t.Met) ~= nil and made(data, "Drum") >= Config.Wholesale.Drums
 	end,
 	Teo = function(data)
 		local s = data.Ship
-		return s and (s.Met or s.Order) ~= nil
+		return s and (s.Met or s.Order) ~= nil and made(data, "Drum") >= Config.Wholesale.Drums
 	end,
 	Hollis = function(data)
 		local i = data.Iron

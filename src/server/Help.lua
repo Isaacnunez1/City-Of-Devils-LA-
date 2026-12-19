@@ -254,8 +254,8 @@ local function footprints(place)
 	local taken = {}
 	for _, other in place.site.live do
 		if not other.def.Hidden then
-			local w2, d2 = Rooms.footprint(other.def, other.record.R)
-			table.insert(taken, { X = other.record.X, Z = other.record.Z, W = w2, D = d2 })
+			local w2, d2, t2 = Rooms.footprint(other.def, other.record.R)
+			table.insert(taken, { X = other.record.X, Z = other.record.Z, W = w2, D = d2, T = t2 })
 		end
 	end
 	return taken
@@ -265,13 +265,15 @@ end
 local function beside(hand, live)
 	local place, record = hand.place, live.record
 	local size = Property.shape(place)
-	local w, d = Rooms.footprint(live.def, record.R)
+	local w, d, t = Rooms.footprint(live.def, record.R)
+	local c, s = math.cos(t), math.sin(t)
 	local taken = footprints(place)
 	local best, bestAway
 	local from = place.origin:PointToObjectSpace(hand.person.root.Position)
 	for _, side in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
 		for _, along in { 0, 1.4, -1.4 } do
-			local x, z = record.X + side[1] * (w / 2 + 1.5) + side[2] * along, record.Z + side[2] * (d / 2 + 1.5) + side[1] * along
+			local a, b = side[1] * (w / 2 + 1.5) + side[2] * along, side[2] * (d / 2 + 1.5) + side[1] * along
+			local x, z = record.X + a * c + b * s, record.Z - a * s + b * c
 			local away = (Vector3.new(x, 0, z) - from * Vector3.new(1, 0, 1)).Magnitude + math.abs(along) + (crowded(hand, x, z) and 12 or 0)
 			if Rooms.fits(size, x, z, 1.8, 1.8, taken) and (not bestAway or away < bestAway) then
 				best, bestAway = Vector3.new(x, 0, z), away

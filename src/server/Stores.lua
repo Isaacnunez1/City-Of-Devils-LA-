@@ -127,8 +127,15 @@ local function wear(player, id)
 	local closet, item = Looks.closet(player), Threads.Items[id]
 	closet.Wear[item.Slot] = id
 	Stores.sendCloset(player)
+	if item.Slot == "Carry" then
+		Inventory.sendGoods(player) -- more room, or less
+	end
 	Looks.change(player)
 	Wanted.changed(player)
+end
+
+function Stores.putOn(player, id) -- (Server.Crates: a backpack picked back up)
+	wear(player, id)
 end
 
 local function buyThread(player, part, id)
@@ -137,6 +144,11 @@ local function buyThread(player, part, id)
 		return
 	elseif closet.Own[id] then -- it's in their pocket already
 		wear(player, id)
+		return
+	end
+	local packed = item.Slot == "Carry" and not item.Holds and Inventory.packItems(player)
+	if packed and #packed > 0 then
+		Remotes.notify(player, "Empty your bag first, or put it down somewhere.")
 		return
 	end
 	local price, left = tag(part, id)
@@ -409,6 +421,9 @@ function Stores.init()
 		end
 		local closet = Looks.closet(player)
 		if closet.Wear[item.Slot] == id then
+			if item.Holds then -- it doesn't go in your pocket: you put it down (Server.Drops, "Pack")
+				return
+			end
 			closet.Wear[item.Slot] = nil
 			Stores.sendCloset(player)
 			Looks.change(player)

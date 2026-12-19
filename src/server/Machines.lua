@@ -19,6 +19,7 @@ local Goods = require(ReplicatedStorage.Shared.Goods)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
+local Data = require(script.Parent.Data)
 local Inventory = require(script.Parent.Inventory)
 local Protection = require(script.Parent.Protection)
 local Use = require(script.Parent.Use)
@@ -63,7 +64,7 @@ local function took(player, live)
 end
 
 local function give(player, kind, count, octane)
-	local got = Inventory.addGoods(player, kind, count, octane)
+	local got = Inventory.carry(player, kind, count, octane)
 	if got == 0 then
 		Remotes.notify(player, "You can't carry any more.")
 	end
@@ -333,6 +334,7 @@ local function worker(info)
 					Haul.give(player)
 					local made = s.Out or 0
 					s.OutQ, s.Out = ((s.OutQ or 0) * made + q) / (made + 1), made + 1
+					Data.made(player, "Drum", -1)
 					Remotes.WorldSound:FireAllClients("TrunkOpen", live.parts.Body.Position)
 					return
 				elseif q then
@@ -340,6 +342,7 @@ local function worker(info)
 					return
 				elseif (s.Out or 0) > 0 then
 					if Haul.take(player, outputOctane(s)) then
+						Data.made(player, "Drum", 1)
 						s.Out -= 1
 						if s.Out <= 0 then
 							s.Out, s.OutQ = 0, nil
@@ -352,6 +355,9 @@ local function worker(info)
 			if (s.Out or 0) > 0 then
 				local got = give(player, info.out, s.Out, s.OutQ)
 				if got > 0 then
+					if info.out == "Can" then
+						Data.made(player, "Can", got)
+					end
 					s.Out -= got
 					if s.Out <= 0 then
 						s.Out, s.OutQ = 0, nil
@@ -813,7 +819,7 @@ local function moveStore(player, id, direction, key)
 		closeStore(player)
 		return
 	end
-	if live.def.Hidden and player ~= live.site.owner then
+	if live.def.Hidden and player ~= live.site.owner and os.clock() > (live.found and live.found[player] or 0) then
 		return
 	end
 	if live.allowed and not live.allowed(player) then
@@ -842,6 +848,21 @@ local function moveStore(player, id, direction, key)
 			return
 		end
 		local entry = Inventory.giveBag(player, "Put a duffel bag in the " .. def.Name:lower())
+		if entry then
+			table.insert(s.Items, entry)
+		end
+		refreshStore(live)
+		return
+	end
+	if key == "Pack" and direction == "put" then -- the bag off your back, as it is
+		local items = Inventory.packItems(player)
+		if not items or def.Holds <= 0 or player:GetAttribute("OnDuty") then
+			return
+		elseif Items.Pack.Weight + Goods.weight(items) > space - Goods.weight(s.Items) + 1e-4 then
+			Remotes.notify(player, "It won't fit in there.")
+			return
+		end
+		local entry = require(script.Parent.Crates).off(player)
 		if entry then
 			table.insert(s.Items, entry)
 		end
@@ -883,7 +904,7 @@ local function moveStore(player, id, direction, key)
 			end
 		end
 	elseif direction == "put" then
-		local entry = Goods.find(Inventory.goods(player), key)
+		local entry = Inventory.find(player, key)
 		if not entry or def.Holds <= 0 then
 			return
 		end
@@ -898,6 +919,16 @@ local function moveStore(player, id, direction, key)
 	elseif direction == "take" then
 		local entry = Goods.find(s.Items, key)
 		if not entry then
+			return
+		end
+		if entry.Items then -- somebody's backpack: onto your back
+			if require(script.Parent.Crates).on(player, entry) then
+				table.remove(s.Items, table.find(s.Items, entry))
+				took(player, live)
+				refreshStore(live)
+			else
+				Remotes.notify(player, "You've already got one on. Put yours down first.")
+			end
 			return
 		end
 		if entry.B then -- a duffel bag: into your left hand, if it's free
@@ -918,8 +949,10 @@ local function moveStore(player, id, direction, key)
 			end
 			return
 		end
-		local got = give(player, entry.K, math.min(entry.N, part or math.huge), entry.Q)
-		if got > 0 then
+		local got = Inventory.carry(player, entry.K, math.min(entry.N, part or math.huge), entry.Q)
+		if got == 0 then
+			Remotes.notify(player, "You can't carry any more.")
+		else
 			Goods.take(s.Items, key, got)
 			took(player, live)
 		end
@@ -1014,59 +1047,81 @@ local function pickUp(player, live)
 	Machines.remove(live)
 end
 
--- Furniture turns a quarter where it stands (or a half, when a quarter doesn't fit).
-local function turn(player, live)
-	local site, record = live.site, live.record
-	if player ~= site.owner or live.gone then
+function Machines.byId(id)
+	return byId[id]
+end
+
+-- To another spot in the same place, with everything that's in it (Server.Property checked that it fits).
+function Machines.move(live, x, z, r)
+	if live.gone then
 		return
 	end
 	for _, seat in live.model:GetDescendants() do
 		if seat:IsA("Seat") and seat.Occupant then
-			Remotes.notify(player, "Somebody's on it.")
+			Remotes.notify(live.site.owner, "Somebody's on it.")
 			return
 		end
 	end
-	local others = {}
-	for _, other in site.live do
-		if other ~= live and not (other.def.Decor and other.def.Decor.Flat) then
-			local w, d = Rooms.footprint(other.def, other.record.R)
-			table.insert(others, { X = other.record.X, Z = other.record.Z, W = w, D = d })
-		end
-	end
-	if live.def.Decor.Flat then
-		others = {}
-	end
-	local function free(x, z, w, d) -- for what stands past the floor you can build on: is there a wall or a counter in the way?
-		for _, o in others do
-			if math.abs(x - o.X) < (w + o.W) / 2 - 0.01 and math.abs(z - o.Z) < (d + o.D) / 2 - 0.01 then
-				return false
+	local site, record = live.site, live.record
+	record.X, record.Z, record.R = x, z, r
+	Machines.remove(live)
+	Machines.build(site, record)
+end
+
+-- A stash is a piece of the floor it's in (owner, Dec 19): same color, same material, level with it.
+-- The floor you see is often a thin layer of wood or tile a ray goes through, so look for the top one here.
+local function floorAt(site, at, hit)
+	local best, high
+	local function look(root)
+		for _, part in root and root:GetDescendants() or {} do
+			if part:IsA("BasePart") and part.Transparency < 0.5 and part.Size.X * part.Size.Z > 16 and part.CFrame.UpVector.Y > 0.99 then
+				local spot, size = part.CFrame:PointToObjectSpace(at), part.Size
+				local top = part.Position.Y + size.Y / 2
+				if math.abs(spot.X) < size.X / 2 and math.abs(spot.Z) < size.Z / 2 and math.abs(top - site.cf.Y) < 0.4 and (not high or top > high) then
+					best, high = part, top
+				end
 			end
 		end
-		local look = OverlapParams.new()
-		look.RespectCanCollide = true
-		local skip = { live.model }
-		for _, person in game:GetService("Players"):GetPlayers() do
-			table.insert(skip, person.Character)
-		end
-		look.FilterDescendantsInstances = skip
-		return #workspace:GetPartBoundsInBox(site.cf * CFrame.new(x, 2, z), Vector3.new(w - 0.9, 1.6, d - 0.9), look) == 0
 	end
-	for step = 1, 2 do
-		local r = (record.R + step) % 4
-		local w, d = Rooms.footprint(live.def, r)
-		local x, z, fits = Rooms.settle(site.size, record.X, record.Z, w, d, others)
-		if fits and math.max(math.abs(x - record.X), math.abs(z - record.Z)) < 2.5 then
-			record.X, record.Z, record.R, record.Came = x, z, r, record.Came
-		elseif record.Came and (step == 2 or free(record.X, record.Z, w, d)) then
-			record.R = r
-		else
-			continue
+	for _, room in game:GetService("CollectionService"):GetTagged("HomeRoom") do
+		local spot = room.CFrame:PointToObjectSpace(at)
+		if math.abs(spot.X) < room.Size.X / 2 + 12 and math.abs(spot.Z) < room.Size.Z / 2 + 12 and math.abs(spot.Y) < 3 then
+			look(room.Parent)
 		end
-		Machines.remove(live)
-		Machines.build(site, record)
+	end
+	if hit and hit.Parent ~= workspace then
+		look(hit.Parent)
+	end
+	return best or hit, high
+end
+
+local function likeFloor(site, record, body)
+	local ray = RaycastParams.new()
+	local skip = { site.folder }
+	for _, person in game:GetService("Players"):GetPlayers() do
+		table.insert(skip, person.Character)
+	end
+	ray.FilterDescendantsInstances = skip
+	ray.RespectCanCollide = true
+	local floor = workspace:Raycast((site.cf * CFrame.new(record.X, 1.5, record.Z)).Position, Vector3.new(0, -4, 0), ray)
+	if not floor or not floor.Instance:IsA("BasePart") or floor.Instance:IsA("Terrain") then
 		return
 	end
-	Remotes.notify(player, "There's no room to turn it.")
+	local _, top = floorAt(site, floor.Position, floor.Instance)
+	body.Transparency = 1 -- nothing to see: it's the real floor, cut so well you can't tell
+	body.Size = Vector3.new(body.Size.X, 0.05, body.Size.Z)
+	body.CFrame = body.CFrame.Rotation + Vector3.new(floor.Position.X, (top or floor.Position.Y) + 0.005, floor.Position.Z)
+	-- the edges of the cut, which only the owner's own device shows (Client.Homes)
+	local w, d = body.Size.X, body.Size.Z
+	for i, cut in { { 0, -d / 2, w }, { 0, d / 2, w }, { -w / 2, 0, d }, { w / 2, 0, d } } do
+		local seam = Instance.new("Part")
+		seam.Name, seam.Transparency = "Seam", 1
+		seam.Size = i < 3 and Vector3.new(cut[3], 0.02, 0.05) or Vector3.new(0.05, 0.02, cut[3])
+		seam.Color, seam.Material = Color3.fromRGB(22, 18, 14), Enum.Material.SmoothPlastic
+		seam.Anchored, seam.CanCollide, seam.CanQuery, seam.CanTouch, seam.CastShadow = true, false, false, false, false
+		seam.CFrame = body.CFrame * CFrame.new(cut[1], 0.026, cut[2])
+		seam.Parent = body
+	end
 end
 
 -- Stands a machine up from its saved record.
@@ -1087,14 +1142,10 @@ function Machines.build(site, record)
 		body = Instance.new("Part")
 		body.Size = Vector3.new(def.W, def.Hidden and 0.12 or 3, def.D)
 		body.Color = Color3.fromRGB(84, 64, 46)
-		body.Material = Enum.Material.WoodPlanks -- a stash is just a few loose boards
-		if record.K == "FloorSafe" then -- a worn rug over the safe
-			body.Color, body.Material = Color3.fromRGB(96, 44, 38), Enum.Material.Fabric
-		elseif record.K == "Rug" then -- a cheap rug, faded
+		body.Material = Enum.Material.WoodPlanks
+		if record.K == "Rug" then -- a cheap rug, faded
 			body.Size = Vector3.new(def.W, 0.08, def.D)
 			body.Color, body.Material = Color3.fromRGB(104, 46, 40), Enum.Material.Fabric
-		elseif record.K == "Vault" then -- a stained steel plate in the concrete
-			body.Color, body.Material = Color3.fromRGB(70, 70, 68), Enum.Material.DiamondPlate
 		end
 		body.TopSurface, body.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		body.Anchored = true
@@ -1104,14 +1155,18 @@ function Machines.build(site, record)
 	body.CanCollide = not def.Hidden
 	body.CFrame = site.cf * CFrame.new(record.X, record.Y or 0, record.Z)
 		* CFrame.Angles(0, record.R * math.pi / 2, 0) * CFrame.new(0, body.Size.Y / 2, 0)
+	if def.Hidden then
+		body.CastShadow = false
+		likeFloor(site, record, body)
+	end
 	body.Parent = model
 	model.PrimaryPart = body
-	local w, d = Rooms.footprint(def, record.R)
+	local w, d, t = Rooms.footprint(def, record.R)
 	model:SetAttribute("X", record.X)
 	model:SetAttribute("Z", record.Z)
 	model:SetAttribute("W", w)
 	model:SetAttribute("D", d)
-	model:SetAttribute("Power", def.Power)
+	model:SetAttribute("T", t)
 	model:SetAttribute("OwnerId", site.owner.UserId)
 	model:SetAttribute("Hidden", def.Hidden)
 	model:SetAttribute("Flat", def.Decor and def.Decor.Flat or nil)
@@ -1120,6 +1175,7 @@ function Machines.build(site, record)
 		id = HttpService:GenerateGUID(false), site = site, record = record, def = def,
 		model = model, parts = { Body = body },
 	}
+	model:SetAttribute("Id", live.id)
 	local kind = KINDS[record.K]
 	if kind.dress then
 		kind.dress(live)
@@ -1143,13 +1199,30 @@ function Machines.build(site, record)
 			end
 		end)
 	end
-	if def.Decor and site.size and not def.Decor.Cam then
-		local round = Use.prompt(body, "Turn", def.Name, 0, Enum.KeyCode.T)
+	if def.Hidden then -- somebody else in here: only if they happen to stand right on it, and it takes a while
+		local feel = Use.prompt(body, "Feel around", "Something's off about this floor", Config.StashFeel)
+		feel.Name = "Found" -- (Client.Homes hides it from the owner)
+		feel.MaxActivationDistance = 4
+		Use.on(feel, body, function(player)
+			if live.gone or player == site.owner then
+				return
+			end
+			live.found = live.found or {}
+			live.found[player] = os.clock() + 120
+			looking[player] = live.id
+			showStore(player, live)
+			Remotes.notify(site.owner, "Somebody found your " .. def.Name:lower() .. ".")
+		end)
+	end
+	if def.Kind == "Machine" and site.size then
+		local round = Use.prompt(body, "Move", def.Name, 0, Enum.KeyCode.T)
 		round.Name = "Turn" -- (hidden from everyone but the owner, like picking it up)
 		round.MaxActivationDistance = 7
 		round.GamepadKeyCode, round.UIOffset = Enum.KeyCode.DPadRight, Vector2.new(0, -92)
 		Use.on(round, body, function(player)
-			turn(player, live)
+			if player == site.owner and not live.gone then
+				Remotes.Place:FireClient(player, record.K, live.id) -- (Client.Placement)
+			end
 		end)
 	end
 	kind.look(live)

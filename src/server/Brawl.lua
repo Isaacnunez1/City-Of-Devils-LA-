@@ -39,7 +39,7 @@ local function free(player) -- nothing stopping you from fighting
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	return humanoid and humanoid.Health > 0 and not player:GetAttribute("Downed") and not player:GetAttribute("Stunned") and not player:GetAttribute("Cuffed")
-		and not player:GetAttribute("HandsUp") and not player:GetAttribute("InCar") and not player:GetAttribute("Hauling") and not player:GetAttribute("CarryingBox")
+		and not player:GetAttribute("HandsUp") and not player:GetAttribute("InCar") and not player:GetAttribute("Hauling") and not player:GetAttribute("CarryingBox") and not player:GetAttribute("Crate")
 		and not player:GetAttribute("Flying") and character
 end
 

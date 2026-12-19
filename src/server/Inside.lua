@@ -14,8 +14,11 @@
 	- Numbers (data.Inside.Numbers, player attributes Number<boss>): a favor done gets you a
 	  contact outside. Cruz: Ray takes Off off a car (Server.Cars). Tito: Nando pays More
 	  (Server.Theft). Moses: Beto's trust (data.Courier.Trust).
+	- The Inside page of the pockets window (Client.Pockets): player attribute InsideCard, written every
+	  few seconds while they're in (card): who your people are, who runs it, what's next, who's after you.
 ]]
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -105,6 +108,62 @@ local function show(player)
 	player:SetAttribute("InsideRank", s.Rank or 1)
 	for boss in I.Favors do
 		player:SetAttribute("Number" .. boss, s.Numbers[boss] or nil)
+	end
+end
+
+-- What the Inside page says: { Title, Sub, Rows = { { label, words, warning? } } }
+local function card(player)
+	local s, jail = mine(player), Jail.inside(player)
+	if not s or not jail or not s.Group then
+		player:SetAttribute("InsideCard", nil)
+		return
+	end
+	local g, C = I.Groups[s.Group], L.Card
+	local boss = bossOf(s.Group)
+	local lead = boss and boss.who.Name or g.Boss
+	local names = {}
+	for _, key in g.Members do
+		local one = oneOf(key)
+		if one then
+			table.insert(names, one.who.Name)
+		end
+	end
+	local rank = s.Rank or 1
+	local rows = {}
+	local function row(label, words, warn)
+		table.insert(rows, { label, words, warn })
+	end
+	row(C.Boss, rank == 4 and C.You or lead)
+	row(C.People, table.concat(names, ", "))
+	row(C.Table, C.Seat:format(g.Table, g.Name))
+	local step = I.Ladder[rank + 1]
+	if step then
+		local needs = {}
+		if s.Respect < step.Respect then
+			table.insert(needs, C.Respect:format(math.floor(s.Respect), step.Respect))
+		end
+		if (s.Work or 0) < step.Work then
+			table.insert(needs, C.Work:format(s.Work or 0, step.Work, lead))
+		end
+		row(C.Next:format(step.Name), #needs > 0 and table.concat(needs, "  ·  ") or rank == 3 and C.Duel:format(lead) or C.Soon)
+	end
+	if jail.Task then
+		row(C.Task, C.Floor:format(jail.Task.Name, I.Groups[jail.Task.Group].Name))
+	end
+	local after = {}
+	for gk, other in I.Groups do
+		if gk ~= s.Group and (Jail.atWar and Jail.atWar(s.Group, gk) or jail.Beef and (jail.Beef[gk] or 0) > 0) then
+			table.insert(after, other.Name)
+		end
+	end
+	if #after > 0 then
+		table.sort(after)
+		row(C.Trouble, table.concat(after, ", "), true)
+	end
+	row(C.Name, level(s.Respect))
+	local words = HttpService:JSONEncode({ Title = C.Title:format(g.Name), Sub = C.Rank:format(I.Ladder[rank].Name), Rows = rows })
+	if player:GetAttribute("InsideCard") ~= words then
+		player:SetAttribute("InsideCard", words)
 	end
 end
 
@@ -395,35 +454,16 @@ Jail.onTalk = function(player, one, say, plain)
 	return true
 end
 
--- One of your own comes up to you: "I know you from Ceniza."
-local function welcome(player, home)
+-- He walks over and says it. False = he never got there.
+local function greet(player, home)
 	local g = I.Groups[home]
-	local jail = Jail.inside(player)
-	local said = false
-	local function word() -- on your screen too, once
-		if not said and Jail.inside(player) == jail then
-			said = true
-			local boss = bossOf(home)
-			Remotes.notify(player, L.Away:format(g.Name, boss and boss.who.Name or g.Boss))
-		end
-	end
-	while true do -- once you're through booking and on the floor with them
-		if Jail.inside(player) ~= jail or not player.Parent then
-			return
-		end
-		if not Jail.exempt(player) and rootOf(player) and rootOf(player).Position.X < 50 then
-			if not Jail.shut() then
-				break
-			end
-			word() -- everybody's locked in: he comes by when the doors open
-		end
-		task.wait(3)
-	end
 	local root = rootOf(player)
 	local best, far = nil, math.huge
+	local met = false
 	for _, one in Jail.crowd do
 		if root and one.group == home and one.who.Key ~= g.Boss and not one.borrowed and one.person:alive() then
-			local d = (one.person.root.Position - root.Position).Magnitude
+			local off = one.person.root.Position - root.Position
+			local d = off.Magnitude + (math.abs(off.Y) > 6 and 60 or 0) -- somebody on your floor first
 			if d < far then
 				best, far = one, d
 			end
@@ -442,6 +482,7 @@ local function welcome(player, home)
 		end
 		root = rootOf(player)
 		if root and person:alive() and (person.root.Position - root.Position).Magnitude < 14 then
+			met = true
 			person:hold(true)
 			person:face(root.Position)
 			person.model:SetAttribute("Act", "Talk")
@@ -459,13 +500,49 @@ local function welcome(player, home)
 		end
 		Jail.giveBack(best)
 	end
-	word()
+	return met
+end
+
+-- One of your own comes up to you: "I know you from Ceniza."
+local function welcome(player, home)
+	local g = I.Groups[home]
+	local jail = Jail.inside(player)
+	if not jail or jail.Welcomed then
+		return
+	end
+	local said = false
+	local function word() -- on your screen too, once
+		if not said and Jail.inside(player) == jail then
+			said = true
+			local boss = bossOf(home)
+			Remotes.notify(player, L.Away:format(g.Name, boss and boss.who.Name or g.Boss))
+		end
+	end
+	local tries = 0
+	while not jail.Welcomed and tries < 12 do -- once you're through booking and on the floor with them
+		if Jail.inside(player) ~= jail or not player.Parent then
+			return
+		end
+		if not Jail.exempt(player) and rootOf(player) and rootOf(player).Position.X < 50 then
+			word() -- first thing, on your screen; then he comes by himself, when the doors are open
+			if not Jail.shut() and not player:GetAttribute("OnScreen") then
+				tries += 1
+				jail.Welcomed = greet(player, home) or nil
+			end
+		end
+		task.wait(jail.Welcomed and 0 or 4)
+	end
 end
 
 -- Walking in: your name, your neighborhood and your crew get there before you do.
 Jail.onEnter = function(player, jail)
 	local s = mine(player)
-	if not s or not jail or jail.Met then
+	if not s or not jail then
+		return
+	elseif jail.Met then -- back in after leaving the game in the middle of it
+		if s.Group and not jail.Welcomed then
+			task.spawn(welcome, player, s.Group)
+		end
 		return
 	end
 	jail.Met = true
@@ -761,6 +838,13 @@ function Inside.init()
 		end
 		rentDue(now)
 	end
+	task.spawn(function()
+		while task.wait(3) do
+			for _, player in Players:GetPlayers() do
+				card(player)
+			end
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		collecting[player] = nil
 		duels[player] = nil

@@ -1,6 +1,6 @@
 --[[
 	TruckRun: Fausto buys whole drums of Redline (MAP step 3, DESIGN "the desert route").
-	Once you fill drums (you know Ozzie at the port), Fausto texts every so often for a number of drums,
+	Once you fill drums, Fausto asks every so often if you have some for him. Say yes and they have to be
 	brought in a box truck to El Pozo, the dry well out in the desert on his side (Smuggle.Truck.Meet,
 	built by DesertBuilder D.pozo). His cousin Chato waits there with a pickup: back the truck up, open
 	it and talk to him. Same pay whichever way you come:
@@ -15,6 +15,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Smuggle = require(ReplicatedStorage.Shared.Smuggle)
 local Cars = require(script.Parent.Cars)
 local Data = require(script.Parent.Data)
@@ -72,13 +73,23 @@ local function done(t)
 	t.Next = os.time() + rng:NextInteger(T.Every[1], T.Every[2])
 end
 
-local function newOrder(player, t)
-	local want = rng:NextInteger(T.Want[1], T.Want[2])
-	if not Phone.offer(player, "Fausto", pick(L.TruckOrder):format(want)) then
-		return
-	end
-	t.Order = { N = want, Left = want, Until = os.time() + T.Within }
-	showWay(player)
+-- He asks if you have them. Nothing starts until you say yes (Phone.deal). Never more than you could fill.
+local function newOrder(player, t, asked)
+	local want = math.clamp(rng:NextInteger(T.Want[1], T.Want[2]), 1, math.max(T.Want[1], Data.made(player, "Drum")))
+	local first = not t.Met
+	return Phone.deal(player, "Fausto", t, first and L.TruckHello:format(want) or pick(L.TruckOrder):format(want), {
+		Title = want .. " drums", Note = ("El Pozo, box truck. About $%d."):format(TruckRun.worth(90) * want), Yes = "I got you", No = "I don't have any",
+	}, T.Every, function()
+		t.Met = true
+		t.Order = { N = want, Left = want, Until = os.time() + T.Within }
+		Phone.text(player, "Fausto", L.TruckWhere)
+		showWay(player)
+	end, asked)
+end
+
+function TruckRun.ask(player) -- they texted him looking for work (Server.Fausto)
+	local t = recordOf(player)
+	return t ~= nil and not t.Order and Data.made(player, "Drum") >= Config.Wholesale.Drums and newOrder(player, t, true)
 end
 
 local function think(player)
@@ -87,8 +98,11 @@ local function think(player)
 		return
 	end
 	local now = os.time()
+	local big = Data.made(player, "Drum") >= Config.Wholesale.Drums
 	if t.Order then
-		if now > t.Order.Until then
+		if not big then -- (from before he only wrote to people who fill drums)
+			t.Order, t.Met = nil, nil
+		elseif now > t.Order.Until then
 			if t.Order.Left < t.Order.N then
 				Phone.later(player, "Fausto", L.TruckLate, "Truck")
 			end
@@ -96,20 +110,13 @@ local function think(player)
 		end
 		return
 	end
-	if Protection.isProtected(player) or not Phone.has(player, "Ozzie") or not Phone.has(player, "Fausto") then -- not in the drum business yet
+	if not big or t.Off or Data.get(player).Fausto.Off or Protection.isProtected(player) or not Phone.has(player, "Fausto") then -- not in the drum business yet
 		return
 	end
 	if not t.Next then
 		t.Next = now + T.First
 	elseif now >= t.Next then
-		if not t.Met then -- he tells you about it first; the order itself comes another time
-			if Phone.offer(player, "Fausto", L.TruckHello) then
-				t.Met = true
-				t.Next = now + 300
-			end
-		else
-			newOrder(player, t)
-		end
+		newOrder(player, t)
 	end
 end
 

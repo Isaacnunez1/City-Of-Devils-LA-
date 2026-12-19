@@ -177,7 +177,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local steep, rise = slope(character, humanoid)
 	local hill = Config.Hill
 	local climbing = math.max(rise, 0)
-	local running = wantRun and not player:GetAttribute("InCar") and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp") and not player:GetAttribute("Hauling") and not player:GetAttribute("Dragging") and (player:GetAttribute("Load") or 0) <= Config.CarryLimit
+	local running = wantRun and not player:GetAttribute("InCar") and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp") and not player:GetAttribute("Hauling") and not player:GetAttribute("Crate") and not player:GetAttribute("Dragging") and (player:GetAttribute("Load") or 0) <= Config.CarryLimit
 	if running and crouching then
 		crouch(false) -- you can't run like that
 		running = not crouching
@@ -219,7 +219,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if player:GetAttribute("HandsUp") then
 		goal = math.min(goal, Stickup.Walk)
 	end
-	if (player:GetAttribute("Load") or 0) > Config.CarryLimit or player:GetAttribute("Hauling") or player:GetAttribute("Dragging") then -- a drum on a hand truck (Server.Haul) is heavier than anything in your pockets
+	if (player:GetAttribute("Load") or 0) > Config.CarryLimit or player:GetAttribute("Hauling") or player:GetAttribute("Crate") or player:GetAttribute("Dragging") then -- a drum on a hand truck (Server.Haul) is heavier than anything in your pockets
 		goal *= Config.LoadedSpeed
 	end
 	if bag > 0 then

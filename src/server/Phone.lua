@@ -8,12 +8,15 @@
 	    only once the first day's story is over (Server.Primer), never while you're busy, and
 	    at most one every Config.Quiet.OfferEvery seconds, from everybody together. Returns
 	    whether it went, so nobody starts an order you never heard about (Phone.ready asks first).
+	  * Phone.deal: a buyer asks if you have what they need, with a yes and a no under it. Nothing
+	    starts until you say yes; say no (or never answer) and they leave you alone until you text them.
 	  * Phone.later: worth knowing, not worth interrupting. Waits until your hands are free.
 	  * Phone.news: a line at the top of the screen about something around you. Dropped when busy.
 	A system that gives the player a job adds a check to Phone.working: fn(player) -> true while on it.
 ]]
 
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -121,6 +124,67 @@ function Phone.offer(player, contact, text)
 	return true
 end
 
+-- Questions with two buttons (Client.Phone draws them) ----------------------------------------------
+local asking = {} -- [player] = { [contact] = { id, reply, till } }
+
+function Phone.asking(player, contact)
+	return (asking[player] or {})[contact] ~= nil
+end
+
+local function settle(player, contact, answer, words)
+	local ask = (asking[player] or {})[contact]
+	if ask then
+		asking[player][contact] = nil
+		Remotes.Offer:FireClient(player, "gone", ask.id, words)
+		ask.reply(answer)
+	end
+end
+
+-- What they tapped. Returns false if it isn't one of ours (Server.Deliveries has its own).
+function Phone.answer(player, what, id)
+	for contact, ask in asking[player] or {} do
+		if ask.id == id then
+			settle(player, contact, what == "accept" and "yes" or "no", what == "accept" and "You said yes." or "You said no.")
+			return true
+		end
+	end
+	return false
+end
+
+-- t = what's saved about them: Off (don't ask again), Miss (questions nobody answered), Next.
+-- card = { Title, Note, Yes, No }. every = { least, most } seconds until they ask again. start() runs on a yes.
+-- asked = you texted them first, so it goes through the gate.
+function Phone.deal(player, contact, t, text, card, every, start, asked)
+	if not asking[player] or Phone.asking(player, contact) or not asked and (t.Off or not Phone.ready(player, contact)) then
+		return false
+	end
+	if asked then
+		t.Off, t.Miss = nil, nil
+	else
+		offered[player] = os.clock()
+	end
+	Phone.text(player, contact, text)
+	local ask = { id = HttpService:GenerateGUID(false), till = os.clock() + Config.Wholesale.Answer }
+	function ask.reply(answer)
+		if answer == "yes" then
+			t.Miss = nil
+			start()
+			return
+		end
+		t.Next = os.time() + math.random(every[1], every[2])
+		if answer == "no" then
+			t.Off = true
+			Phone.text(player, contact, "Alright. Text me when you got some.")
+		else
+			t.Miss = (t.Miss or 0) + 1
+			t.Off = t.Miss >= Config.Wholesale.Miss or nil
+		end
+	end
+	asking[player][contact] = ask
+	Remotes.Offer:FireClient(player, "ask", ask.id, { Contact = contact, Title = card.Title, Note = card.Note, Yes = card.Yes, No = card.No })
+	return true
+end
+
 -- key: a newer one with the same key takes its place. story = part of the first day: it can come while
 -- they're on a job (that's usually what it's about), just not in the middle of a fight or a screen.
 function Phone.later(player, contact, text, key, story)
@@ -156,6 +220,11 @@ function Phone.news(player, text)
 end
 
 local function watch(player, now)
+	for contact, ask in asking[player] or {} do
+		if now > ask.till then
+			settle(player, contact, "none", "You didn't answer.")
+		end
+	end
 	local list = waiting[player]
 	if not list then
 		return
@@ -210,12 +279,13 @@ end
 function Phone.setup(player)
 	publish(player)
 	waiting[player] = {}
+	asking[player] = {}
 	offered[player] = os.clock() - Q.OfferEvery + Q.FirstOffer -- a moment to look around first
 	newsAt[player] = os.clock()
 end
 
 function Phone.cleanup(player)
-	for _, list in { lastText, last, offered, newsAt, taken, busyAt, waiting } do
+	for _, list in { lastText, last, offered, newsAt, taken, busyAt, waiting, asking } do
 		list[player] = nil
 	end
 end

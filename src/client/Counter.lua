@@ -171,7 +171,7 @@ draw = function()
 		end)
 	end
 	UIKit.clear(mineGrid)
-	local list = kit.mine()
+	local list = kit.mine(true)
 	for i, info in list do
 		local button = kit.tile(mineGrid, i, info, false)
 		kit.drag(button, info, function(at)

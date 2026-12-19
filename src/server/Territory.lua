@@ -196,6 +196,10 @@ local function step(hood, present)
 	else
 		claim.empty = 0
 		claim.seconds += 1
+		if not claim.half and claim.seconds >= claim.need / 2 and claim.seconds < claim.need then
+			claim.half = true
+			Orgs.news(org, 1, ("Halfway. %d more seconds and %s is yours."):format(math.ceil(claim.need - claim.seconds), hood.name))
+		end
 		if claim.seconds >= claim.need then
 			take(hood, org, holder)
 		end

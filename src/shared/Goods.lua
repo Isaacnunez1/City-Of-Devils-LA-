@@ -28,7 +28,9 @@ end
 function Goods.name(entry)
 	local def = Items[entry.K]
 	local name = def and def.Name or entry.K
-	if entry.B then
+	if entry.Items then
+		return name .. (#entry.Items == 0 and ", empty" or "")
+	elseif entry.B then
 		return name .. ", " .. Goods.money(entry.C or 0)
 	end
 	if def and def.MagFor then
@@ -45,6 +47,12 @@ function Goods.name(entry)
 	return entry.Q and (name .. ", " .. entry.Q .. " octane") or name
 end
 
+-- Too big for pockets or a backpack: a machine this heavy is always a crate in your arms (Server.Crates).
+function Goods.bulky(kind)
+	local def = Items[kind]
+	return def ~= nil and def.Kind == "Machine" and def.Weight >= Config.Crate.Bulky
+end
+
 function Goods.gun(kind, ammo)
 	local def = Items[kind]
 	return def.Melee and def.Name or ("%s  (%d rounds)"):format(def.Name, ammo or 0)
@@ -53,7 +61,7 @@ end
 function Goods.weight(list)
 	local total = 0
 	for _, entry in list do
-		total += (Items[entry.K] and Items[entry.K].Weight or 0) * entry.N + (entry.C or 0) / Config.CashPerPound
+		total += (Items[entry.K] and Items[entry.K].Weight or 0) * entry.N + (entry.C or 0) / Config.CashPerPound + (entry.Items and Goods.weight(entry.Items) or 0)
 	end
 	return total
 end

@@ -852,7 +852,7 @@ local function takeCrate(t, player)
 	local plan = onJob(player, t)
 	if not plan or t.phase ~= "open" or t.stacks <= 0 then
 		return
-	elseif Inventory.addGoods(player, "Crate", 1) < 1 then
+	elseif Inventory.carry(player, "Crate", 1) < 1 then
 		Remotes.notify(player, L.Full)
 		return
 	end

@@ -95,6 +95,13 @@ local function trust(player, change)
 end
 Deliveries.trust = trust
 
+local function back(player) -- working for him again
+	local mine = courier(player)
+	if mine then
+		mine.Quiet, mine.Miss = nil, nil
+	end
+end
+
 local function soon(player, least, most)
 	nextAt[player] = os.clock() + rng:NextNumber(least, most)
 end
@@ -521,6 +528,7 @@ local function startRun(player, own)
 		local far = math.min((door.Position - beto.root.Position).Magnitude, 1600)
 		table.insert(stops, { door = door, boxes = n, pay = math.floor((C.Van.PerBox + far * 0.03) * n / 5 + 0.5) * 5 })
 	end
+	back(player)
 	local run = { car = car, own = own ~= nil, stops = stops, at = 0, earned = 0, ends = os.clock() + C.Van.Minutes * 60, home = SPOT }
 	runs[player] = run
 	if own then
@@ -553,6 +561,7 @@ local function give(player)
 		soon(player, 5, 10)
 	end
 	ignored[player] = nil
+	back(player)
 end
 
 local function talk(player)
@@ -710,7 +719,15 @@ local function follow(player, now)
 				soon(player, 20, 45)
 			end
 		elseif free and carrying(player) == 0 and level(player) >= 2 and Phone.has(player, "Beto") and now > (pingAt[player] or 0) then
-			if Phone.offer(player, "Beto", level(player) >= 3 and pick({ "Van's free if you want it. Come through.", "I got a load going out of town. You around?" }) or pick({ "Got a stack for you. Come through.", "You working today? I got boxes." })) then
+			local mine = courier(player)
+			if not mine or mine.Quiet then
+				return -- they're doing something else now. They'll text if they want work
+			elseif (mine.Miss or 0) >= C.Quit then
+				if Phone.offer(player, "Beto", "Looks like you got your own thing going. I'll leave you alone. Text me if you ever want work.") then
+					mine.Quiet, mine.Miss = true, nil
+				end
+			elseif Phone.offer(player, "Beto", level(player) >= 3 and pick({ "Van's free if you want it. Come through.", "I got a load going out of town. You around?" }) or pick({ "Got a stack for you. Come through.", "You working today? I got boxes." })) then
+				mine.Miss = (mine.Miss or 0) + 1
 				pingAt[player] = now + rng:NextNumber(C.Ping[1], C.Ping[2])
 			end
 		end
@@ -741,6 +758,7 @@ function Deliveries.init()
 		return active[player] ~= nil or runs[player] ~= nil or offers[player] ~= nil or (ignored[player] or 0) < 2 and carrying(player) > 0
 	end)
 	Phone.onAsk("Beto", function(player, index)
+		back(player)
 		if index == 1 then
 			Phone.text(player, "Beto", "Same spot. Plaza, 7th St side.")
 			Remotes.Waypoint:FireClient(player, SPOT, "Beto", 240, "light")
@@ -756,7 +774,7 @@ function Deliveries.init()
 	end)
 	Security.on(Remotes.Offer, { rate = 2, burst = 4, types = { "string", "string" } }, function(player, what, id)
 		local offer = offers[player]
-		if not offer or offer.id ~= id or player:GetAttribute("NoPhone") then
+		if player:GetAttribute("NoPhone") or Phone.answer(player, what, id) or not offer or offer.id ~= id then
 			return
 		elseif what == "accept" then
 			accept(player)

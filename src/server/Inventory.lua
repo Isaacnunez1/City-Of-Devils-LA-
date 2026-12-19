@@ -14,6 +14,7 @@ local Items = require(ReplicatedStorage.Shared.Items)
 local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
+local Threads = require(ReplicatedStorage.Shared.Threads)
 local Data = require(script.Parent.Data)
 local Remotes = require(script.Parent.Remotes)
 
@@ -378,41 +379,113 @@ function Inventory.payClean(player, amount, reason)
 end
 
 -- Goods (supplies, pods, resin, cans, machine crates) ------------------------
-local function carriesMachine(list)
-	for _, entry in list do
-		if Items[entry.K] and Items[entry.K].Kind == "Machine" then
-			return true
-		end
+-- Three places: your pockets (data.Goods), the backpack on your back (data.Pack, only while you wear one
+-- that Holds something) and the crate in your arms (data.Box = { K, N, Q }). Inventory.goods is all of it
+-- together, and takeGoods looks everywhere, so nobody else has to care where a thing is.
+local function holds(data) -- pounds the bag you're wearing takes
+	local item = not data.Jail and data.Closet and Threads.Items[data.Closet.Wear.Carry or ""]
+	return item and item.Holds or 0
+end
+local function packOf(data)
+	if holds(data) <= 0 then
+		return nil
 	end
-	return false
+	data.Pack = data.Pack or {}
+	return data.Pack
 end
 
--- A crate in your arms whenever you're moving a machine, so everyone can see it.
-function Inventory.showCrate(player)
+local function all(data)
+	local pack, box = packOf(data), data.Box
+	if not box and (not pack or #pack == 0) then
+		return data.Goods
+	end
+	local list = {}
+	for _, from in { data.Goods, pack or {}, box and { box } or {} } do
+		for _, entry in from do
+			Goods.add(list, entry.K, entry.N, entry.Q)
+		end
+	end
+	return list
+end
+
+-- A key can say where: "bp:Can|98" is the stack in your backpack, "Box" the crate. Plain = pockets first, then the rest.
+local function sources(data, key)
+	local rest = key:match("^bp:(.+)$")
+	if rest then
+		return { packOf(data) or {} }, rest
+	elseif key == "Box" then
+		return { data.Box and { data.Box } or {} }, data.Box and Goods.key(data.Box) or ""
+	end
+	return { data.Goods, packOf(data) or {}, data.Box and { data.Box } or {} }, key
+end
+
+-- What a crate looks like, with what's in it stencilled on the front.
+function Inventory.crate(entry)
+	local assets = ServerStorage:FindFirstChild("CityAssets")
+	local looks = assets and assets:FindFirstChild("AgCrate")
+	local crate = looks and looks:Clone() or Instance.new("Part")
+	crate.Name = "CarriedCrate"
+	crate.Size = Vector3.new(2.5, 1.5, 1.55)
+	crate.CanCollide, crate.CanTouch, crate.CanQuery, crate.Massless = false, false, false, true
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local sign = Instance.new("SurfaceGui")
+		sign.Name, sign.Face, sign.SizingMode, sign.PixelsPerStud = "Stencil", face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 60
+		sign.MaxDistance, sign.LightInfluence = 40, 1
+		local words = Instance.new("TextLabel")
+		words.Size, words.Position, words.BackgroundTransparency = UDim2.fromScale(0.72, 0.36), UDim2.fromScale(0.14, 0.32), 1
+		words.Font, words.TextScaled, words.TextColor3, words.TextTransparency = Enum.Font.SpecialElite, true, Color3.fromRGB(30, 26, 22), 0.2
+		words.Text = (Items[entry.K] and Items[entry.K].Name or entry.K):upper() .. (entry.N > 1 and " x" .. entry.N or "")
+		words.Parent = sign
+		sign.Parent = crate
+	end
+	return crate
+end
+
+-- The crate in your arms. Player and character attribute Crate = what's in it (Client.Bodies holds it,
+-- Client.Movement slows you). It comes up off the ground the first time.
+function Inventory.showCrate(player, lift)
 	local data = Data.get(player)
 	local character = player.Character
+	if not data then
+		return
+	end
+	local box = data.Box
+	player:SetAttribute("Crate", box and box.K or nil)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not data or not root then
+	local torso = character and character:FindFirstChild("UpperTorso")
+	if not root or not torso then
 		return
 	end
 	local crate = character:FindFirstChild("CarriedCrate")
-	local wanted = carriesMachine(data.Goods)
-	if crate and not wanted then
+	local tag = box and box.K .. box.N
+	character:SetAttribute("Crate", box and box.K or nil)
+	Inventory.showBag(player) -- the duffel goes over your shoulder while your hands are full
+	if crate and crate:GetAttribute("Tag") ~= tag then
 		crate:Destroy()
-	elseif wanted and not crate then
-		local assets = ServerStorage:FindFirstChild("CityAssets")
-		local looks = assets and assets:FindFirstChild("AgCrate")
-		crate = looks and looks:Clone() or Instance.new("Part")
-		crate.Name = "CarriedCrate"
-		crate.Size = Vector3.new(2.75, 1.45, 1.5)
-		crate.Anchored = false
-		crate.CanCollide, crate.CanQuery, crate.CanTouch = false, false, false
-		crate.Massless = true
-		crate.CFrame = root.CFrame * CFrame.new(0, 0, -1.7)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0, weld.Part1 = root, crate
-		weld.Parent = crate
-		crate.Parent = character
+		crate = nil
+	end
+	if not box or crate then
+		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:UnequipTools()
+	end
+	crate = Inventory.crate(box)
+	crate:SetAttribute("Tag", tag)
+	crate.Anchored = false
+	local held = CFrame.new(0, -0.2, -1.62)
+	local weld = Instance.new("Weld")
+	weld.Name, weld.Part0, weld.Part1 = "Hold", torso, crate
+	weld.C0 = lift and CFrame.new(0, -2.3, -2.3) or held
+	weld.Parent = crate
+	crate.Parent = character
+	if lift then
+		character:SetAttribute("Lifting", true)
+		game:GetService("TweenService"):Create(weld, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, 0, false, 0.15), { C0 = held }):Play()
+		task.delay(0.4, function()
+			character:SetAttribute("Lifting", nil)
+		end)
 	end
 end
 
@@ -449,7 +522,8 @@ function Inventory.showBag(player)
 	elseif wanted then
 		-- fuller bags look fuller
 		local fill = math.clamp((pounds - Config.Duffel.Empty) / 40, 0, 1)
-		if held and math.abs((held:GetAttribute("Fill") or 0) - fill) < 0.1 then
+		local back = data.Box ~= nil
+		if held and (held:GetAttribute("Back") or false) == back and math.abs((held:GetAttribute("Fill") or 0) - fill) < 0.1 then
 			return
 		end
 		if held then
@@ -458,11 +532,18 @@ function Inventory.showBag(player)
 		held = Shapes.duffel(fill, true)
 		held.Name = "HeldDuffel"
 		held:SetAttribute("Fill", fill)
+		held:SetAttribute("Back", back)
 		-- the handles in your fist, long side along your stride (Client.Bodies swings it)
 		local weld = Instance.new("Weld")
 		weld.Name = "Hang"
 		weld.Part0, weld.Part1 = hand, held.PrimaryPart
 		weld.C0 = CFrame.new(0, -0.08, 0) * CFrame.Angles(0, math.rad(90), 0)
+		local torso = character:FindFirstChild("UpperTorso")
+		if back and torso then
+			weld.Name, weld.Part0 = "OnBack", torso
+			local worn = data.Closet and data.Closet.Wear.Carry == "Backpack" -- then it rides on top of the crate
+			weld.C0 = worn and CFrame.new(0, 1.55, -1.62) or CFrame.new(0, 1.3, 0.85) * CFrame.Angles(0, 0, math.rad(-14))
+		end
 		weld.Parent = held.PrimaryPart
 		held.PrimaryPart.Anchored = false
 		held.Parent = character
@@ -492,7 +573,11 @@ Inventory.weigh = weigh
 -- How many more of something they can pick up.
 function Inventory.room(player, kind)
 	local data = Data.get(player)
-	return data and Goods.room(data.Goods, Config.CarryLimit - weighed(data), kind) or 0
+	if not data or Goods.bulky(kind) then
+		return 0
+	end
+	local pack = packOf(data)
+	return Goods.room(data.Goods, Config.CarryLimit - weighed(data), kind) + (pack and Goods.room(pack, holds(data), kind) or 0)
 end
 
 local goodsHooks = {}
@@ -503,30 +588,134 @@ end
 function Inventory.sendGoods(player)
 	local data = Data.get(player)
 	if data then
+		local everything, pack = all(data), packOf(data)
 		for _, fn in goodsHooks do
-			task.spawn(fn, player, data.Goods)
+			task.spawn(fn, player, everything)
 		end
 		Inventory.showRounds(player)
-		Remotes.Goods:FireClient(player, data.Goods)
+		Remotes.Goods:FireClient(player, everything, { Pockets = data.Goods, Pack = pack, Holds = holds(data), Wear = pack and data.Closet.Wear.Carry or nil, Box = data.Box })
 		weigh(player)
 		Inventory.showCrate(player)
 	end
 end
 
+-- Everything on you, from all three places. Read it, never change it: use addGoods and takeGoods.
 function Inventory.goods(player)
 	local data = Data.get(player)
-	return data and data.Goods or {}
+	return data and all(data) or {}
+end
+
+-- One stack, by its key ("Can|98", "bp:Can|98", "Box"), or nil.
+function Inventory.find(player, key)
+	local data = Data.get(player)
+	if not data then
+		return nil
+	end
+	local lists, plain = sources(data, key)
+	for _, list in lists do
+		local entry = Goods.find(list, plain)
+		if entry then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- Moves things between your pockets and the bag on your back, as many as fit.
+function Inventory.shift(player, key, count)
+	local data = Data.get(player)
+	local pack = data and packOf(data)
+	if not pack then
+		return 0
+	end
+	local out = key:sub(1, 3) == "bp:"
+	local plain = out and key:sub(4) or key
+	local from, to, limit = data.Goods, pack, holds(data)
+	if out then
+		from, to, limit = pack, data.Goods, Config.CarryLimit - weighed(data)
+	elseif key == "Box" then
+		return 0
+	end
+	local entry = Goods.find(from, plain)
+	local n = entry and not Goods.bulky(entry.K) and math.min(entry.N, count, Goods.room(to, limit, entry.K)) or 0
+	if n > 0 then
+		local kind, octane = entry.K, entry.Q
+		Goods.take(from, plain, n)
+		Goods.add(to, kind, n, octane)
+		Inventory.sendGoods(player)
+	end
+	return n
+end
+
+-- The crate: into your arms (false if they're full), and out of them again.
+local FULL = { "Hauling", "CarryingBox", "Dragging", "Jailed", "InCar", "Cuffed", "HandsUp", "Downed", "Stunned", "KnockedOut", "Flying" }
+function Inventory.holdBox(player, entry)
+	local data = Data.get(player)
+	if not data or data.Box or data.Haul or entry.B then
+		return false
+	end
+	for _, name in FULL do
+		if player:GetAttribute(name) then
+			return false
+		end
+	end
+	data.Box = { K = entry.K, N = entry.N, Q = entry.Q }
+	Inventory.showCrate(player, true)
+	Inventory.sendGoods(player)
+	return true
+end
+function Inventory.box(player)
+	local data = Data.get(player)
+	return data and data.Box
+end
+function Inventory.giveBox(player)
+	local data = Data.get(player)
+	local entry = data and data.Box
+	if entry then
+		data.Box = nil
+		Inventory.sendGoods(player)
+	end
+	return entry
+end
+
+-- The bag on your back, off and on (Server.Crates does the clothes part).
+function Inventory.packItems(player)
+	local data = Data.get(player)
+	return data and packOf(data)
+end
+function Inventory.setPack(player, items)
+	local data = Data.get(player)
+	if data then
+		data.Pack = items
+		Inventory.sendGoods(player)
+	end
+end
+
+-- Like addGoods, but when nothing fits it goes in your arms, in a crate. Returns how many you took.
+function Inventory.carry(player, kind, count, octane)
+	local got = Inventory.addGoods(player, kind, count, octane)
+	if got == 0 and Items[kind] then
+		local n = math.min(count, Items[kind].Kind == "Machine" and 1 or math.max(1, math.floor(Config.Crate.Pounds / math.max(Items[kind].Weight or 1, 0.01))))
+		if Inventory.holdBox(player, { K = kind, N = n, Q = octane }) then
+			return n
+		end
+	end
+	return got
 end
 
 -- Adds as many as you can carry. Returns how many went in.
 function Inventory.addGoods(player, kind, count, octane)
 	local data = Data.get(player)
-	if not data or not Items[kind] or kind == "Duffel" then -- a bag is held, never pocketed (holdBag)
+	if not data or not Items[kind] or kind == "Duffel" or kind == "Pack" then -- a bag is held, never pocketed (holdBag)
 		return 0
 	end
 	count = math.min(count, Inventory.room(player, kind))
 	if count > 0 then
-		Goods.add(data.Goods, kind, count, octane)
+		local inside = math.min(count, Goods.room(data.Goods, Config.CarryLimit - weighed(data), kind)) -- pockets first
+		Goods.add(data.Goods, kind, inside, octane)
+		if count > inside then
+			Goods.add(packOf(data), kind, count - inside, octane)
+		end
 		Inventory.sendGoods(player)
 	end
 	return count
@@ -538,11 +727,22 @@ function Inventory.takeGoods(player, key, count)
 	if not data then
 		return 0
 	end
-	local taken, octane = Goods.take(data.Goods, key, count)
+	local lists, plain = sources(data, key)
+	local taken, octane = 0, 0
+	for _, list in lists do
+		if taken < count then
+			local n, q = Goods.take(list, plain, count - taken)
+			taken += n
+			octane += (q or 0) * n
+		end
+	end
+	if data.Box and data.Box.N <= 0 then
+		data.Box = nil
+	end
 	if taken > 0 then
 		Inventory.sendGoods(player)
 	end
-	return taken, octane
+	return taken, taken > 0 and octane > 0 and octane / taken or nil
 end
 
 -- Weapons -------------------------------------------------------------------
@@ -837,6 +1037,13 @@ function Inventory.clearCarried(player, reason)
 	if data.Cash > 0 then
 		Data.ledger(player, -data.Cash, reason)
 	end
+	for _, entry in data.Pack or {} do -- what's in the backpack goes with the rest (you keep the backpack)
+		Goods.add(snapshot.Goods, entry.K, entry.N, entry.Q)
+	end
+	if data.Box then
+		Goods.add(snapshot.Goods, data.Box.K, data.Box.N, data.Box.Q)
+	end
+	data.Pack, data.Box = nil, nil
 	local bag = Inventory.giveBag(player, reason) -- the bag falls with you: whoever searches the body gets it
 	if bag then
 		table.insert(snapshot.Goods, bag)

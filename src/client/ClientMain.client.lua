@@ -6,7 +6,7 @@
 
 local modules = {
 	"Intro", "UIKit", "Settings", "Messages", "Guide", "Prompts", "Audio", "Fx", "Guns", "Bodies", "Climb", "Movement", "View", "Steps", "Hotbar", "Fists", "Hands", "Phone", "Crew", "Turf", "Beacon", "Trail", "Apps", "Wallet", "Dialog", "Loot",
-	"Facing", "Stock", "Mirror", "ATM", "Pockets", "Placement", "Counter", "Homes",
+	"Facing", "Stock", "Mirror", "ATM", "Pockets", "Placement", "Crate", "Counter", "Homes",
 	"Talk", "FeedbackUI", "AdminUI", "Sky", "Rain", "Ground", "Breeze", "CityLights", "Signals", "Puddles", "CitySound", "HUD", "Labels", "Badge", "Drive", "CarFx", "Doors", "Freeway", "Crossing", "Linewatch", "Drone", "PortWork", "PumpJacks", "Races", "Jobs", "Radio", "Marks", "Heists", "Down", "Gigs", "Primer", "Yard", "Calls", "Laptop", "Mail", "Booking",
 }
 

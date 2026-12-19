@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cars = require(script.Parent.Cars)
+local Data = require(script.Parent.Data)
 local Haul = require(script.Parent.Haul)
 local Inventory = require(script.Parent.Inventory)
 local Moderation = require(script.Parent.Moderation)
@@ -169,8 +170,13 @@ function Dock.init()
 		if Phone.add(player, "Ozzie") then
 			task.wait(6)
 			if player.Parent then
-				Phone.text(player, "Ozzie", L.Hello)
-				showWay(player)
+				local data = Data.get(player)
+				data.Ozzie = data.Ozzie or {}
+				Phone.deal(player, "Ozzie", data.Ozzie, L.Hello, { Title = "Drums for Ozzie", Note = ("Terminal 4, box truck. About $%d each."):format(Dock.worth(90)), Yes = "I got some", No = "Not now" },
+					{ 1800, 3000 }, function()
+						Phone.text(player, "Ozzie", L.Where)
+						showWay(player)
+					end, true)
 			end
 		end
 	end)

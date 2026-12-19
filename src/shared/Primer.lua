@@ -77,8 +77,8 @@ Primer.Later = {
 	{ Id = "chop", Text = "if you ever end up with a car that aint yours, Nando on Rust St buys them. no questions. its in your Guide, the chop shop" },
 	{ Id = "meets", Text = "they take over streets at night out here and race for money. Memo runs it, i gave him your number", Contact = "Chuy", Need = "hasCar" },
 	{ Id = "crew", Text = "you need people behind you. start a crew or get in one, its in your phone. crews hold blocks and the shops pay them", Need = "noCrew" },
-	{ Id = "port", Text = "when you making a LOT, theres a guy Ozzie at Terminal 4. he takes whole drums. you need a truck", Contact = "Ozzie", Need = "big" },
-	{ Id = "border", Text = "somebody i know on the other side pays double for cans. Fausto. you gotta get them through the checkpoint tho. careful", Contact = "Fausto", Need = "big" },
+	{ Id = "port", Text = "when you making a LOT, theres a guy Ozzie at Terminal 4. he takes whole drums. you need a truck", Contact = "Ozzie", Need = "drums" },
+	{ Id = "border", Text = "somebody i know on the other side pays double for cans. Fausto. you gotta get them through the checkpoint tho. careful", Contact = "Fausto", Need = "cans" },
 	{ Id = "iron", Text = "theres a guy Hollis way out in Sol Seco. sells iron by the case. dont go out there broke", Contact = "Hollis", Need = "big" },
 	{ Id = "coins", Text = "theres a guy Silvio at the check cashing place, he sells coins. like internet money. sounds fake but people getting paid", Need = "big" },
 }
@@ -153,7 +153,7 @@ Primer.Pages = {
 	{ Id = "streets", Title = "Take over a street", Open = "done", Steps = true, Text = {
 		{ "Buy shoes from Chuy, in the back of the Diablo Mart. Beat-up high-tops are $40.", Go = "Chuy", Say = "Take me to Chuy" },
 		{ "Go to a corner where a wire crosses the street and hang them.", Go = "Wire", Say = "Show me a corner" },
-		"Stay on the block about 4 minutes with your crew's name on you. Anybody from another crew standing there stops the clock.",
+		"Stay on the block about a minute with your crew's name on you. Anybody from another crew standing there stops the clock.",
 		"It's yours. Buyers line up at the shoes: keep cans in your pockets.",
 		"Talk to the shop owners on it: \"You need protection around here.\" If they say no, lean harder.",
 		"Come back every day for the envelope. The Crew app says which shops are ready.",

@@ -977,8 +977,9 @@ end
 
 -- Rust St Llantas: a block garage with three roll-up doors. c = ground in the middle, the doors face -Z.
 local function tireShop(f, c)
-	local W, D, H = 60, 30, 15
+	local W, D, H, O = 60, 30, 19, 14 -- O = how high the doors are: a box truck has to fit
 	local m = model(f, "TireShop")
+	m:SetAttribute("Tall", true)
 	local wall, red = rgb(190, 184, 172), rgb(156, 44, 36)
 	solid(m, V(W, H, 0.8), c * at(0, H / 2, D / 2 - 0.4), wall, M.Concrete)
 	for _, s in { -1, 1 } do
@@ -988,17 +989,17 @@ local function tireShop(f, c)
 	end
 	T.scrawl(f, c * at(0, 0, D / 2) * turn(pi), W, 4)
 	solid(m, V(W, 0.8, D), c * at(0, H + 0.4, 0), rgb(92, 88, 84), M.Concrete)
-	solid(m, V(W, H - 10, 0.8), c * at(0, (H + 10) / 2, -D / 2 + 0.4), wall, M.Concrete)
+	solid(m, V(W, H - O, 0.8), c * at(0, (H + O) / 2, -D / 2 + 0.4), wall, M.Concrete)
 	deco(m, V(W + 0.4, 0.5, 1.3), c * at(0, H + 0.9, -D / 2 + 0.4), rgb(150, 144, 136), M.Concrete)
 	for i = 0, 3 do
 		local x = -W / 2 + 1.875 + i * 18.75
-		solid(m, V(3.75, 10, 0.8), c * at(x, 5, -D / 2 + 0.4), wall, M.Concrete)
+		solid(m, V(3.75, O, 0.8), c * at(x, O / 2, -D / 2 + 0.4), wall, M.Concrete)
 		deco(m, V(3.85, 2.6, 0.12), c * at(x, 1.3, -D / 2 - 0.03), red, M.Concrete)
 	end
 	deco(m, V(W - 1.6, 0.05, D - 1.6), c * at(0, 0.03, 0), rgb(62, 58, 54), M.Concrete).Transparency = 0.35 -- oil
 	for _, x in { -18.75, 0, 18.75 } do -- three bays, all rolled up: the job's car, players' cars, customers
-		deco(m, V(15, 1.4, 1.4), c * at(x, 9.3, -D / 2 + 1.3), rgb(120, 116, 110), M.CorrodedMetal)
-		T.wallLamp(m, c * at(x, 10.8, -D / 2 - 0.5))
+		deco(m, V(15, 1.4, 1.4), c * at(x, O - 0.2, -D / 2 + 1.3), rgb(120, 116, 110), M.CorrodedMetal)
+		T.wallLamp(m, c * at(x, O + 0.8, -D / 2 - 0.5))
 	end
 	for _, x in { -12, 12 } do -- tubes inside, on by day too
 		local tube = deco(m, V(7, 0.3, 0.6), c * at(x, H - 0.6, 0), rgb(226, 232, 222), M.Neon)
@@ -1018,9 +1019,9 @@ local function tireShop(f, c)
 		tires(f, c * at(x, 0, -D / 2 - 3.5), rng:NextInteger(2, 6))
 	end
 	-- the sign: painted, by hand, a long time ago
-	local board = deco(m, V(34, 3.4, 0.25), c * at(-4, 12.4, -D / 2 - 0.15), rgb(164, 42, 34), M.Wood)
+	local board = deco(m, V(34, 3.4, 0.25), c * at(-4, O + 2.4, -D / 2 - 0.15), rgb(164, 42, 34), M.Wood)
 	words(board, "LLANTAS   TIRES", rgb(240, 204, 86), Enum.Font.Oswald)
-	local small = deco(m, V(15, 2.4, 0.2), c * at(21, 12.4, -D / 2 - 0.15), rgb(222, 212, 190), M.Wood)
+	local small = deco(m, V(15, 2.4, 0.2), c * at(21, O + 2.4, -D / 2 - 0.15), rgb(222, 212, 190), M.Wood)
 	words(small, "MECÁNICO  AUTO REPAIR", rgb(150, 40, 32), Enum.Font.Oswald)
 	-- a tower of tires by the street, the top one painted
 	local tower = c * at(-27, 0, -D / 2 - 12)
@@ -1028,6 +1029,29 @@ local function tireShop(f, c)
 	tire(f, tower * at(0, 8.1, 0)).Color = rgb(214, 172, 50)
 	prop(m, "RoofHVAC", c * at(12, H + 0.8, 5), nil, true)
 	return m
+end
+
+-- The garage that stands there now, made 4 studs taller where it is (Dec 19: a box truck didn't fit).
+function F.tallGarage()
+	local shop = workspace.City:FindFirstChild("TireShop", true)
+	if not shop or shop:GetAttribute("Tall") then
+		return "already tall"
+	end
+	shop:SetAttribute("Tall", true)
+	local done = {}
+	for _, part in shop:GetDescendants() do
+		if part:IsA("BasePart") and not done[part] then
+			done[part] = true
+			local y = part.Position.Y - CURB
+			if part.Parent == shop and part:IsA("Part") and (math.abs(part.Size.Y - 15) < 0.1 or math.abs(part.Size.Y - 10) < 0.1) then
+				part.Size += V(0, 4, 0) -- walls and the posts between the doors grow
+				part.CFrame += V(0, 2, 0)
+			elseif y > 9 then -- everything on top of them goes up
+				part.CFrame += V(0, 4, 0)
+			end
+		end
+	end
+	return "raised"
 end
 
 function F.west()

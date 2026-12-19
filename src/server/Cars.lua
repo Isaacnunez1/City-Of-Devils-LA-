@@ -541,6 +541,9 @@ local function getIn(player, car, index)
 	end
 	if riding[player] or seat.who or not humanoid or humanoid.Health <= 0 or humanoid.Sit or player:GetAttribute("Jailed") or player:GetAttribute("CarryingBox") then
 		return
+	elseif player:GetAttribute("Crate") then
+		Remotes.notify(player, "Not with a crate in your arms. Put it in the trunk first.")
+		return
 	elseif player:GetAttribute("Hauling") then
 		Remotes.notify(player, "Not with a drum on the hand truck. Load it or put it back.")
 		return
@@ -741,6 +744,17 @@ local function spawnCar(player, record, cf)
 	Use.on(prompt(hatch, "Trunk", "Open the trunk", 0.35, 6.5), hatch, function(who)
 		if mine(who, car) and speedOf(car) < 4 then
 			Remotes.WorldSound:FireAllClients("TrunkOpen", hatch.Position)
+			if Inventory.box(who) then -- the crate in your arms goes straight in
+				local box, s = Inventory.box(who), record.Trunk
+				if Goods.room(s.Items, def.Trunk - Goods.extra(s.Guns, s.Cash), box.K) >= box.N then
+					Goods.add(s.Items, box.K, box.N, box.Q)
+					Inventory.giveBox(who)
+					Machines.touch(car.trunk)
+					Remotes.notify(who, "It's in the trunk.")
+					return
+				end
+				Remotes.notify(who, "It won't fit. Make some room in there.")
+			end
 			Machines.openTrunk(who, car.trunk)
 		end
 	end)
@@ -922,6 +936,28 @@ local function recordOf(data, id)
 		end
 	end
 	return nil
+end
+
+-- A test car from the admin panel: next to them, theirs, and the last test car goes away.
+function Cars.give(player, kind)
+	local data = Data.get(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local spot = root and (Cars.streetNear(root.Position, kind) or Cars.free(root.Position, kind))
+	if not data or not spot or out[player] and Cars.busy(out[player]) then
+		return nil
+	end
+	if out[player] then
+		remove(out[player])
+	end
+	for i = #data.Cars, 1, -1 do
+		if data.Cars[i].Test then
+			table.remove(data.Cars, i)
+		end
+	end
+	local record = { Id = HttpService:GenerateGUID(false), Kind = kind, Tint = 1, Test = true, Trunk = { Items = {}, Cash = 0, Guns = {} } }
+	table.insert(data.Cars, record)
+	spawnCar(player, record, spot)
+	return record
 end
 
 -- A free bit of street close to somebody, anywhere in the city: real asphalt, at their height, room to drive off.

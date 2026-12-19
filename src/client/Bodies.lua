@@ -125,6 +125,9 @@ local ACTS = {
 	Burner = { V3(0.3, 0.1, -1.25), V3(-0.62, -0.92, -0.3), rad(-28) }, -- checking an old flip phone, the other hand in a pocket
 	Watch = { V3(0.62, -0.92, -0.3), V3(-0.62, -0.92, -0.3), sweep = true }, -- hands in pockets, eyes on both ends of the street
 	Push = { V3(0.5, -0.5, -1.35), V3(-0.5, -0.5, -1.35) },
+	Crate = { V3(1.16, -0.62, -1.28), V3(-1.16, -0.62, -1.28), move = function(_, t) -- both arms round a crate, and it shifts (Server.Inventory)
+		return V3(0, math.sin(t * 2.2) * 0.03, 0)
+	end },
 	Pour = { V3(0.4, -0.15, -1.45), V3(-0.05, -0.6, -1.3), rad(-24) }, -- tipping a gas can over a car
 	Cuffed = { V3(0.2, -0.95, 0.92), V3(-0.2, -0.95, 0.92), rad(-14) },
 	HandsUp = { V3(1.02, 1.95, -0.28), V3(-1.02, 1.95, -0.28) },
@@ -585,7 +588,7 @@ RunService.PreSimulation:Connect(function(dt)
 			local ahead = clamp(flat:Dot(look) / 20, -1, 1)
 			person.lean = ease(person.lean, rad(ahead * 7 + gaining * 0.08), 8, dt)
 			person.bank = ease(person.bank, rad(turning * 2.2) * clamp(speed / 12, 0, 1), 7, dt)
-			person.crouch = ease(person.crouch, (character:GetAttribute("Crouching") or character:GetAttribute("Boarding")) and 1 - (character:GetAttribute("Peek") or 0) or 0, 11, dt)
+			person.crouch = ease(person.crouch, (character:GetAttribute("Crouching") or character:GetAttribute("Boarding") or character:GetAttribute("Lifting")) and 1 - (character:GetAttribute("Peek") or 0) or 0, 11, dt)
 			person.sit = ease(person.sit, character:GetAttribute("Seated") and 1 or 0, 9, dt)
 			-- climbing, landing, sidestepping
 			local climbing = character:GetAttribute("Climbing") == true
@@ -735,7 +738,7 @@ RunService.PreSimulation:Connect(function(dt)
 				stretch(person.right, torso, frame * r, nil, person.fist)
 				stretch(person.left, torso, frame * l, nil, person.fist)
 			end
-			local doing = not armed and not fists and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Lying") and ACTS.Sleep or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
+			local doing = not armed and not fists and (character:GetAttribute("Crate") and ACTS.Crate or ACTS[character:GetAttribute("Act")] or character:GetAttribute("Lying") and ACTS.Sleep or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
 			person.act = ease(person.act or 0, doing and 1 or 0, 6, dt)
 			person.doing = doing or person.doing
 			screen(person, doing == ACTS.Phone or doing == ACTS.Burner or doing == ACTS.Film)

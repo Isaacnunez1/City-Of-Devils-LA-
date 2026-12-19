@@ -147,8 +147,8 @@ function Haul.take(player, octane)
 	local data = Data.get(player)
 	if not data or not Use.alive(player) then
 		return false
-	elseif data.Haul then
-		Remotes.notify(player, "One drum at a time.")
+	elseif data.Haul or data.Box then
+		Remotes.notify(player, data.Box and "Put the crate down first." or "One drum at a time.")
 		return false
 	elseif player:GetAttribute("InCar") or player:GetAttribute("HandsUp") or player:GetAttribute("Jailed") then
 		return false

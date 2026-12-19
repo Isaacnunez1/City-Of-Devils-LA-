@@ -14,6 +14,7 @@
 	  Hands  = full gloves: the hands themselves go this colour, and they leave no fingerprints
 	  Own    = our own model in ServerStorage.Wear, on the head (from tools/build_wear.luau)
 	  Bare   = what this turns into when there's no hood over it
+	  Holds  = a bag: how many pounds of things go in it, on top of your pockets (Server.Crates)
 	  Start  = what people down here already have on
 ]]
 
@@ -146,9 +147,9 @@ local Threads = {
 
 		-- Over the shoulder
 		RedRag = { Slot = "Carry", Name = "Red bandana", Price = 8, Parts = one(78124410843321, "Shoulder") },
-		Crossbody = { Slot = "Carry", Name = "Black crossbody", Price = 70, Parts = one(18961139852, "Front"), Plain = rgb(38, 37, 38) },
-		Satchel = { Slot = "Carry", Name = "Black satchel", Price = 55, Parts = one(84342432244943, "Front"), Plain = rgb(40, 38, 36) },
-		Backpack = { Slot = "Carry", Name = "Black backpack", Price = 40, Parts = one(76674853264828, "Back") },
+		Crossbody = { Slot = "Carry", Name = "Black crossbody", Price = 70, Holds = 8, Parts = one(18961139852, "Front"), Plain = rgb(38, 37, 38) },
+		Satchel = { Slot = "Carry", Name = "Black satchel", Price = 55, Holds = 14, Parts = one(84342432244943, "Front"), Plain = rgb(40, 38, 36) },
+		Backpack = { Slot = "Carry", Name = "Black backpack", Price = 90, Holds = 30, Parts = one(76674853264828, "Back") },
 
 		-- Chains
 		GoldCross = { Slot = "Chain", Name = "Gold chain with a cross", Price = 1800, Parts = one(74187745166360, "Neck") },
@@ -176,7 +177,7 @@ local Threads = {
 
 -- What you can take off and put back on (owner, Dec 19). Everything else is simply what you have on:
 -- buy another one and the old one's gone. Nobody carries a wardrobe around.
-Threads.Off = { Mask = true, Gloves = true, Layer = true }
+Threads.Off = { Mask = true, Gloves = true, Layer = true, Carry = true }
 
 -- Everything in a slot, cheapest first. startOnly = just what broke people wear.
 function Threads.inSlot(slot, startOnly)

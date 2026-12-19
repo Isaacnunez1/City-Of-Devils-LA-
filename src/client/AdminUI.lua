@@ -3,6 +3,7 @@
 	Players: kick, ban, freeze, see their money ledger.
 	Log: bans, kicks, flags, deaths, loot.
 	Feedback: what players sent with the Feedback button.
+	Items: give yourself (or somebody else here) anything in the game. Pick how many, then press it.
 	Go to: jump to a place (Beto, Lefty, the ER, each district).
 	F2 opens it too, and while jail has your phone there's a small Admin button.
 ]]
@@ -11,7 +12,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Items = require(ReplicatedStorage:WaitForChild("Shared").Items)
+local Motors = require(ReplicatedStorage.Shared.Motors)
+local Threads = require(ReplicatedStorage.Shared.Threads)
 local UIKit = require(script.Parent.UIKit)
+local Icons = require(script.Parent.Icons)
 local Messages = require(script.Parent.Messages)
 
 local player = Players.LocalPlayer
@@ -44,7 +49,7 @@ local function build()
 		end
 	end
 
-	for i, name in { "Players", "Log", "Feedback", "Go to" } do
+	for i, name in { "Players", "Log", "Feedback", "Items", "Go to" } do
 		local button = UIKit.button(name, UIKit.PANEL, body, {
 			Size = UDim2.fromOffset(110, 30),
 			Position = UDim2.fromOffset((i - 1) * 116, 0),
@@ -121,6 +126,101 @@ local function build()
 		end
 	end
 	tabs["Go to"].Activated:Connect(showPlaces)
+
+	-- Items page: what kind of thing along the top, then everything there is, with its picture
+	local page = pages.Items
+	local count, kindShown, who = 1, "Redline", player.UserId
+	local sets, order = {}, { "Redline", "Machines", "Guns", "Supplies", "Food", "Home", "Clothes", "Cars" }
+	for _, name in order do
+		sets[name] = {}
+	end
+	for kind, def in Items do
+		local set = def.Kind == "Weapon" and "Guns" or def.Kind == "Machine" and (def.Decor and "Home" or "Machines") or def.Use and (def.Use.Food or def.Use.Water) and "Food"
+			or (def.MagFor or def.Gun) and "Guns" or (kind == "Can" or kind == "Drum" or kind == "Pods" or kind == "Resin" or kind == "Raw" or kind == "Blend" or kind == "EmptyCan" or kind == "EmptyDrum") and "Redline" or "Supplies"
+		if def.Kind ~= "Fixture" and kind ~= "Pack" then
+			table.insert(sets[set], { kind, def.Name })
+		end
+	end
+	for id, item in Threads.Items do
+		if not item.Duty and item.Slot ~= "Hair" then
+			table.insert(sets.Clothes, { "Thread:" .. id, item.Name, item })
+		end
+	end
+	for kind, def in Motors.Kinds do
+		if not def.Police then
+			table.insert(sets.Cars, { "Car:" .. kind, def.Name .. " (" .. def.Plain .. ")" })
+		end
+	end
+	table.insert(sets.Cars, { "Car:BoxFull", "Box truck full of drums" })
+	for _, set in sets do
+		table.sort(set, function(a, b)
+			return a[2] < b[2]
+		end)
+	end
+	local picks = UIKit.make("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1 }, page)
+	UIKit.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, picks)
+	local line = UIKit.make("Frame", { Size = UDim2.new(1, 0, 0, 28), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1 }, page)
+	local wall = UIKit.grid(page, { Size = UDim2.new(1, 0, 1, -72), Position = UDim2.fromOffset(0, 72) })
+	local search = UIKit.round(UIKit.make("TextBox", {
+		Size = UDim2.fromOffset(190, 28), BackgroundColor3 = UIKit.PANEL, TextColor3 = UIKit.WHITE, PlaceholderText = "Find something", PlaceholderColor3 = UIKit.GREY,
+		FontFace = UIKit.REGULAR, TextSize = 14, Text = "", ClearTextOnFocus = false,
+	}, line), 5)
+	local forWho = UIKit.button("", UIKit.PANEL, line, { Size = UDim2.fromOffset(210, 28), AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), TextSize = 14 })
+	local setButtons, countButtons = {}, {}
+	local function drawItems()
+		for name, button in setButtons do
+			button.BackgroundColor3 = name == kindShown and search.Text == "" and UIKit.BLUE or UIKit.PANEL
+		end
+		for n, button in countButtons do
+			button.BackgroundColor3 = n == count and UIKit.BLUE or UIKit.PANEL
+		end
+		local target = Players:GetPlayerByUserId(who) or player
+		who = target.UserId
+		forWho.Text = "For: " .. (target == player and "you" or target.DisplayName)
+		UIKit.clear(wall)
+		local words, n = search.Text:lower(), 0
+		for _, name in order do
+			for _, thing in (words ~= "" or name == kindShown) and sets[name] or {} do
+				if words == "" or thing[2]:lower():find(words, 1, true) then
+					n += 1
+					local picture = UIKit.tile(wall, n, thing[2], false, nil, function()
+						AdminAction:FireServer("give", who, thing[1], count)
+					end)
+					if thing[3] then
+						require(script.Parent.Stock).photo(picture, thing[3])
+					elseif thing[1]:sub(1, 4) == "Car:" then
+						UIKit.icon("car", picture, { Size = UDim2.fromOffset(48, 48), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+					else
+						Icons.show(thing[1], picture, { Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 4) })
+					end
+				end
+			end
+		end
+	end
+	for i, name in order do
+		setButtons[name] = UIKit.button(name, UIKit.PANEL, picks, { Size = UDim2.fromOffset(86, 28), LayoutOrder = i, TextSize = 14 })
+		setButtons[name].Activated:Connect(function()
+			kindShown, search.Text = name, ""
+			drawItems()
+		end)
+	end
+	for i, n in { 1, 5, 20 } do
+		countButtons[n] = UIKit.button("x" .. n, UIKit.PANEL, line, { Size = UDim2.fromOffset(48, 28), Position = UDim2.fromOffset(200 + (i - 1) * 54, 0), TextSize = 14 })
+		countButtons[n].Activated:Connect(function()
+			count = n
+			drawItems()
+		end)
+	end
+	forWho.Activated:Connect(function() -- the next player in this server
+		local all = Players:GetPlayers()
+		local at = table.find(all, Players:GetPlayerByUserId(who)) or 0
+		who = all[at % #all + 1].UserId
+		drawItems()
+	end)
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		task.defer(drawItems)
+	end)
+	tabs.Items.Activated:Connect(drawItems)
 
 	local function textRow(list, text, order, color)
 		local label = UIKit.label(text, list, {

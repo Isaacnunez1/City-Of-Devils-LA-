@@ -67,9 +67,9 @@ Smuggle.Lines = {
 	-- Fausto
 	Hello = "Una amiga me dio tu número. They say you make the good fuel. I pay better than anybody up there. I'll text you.",
 	Order = {
-		"I need %d cans. Bring them across, I'm in the alley behind the shops on this side. Cash when I see them.",
-		"%d cans. The races are this weekend and my guys are dry. Same alley.",
-		"Oye. %d cans, as soon as you can. You know where.",
+		"I need %d cans on this side. You got any? Cash when I see them.",
+		"You have %d cans? The races are this weekend and my guys are dry.",
+		"Oye. %d cans, as soon as you can. You got them?",
 	},
 	Late = "Forget it. I found somebody else. I'll text you next time.",
 	Waiting = { "Took you long enough.", "¿Qué onda? You got it?", "Fast. Nobody's watching back here." },
@@ -80,11 +80,11 @@ Smuggle.Lines = {
 	Met = "So you make the fuel. Good. I pay better than anybody on that side. Go home, I'll text you.",
 	Drone = "Got the drop. That counts. Thank you.",
 	-- Truck runs
-	TruckHello = "Ozzie says you fill drums now. I'll take whole drums, more than anybody pays. Bring them in a truck to El Pozo, the old well out east on my side. My cousin Chato waits there.",
+	TruckHello = "Ozzie says you fill drums now. I'll take whole drums, more than anybody pays. Bring them in a truck to El Pozo, the old well out east on my side. My cousin Chato waits there. Got %d for me?",
 	TruckOrder = {
-		"%d drums. El Pozo, the well out in the desert on my side. Chato has the money.",
-		"I need %d drums for the big race. Truck them to El Pozo. Come through the line or come round, your call.",
-		"%d drums, El Pozo. Don't let them open the back at the checkpoint.",
+		"You got %d drums for me? Same place, El Pozo. Chato has the money.",
+		"I need %d drums for the big race. Can you do it?",
+		"%d drums, El Pozo. You have them?",
 	},
 	TruckLate = "Chato waited all day. Forget the drums, I'll text you next time.",
 	TruckWhere = "El Pozo. Past La Línea, east into the desert on my side, the old well with the windmill. The checkpoint opens the back of every truck. The back road ends at a gap in the fence, if you can find it.",
@@ -123,9 +123,9 @@ Smuggle.Ship = {
 	Lines = {
 		Hello = "Ozzie gave me your number. I'm the bosun on the Estrella del Sur, the old freighter at Pier 9. We sail south, and the captain doesn't count every drum that comes aboard. I'll text you.",
 		Order = {
-			"We sail before sunrise. %d drums, Pier 9, after dark. Back the truck up to the bow.",
-			"%d drums tonight. North end of Pier 9, by the bow. Nights only, the day shift has customs on the quay.",
-			"The hold has room for %d drums. Come after dark, Pier 9.",
+			"We sail before sunrise and there's room for %d drums. You have them?",
+			"%d drums tonight, Pier 9. Can you do it?",
+			"The hold has room for %d drums. You got any?",
 		},
 		Late = "We sailed without you. Next time.",
 		Where = "Terminal 4, in through the truck gate off Port Fwy. All the way to the water, north end of Pier 9, where the old freighter's bow is. After dark only.",

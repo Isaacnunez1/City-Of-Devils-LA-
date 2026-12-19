@@ -494,6 +494,12 @@ local NEEDS = {
 	noCrew = function(player)
 		return player:GetAttribute("OrgId") == nil
 	end,
+	cans = function(player) -- they make enough for somebody who buys a lot
+		return Data.made(player, "Can") >= Config.Wholesale.Cans
+	end,
+	drums = function(player)
+		return Data.made(player, "Can") >= Config.Wholesale.Truckloads
+	end,
 	big = function(player)
 		return money(player) >= 6000
 	end,

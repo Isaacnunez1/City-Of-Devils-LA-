@@ -100,6 +100,13 @@ end)
 
 -- Only the owner can pick machines up or see what's under the floor.
 local function hide(prompt)
+	if prompt.Name == "Seam" and prompt:IsA("BasePart") then -- your floor stash: a thin line only you see
+		local model = prompt:FindFirstAncestorOfClass("Model")
+		if model and model:GetAttribute("OwnerId") == player.UserId then
+			prompt.Transparency = 0.25
+		end
+		return
+	end
 	if not prompt:IsA("ProximityPrompt") then
 		return
 	end
@@ -107,7 +114,9 @@ local function hide(prompt)
 	while model and not model:GetAttribute("OwnerId") do
 		model = model:FindFirstAncestorOfClass("Model")
 	end
-	if model and model:GetAttribute("OwnerId") ~= player.UserId and (prompt.Name == "PickUp" or prompt.Name == "Turn" or model:GetAttribute("Hidden")) then
+	if prompt.Name == "Found" then
+		prompt.Enabled = model ~= nil and model:GetAttribute("OwnerId") ~= player.UserId
+	elseif model and model:GetAttribute("OwnerId") ~= player.UserId and (prompt.Name == "PickUp" or prompt.Name == "Turn" or model:GetAttribute("Hidden")) then
 		prompt.Enabled = false
 	elseif model and model:GetAttribute("OwnerId") == player.UserId and prompt.Name == "Steal" then -- (your own TV: pick it up instead)
 		prompt.Enabled = false

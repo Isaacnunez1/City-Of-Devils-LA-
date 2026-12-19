@@ -3,8 +3,8 @@
 	that contacts you when he needs more product ... he's waiting for you in some shady alley and you hand
 	him the goods ... he hands you a load of cash that you have to smuggle back").
 
-	Once you're in the business (you know Chuy, or you're carrying cans) he texts you out of nowhere, then
-	every so often asks for a number of cans with a deadline. He waits in the alley behind the shops on the
+	Once you've made enough cans (Config.Wholesale) he asks every so often if you have some for him, with a
+	deadline once you say yes. Say no and he leaves you alone until you text him. He waits in the alley behind the shops on the
 	other side (Smuggle.Alley, built by L.alley). Hand them over there for Smuggle.Pay a can, three times
 	the city, in cash: that cash still has to get back through the checkpoint (Server.Checkpoint).
 	Drone drops (Server.Drones) count toward his order too, at the drone's own pay.
@@ -14,6 +14,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Smuggle = require(ReplicatedStorage.Shared.Smuggle)
 local Data = require(script.Parent.Data)
@@ -73,13 +74,18 @@ local function done(f)
 	f.Next = os.time() + rng:NextInteger(Smuggle.Every[1], Smuggle.Every[2])
 end
 
-local function newOrder(player, f)
+local WHERE = "The alley behind the shops, my side of the line. Come through the checkpoint like everybody else."
+
+-- He asks if you have them. Nothing starts until you say yes (Phone.deal).
+local function newOrder(player, f, asked)
 	local want = rng:NextInteger(Smuggle.Want[1], Smuggle.Want[2])
-	if not Phone.offer(player, "Fausto", pick(L.Order):format(want)) then
-		return -- not now: think() tries again
-	end
-	f.Order = { N = want, Left = want, Until = os.time() + Smuggle.Within }
-	showWay(player)
+	return Phone.deal(player, "Fausto", f, pick(L.Order):format(want), {
+		Title = want .. " cans", Note = ("The alley in La Línea. About $%d."):format(Supplier.canPrice(Smuggle.Pay, 90) * want), Yes = "I got you", No = "I don't have any",
+	}, Smuggle.Every, function()
+		f.Order = { N = want, Left = want, Until = os.time() + Smuggle.Within }
+		Phone.text(player, "Fausto", WHERE)
+		showWay(player)
+	end, asked)
 end
 
 -- Every so often, for each player: first contact, new orders, orders running out.
@@ -98,7 +104,7 @@ local function think(player)
 		end
 		return
 	end
-	if not inBusiness(player) or not Phone.has(player, "Fausto") then -- he only writes people he's met
+	if f.Off or f.Truck and f.Truck.Off or Data.made(player, "Can") < Config.Wholesale.Cans or not inBusiness(player) or not Phone.has(player, "Fausto") then -- he only writes people he's met
 		return
 	end
 	if not f.Next then
@@ -230,13 +236,23 @@ function Fausto.init()
 			local drums = TruckRun.status(player)
 			if f and f.Order then
 				Phone.text(player, "Fausto", ("%d cans. You've got %d minutes."):format(f.Order.Left, math.max(1, math.floor((f.Order.Until - os.time()) / 60))) .. (drums and " " .. drums or ""))
-			else
-				Phone.text(player, "Fausto", drums and drums:gsub("^And ", "") or "Nothing right now. I'll text you.")
+			elseif drums then
+				Phone.text(player, "Fausto", (drums:gsub("^And ", "")))
+			elseif not f or Phone.asking(player, "Fausto") then
+				Phone.text(player, "Fausto", "I already told you. You got it or not?")
+			else -- you're the one asking: there's always something he needs
+				f.Off = nil
+				if f.Truck then
+					f.Truck.Off = nil
+				end
+				if not TruckRun.ask(player) then
+					newOrder(player, f, true)
+				end
 			end
 		elseif not (f and f.Order) and TruckRun.where(player) then
 			return
 		else
-			Phone.text(player, "Fausto", "The alley behind the shops, my side of the line. Come through the checkpoint like everybody else.")
+			Phone.text(player, "Fausto", WHERE)
 			showWay(player)
 		end
 	end)

@@ -574,7 +574,25 @@ App.talk = talk
 local offers = {} -- [id] = { thread, card, words, buttons }
 Remotes:WaitForChild("Offer").OnClientEvent:Connect(function(what, id, info)
 	local offer = offers[id]
-	if what == "new" then
+	if what == "ask" then -- a buyer wants to know if you have any (Server.Phone deal)
+		local thread = threadFor(info.Contact)
+		thread.count += 1
+		local card = round(make("Frame", { Name = "Offer", Size = UDim2.new(1, -10, 0, 122), BackgroundColor3 = Color3.fromRGB(30, 31, 35), LayoutOrder = thread.count }, thread.list), 12)
+		UIKit.edge(card)
+		icon("box", card, { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(12, 12), ImageColor3 = Color3.fromRGB(196, 160, 110) })
+		label(info.Title, card, { Size = UDim2.new(1, -56, 0, 20), Position = UDim2.fromOffset(44, 9), FontFace = UIKit.BOLD, TextSize = 17, TextWrapped = false })
+		local words = label(info.Note, card, { Size = UDim2.new(1, -56, 0, 18), Position = UDim2.fromOffset(44, 30), TextSize = 14, TextColor3 = UIKit.GREY, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		offer = { thread = thread, card = card, words = words, buttons = {}, info = info }
+		offers[id] = offer
+		for i, choice in { { info.Yes, UIKit.GREEN, "accept" }, { info.No, UIKit.PANEL, "pass" } } do
+			local button = round(UIKit.button(choice[1], choice[2], card, { Name = i == 1 and "Accept" or "Pass", Size = UDim2.new(0.5, -15, 0, 40), Position = UDim2.new((i - 1) * 0.5, i == 1 and 10 or 5, 0, 70), TextSize = 16 }), 9)
+			offer.buttons[i] = button
+			button.Activated:Connect(function()
+				Remotes.Offer:FireServer(choice[3], id)
+			end)
+		end
+		down(thread)
+	elseif what == "new" then
 		local thread = threadFor(info.Contact)
 		thread.count += 1
 		local card = round(make("Frame", { Name = "Offer", Size = UDim2.new(1, -10, 0, 122), BackgroundColor3 = Color3.fromRGB(30, 31, 35), LayoutOrder = thread.count }, thread.list), 12)

@@ -156,7 +156,7 @@ end
 local function takeCrate(player)
 	if not ship or #ship.crates == 0 or player:GetAttribute("Jailed") or player:GetAttribute("Downed") then
 		return
-	elseif Inventory.addGoods(player, "Crate", 1) < 1 then
+	elseif Inventory.carry(player, "Crate", 1) < 1 then
 		Remotes.notify(player, E.Shipment.Full)
 		return
 	end

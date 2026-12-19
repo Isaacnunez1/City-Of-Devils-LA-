@@ -33,12 +33,64 @@ Rooms.Sizes = {
 	},
 }
 
--- Floor space after turning (r = quarter turns).
+-- Floor space after turning. r = quarter turns, any fraction of one (owner, Dec 19: it turns smoothly).
+-- Returns width and depth at the closest quarter, and how far past that it's turned (radians).
 function Rooms.footprint(def, r)
-	if r % 2 == 1 then
-		return def.D, def.W
+	local quarter = math.floor(r + 0.5)
+	local tilt = (r - quarter) * math.pi / 2
+	if quarter % 2 == 1 then
+		return def.D, def.W, tilt
 	end
-	return def.W, def.D
+	return def.W, def.D, tilt
+end
+
+-- How far a turned box reaches along x and z from its middle.
+local function reach(w, d, t)
+	if t == 0 then
+		return w / 2, d / 2
+	end
+	local c, s = math.abs(math.cos(t)), math.abs(math.sin(t))
+	return (w * c + d * s) / 2, (w * s + d * c) / 2
+end
+
+-- Two boxes standing in each other, at any angle: how deep, and which way out is shortest. nil = they're not.
+local function sunk(x, z, w, d, t, x2, z2, w2, d2, t2)
+	local dx, dz = x - x2, z - z2
+	if t == 0 and t2 == 0 then
+		local ox, oz = (w + w2) / 2 - math.abs(dx), (d + d2) / 2 - math.abs(dz)
+		if ox <= 0.01 or oz <= 0.01 then
+			return nil
+		elseif ox < oz then
+			return ox, dx < 0 and -1 or 1, 0
+		end
+		return oz, 0, dz < 0 and -1 or 1
+	end
+	local far = (w + d + w2 + d2) / 2
+	if math.abs(dx) > far or math.abs(dz) > far then
+		return nil
+	end
+	local c, s, c2, s2 = math.cos(t), math.sin(t), math.cos(t2), math.sin(t2)
+	local least, ax, az = math.huge, 0, 0
+	for i = 1, 4 do
+		local nx, nz
+		if i == 1 then
+			nx, nz = c, -s
+		elseif i == 2 then
+			nx, nz = s, c
+		elseif i == 3 then
+			nx, nz = c2, -s2
+		else
+			nx, nz = s2, c2
+		end
+		local along = dx * nx + dz * nz
+		local deep = (w * math.abs(c * nx - s * nz) + d * math.abs(s * nx + c * nz) + w2 * math.abs(c2 * nx - s2 * nz) + d2 * math.abs(s2 * nx + c2 * nz)) / 2 - math.abs(along)
+		if deep <= 0.01 then
+			return nil
+		elseif deep < least then
+			least, ax, az = deep, along < 0 and -nx or nx, along < 0 and -nz or nz
+		end
+	end
+	return least, ax, az
 end
 
 local function overlaps(x, z, w, d, x2, z2, w2, d2)
@@ -60,31 +112,36 @@ local function floorAt(size, x, z)
 	return string.sub(size.Mask, at, at) == "1"
 end
 
--- others = list of { X, Z, W, D } already standing in the room
-function Rooms.fits(size, x, z, w, d, others)
+-- others = list of { X, Z, W, D, T } already standing in the room. t, T = how far it's turned past W and D
+-- (the third thing Rooms.footprint returns).
+function Rooms.fits(size, x, z, w, d, others, t)
+	t = t or 0
 	local x0, x1, z0, z1 = limits(size)
-	if x - w / 2 < x0 - 0.01 or x + w / 2 > x1 + 0.01 or z - d / 2 < z0 - 0.01 or z + d / 2 > z1 + 0.01 then
+	local ex, ez = reach(w, d, t)
+	if x - ex < x0 - 0.01 or x + ex > x1 + 0.01 or z - ez < z0 - 0.01 or z + ez > z1 + 0.01 then
 		return false
 	end
+	local c, s = math.cos(t), math.sin(t)
 	if size.Mask then -- is there floor under it, on this side of the walls?
 		for _, spot in { { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			if not floorAt(size, x + spot[1] * math.max(w / 2 - 0.6, 0), z + spot[2] * math.max(d / 2 - 0.6, 0)) then
+			local a, b = spot[1] * math.max(w / 2 - 0.6, 0), spot[2] * math.max(d / 2 - 0.6, 0)
+			if not floorAt(size, x + a * c + b * s, z - a * s + b * c) then
 				return false
 			end
 		end
 	end
 	for _, b in size.Solids or {} do
-		if overlaps(x, z, w, d, b[1], b[2], b[3], b[4]) then
+		if sunk(x, z, w, d, t, b[1], b[2], b[3], b[4], 0) then
 			return false
 		end
 	end
 	for _, b in size.Blocks do
-		if overlaps(x, z, w, d, b[1], b[2], b[3], b[4]) then
+		if sunk(x, z, w, d, t, b[1], b[2], b[3], b[4], 0) then
 			return false
 		end
 	end
 	for _, o in others do
-		if overlaps(x, z, w, d, o.X, o.Z, o.W, o.D) then
+		if sunk(x, z, w, d, t, o.X, o.Z, o.W, o.D, o.T or 0) then
 			return false
 		end
 	end
@@ -93,24 +150,23 @@ end
 
 -- Where it ends up when you aim at x, z: right there if it fits, slid out of whatever's in the way if not.
 -- Returns x, z, and whether it fits.
-function Rooms.settle(size, x, z, w, d, others)
+function Rooms.settle(size, x, z, w, d, others, t)
+	t = t or 0
 	local x0, x1, z0, z1 = limits(size)
-	if x1 - x0 < w or z1 - z0 < d then
+	local ex, ez = reach(w, d, t)
+	if x1 - x0 < ex * 2 or z1 - z0 < ez * 2 then
 		return x, z, false
 	end
-	local function push(b, bz, bw, bd) -- the short way out
-		if overlaps(x, z, w, d, b, bz, bw, bd) then
-			local dx, dz = (w + bw) / 2 - math.abs(x - b), (d + bd) / 2 - math.abs(z - bz)
-			if dx < dz then
-				x = b + (x < b and -1 or 1) * (w + bw) / 2
-			else
-				z = bz + (z < bz and -1 or 1) * (d + bd) / 2
-			end
+	local function push(b, bz, bw, bd, bt) -- the short way out
+		local deep, nx, nz = sunk(x, z, w, d, t, b, bz, bw, bd, bt or 0)
+		if deep then
+			x += nx * deep
+			z += nz * deep
 		end
 	end
 	for _ = 1, 4 do
-		x, z = math.clamp(x, x0 + w / 2, x1 - w / 2), math.clamp(z, z0 + d / 2, z1 - d / 2)
-		if Rooms.fits(size, x, z, w, d, others) then
+		x, z = math.clamp(x, x0 + ex, x1 - ex), math.clamp(z, z0 + ez, z1 - ez)
+		if Rooms.fits(size, x, z, w, d, others, t) then
 			return x, z, true
 		end
 		for _, b in size.Solids or {} do
@@ -120,14 +176,14 @@ function Rooms.settle(size, x, z, w, d, others)
 			push(b[1], b[2], b[3], b[4])
 		end
 		for _, o in others do
-			push(o.X, o.Z, o.W, o.D)
+			push(o.X, o.Z, o.W, o.D, o.T)
 		end
 	end
 	local best, bx, bz = math.huge, x, z -- a tight corner: the closest spot around here
 	for dx = -3, 3, 0.5 do
 		for dz = -3, 3, 0.5 do
 			local away = dx * dx + dz * dz
-			if away < best and Rooms.fits(size, x + dx, z + dz, w, d, others) then
+			if away < best and Rooms.fits(size, x + dx, z + dz, w, d, others, t) then
 				best, bx, bz = away, x + dx, z + dz
 			end
 		end

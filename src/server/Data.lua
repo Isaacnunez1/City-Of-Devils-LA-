@@ -107,6 +107,18 @@ function Data.useTemporary(player)
 	return profile
 end
 
+-- How much they've ever produced (data.Made), by kind: "Can" or "Drum". n adds to it. Big buyers only
+-- write to people who make enough for them (Config.Wholesale).
+function Data.made(player, kind, n)
+	local data = Data.get(player)
+	if not data then
+		return 0
+	end
+	data.Made = data.Made or {}
+	data.Made[kind] = math.max(0, (data.Made[kind] or 0) + (n or 0))
+	return data.Made[kind]
+end
+
 function Data.get(player)
 	local profile = profiles[player]
 	return profile and profile.data

@@ -3,10 +3,12 @@
 	stashes and boxes. Everything is a picture tile (Client.Icons). Between your
 	pockets and a store you can drag a tile across, double-click it, or pick it and
 	press a button (that's the way on a phone). Dragging a tile out of the pockets
-	window puts it on the ground (Server.Drops). The server owns all of it; this only draws.
+	window puts it on the ground (Server.Drops). A backpack has its own half of the window (Pockets.parts.Pack,
+	keys start with "bp:"), and a crate in your arms is the thing with the key "Box" (Server.Crates). The server owns all of it; this only draws.
 	Cash in your pockets is player attribute Pocket; a duffel bag in your left hand is BagCash.
 ]]
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -27,7 +29,7 @@ local StoreMove = Remotes:WaitForChild("StoreMove")
 local Drop = Remotes:WaitForChild("Drop")
 
 local player = Players.LocalPlayer
-local Pockets = { goods = {} }
+local Pockets = { goods = {}, parts = { Pockets = {} } } -- goods = all of it together, parts = where each thing is
 local changed = Instance.new("BindableEvent")
 Pockets.changed = changed.Event -- other modules listen for new contents
 
@@ -78,9 +80,32 @@ local function short(n)
 end
 
 -- What's on you, as things to draw: { key, kind, name, count, tag, note, pounds, what }
--- what = "goods" | "gun" | "cash" | "bag"
-local function mine()
+-- what = "goods" | "gun" | "cash" | "bag" | "pack" (the backpack itself)
+local function goodsInfo(entry, key)
+	local def = Items[entry.K]
+	local mag = def and def.MagFor ~= nil
+	return { key = key or Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = not mag and entry.Q or nil, badge = mag and entry.Q .. " rds" or nil,
+		what = "goods", entry = entry, pounds = def and def.Weight, note = def and def.Note }
+end
+local function packInfo(entry) -- one that's off your back, in a trunk
+	return { key = Goods.key(entry), kind = "Pack", name = Goods.name(entry), what = "pack", pounds = Goods.weight({ entry }), tag = ("%.0f lb"):format(Goods.weight({ entry })) }
+end
+local function inPack() -- what's in the bag on your back
 	local list = {}
+	for _, entry in Pockets.parts.Pack or {} do
+		local info = goodsInfo(entry, "bp:" .. Goods.key(entry))
+		table.insert(list, info)
+	end
+	return list
+end
+local function mine(everything) -- everything = the bag and what's in it too
+	local list = {}
+	local box = Pockets.parts.Box
+	if box then
+		local info = goodsInfo(box, "Box")
+		info.badge, info.octane, info.note = "In your arms", nil, "A crate. It goes in a trunk, on the floor, or right where you set it up."
+		table.insert(list, info)
+	end
 	local pocket = player:GetAttribute("Pocket") or 0
 	if pocket > 0 then
 		table.insert(list, { key = "Cash", kind = "Cash", name = "Cash", amount = pocket, tag = short(pocket), what = "cash",
@@ -103,11 +128,17 @@ local function mine()
 			end
 		end
 	end
-	for _, entry in Pockets.goods do
-		local def = Items[entry.K]
-		local mag = def and def.MagFor ~= nil
-		table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = not mag and entry.Q or nil, badge = mag and entry.Q .. " rds" or nil,
-			what = "goods", entry = entry, pounds = def and def.Weight, note = def and def.Note })
+	for _, entry in Pockets.parts.Pockets do
+		table.insert(list, goodsInfo(entry))
+	end
+	if everything and Pockets.parts.Pack then
+		for _, info in inPack() do
+			info.badge = "In your bag"
+			info.octane = nil
+			table.insert(list, info)
+		end
+		local pounds = Items.Pack.Weight + Goods.weight(Pockets.parts.Pack)
+		table.insert(list, { key = "Pack", kind = "Pack", name = "Your bag", what = "pack", pounds = pounds, tag = ("%.0f lb"):format(pounds) })
 	end
 	return list
 end
@@ -337,12 +368,24 @@ end
 local itemsTab = tabButton("Items", 16)
 local clothesTab = tabButton("Clothes", 118)
 local bodyTab = tabButton("Body", 220)
+local insideTab = tabButton("Inside", 322) -- only while you're locked up
 make("Frame", { Size = UDim2.new(1, -32, 0, 1), Position = UDim2.fromOffset(16, 90), BackgroundColor3 = UIKit.LINE, BackgroundTransparency = 0.4, BorderSizePixel = 0 }, frame)
 
 local itemsPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1 }, frame)
 local clothesPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1, Visible = false }, frame)
 local bodyPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1, Visible = false }, frame)
+local insidePage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1, Visible = false }, frame)
 local itemGrid = grid(itemsPage, { Size = UDim2.new(1, -232, 1, 0) })
+-- the bag on your back: its own half, with its own weight
+local packBox = UIKit.round(make("Frame", { Name = "Bag", Size = UDim2.new(1, -240, 0.46, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(24, 25, 27), Visible = false }, itemsPage), 8)
+make("UIStroke", { Color = UIKit.LINE, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, packBox)
+local packText = UIKit.label("", packBox, { Size = UDim2.new(1, -130, 0, 18), Position = UDim2.fromOffset(10, 5), TextSize = 13, TextColor3 = UIKit.GREY, TextWrapped = false })
+local packFill = bar(packBox, { Size = UDim2.new(1, -130, 0, 4), Position = UDim2.fromOffset(10, 26) })
+local packDown = UIKit.button("Take it off", CARD, packBox, { Size = UDim2.fromOffset(98, 24), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), TextSize = 13 })
+packDown.Activated:Connect(function()
+	Drop:FireServer("Pack", 1)
+end)
+local packGrid = grid(packBox, { Size = UDim2.new(1, -8, 1, -38), Position = UDim2.fromOffset(4, 36) })
 local clothesList = UIKit.list(clothesPage, {})
 
 -- the panel on the right: the picked thing, big, and what you can do with it
@@ -489,7 +532,17 @@ local function showDetail(info)
 				Remotes.UseItem:FireServer(info.kind)
 			end)
 		end
-		if info.kind ~= "Drum" then
+		local inBag = info.key:sub(1, 3) == "bp:"
+		if info.key ~= "Box" and Pockets.parts.Pack then
+			act(inBag and "To pockets" or "To your bag", UIKit.PANEL, 5, function()
+				Remotes.Pack:FireServer(info.key, info.count)
+			end)
+		end
+		if info.key == "Box" then
+			act("Put it down", UIKit.PANEL, 3, function()
+				dropIt(info, 1)
+			end)
+		elseif info.kind ~= "Drum" then
 			if info.count > 1 then
 				act("Drop 1", UIKit.PANEL, 2, function()
 					dropIt(info, 1)
@@ -564,11 +617,25 @@ local function drawItems()
 	elseif picked == "Duffel" and not player:GetAttribute("BagCash") then
 		picked = "Cash"
 	end
+	local bag = Pockets.parts.Pack
+	packBox.Visible = bag ~= nil
+	itemGrid.Size = UDim2.new(1, -232, bag and 0.54 or 1, bag and -8 or 0)
+	local cut = #list
+	UIKit.clear(packGrid)
+	if bag then
+		setWeight(packText, packFill, Goods.weight(bag), Pockets.parts.Holds or 1, (Threads.Items[Pockets.parts.Wear or ""] or { Name = "Bag" }).Name .. ": ")
+		table.move(inPack(), 1, #bag, #list + 1, list)
+		if #bag == 0 then
+			empty(packGrid, "Empty. Drag things in here.")
+		end
+	end
 	for i, info in list do
 		if info.key == picked then
 			found = info
 		end
-		local button = tile(itemGrid, i, info, info.key == picked)
+		local inBag = i > cut
+		local moves = bag ~= nil and info.what == "goods" and info.key ~= "Box"
+		local button = tile(inBag and packGrid or itemGrid, i, info, info.key == picked)
 		button.Activated:Connect(function()
 			picked = info.key
 			Pockets.draw()
@@ -581,11 +648,15 @@ local function drawItems()
 				if key then
 					Hotbar.put(key, slot)
 				end
-			elseif not inside(frame, at) and not stays then
-				dropIt(info, info.count or info.amount or 1)
+			elseif not inside(frame, at) then
+				if not stays then
+					dropIt(info, info.count or info.amount or 1)
+				end
+			elseif moves and inside(inBag and itemGrid or packBox, at) then
+				Remotes.Pack:FireServer(info.key, info.count)
 			end
 		end, function(at)
-			return Hotbar.slotAt(at) and (key and "Put it here" or "Can't go here") or inside(frame, at) and "" or not stays and "Drop it" or ""
+			return Hotbar.slotAt(at) and (key and "Put it here" or "Can't go here") or moves and inside(inBag and itemGrid or packBox, at) and (inBag and "To your pockets" or "Into your bag") or inside(frame, at) and "" or not stays and "Drop it" or ""
 		end)
 	end
 	if #list == 0 then
@@ -623,7 +694,12 @@ local function drawClothes()
 				local on = Stock.wear[slot] == id
 				local free = Threads.Off[slot]
 				order += 1
-				closetRow(order + (free and 0 or 100), Threads.Items[id].Name, not free and "On you" or on and "Take off" or "Put on", on and UIKit.PANEL or UIKit.GREEN, free and function()
+				local holds = on and Threads.Items[id].Holds -- a bag with things in it comes off as it is, onto the floor
+				closetRow(order + (free and 0 or 100), Threads.Items[id].Name, not free and "On you" or holds and "Put down" or on and "Take off" or "Put on", on and UIKit.PANEL or UIKit.GREEN, free and function()
+					if holds then
+						Drop:FireServer("Pack", 1)
+						return
+					end
 					Remotes.ClosetWear:FireServer(id)
 				end or nil, free and not on and function()
 					Remotes.Drop:FireServer("Thread:" .. id, 1)
@@ -633,6 +709,47 @@ local function drawClothes()
 	end
 end
 
+-- Locked up: who your people are in there, who runs it, what's next (Server.Inside writes it: InsideCard)
+local insideList = UIKit.list(insidePage, {})
+local function drawInside()
+	UIKit.clear(insideList)
+	local ok, card = pcall(function()
+		return HttpService:JSONDecode(player:GetAttribute("InsideCard") or "")
+	end)
+	if not ok then
+		UIKit.label("Nobody knows you in here yet. Give it a minute.", insideList, { Size = UDim2.new(1, 0, 0, 40), TextSize = 16, TextColor3 = UIKit.GREY })
+		return
+	end
+	local head = UIKit.round(make("Frame", { Size = UDim2.new(1, -8, 0, 62), BackgroundColor3 = CARD, LayoutOrder = 0 }, insideList), 8)
+	UIKit.label(card.Title, head, { Size = UDim2.new(1, -24, 0, 28), Position = UDim2.fromOffset(12, 6), FontFace = UIKit.BOLD, TextSize = 21, TextWrapped = false })
+	UIKit.label(card.Sub, head, { Size = UDim2.new(1, -24, 0, 20), Position = UDim2.fromOffset(12, 35), TextSize = 14, TextColor3 = UIKit.GREY, TextWrapped = false })
+	for i, row in card.Rows do
+		local line = make("Frame", { Size = UDim2.new(1, -8, 0, 38), BackgroundTransparency = 1, LayoutOrder = i }, insideList)
+		UIKit.label(row[1], line, { Size = UDim2.new(0.32, -12, 1, 0), Position = UDim2.fromOffset(12, 0), TextSize = 14, TextColor3 = UIKit.GREY })
+		UIKit.label(row[2], line, { Size = UDim2.new(0.68, -12, 1, 0), Position = UDim2.fromScale(0.32, 0), FontFace = UIKit.MEDIUM, TextSize = 15, TextColor3 = row[3] and UIKit.HOT or UIKit.WHITE })
+		make("Frame", { Size = UDim2.new(1, -24, 0, 1), Position = UDim2.new(0, 12, 1, -1), BackgroundColor3 = UIKit.LINE, BackgroundTransparency = 0.6, BorderSizePixel = 0 }, line)
+	end
+end
+local function jailed()
+	local inside = player:GetAttribute("Jailed") ~= nil
+	if insideTab.Visible ~= inside then
+		insideTab.Visible = inside
+		tab = inside and "Inside" or tab == "Inside" and "Items" or tab -- the first thing you see when you open it in there
+	end
+end
+insideTab.Visible = false
+jailed()
+player:GetAttributeChangedSignal("Jailed"):Connect(jailed)
+player:GetAttributeChangedSignal("InsideCard"):Connect(function()
+	if frame.Visible and tab == "Inside" then
+		drawInside()
+	end
+end)
+insideTab.Activated:Connect(function()
+	tab = "Inside"
+	Pockets.draw()
+end)
+
 function Pockets.draw()
 	for name, button in tabs do
 		local on = name == tab
@@ -640,7 +757,10 @@ function Pockets.draw()
 		button.Edge.Color = on and UIKit.HOT or UIKit.LINE
 	end
 	itemsPage.Visible, clothesPage.Visible, bodyPage.Visible = tab == "Items", tab == "Clothes", tab == "Body"
-	if tab == "Items" then
+	insidePage.Visible = tab == "Inside"
+	if tab == "Inside" then
+		drawInside()
+	elseif tab == "Items" then
 		drawItems()
 	elseif tab == "Clothes" then
 		drawClothes()
@@ -740,7 +860,9 @@ local function theirs()
 		table.insert(list, { key = "Gun:" .. record.Id, kind = record.Kind, name = def and def.Name or record.Kind, what = "gun", tag = def and not def.Melee and (record.Ammo or 0) .. " rds" or nil })
 	end
 	for _, entry in open.items do
-		if entry.B then
+		if entry.Items then
+			table.insert(list, packInfo(entry))
+		elseif entry.B then
 			table.insert(list, { key = Goods.key(entry), kind = "Duffel", name = "Duffel bag", amount = entry.C or 0, tag = short(entry.C or 0), what = "bag" })
 		else
 			table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = not Items[entry.K].MagFor and entry.Q or nil, badge = Items[entry.K].MagFor and entry.Q .. " rds" or nil, what = "goods" })
@@ -763,7 +885,7 @@ end
 
 -- A duffel is one heavy thing: does it fit in what room is left?
 local function heavy(info)
-	if info.what ~= "bag" or not info.pounds or not open or open.limit <= 0 then
+	if info.what ~= "bag" and info.what ~= "pack" or not info.pounds or not open or open.limit <= 0 then
 		return false
 	end
 	local used = Goods.weight(open.items) + (open.guns and Goods.extra(open.guns, open.cash) or 0)
@@ -774,7 +896,7 @@ local function move(direction, info, n)
 	if direction == "put" and not fits(info) then
 		return
 	end
-	if info.what == "bag" or info.what == "gun" then
+	if info.what == "bag" or info.what == "gun" or info.what == "pack" then
 		n = nil -- one thing, all of it
 	elseif n and n >= (info.count or info.amount or 0) then
 		n = nil
@@ -877,7 +999,7 @@ drawStore = function()
 		return
 	end
 	setWeight(mineText, mineFill, Pockets.load(), Config.CarryLimit, "Pockets: ")
-	local mineList = mine()
+	local mineList = mine(true)
 	UIKit.clear(mineGrid)
 	local pickedInfo, pickedSide = nil, nil
 	for i, info in mineList do
@@ -971,8 +1093,9 @@ player.CharacterAdded:Connect(function(character)
 end)
 watchTools(player.Character)
 
-Remotes:WaitForChild("Goods").OnClientEvent:Connect(function(goods)
+Remotes:WaitForChild("Goods").OnClientEvent:Connect(function(goods, parts)
 	Pockets.goods = goods
+	Pockets.parts = parts or { Pockets = goods }
 	redraw()
 	changed:Fire()
 end)

@@ -1,7 +1,7 @@
 --[[
 	Drops: put something you carry down on the ground, and anybody can pick it up.
 	Remotes.Drop(key, count) from the pockets screen. key is a goods key ("Can|98"),
-	"Gun:<id>", "Thread:<id>" (a hoodie, mask or gloves you took off), "Cash" (count = dollars, pockets only) or "Duffel" (the bag in your hand).
+	"Box" (the crate in your arms), "Pack" (the bag on your back, with what's in it), "Gun:<id>", "Thread:<id>" (a hoodie, mask or gloves you took off), "Cash" (count = dollars, pockets only) or "Duffel" (the bag in your hand).
 	A pile lies where you stood, in workspace.Dropped, with a "Pick up" prompt, for
 	Config.Drops.Seconds. Nothing here is saved: leave it lying around and it's gone.
 ]]
@@ -130,6 +130,8 @@ local function shape(what, kind)
 		return heap(Threads.Items[kind])
 	elseif what == "bag" then
 		return Shapes.duffel(0.5)
+	elseif what == "crate" then
+		return Inventory.crate(kind)
 	elseif what == "gun" then
 		local models = ReplicatedStorage:FindFirstChild("GunModels")
 		source = models and models:FindFirstChild(kind)
@@ -217,6 +219,8 @@ local function label(pile)
 		return Threads.Items[pile.id].Name
 	elseif pile.what == "bag" then
 		return "Duffel bag"
+	elseif pile.what == "pack" then
+		return Threads.Items[pile.entry.P].Name
 	elseif pile.what == "gun" then
 		return Items[pile.record.Kind] and Items[pile.record.Kind].Name or pile.record.Kind
 	end
@@ -300,6 +304,22 @@ pickUp = function(player, part)
 		if pile.by ~= player.UserId then
 			Moderation.log("Drop", ("picked up a duffel bag with $%d"):format(pile.entry.C or 0), player)
 		end
+	elseif pile.what == "crate" then
+		if not Inventory.holdBox(player, pile.entry) then
+			Remotes.notify(player, Inventory.box(player) and "One crate at a time." or "Your arms are full.")
+			return
+		end
+		remove(part)
+		Moderation.log("Drop", ("picked up a crate: %s x%d"):format(pile.entry.K, pile.entry.N), player)
+	elseif pile.what == "pack" then
+		if not require(script.Parent.Crates).on(player, pile.entry) then
+			Remotes.notify(player, "You've already got one on. Put yours down first.")
+			return
+		end
+		remove(part)
+		if pile.by ~= player.UserId then
+			Moderation.log("Drop", "picked up somebody's backpack", player)
+		end
 	elseif pile.what == "gun" then
 		local record = pile.record
 		if not Inventory.addWeapon(player, record.Kind, record.Ammo, record.Id) then
@@ -312,7 +332,7 @@ pickUp = function(player, part)
 		end
 	else
 		local entry = pile.entry
-		local got = Inventory.addGoods(player, entry.K, entry.N, entry.Q)
+		local got = Inventory.carry(player, entry.K, entry.N, entry.Q)
 		if got <= 0 then
 			Remotes.notify(player, "You can't carry any more.")
 			return
@@ -368,6 +388,19 @@ local function drop(player, key, count)
 			return
 		end
 		Moderation.log("Drop", ("put down a duffel bag with $%d"):format(entry.C or 0), player)
+	elseif key == "Box" then
+		local entry = groundAt(player) and Inventory.giveBox(player)
+		if entry and not place(player, { what = "crate", entry = entry }, entry) then
+			Inventory.holdBox(player, entry)
+		end
+	elseif key == "Pack" then
+		if player:GetAttribute("OnDuty") then
+			return
+		end
+		local entry = groundAt(player) and require(script.Parent.Crates).off(player)
+		if entry and not place(player, { what = "pack", entry = entry }, "Pack") then
+			require(script.Parent.Crates).on(player, entry)
+		end
 	elseif key:sub(1, 7) == "Thread:" then -- only what you've taken off
 		local id = key:sub(8)
 		local item, closet = Threads.Items[id], Looks.closet(player)
@@ -392,7 +425,7 @@ local function drop(player, key, count)
 		end
 		Moderation.log("Drop", "dropped a " .. record.Kind, player)
 	else
-		local entry = Goods.find(Inventory.goods(player), key)
+		local entry = Inventory.find(player, key)
 		if not entry or entry.K == "Drum" or not groundAt(player) then
 			return
 		end
@@ -421,6 +454,15 @@ function Drops.lay(player, kind, count, octane)
 		return place(player, { what = "gun", record = { Id = game:GetService("HttpService"):GenerateGUID(false), Kind = kind, Ammo = Items[kind].StartAmmo } }, kind)
 	end
 	return place(player, { what = "goods", entry = { K = kind, N = count, Q = octane } }, kind)
+end
+
+-- A crate by their feet, even if they can't do anything right now (Server.Crates).
+function Drops.layCrate(player, entry)
+	local list = byPlayer[player.UserId]
+	if list and #list >= D.Most then
+		remove(list[1])
+	end
+	return place(player, { what = "crate", entry = entry }, entry)
 end
 
 function Drops.init()

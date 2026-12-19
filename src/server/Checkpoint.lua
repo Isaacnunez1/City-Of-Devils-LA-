@@ -116,10 +116,11 @@ end
 
 -- Searching -------------------------------------------------------------------------------------
 -- What in a list of goods/guns/cash they'd take. north = coming into the city (cash counts too).
-local function contraband(items, guns, cash, north)
+local contraband
+function contraband(items, guns, cash, north)
 	local bad = { goods = {}, guns = {}, cash = 0 }
 	for _, entry in items or {} do
-		if Police.ILLEGAL[entry.K] or north and entry.B and (entry.C or 0) > Smuggle.CashLimit then -- (a duffel bag full of cash)
+		if Police.ILLEGAL[entry.K] or entry.Items and contraband(entry.Items, nil, 0, north) or north and entry.B and (entry.C or 0) > Smuggle.CashLimit then -- (a duffel bag full of cash)
 			table.insert(bad.goods, entry)
 		end
 	end

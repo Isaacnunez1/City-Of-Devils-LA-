@@ -363,7 +363,13 @@ return {
 			-- your own people, the first time you walk onto the tier
 			Know = { "I know you from %s. You're rolling with us.", "Hey. You're from %s, right? You're with us now.", "%s, right? I seen you around. You're rolling with us." },
 			Rules = { "%s runs our table. The rest of 'em don't like you already, so stay close.", "%s calls it for us. Anybody from another table steps to you, you don't step back.", "Eat with us, walk with us. %s will tell you what you gotta do." },
-			Away = "Word on the tier: you're with %s now. %s runs the table.",
+			Away = "You're with %s in here. %s runs it. Open your pockets (G) and look at Inside.",
+			Card = { -- the Inside page of the pockets window
+				Title = "You're with %s", Rank = "To them you're %s.", Boss = "Who runs it", You = "You do", People = "Your people",
+				Table = "Where you eat", Seat = "Table %d in the chow hall, with %s", Next = "To be %s",
+				Respect = "respect %d of %d", Work = "work %d of %d (ask %s for some)", Duel = "take %s's seat, one on one", Soon = "any time now",
+				Task = "What you owe them", Floor = "Put %s from %s on the floor", Trouble = "Watch out for", Name = "Your name in here",
+			},
 			Work = "Put me to work.",
 			Tasks = { "%s from %s been running his mouth. Put him on the floor.", "Somebody needs to see %s from %s. That's you.", "%s. He's with %s. Drop him, and don't get caught by a CO." },
 			Still = "You still owe me one. %s, from %s.",

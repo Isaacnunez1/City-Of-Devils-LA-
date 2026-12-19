@@ -76,6 +76,9 @@ local function drawWear(wear)
 			end
 		end)
 		module.photo(picture, item)
+		if item.Holds then -- a bag: how much more you carry with it
+			UIKit.label("+" .. item.Holds .. " lb", picture, { Size = UDim2.new(1, -8, 0, 16), Position = UDim2.fromOffset(5, 3), FontFace = UIKit.BOLD, TextSize = 13, TextColor3 = UIKit.HOT, TextWrapped = false, ZIndex = 3 })
+		end
 		local tag = UIKit.round(UIKit.label(on and "Got it on" or mine and "In your pocket" or out and "None left" or left == 1 and "Last one  $" .. price or "$" .. price, picture, {
 			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 18), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3), ZIndex = 3,
 			BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.15, FontFace = UIKit.BOLD, TextSize = 13, TextWrapped = false, TextColor3 = (on or mine or out) and UIKit.GREY or UIKit.WHITE,

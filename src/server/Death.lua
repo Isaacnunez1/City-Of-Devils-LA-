@@ -353,7 +353,7 @@ local function take(looter, id, what)
 			end
 			return
 		end
-		local got = Inventory.addGoods(looter, kind, entry.N, octane)
+		local got = what == "all" and Inventory.addGoods(looter, kind, entry.N, octane) or Inventory.carry(looter, kind, entry.N, octane)
 		if got > 0 then
 			Goods.take(body.goods, key, got)
 			took = true

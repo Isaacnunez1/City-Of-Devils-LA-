@@ -99,7 +99,7 @@ local DRAW = {
 				end
 			end
 		end
-		note.Text = order > 0 and "What you have on. A mask, gloves and a hoodie or jacket come off." or "You don't own anything."
+		note.Text = order > 0 and "What you have on. A mask, gloves, a hoodie or jacket and a bag come off." or "You don't own anything."
 	end,
 }
 

@@ -28,6 +28,7 @@ return {
 		Lose = 3, -- trust lost when a box goes missing (dead, robbed, dropped)
 		Late = 1, -- when they give up waiting
 		Ping = { 300, 480 }, -- seconds between his "come through" texts once you're a regular
+		Quit = 2, -- of those you don't answer, then he stops until you text him
 		Van = {
 			Boxes = { 8, 12 }, -- in the back
 			Stops = { 3, 4 }, -- places in other districts
@@ -43,6 +44,7 @@ return {
 	},
 
 	WithdrawAmount = 100,
+	StashFeel = 4, -- seconds on your knees to find the edge of somebody else's floor stash
 	Hideout = { -- stash houses: spots in empty casitas Nestor rents out (Server.Hideouts)
 		Rent = 300, -- for Days days, from the bank first, then cash
 		Days = 3,
@@ -85,6 +87,15 @@ return {
 		Story = 4, -- the same for the first day's story (Server.Primer)
 		Stale = 420, -- a text that's waited this long doesn't matter anymore
 		NewsEvery = 120, -- seconds between lines about things happening around you
+	},
+
+	-- Buyers who want a lot (Fausto, Ozzie, Teo) only know about you once you make that much
+	Wholesale = {
+		Cans = 40, -- made in all before Fausto asks for cans
+		Drums = 1, -- drums filled before anybody asks for drums
+		Truckloads = 150, -- cans made before Nene tells you about the port
+		Answer = 240, -- seconds their question stays open
+		Miss = 2, -- questions you don't answer before they stop asking (until you text them)
 	},
 
 	-- Texting
@@ -148,6 +159,12 @@ return {
 		Slow = 0.007, -- walking speed lost per pound in the bag
 		Slowest = 0.62, -- however full it is, you still move at least this fast
 		Breath = 30, -- pounds in the bag that make sprinting cost twice the breath
+	},
+	-- What doesn't fit in your pockets or your backpack comes in a crate you carry in both arms
+	-- (Server.Crates, data.Box): no gun, no running. It goes in a trunk, on the floor or straight where you set it up.
+	Crate = {
+		Pounds = 60, -- how much one crate of small things holds (a machine is a crate of its own)
+		Bulky = 12, -- a machine this heavy never goes in pockets or a backpack, only in your arms
 	},
 	-- Things you drop on the ground (Server.Drops): anybody can pick them up.
 	Drops = {
@@ -322,7 +339,7 @@ return {
 	},
 
 	-- Territory
-	ClaimSeconds = 240, -- holding a block before it's yours (less where they know you)
+	ClaimSeconds = 75, -- holding a block before it's yours (less where they know you)
 	TurfGraceSeconds = 300, -- how long it stays yours after the last of you left the server
 	TurfBonus = 0.1, -- buyers on your own block pay this much more
 

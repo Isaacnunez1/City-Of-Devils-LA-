@@ -219,6 +219,11 @@ local function label(car)
 	set("Cap", "Pour", ours and slow and carryingCan())
 	set("Right", "Ride", (ours or driver) and not stranger and slow and not model:GetAttribute("Full"))
 	set("Hatch", "Trunk", ours and slow)
+	local trunk = model:FindFirstChild("Hatch") and model.Hatch:FindFirstChild("Trunk")
+	local word = player:GetAttribute("Crate") and "Put it in the trunk" or "Open the trunk"
+	if trunk and trunk.ActionText ~= word then
+		trunk.ActionText = word
+	end
 	set("Hatch", "Pry", not ours and slow)
 	set("Right", "Stash", ours and slow and model:GetAttribute("Stash") ~= nil) -- the hidden compartment
 	local back = model:FindFirstChild("Back") -- a box truck's back doors and the drums in it (Server.Cars)

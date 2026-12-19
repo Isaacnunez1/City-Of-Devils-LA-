@@ -40,6 +40,27 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] 20. About 20 different cars. (Round 157: 21 styles in 20 paints, no more orange ones, a third fewer on the streets)
 - [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use. (Round 161: built, and the houses, garage and climbing are tested. Not ticked because I have not SEEN the finished version: Studio's 3D view is blank until you sign in again)
 
+### Your third list (Dec 19, after The Hills): Round 162, this comes first now
+
+Quick fixes first, then the bigger builds. Ticked only when it's been tested.
+
+- [ ] 1. Taking over a block: at least twice as fast.
+- [ ] 2. Beto: if you don't answer him for a while he stops texting. Text him yourself to work for him again.
+- [x] 3. El Pozo and other big buyers only show up (texts and map) once you can produce that much. The wholesale buyer asks first if you have any; say no and he leaves you alone; say yes and the whole job starts (task on the phone, place on the map).
+- [x] 4. Some Redline machines can't be placed in an apartment: if it fits, it can be placed, in any home, house or warehouse.
+- [x] 5. Placing: hold Q or E and it turns smoothly, no 90 or 45 degree steps. Click to set it down. Every machine and item.
+- [x] 6. Lalo's garage: the box truck has to fit.
+- [x] 7. Jail: you always know which group you're with, and they come up to you after you're booked (nobody did).
+- [x] 8. Admin panel: give yourself any item in the game (full drums too, to test the box truck).
+- [ ] 9. Floor stash takes the color and material of the floor it's set in. Only you know where it is. Somebody who does find it can take everything in it.
+- [x] 10. Crates: a machine that doesn't fit in your pockets comes in a crate you carry in your arms (animated), put in a trunk, or drop, like the duffel bag.
+- [x] 11. Backpacks and bags from the store add carrying space, with their own inventory next to your pockets. Take one off, put it away, and everything is still in it.
+- [ ] 12. Chuy's place: much bigger, a shop in front and a small warehouse behind it. Somebody checks who you are and rolls the door up, you drive in, buy from Chuy, load your trunk, and open the door yourself to leave.
+- [ ] 13. Safe house in a territory you hold: every business in it belongs to it. Hire dealers who sell your product, lookouts, muscle who deal with people starting trouble, and a collector who drives round the shops and brings the cash. Everything goes into the safe house's storage, and wages come out of it by themselves. You just pick up the money.
+- [ ] 14. Jail: people inside do more and make noise, not standing bunched up in one spot. The jail twice as big.
+- [ ] 15. A second dealership in a nicer part of town with high-end SUVs, sedans, coupes and sports cars. The run-down lot keeps the cheap ugly ones.
+- [ ] 16. Every car in the game looks much better, not boxy.
+
 ### County Jail, the big one (Dec 19, night): Round 160, before The Hills
 
 Ticked only when it's been played through.
