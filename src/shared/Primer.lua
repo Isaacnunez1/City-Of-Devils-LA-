@@ -78,7 +78,7 @@ Primer.Pages = {
 		"Bank: what's in the bank. Cash in hand is in your pockets (G).",
 	} },
 	{ Id = "alive", Title = "Staying alive", Text = {
-		"Hold Shift to run. On a touch screen there's a run button.",
+		"Hold Shift to run.",
 		"The bars bottom left are health, stamina, water and food. Corner stores and food trucks sell food and water.",
 		"If you die you lose everything you carry, and anybody can go through your pockets. Money in the bank stays yours.",
 		"At zero health you go down first. Somebody can help you up, or you can crawl to help.",

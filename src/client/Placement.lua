@@ -116,9 +116,18 @@ local function myRoom()
 	return address and rooms and rooms:FindFirstChild("Inside " .. address)
 end
 
--- Where you're aiming: the mouse, or the middle of the screen without one.
+-- Where you're aiming: the mouse, where you last tapped the floor, or the middle of the screen.
+local tapped
+UserInputService.TouchTap:Connect(function(where, onScreenThing)
+	if current and not onScreenThing then
+		tapped = workspace.CurrentCamera:ScreenPointToRay(where[1].X, where[1].Y)
+	end
+end)
 local function aim()
 	local camera = workspace.CurrentCamera
+	if tapped and UIKit.touch() then
+		return tapped
+	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
 		local mouse = UserInputService:GetMouseLocation()
 		return camera:ViewportPointToRay(mouse.X, mouse.Y)
@@ -135,6 +144,15 @@ local function near(root, position)
 	return Vector3.new(root.Position.X + offset.X, position.Y, root.Position.Z + offset.Z)
 end
 
+-- Without a mouse you aim past yourself: you go see-through so you can tell where it lands.
+local function ghostly(on)
+	for _, part in player.Character and player.Character:GetDescendants() or {} do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = on and 0.7 or 0
+		end
+	end
+end
+
 -- The crate you carry it home in sits right where you're aiming, so you don't see it while you place.
 local function crate(hidden)
 	local box = player.Character and player.Character:FindFirstChild("CarriedCrate")
@@ -147,6 +165,9 @@ local function update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not current or not root then
 		return
+	end
+	if UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then
+		ghostly(true)
 	end
 	crate(true)
 	local def, ghost, turns = current.def, current.ghost, current.turns
@@ -189,7 +210,7 @@ local function update()
 		local mine = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
 		current.ok = mine and power <= size.Power and fits
 		because(not mine and "This isn't your place." or power > size.Power and "The wiring in here can't take any more."
-			or not fits and "No room left in here. Pick something up first." or nil)
+			or not fits and "No room left in here. Pick something up first." or UIKit.touch() and "Tap the floor where you want it." or nil)
 	else
 		local params = RaycastParams.new()
 		params.FilterDescendantsInstances = { player.Character, ghost }
@@ -217,8 +238,10 @@ end
 function Placement.stop()
 	if current then
 		current.ghost:Destroy()
-		current = nil
+		current, tapped = nil, nil
+		ghostly(false)
 		crate(false)
+		player:SetAttribute("Placing", nil)
 	end
 	bar.Visible = false
 	because(nil)
@@ -245,6 +268,7 @@ function Placement.start(kind)
 		humanoid:UnequipTools() -- so a click never fires your gun
 	end
 	current = { kind = kind, def = def, ghost = ghost, turns = 0, turned = 0, ok = false }
+	player:SetAttribute("Placing", true) -- (Client.Movement makes room for the buttons)
 	update()
 	ghost.Parent = workspace
 	bar.Visible = true

@@ -230,7 +230,7 @@ local frame = UIKit.round(make("Frame", {
 	BackgroundColor3 = Color3.fromRGB(18, 18, 20), BackgroundTransparency = 0.02, Visible = false,
 }, UIKit.gui), 14)
 make("UIStroke", { Color = Color3.fromRGB(58, 59, 62), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
-UIKit.fitted(frame, WIDE, TALL)
+UIKit.fitted(frame, WIDE, TALL, 330)
 UIKit.screen(frame)
 
 UIKit.icon("pockets", frame, { Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(16, 12), ImageColor3 = UIKit.HOT })
@@ -273,6 +273,11 @@ make("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 30), CellPadding = UDim2
 local hintText = UIKit.label("Tap something to use it or set it up. Drag it out of this window to drop it.", detail, {
 	Size = UDim2.new(1, -20, 0, 54), Position = UDim2.fromOffset(10, 130), TextSize = 13, TextColor3 = UIKit.GREY, Visible = false,
 })
+UIKit.onSmall(function(small) -- on a phone the words take the picture's place (it's on the tile already)
+	bigWell.Visible = not small
+	local top = small and 8 or 130
+	detailName.Position, detailNote.Position, hintText.Position = UDim2.fromOffset(10, top), UDim2.fromOffset(10, top + 40), UDim2.fromOffset(10, top)
+end)
 
 local picked = nil -- key of the picked tile
 
@@ -461,7 +466,7 @@ local storeFrame = UIKit.round(make("Frame", {
 	BackgroundColor3 = Color3.fromRGB(18, 18, 20), BackgroundTransparency = 0.02, Visible = false,
 }, UIKit.gui), 14)
 make("UIStroke", { Color = Color3.fromRGB(58, 59, 62), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, storeFrame)
-UIKit.fitted(storeFrame, SWIDE, STALL)
+UIKit.fitted(storeFrame, SWIDE, STALL, 330)
 UIKit.screen(storeFrame)
 local storeTitle = UIKit.label("", storeFrame, { Size = UDim2.new(1, -80, 0, 30), Position = UDim2.fromOffset(16, 10), FontFace = UIKit.BOLD, TextSize = 22, TextWrapped = false })
 local storeClose = UIKit.button("", UIKit.DARK, storeFrame, { Size = UDim2.fromOffset(34, 34), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10) })

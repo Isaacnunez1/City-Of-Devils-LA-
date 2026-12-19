@@ -9,6 +9,7 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -32,13 +33,25 @@ local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CENTER, RIGHT = Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 local WIDE, TALL = 292, 610
+local SHORT = false -- on a real phone, held sideways: a shorter, wider one, so you can read it (shape)
 local LOCK_AFTER = 120 -- seconds in your pocket before it locks itself
 
 -- The case and the glass -------------------------------------------------------------------
 local phone = round(make("Frame", {
 	Name = "Phone", Size = UDim2.fromOffset(WIDE, TALL), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -22, 2, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 10), Active = true,
 }, UIKit.gui), 38)
-UIKit.fitted(phone, WIDE, TALL + 16)
+local phoneSize = make("UIScale", {}, phone)
+local function shape()
+	local room = UIKit.gui.AbsoluteSize
+	if room.X < 50 then
+		return
+	end
+	SHORT = room.Y < 430
+	WIDE, TALL = SHORT and 360 or 292, SHORT and 350 or 610
+	phone.Size = UDim2.fromOffset(WIDE, TALL)
+	phoneSize.Scale = math.clamp(math.min((room.X - 24) / WIDE, (room.Y - 20) / (TALL + 16), math.max(room.Y / 720, 1)), 0.4, 1.35)
+end
+shape()
 function UIKit.phoneScale()
 	return phone:FindFirstChildOfClass("UIScale").Scale
 end
@@ -77,7 +90,7 @@ local notes = make("Frame", { Name = "Notes", Size = UDim2.new(1, -20, 1, -230),
 make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, notes)
 
 -- Home screen -----------------------------------------------------------------------------------------
-local home = make("Frame", { Name = "Home", Size = UDim2.new(1, -20, 1, -96), Position = UDim2.fromOffset(10, 60), BackgroundTransparency = 1 }, glass)
+local home = make("ScrollingFrame", { Name = "Home", BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = UIKit.GREY, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Size = UDim2.new(1, -20, 1, -96), Position = UDim2.fromOffset(10, 60), BackgroundTransparency = 1 }, glass)
 make("UIGridLayout", { CellSize = UDim2.fromOffset(80, 94), CellPadding = UDim2.fromOffset(6, 14), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, home)
 
 -- Pages ---------------------------------------------------------------------------------------------------
@@ -241,12 +254,19 @@ local nudged = 0 -- until when it's peeking out further, because something came 
 local banner = make("Frame", { Name = "Banner", Size = UDim2.new(1, -16, 0, 70), Position = UDim2.fromOffset(8, 36), BackgroundTransparency = 1, Visible = false, ZIndex = 14 }, glass)
 local grab = make("TextButton", { Name = "Grab", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20 }, phone) -- tucked away, all of it is one button
 local slide
+local function arrange() -- the lock screen, for the shape it has
+	lockDay.Position = UDim2.fromOffset(0, SHORT and 34 or 64)
+	lockTime.Position, lockTime.Size, lockTime.TextSize = UDim2.fromOffset(0, SHORT and 52 or 86), UDim2.new(1, 0, 0, SHORT and 46 or 78), SHORT and 46 or 78
+	notes.Position, notes.Size = UDim2.fromOffset(10, SHORT and 104 or 186), UDim2.new(1, -20, 1, SHORT and -140 or -230)
+end
+arrange()
 local function settle(now)
 	local scale = phone:FindFirstChildOfClass("UIScale").Scale
 	local gone = player:GetAttribute("NoPhone") or player:GetAttribute("Booked")
 	local tall = TALL * scale
+	gone = gone or SHORT and player:GetAttribute("Talking") -- no room for both
 	local low = gone and not out.Visible and 30 or out.Visible and -14 - tall or os.clock() < nudged and -NUDGE * scale or -PEEK * scale
-	local goal = UDim2.new(1, UIKit.touch() and -200 or -22, 1, low + tall)
+	local goal = UDim2.new(1, UIKit.touch() and (SHORT and -106 or -200) or -22, 1, low + tall) -- (clear of the jump button)
 	grab.Visible = not out.Visible
 	if slide then
 		slide:Cancel()
@@ -260,14 +280,18 @@ local function settle(now)
 end
 settle(true)
 UIKit.gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	shape()
+	arrange()
 	task.defer(settle, true)
 end)
 UIKit.onInput(function()
 	settle(true)
 end)
-player:GetAttributeChangedSignal("Booked"):Connect(function()
-	settle()
-end)
+for _, name in { "Booked", "Talking" } do
+	player:GetAttributeChangedSignal(name):Connect(function()
+		settle()
+	end)
+end
 
 local key = round(label("P", phone, {
 	Name = "Key", Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -8), BackgroundTransparency = 0.25, BackgroundColor3 = Color3.fromRGB(16, 16, 18),
@@ -302,6 +326,7 @@ end
 -- look = { icon, colour }, id = a newer one with the same id takes its place, onOpen = what tapping it does
 function App.notify(title, text, look, id, onOpen)
 	App.seen(id)
+	text = UIKit.words(text)
 	local note = { title = title, text = text, icon = look[1], color = look[2], id = id, at = os.clock(), open = onOpen }
 	table.insert(notices, 1, note)
 	notices[9] = nil
@@ -412,6 +437,7 @@ end
 
 local function addMessage(thread, fromMe, text)
 	thread.count += 1
+	text = UIKit.words(text)
 	thread.last, thread.at = (fromMe and "You: " or "") .. text, os.clock()
 	local row = make("Frame", { Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = thread.count }, thread.list)
 	make("UIListLayout", { Padding = UDim.new(0, 3), HorizontalAlignment = fromMe and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left, SortOrder = Enum.SortOrder.LayoutOrder }, row)
@@ -420,6 +446,17 @@ local function addMessage(thread, fromMe, text)
 	}), 10)
 	make("UISizeConstraint", { MaxSize = Vector2.new(196, 600) }, bubble)
 	UIKit.pad(bubble, 10)
+	task.spawn(function() -- measured at the size it's really drawn: scaled down, letters take more room and the last word got lost
+		local scale, most = phoneSize.Scale, SHORT and 260 or 196
+		local ask = make("GetTextBoundsParams", { Text = text, Font = bubble.FontFace, Size = bubble.TextSize * scale, Width = (most - 20) * scale - 4 })
+		local ok, size = pcall(TextService.GetTextBoundsAsync, TextService, ask)
+		if ok and bubble.Parent then
+			bubble.AutomaticSize = Enum.AutomaticSize.None
+			bubble.UISizeConstraint.MaxSize = Vector2.new(most, 900)
+			bubble.Size = UDim2.fromOffset(math.min(math.ceil((size.X + 5) / scale) + 20, most), math.ceil((size.Y + 2) / scale) + 20)
+			down(thread)
+		end
+	end)
 	label(hour(), row, { Size = UDim2.fromOffset(80, 16), TextSize = 13, TextColor3 = UIKit.GREY, TextXAlignment = fromMe and RIGHT or Enum.TextXAlignment.Left, LayoutOrder = 2 })
 	down(thread)
 end
@@ -641,6 +678,7 @@ end
 App.toggle = toggle
 
 out:GetPropertyChangedSignal("Visible"):Connect(function()
+	player:SetAttribute("OnPhone", out.Visible or nil) -- (Client.Movement puts its buttons away)
 	if not out.Visible then
 		putAway = os.clock()
 	end
@@ -681,6 +719,11 @@ player:GetAttributeChangedSignal("Contacts"):Connect(function()
 	end
 end)
 
+UserInputService.TouchTap:Connect(function(_, onScreenThing) -- tapping the street puts it away
+	if out.Visible and not onScreenThing then
+		out.Visible = false
+	end
+end)
 UserInputService.InputBegan:Connect(function(input, typing)
 	if not typing and input.KeyCode == Enum.KeyCode.P then
 		toggle()

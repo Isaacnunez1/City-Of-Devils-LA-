@@ -200,4 +200,47 @@ RunService:BindToRenderStep("View", Enum.RenderPriority.Camera.Value + 1, functi
 	camera.FieldOfView = 70 + wide
 end)
 
+-- Poles, posts and signs between the camera and you (or right in its face) go see-through.
+local THIN = 4 -- studs: anything wider than this both ways is a wall, and the camera already stays off those
+local posts, look, lookAt = {}, {}, 0 -- [part] = how see-through it is now; what's in the way
+local around = OverlapParams.new()
+local function thin(part)
+	local model = part.Parent
+	if not part.Anchored or part.Transparency >= 1 or not model or model:HasTag("SwingDoor") or model:HasTag("RollUp") or model:FindFirstChildOfClass("Humanoid") then
+		return false -- (Client.Doors looks after the doors)
+	end
+	local s = part.Size
+	return math.max(math.min(s.X, s.Y), math.min(s.Y, s.Z), math.min(s.X, s.Z)) < THIN
+end
+RunService:BindToRenderStep("Posts", Enum.RenderPriority.Camera.Value + 4, function(dt)
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	local now = os.clock()
+	if now > lookAt then
+		lookAt = now + 0.1
+		table.clear(look)
+		local eye = workspace.CurrentCamera.CFrame
+		if head and (eye.Position - head.Position).Magnitude > 2.5 then
+			local way = head.Position - eye.Position
+			around.FilterDescendantsInstances = { character }
+			local box = CFrame.lookAt(eye.Position + way / 2, head.Position)
+			for _, part in workspace:GetPartBoundsInBox(box, V3(2.6, 2.2, way.Magnitude), around) do
+				if thin(part) and not part:FindFirstAncestorOfClass("Tool") then
+					look[part] = true
+				end
+			end
+		end
+	end
+	for part in look do
+		posts[part] = posts[part] or 0
+	end
+	for part, seen in posts do
+		local goal = look[part] and 0.8 or 0
+		seen = ease(seen, goal, 10, dt)
+		seen = math.abs(goal - seen) < 0.02 and goal or seen
+		part.LocalTransparencyModifier = seen
+		posts[part] = (seen > 0 or look[part]) and seen or nil
+	end
+end)
+
 return {}

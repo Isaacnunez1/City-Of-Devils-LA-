@@ -40,6 +40,29 @@ make("UIListLayout", {
 	VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
 }, bar)
 
+-- On a phone the bar moves over and gets a little smaller, between the stick and the phone.
+local barSize = make("UIScale", {}, bar)
+local function fit()
+	local room = UIKit.gui.AbsoluteSize
+	local phone = UIKit.touch() and room.Y < 430 and UIKit.gui:FindFirstChild("Phone")
+	local from, to = 116, phone and phone.AbsolutePosition.X - 8 or 0
+	local wide = 480 * UIKit.scale -- what the seven slots take up
+	if phone and to > from + 120 then
+		barSize.Scale = math.min((to - from) / wide, 1)
+		bar.Position = UDim2.new(0, (from + to) / 2 / UIKit.scale, 1, -14)
+	else
+		barSize.Scale = 1
+		bar.Position = UDim2.new(0.5, 0, 1, -14)
+	end
+end
+UIKit.onInput(function()
+	task.defer(fit)
+end)
+UIKit.gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	task.delay(0.2, fit)
+end)
+task.delay(2, fit) -- (the phone is made after this)
+
 -- the name of what you just took out
 local name = UIKit.label("", UIKit.stage, {
 	Name = "Holding", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -102), Size = UDim2.fromOffset(300, 22),
@@ -244,7 +267,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if since > 0.1 then
 		since = 0
 		bar.Visible = not player:GetAttribute("Talking")
-		bar.Position = UDim2.new(0.5, 0, 1, player:GetAttribute("InCar") and -4 or -14)
+		bar.Position = UDim2.new(bar.Position.X, UDim.new(1, player:GetAttribute("InCar") and -4 or -14)) -- (across: fit)
 		refresh()
 	end
 end)

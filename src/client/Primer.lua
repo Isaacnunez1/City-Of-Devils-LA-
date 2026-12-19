@@ -57,7 +57,7 @@ Prompts.hint = function(prompt)
 	if not kind or told[kind] or set("PrimerUsed")[kind] then
 		return nil
 	end
-	return Primer.Hints[kind].Text
+	return UIKit.words(Primer.Hints[kind].Text)
 end
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
@@ -89,7 +89,7 @@ local function showPage(page)
 		local holder = card(i, 0)
 		holder.AutomaticSize = Enum.AutomaticSize.Y
 		make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, holder)
-		label(text, holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, TextYAlignment = Enum.TextYAlignment.Top })
+		label(UIKit.words(text), holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, TextYAlignment = Enum.TextYAlignment.Top })
 	end
 end
 
@@ -107,7 +107,7 @@ showList = function()
 		make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, holder)
 		label("Right now", holder, { Size = UDim2.new(1, 0, 0, 16), TextSize = 13, TextColor3 = Color3.fromRGB(214, 170, 100), LayoutOrder = 1 })
 		label(title, holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = UIKit.BOLD, TextSize = 19, LayoutOrder = 2 })
-		label(words, holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, LayoutOrder = 3 })
+		label(UIKit.words(words), holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, LayoutOrder = 3 })
 	end
 	local order, locked = 0, 0
 	for _, page in Primer.Pages do
@@ -115,7 +115,7 @@ showList = function()
 			order += 1
 			local row = card(order, 58)
 			label(page.Title, row, { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 8), FontFace = UIKit.BOLD, TextSize = 18 })
-			label(page.Text[1], row, { Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 31), TextSize = 13, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+			label(UIKit.words(page.Text[1]), row, { Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 31), TextSize = 13, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
 			local hit = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, row)
 			hit.Activated:Connect(function()
 				showPage(page)

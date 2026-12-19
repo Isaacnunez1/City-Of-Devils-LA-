@@ -24,7 +24,7 @@ local KEY = Color3.fromRGB(22, 46, 50)
 local CODE = Font.new("rbxasset://fonts/families/Inconsolata.json")
 local CODE_BOLD = Font.new("rbxasset://fonts/families/Inconsolata.json", Enum.FontWeight.Bold)
 
-local frame, body = UIKit.window("Diablo Savings & Loan", 470, 470)
+local frame, body = UIKit.window("Diablo Savings & Loan", 470, 470, 400)
 frame.Name = "ATM"
 
 local glass = UIKit.round(make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = GLASS, ClipsDescendants = true }, body), 6)
@@ -67,10 +67,16 @@ local said = text("", glass, { -- what the machine just did
 })
 
 -- Bottom: the bank's notice, small.
-make("Frame", { Size = UDim2.new(1, -24, 0, 1), Position = UDim2.new(0, 12, 1, -68), BackgroundColor3 = DIM, BackgroundTransparency = 0.5, BorderSizePixel = 0 }, glass)
+local line = make("Frame", { Size = UDim2.new(1, -24, 0, 1), Position = UDim2.new(0, 12, 1, -68), BackgroundColor3 = DIM, BackgroundTransparency = 0.5, BorderSizePixel = 0 }, glass)
 local notice = text("", glass, {
 	Size = UDim2.new(1, -24, 0, 58), Position = UDim2.new(0, 12, 1, -62), TextSize = 12, TextColor3 = DIM, TextYAlignment = Enum.TextYAlignment.Top,
 })
+
+UIKit.onSmall(function(small) -- no room for the small print on a phone: the deposit page says what's left
+	line.Visible, notice.Visible = not small, not small
+	page.Size = UDim2.new(1, -24, 1, small and -126 or -190)
+	said.Position = UDim2.new(0, 12, 1, small and -46 or -124)
+end)
 
 local state, shown, at = nil, "Menu", nil
 
@@ -172,7 +178,7 @@ function ATM.show(name)
 	for n, p in pages do
 		p.Visible = n == name
 	end
-	said.Text = name == "Deposit" and "Clean bills go in first." or ""
+	said.Text = name == "Deposit" and "Clean bills go in first." .. (notice.Visible and "" or state and "  Dirty ones: " .. money(state.Left) .. " left this week." or "") or ""
 	draw()
 end
 

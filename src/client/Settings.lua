@@ -49,7 +49,7 @@ local function apply(name)
 	event:Fire(name, values[name])
 end
 
-local frame, body = UIKit.window("Settings", 380, 376)
+local frame, body = UIKit.window("Settings", 380, 376, 280)
 local rows = UIKit.list(body)
 local redraw = {}
 

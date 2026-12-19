@@ -14,7 +14,7 @@ local Pockets = require(script.Parent.Pockets)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
-local frame, body = UIKit.window("Chuy", 400, 440)
+local frame, body = UIKit.window("Chuy", 400, 440, 290)
 local carrying = UIKit.label("", body, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
 local list = UIKit.list(body, { Size = UDim2.new(1, 0, 1, -70), Position = UDim2.fromOffset(0, 22) })
 local sell = UIKit.button("", UIKit.GREEN, body, {

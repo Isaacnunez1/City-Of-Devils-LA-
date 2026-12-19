@@ -20,7 +20,7 @@ local module = { own = {}, wear = {} }
 local changed = Instance.new("BindableEvent")
 module.changed = changed.Event
 
-local frame, body, _, title = UIKit.window("", 330, 360)
+local frame, body, _, title = UIKit.window("", 330, 360, 270)
 frame.AnchorPoint, frame.Position = Vector2.new(1, 0.5), UDim2.new(1, -24, 0.5, 0) -- off to the side, so you can see yourself
 local purse = UIKit.label("", body, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
 local list = UIKit.list(body, { Size = UDim2.new(1, 0, 1, -22), Position = UDim2.fromOffset(0, 22) })

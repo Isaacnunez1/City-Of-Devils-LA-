@@ -151,6 +151,21 @@ hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 function UIKit.touch()
 	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
+-- Texts are written for a keyboard: on a touch screen or a controller they say what you really press.
+local RUN = { Touch = { "Tap Run to go faster", "tap Run to go faster" }, Gamepad = { "Click the left stick to run", "click the left stick to run" } }
+function UIKit.words(text)
+	local run = RUN[UserInputService.PreferredInput.Name]
+	if not run then
+		return text
+	end
+	text = text:gsub("Hold Shift to run", run[1]):gsub("hold Shift to run", run[2]):gsub(" %(%u%)", "")
+	if UIKit.touch() then
+		text = text:gsub("^P %(or the phone in the corner%) takes it out", "Tap the phone in the corner to take it out")
+			:gsub("press their number to use them", "tap them to use them"):gsub("Right click to aim", "Hold Aim to aim")
+			:gsub("Hold E on", "Hold the button on"):gsub("G shows your pockets", "The G slot opens your pockets")
+	end
+	return text
+end
 -- Runs now, and again whenever they pick up a controller or touch the screen.
 function UIKit.onInput(fn)
 	fn(UIKit.touch())
@@ -159,14 +174,36 @@ function UIKit.onInput(fn)
 	end)
 end
 
--- Keeps a window inside the screen, and a fair size on a big one.
-function UIKit.fitted(frame, width, height)
+-- A phone held sideways. onSmall: runs now, and again when that changes.
+function UIKit.small()
+	return UIKit.touch() and gui.AbsoluteSize.Y > 50 and gui.AbsoluteSize.Y < 430
+end
+function UIKit.onSmall(fn)
+	local was
+	local function check()
+		if UIKit.small() ~= was then
+			was = UIKit.small()
+			fn(was)
+		end
+	end
+	check()
+	UIKit.onInput(check)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(check)
+end
+
+-- Keeps a window inside the screen, and a fair size on a big one. short = how tall it is on a phone:
+-- what scrolls shows fewer lines, but big enough to read and tap.
+function UIKit.fitted(frame, width, tall, short)
 	local scale = UIKit.make("UIScale", {}, frame)
 	local function size()
 		local room = gui.AbsoluteSize
+		local height = short and UIKit.small() and short or tall
+		if short then
+			frame.Size = UDim2.fromOffset(width, height)
+		end
 		scale.Scale = math.clamp(math.min((room.X - 24) / width, (room.Y - 20) / height, math.max(room.Y / 720, 1)), 0.4, 1.35)
 	end
-	size()
+	UIKit.onInput(size)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
 	return frame
 end
@@ -194,6 +231,8 @@ local function tell()
 	end
 	if open ~= told then
 		told = open
+		game:GetService("GuiService").TouchControlsEnabled = not open -- the stick and the jump button sat on top of it
+		Players.LocalPlayer:SetAttribute("OnScreen", open or nil)
 		game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Screen"):FireServer(open)
 	end
 end
@@ -213,7 +252,7 @@ function UIKit.screen(frame)
 end
 
 -- A centered window with a title and a close button. Returns frame, body, close button, title label.
-function UIKit.window(title, width, height)
+function UIKit.window(title, width, height, short)
 	local frame = UIKit.round(UIKit.make("Frame", {
 		Size = UDim2.fromOffset(width, height),
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -222,7 +261,7 @@ function UIKit.window(title, width, height)
 		BackgroundTransparency = 0.04,
 		Visible = false,
 	}, gui), 10)
-	UIKit.fitted(frame, width, height)
+	UIKit.fitted(frame, width, height, short)
 	UIKit.screen(frame)
 	UIKit.edge(frame)
 	local titleLabel = UIKit.label(title, frame, {

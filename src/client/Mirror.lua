@@ -21,7 +21,7 @@ local Mirror = {}
 local me = { Build = "Broad" } -- what the server says you look like
 local tab = "Face"
 
-local frame, body = UIKit.window("Mirror", 372, 470)
+local frame, body = UIKit.window("Mirror", 372, 470, 330)
 frame.Name = "Mirror"
 frame.AnchorPoint, frame.Position = Vector2.new(1, 0.5), UDim2.new(1, -24, 0.5, 0) -- off to the side, so you can see yourself
 
