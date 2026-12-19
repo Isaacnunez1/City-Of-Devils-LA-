@@ -44,6 +44,7 @@ RunService:BindToRenderStep("ViewClean", Enum.RenderPriority.Camera.Value - 2, f
 		turn = nil
 	end
 end)
+local facing = false -- the camera is ours for a moment (touch screens)
 local function spawned(character)
 	local function face()
 		local way = character:GetAttribute("FaceTo")
@@ -57,12 +58,17 @@ local function spawned(character)
 		-- On a touch screen the camera follows you by itself and would swing right back: taking it away for
 		-- a moment makes it forget where it was.
 		local camera = workspace.CurrentCamera
+		if facing then
+			turn = way -- asked again before the first turn was over: the last one counts
+			return
+		end
 		if camera.CameraType ~= Enum.CameraType.Custom then
 			return
 		end
+		facing = true
 		camera.CameraType = Enum.CameraType.Scriptable
 		RunService.Heartbeat:Wait()
-		clean, turn = nil, way
+		clean, turn = nil, character:GetAttribute("FaceTo") or way
 		for _ = 1, 10 do
 			RunService.Heartbeat:Wait()
 			if not turn then
@@ -70,6 +76,7 @@ local function spawned(character)
 			end
 		end
 		camera.CameraType = Enum.CameraType.Custom
+		facing = false
 	end
 	character:GetAttributeChangedSignal("FaceTo"):Connect(face)
 	task.spawn(face)

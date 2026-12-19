@@ -63,7 +63,11 @@ local function tag(part, id)
 	if not shop then
 		return def.Price
 	end
-	return Trade.price(shop.name, def.Price), def.Slot ~= "Hair" and Trade.left(shop.name, id, def.Price, def.Shelf) or nil
+	local left = def.Slot ~= "Hair" and Trade.left(shop.name, id, def.Price, def.Shelf) or nil
+	if left and def.Use and (def.Use.Food or def.Use.Water) then
+		left = math.max(left, 1) -- nobody goes hungry because a shelf is empty
+	end
+	return Trade.price(shop.name, def.Price), left
 end
 
 local function tags(part, stock)
