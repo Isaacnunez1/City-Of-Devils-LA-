@@ -313,7 +313,10 @@ local function walkOut(player, jail)
 	end
 	local any = false
 	for _, entry in s.Items or {} do
-		if Items[entry.K] then
+		if entry.B then -- a duffel of cash: addGoods won't take it, and it must never be lost
+			Inventory.addCash(player, entry.C or 0, "Out of your stash in County", false, math.min(entry.D or 0, entry.C or 0))
+			any = true
+		elseif Items[entry.K] then
 			Inventory.addGoods(player, entry.K, entry.N, entry.Q)
 			any = true
 		end

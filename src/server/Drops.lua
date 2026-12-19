@@ -73,7 +73,14 @@ local function groundAt(player)
 	-- not on top of something already lying there: beside it
 	local side = Vector3.new(-look.Z, 0, look.X)
 	local hit
-	for _, offset in { Vector3.zero, side * 1.4, -side * 1.4, look * 1.3, side * 1.4 - look * 1.2, -side * 1.4 - look * 1.2, -look * 1.6, side * 1.4 - look * 2.6, -side * 1.4 - look * 2.6 } do
+	local spots = { Vector3.zero, side * 1.4, -side * 1.4, look * 1.3, side * 1.4 - look * 1.2, -side * 1.4 - look * 1.2, -look * 1.6, side * 1.4 - look * 2.6, -side * 1.4 - look * 2.6 }
+	for ring = 1, 3 do -- a crowded floor: further and further out around your feet
+		for turn = 0, 7 do
+			local angle = turn * math.pi / 4
+			table.insert(spots, (look * math.cos(angle) + side * math.sin(angle)) * (1 + ring * 1.4) - look * 2)
+		end
+	end
+	for _, offset in spots do
 		local spot = from + offset
 		local free = true
 		for _, other in folder:GetChildren() do

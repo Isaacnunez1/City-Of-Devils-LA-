@@ -145,6 +145,14 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 ---
 
+## After the owner played Round 152 (Dec 18, 2026)
+
+The owner played the published game for over an hour: "incredibly buggy". Waiting for which bugs; Round 152 was passed on short solo tests with shortcuts.
+
+- Fixed: a duffel hidden in the jail cell stash was lost, cash and all, on release (code fix, not played through yet). Things dropped on a crowded floor landed inside each other (tested: 8 drops, 8 spots).
+- Open: the 3D view went fully white once at the end of Round 152 testing, with the screen still drawn. Repeating the same drops in the same place did not bring it back. Cause unknown.
+- Never tested with the duffel: arrest, robbery, stashes inside buildings, the border, a second player.
+
 ## Round 152 (Dec 18, 2026): inventory with pictures, dropping things, the duffel bag
 
 **What's new**
