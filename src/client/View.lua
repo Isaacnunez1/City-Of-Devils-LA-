@@ -8,6 +8,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Guns = require(script.Parent.Guns)
 local Settings = require(script.Parent.Settings)
@@ -45,10 +46,33 @@ RunService:BindToRenderStep("ViewClean", Enum.RenderPriority.Camera.Value - 2, f
 end)
 local function spawned(character)
 	local function face()
-		turn = character:GetAttribute("FaceTo") or turn
+		local way = character:GetAttribute("FaceTo")
+		if not way then
+			return
+		end
+		if not UserInputService.TouchEnabled then
+			turn = way
+			return
+		end
+		-- On a touch screen the camera follows you by itself and would swing right back: taking it away for
+		-- a moment makes it forget where it was.
+		local camera = workspace.CurrentCamera
+		if camera.CameraType ~= Enum.CameraType.Custom then
+			return
+		end
+		camera.CameraType = Enum.CameraType.Scriptable
+		RunService.Heartbeat:Wait()
+		clean, turn = nil, way
+		for _ = 1, 10 do
+			RunService.Heartbeat:Wait()
+			if not turn then
+				break
+			end
+		end
+		camera.CameraType = Enum.CameraType.Custom
 	end
 	character:GetAttributeChangedSignal("FaceTo"):Connect(face)
-	face()
+	task.spawn(face)
 end
 player.CharacterAdded:Connect(spawned)
 if player.Character then

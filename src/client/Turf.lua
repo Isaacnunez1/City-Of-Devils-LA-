@@ -162,6 +162,11 @@ for i = 1, 12 do
 end
 local route, routeAt = nil, 0
 local trip = UIKit.card(view, { Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 56), ZIndex = 6, Visible = false })
+UIKit.onSmall(function(small) -- on a phone screen the map is short: where you're going sits at the bottom, out of its way
+	trip.AnchorPoint = Vector2.new(0, small and 1 or 0)
+	trip.Size = UDim2.new(1, small and -64 or -16, 0, 40)
+	trip.Position = small and UDim2.new(0, 8, 1, -8) or UDim2.fromOffset(8, 56)
+end)
 icon("pin", trip, { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), ImageColor3 = UIKit.HOT, ZIndex = 6 })
 local tripName = label("", trip, { Size = UDim2.new(1, -110, 1, 0), Position = UDim2.fromOffset(38, 0), FontFace = UIKit.BOLD, TextSize = 16, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 })
 local tripFar = label("", trip, { Size = UDim2.fromOffset(70, 40), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 16, ZIndex = 6 })
@@ -281,7 +286,8 @@ local function draw()
 	local name = picked or at
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	here.Text = name or (root and Hoods.district(root.Position)) or "Los Diablos"
-	if name then
+	local story = (player:GetAttribute("Story") or "") ~= "" -- (who runs what comes later)
+	if name and not story then
 		local _, info = whose(name)
 		local claim = info and info:GetAttribute("Claim")
 		owner.Text = claim and claim .. " is taking it" or info and info:GetAttribute("Owner") and "Run by " .. info:GetAttribute("Owner") or "Nobody runs it. Hang your shoes here."
@@ -333,7 +339,7 @@ local function draw()
 	end
 	-- the card of the place you tapped
 	card.Visible = chosen ~= nil
-	legend.Visible = chosen == nil
+	legend.Visible = chosen == nil and not story and not UIKit.small()
 	if chosen then
 		UIKit.setIcon(cardIcon, chosen.I)
 		cardName.Text = chosen.N

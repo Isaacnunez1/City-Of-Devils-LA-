@@ -30,10 +30,10 @@ Primer.Story = {
 		Now = "Go back to Beto and run more boxes. You need $150 to get a room and have a little left over." },
 	{ Id = "rent", Title = "Rent a room", Text = "thats enough for your own room. look for a door that says FOR RENT, theres one under the light. first day is $60",
 		Now = "Walk up to the door with the light over it and rent it. It comes out of your pocket now. Lenny won't ask for more until you've sold your first cans. After that it's every day." },
-	{ Id = "gear", Title = "Get a planter from Chuy", Text = "ok now real money. everybody racing out here needs fuel, and you can make it at home. Chuy behind the gas station on 7th got the gear. get a clay pot, soil and a seed. like $60",
+	{ Id = "gear", Title = "Get a pot from Chuy", Text = "ok now real money. everybody racing out here needs fuel, and you can make it at home. Chuy behind the gas station on 7th got the gear. get a clay pot, soil and a seed. like $60",
 		Now = "Go see Chuy behind the gas station on 7th. Buy a clay pot (or the raised bed: three plants), potting soil, and a seed for every plant." },
-	{ Id = "plant", Title = "Plant your first Diablo Thorn", Text = "take it home. open your pockets, tap the planter and hit Set up. soil first, then the seeds, then water it",
-		Now = "At your place, open your pockets (G), tap the planter and press Set up. Then use it three times: soil, seeds, water." },
+	{ Id = "plant", Title = "Plant your first Diablo Thorn", Text = "take it home. open your pockets, tap the pot and hit Set up. soil first, then the seeds, then water it",
+		Now = "At your place, open your pockets (G), tap the pot and press Set up. Then use it three times: soil, seeds, water." },
 	{ Id = "press", Title = "Get a press and a canning bench", Text = "it takes like 4 minutes to grow. run boxes while you wait. you need a resin press and a canning bench next, both from Chuy, plus a few empty cans",
 		Now = "While it grows, run boxes for Beto. You need about $200 in all: a resin press ($100), a canning bench ($80) and a few empty cans ($3 each) from Chuy.",
 		Rich = { "you got enough for the rest of the gear. go see Chuy. press, bench, and some empty cans, whatever you dont have yet", "You have the money. Go to Chuy and buy what you're still missing: a resin press, a canning bench, and an empty can for every can you want to make." } },
@@ -66,7 +66,7 @@ Primer.Later = {
 -- The Guide app. Open = nil: there from the start. Otherwise the thing that opens it (Server.Primer).
 Primer.Pages = {
 	{ Id = "start", Title = "Getting started", Text = {
-		"You start broke in The Flats, by the plaza. Nobody tells you what to do. Your phone and the people around you do.",
+		"You start broke in The Flats, by the plaza.",
 		"Beto, by the plaza on 7th St, pays cash to run packages. That's your first money.",
 		"Your cousin Nene texts you what to do first. Text back \"What should I do?\" any time you're lost, or look at the top of this app.",
 		"A light in the sky stands over the place you're headed. Maps shows the way.",
@@ -95,7 +95,7 @@ Primer.Pages = {
 	} },
 	{ Id = "redline", Title = "Redline", Open = "home", Text = {
 		"Redline is race fuel made from Diablo Thorn, a desert plant. Racers, chop shops and the border pay for it.",
-		"Chuy, behind the gas station on 7th, sells the gear. Planter grows the pods, press turns pods into resin, canning bench fills cans.",
+		"Chuy, behind the gas station on 7th, sells the gear. A pot or a raised bed grows the pods, a press turns pods into resin, a canning bench fills cans.",
 		"Higher octane sells for more. A refinery and a mixing drum make more of it, and better.",
 		"Sell cans to people who text you, or hang shoes on the wire on a corner and buyers line up.",
 	} },

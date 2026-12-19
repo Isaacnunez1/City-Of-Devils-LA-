@@ -31,7 +31,6 @@ local Security = require(script.Parent.Security)
 local Server = {}
 
 local CONTACT = Primer.Contact
-local LABEL = "Nene" -- her mark on your map
 local BETO = Vector3.new(24, 0.6, 47) -- Server.Deliveries SPOT
 local START = CFrame.lookAt(Vector3.new(41, 4.6, 48.4), Vector3.new(24, 4.6, 47))
 local SMALL = 80 -- a room this cheap (dollars a day) is the one she sends you to
@@ -261,6 +260,9 @@ local MARK = {
 	sell = chuy,
 }
 
+-- What it's called on your map.
+local NAMES = { beto = "Talk to Beto", eat = "Food and water", save = "Talk to Beto", rent = "Room for rent", gear = "Buy from Chuy", plant = "Your place", cans = "Your place", sell = "Sell to Chuy" }
+
 -- The light in the sky follows the step you're on.
 local function mark(player, data, step)
 	local where, part
@@ -271,11 +273,17 @@ local function mark(player, data, step)
 	if where == nil then
 		if old then
 			marks[player] = nil
-			Remotes.Waypoint:FireClient(player, nil, LABEL)
+			Remotes.Waypoint:FireClient(player, nil, old.name)
 		end
-	elseif not old or (old.at - where).Magnitude > 4 then
-		marks[player] = { at = where, part = part }
-		Remotes.Waypoint:FireClient(player, where, LABEL, nil, true)
+		return
+	end
+	local name = NAMES[step.Id] or money(player) >= short(player, data) and NAMES.gear or NAMES.save -- (press: boxes till they can pay)
+	if not old or old.name ~= name or (old.at - where).Magnitude > 4 then
+		if old and old.name ~= name then
+			Remotes.Waypoint:FireClient(player, nil, old.name)
+		end
+		marks[player] = { at = where, part = part, name = name }
+		Remotes.Waypoint:FireClient(player, where, name, nil, true)
 	end
 end
 
