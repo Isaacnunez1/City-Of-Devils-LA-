@@ -12,10 +12,10 @@ The owner played the published game: "incredibly buggy, almost unplayable, no re
 4. Smooth the core actions of that hour.
 5. After each round: commit, push, update this file, publish if the place is in a good state. Then the next hour, the same way.
 
-**Where it stands:** the first hour plays from start to finish with no errors on a computer and on an emulated phone (Round 153). Still to do: the same with 2 players, then the second hour.
+**Where it stands:** the first hour plays from start to finish with no errors on a computer and on an emulated phone (Round 153). The second hour works too: bank, raised bed, corner, dealer, still, car (Round 154). Still to do: 2 players (needs you to sign in to Studio), the second hour on a phone, starting a crew.
 
 ## Needs you
-- **Publish Round 153:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
+- **Publish Round 154:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
 - **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
@@ -158,6 +158,27 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Monetization (needs you)
 
 ---
+
+## Round 154: the second hour (Dec 19)
+
+I played on past the first cans: bank, raised bed, corner, dealer, boiler still, car.
+
+**Fixed**
+- **Nene tells you what's next** after the story, one thing at a time ("What should I do?" or the Guide app): bank your money, raised bed, corner, something to protect yourself, better fuel, a car, a crew. Each one marks the place.
+- **A light in the sky over whoever you asked for** (Lefty, Beto, Chuy, Ray, your car, your body, an order), gone when you get there.
+- **Bumping a car got you 15 minutes in jail.** Small things (a fender bender, a fistfight, a tag, standing on a corner) are now a $60 ticket on the spot, as long as it's once and you don't run or pull a gun. A scratch isn't reported at all. The first time you ever go to County is a third of the normal time.
+- **Corners lied about the money:** a buyer said "$48 each" and paid less. They now show exactly what they'll pay for what you have.
+- **Nobody deals in front of a cop:** buyers wait, and you can't hang shoes while one is looking. Nene only marks corners no camera can see, and you're told if a camera covers the one you chose.
+- **The E key went to somebody behind your back** (Ray, while you were facing the price board). Not anymore.
+- Getting into your car, and talking to Silvio or a boss, works with a tap instead of holding.
+- Ray answers "How do I buy one?".
+- Car alarms and bumps no longer make the whole street scream about a shooting and close your corner.
+
+**Checked:** 12 cans sold on a corner in 200 seconds for about $610, no police, no errors. In the cheapest room: 3 plants, press, still and bench all fit, and 4 cans at 98 octane came out. Bought a car and drove it. A robbery still gets you arrested.
+
+**To test:** sell on a corner, then do it with a cop nearby. Hit a car lightly, then hard. Ask Nene what to do after your first cans.
+
+**My choices:** ticket $60; first jail stay a third; how hard a crash has to be to get reported.
 
 ## Round 153 (Dec 19, 2026): the first hour, made clear and quiet
 
