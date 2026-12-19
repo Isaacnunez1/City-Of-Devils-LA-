@@ -12,7 +12,11 @@ The owner played the published game: "incredibly buggy, almost unplayable, no re
 4. Smooth the core actions of that hour.
 5. After each round: commit, push, update this file, publish if the place is in a good state. Then the next hour, the same way.
 
+**Where it stands:** the first hour plays from start to finish with no errors on a computer and on an emulated phone (Round 153). Still to do: the same with 2 players, then the second hour.
+
 ## Needs you
+- **Publish Round 153:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
+- **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
@@ -154,6 +158,33 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Monetization (needs you)
 
 ---
+
+## Round 153 (Dec 19, 2026): the first hour, made clear and quiet
+
+**One story, from broke to your first cans.** Nene texts one step at a time: Beto's boxes, food and water, a room, a pot and seeds from Chuy, a press and a bench, first cans, first sale. A light in the sky stands over the next place, the pin on the map says what it's for ("Talk to Beto", "Room for rent", "Sell to Chuy"), and the Guide app and "What should I do?" say the same thing in more words. It takes about 12 minutes if you know the way.
+
+**The phone is quiet.** Every text you didn't ask for goes through one gate. During the story only Nene, the people you work for and your landlord text you. After it, people you haven't met never do, there's at most one offer every four and a half minutes, and nothing comes while you're working, fighting, driving, in a menu or wanted. The rest of the city opens one tip at a time from Nene, 8 minutes apart.
+
+**What felt broken, fixed**
+- Button prompts go to what you're looking at, not to whatever is closest. They don't work through walls anymore. A machine you have nothing for lets the next one have the button.
+- Machines find a free spot by themselves, stand against the wall and never block the door or each other. (Before, the bench could wall the press and the pot into a corner.)
+- Clients don't keep you waiting at the door during the story. Rent isn't collected until you've sold your first cans.
+- Doors, poles and signs turn see-through when they get between the camera and you.
+- Shops list what you need right now first, and their doors are lit while they're your next stop.
+
+**On a phone**
+- The phone, shops, pockets, bank machine and map fit a small screen, with text and buttons big enough to read and tap.
+- The stick and the Run and Duck buttons get out of the way when a screen is open.
+- Setting things down: tap the floor, then Place.
+- Texts say what to tap instead of naming keys.
+- After respawning, the camera faces the right way (touch screens undid it).
+
+**Tested:** full runs by a test player who walks, talks, buys and places for real, on an emulated small phone and then on a computer. No errors in the log on either.
+**Not tested:** two players together (see "Needs you"), real saving, a real phone in somebody's hand.
+
+**Choices I made:** rent waits for the first sale; clients never make you wait in the first hour; the first offer from anybody else comes after the story.
+
+**To test:** start on a fresh account, or watch somebody who has never played. Where do they stop and ask what to do?
 
 ## After the owner played Round 152 (Dec 18, 2026)
 
