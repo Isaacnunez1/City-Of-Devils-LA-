@@ -405,14 +405,23 @@ end
 H.THORN = { -880, 680, -860, -440 } -- x from / to, z from / to
 H.PATCHES = 14
 function H.thorn()
-	local line = H.last or H.line()
+	local line = {} -- the road as it was built (H.line() would read the ground as it is now)
+	for _, p in workspace.City.H_Road:GetChildren() do
+		if p:IsA("BasePart") and p.Material == M.Asphalt then
+			table.insert(line, p.Position)
+		end
+	end
 	local r = Random.new(5150)
 	local anyHit = RaycastParams.new()
 	anyHit.FilterType = Enum.RaycastFilterType.Exclude
 	anyHit.FilterDescendantsInstances = {}
 	local gates = {}
-	for _, spot in H.MANSIONS do
-		table.insert(gates, frameAt(line, gateAt(line, spot[1])).Position)
+	for _, name in { "H_Mansions", "CH_Villas" } do
+		for _, m in workspace.City:FindFirstChild(name) and workspace.City[name]:GetChildren() or {} do
+			if m.Name == "Mansion" or m.Name == "Villa" then
+				table.insert(gates, m:GetBoundingBox().Position)
+			end
+		end
 	end
 	local function okAt(x, z)
 		local s = H.SIGN
@@ -424,11 +433,11 @@ function H.thorn()
 			return nil
 		end
 		for _, g in gates do
-			if (here - g * V(1, 0, 1)).Magnitude < 80 then
+			if (here - g * V(1, 0, 1)).Magnitude < 62 then
 				return nil
 			end
 		end
-		for i = 1, #line, 2 do
+		for i = 1, #line do
 			if (here - line[i] * V(1, 0, 1)).Magnitude < 18 then
 				return nil
 			end

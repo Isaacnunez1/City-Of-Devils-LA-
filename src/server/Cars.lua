@@ -43,6 +43,7 @@ local People = require(script.Parent.People)
 local Phone = require(script.Parent.Phone)
 local Police = require(script.Parent.Police)
 local Property = require(script.Parent.Property)
+local Doors = require(script.Parent.Doors)
 local Rooms = require(game:GetService("ReplicatedStorage").Shared.Rooms)
 local Protection = require(script.Parent.Protection)
 local Remotes = require(script.Parent.Remotes)
@@ -1671,6 +1672,21 @@ local function burn(car)
 	end
 end
 
+-- How high the ground is under a car, anywhere on the map (the roads in The Hills run 140 up). nil = nothing
+-- within 45 studs under it: it's flying.
+local below = RaycastParams.new()
+below.RespectCanCollide = true
+local function groundUnder(root)
+	below.FilterDescendantsInstances = { folder, workspace:FindFirstChild("People") }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			below:AddToFilter(player.Character)
+		end
+	end
+	local hit = workspace:Raycast(root.Position + Vector3.yAxis * 2, Vector3.yAxis * -47, below)
+	return hit and hit.Position.Y or nil
+end
+
 local function check(car, dt)
 	local root = car.root
 	local driver = car.seats[1].who
@@ -1698,10 +1714,10 @@ local function check(car, dt)
 			local moved = ((root.Position - car.safe.Position) * FLAT).Magnitude
 			local kick = now - (car.kicked or -99) < 5 and car.model:GetAttribute("Kick") or 1
 			local allowed = car.def.Top * 1.45 * kick * (now - car.safeAt) + 14
-			if moved > allowed or root.Position.Y > 60 or root.Position.Y < -20 then
+			if moved > allowed or root.Position.Y > 60 and not groundUnder(root) or root.Position.Y < -20 then
 				root.CFrame, root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = car.safe, Vector3.zero, Vector3.zero
 				car.before, car.crashed = nil, now + 1
-				Security.addSuspicion(driver, moved > allowed + 60 and 3 or 1, ("Car moved %d studs too far"):format(moved - allowed))
+				Security.addSuspicion(driver, moved > allowed + 60 and 3 or 1, moved > allowed and ("Car moved %d studs too far"):format(moved - allowed) or "Car in the air")
 			else
 				car.safe = root.CFrame
 			end
@@ -1710,9 +1726,10 @@ local function check(car, dt)
 	elseif not driver and not root.Anchored then
 		local left = speedOf(car)
 		if left < 0.7 and root.CFrame.UpVector.Y > 0.5 or now - (car.rolling or 0) > 7 then
-			if root.CFrame.UpVector.Y < 0.5 or root.Position.Y > 40 then -- on its roof: back on its wheels
+			local floor = root.Position.Y > 40 and groundUnder(root)
+			if root.CFrame.UpVector.Y < 0.5 or root.Position.Y > 40 and not floor then -- on its roof: back on its wheels
 				local look = root.CFrame.LookVector * FLAT
-				root.CFrame = CFrame.lookAlong(V(root.Position.X, car.def.Low[4] + 0.6, root.Position.Z), look.Magnitude > 0.1 and look or Vector3.zAxis)
+				root.CFrame = CFrame.lookAlong(V(root.Position.X, (floor or groundUnder(root) or 0) + car.def.Low[4] + 0.6, root.Position.Z), look.Magnitude > 0.1 and look or Vector3.zAxis)
 			end
 			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 			root.Anchored = true
@@ -1746,17 +1763,17 @@ local function relocate(car, ground) -- the car (and whoever's in it) somewhere 
 	end)
 end
 
-local function clicker(place) -- a real bay: the gate lifts for its renter's car rolling up to it
-	if place.door:GetAttribute("Open") or place.home.Sealed then
+local function clicker(place, frame, isOpen, open) -- a real bay, or a house's garage: the gate lifts for its renter's car rolling up to it
+	if isOpen or place.home.Sealed then
 		return
 	end
 	for _, car in byModel do
 		local driver = car.seats[1].who
 		if driver == place.owner and not car.gone and speedOf(car) < BAY.Slow then
-			local spot = place.door.CFrame:PointToObjectSpace(groundOf(car).Position)
-			if math.abs(spot.X) < BAY.Wide and spot.Z < 0 and spot.Z > -(BAY.Out + car.def.Low[3] / 2) then
-				if math.abs(place.door.CFrame:VectorToObjectSpace(car.root.CFrame.LookVector).Z) > 0.8 then
-					Property.setOpen(place, true)
+			local spot = frame:PointToObjectSpace(groundOf(car).Position)
+			if math.abs(spot.X) < BAY.Wide and (spot.Z < 0 or place.garage and spot.Z < BAY.Out) and spot.Z > -(BAY.Out + car.def.Low[3] / 2) then
+				if math.abs(frame:VectorToObjectSpace(car.root.CFrame.LookVector).Z) > 0.8 then
+					open()
 					return
 				end
 			end
@@ -1767,7 +1784,18 @@ end
 local function bays()
 	for _, place in Property.all() do
 		if place.owner and place.home then
-			clicker(place)
+			if place.garage then -- a house in The Hills
+				local curtain = place.garage:FindFirstChild("Curtain")
+				if curtain then
+					clicker(place, curtain.CFrame, Doors.isOpen(place.garage), function()
+						Doors.set(place.garage, true)
+					end)
+				end
+			elseif place.size == "Warehouse" then
+				clicker(place, place.door.CFrame, place.door:GetAttribute("Open"), function()
+					Property.setOpen(place, true)
+				end)
+			end
 		end
 	end
 end

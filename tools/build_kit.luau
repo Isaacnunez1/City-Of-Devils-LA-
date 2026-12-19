@@ -2095,6 +2095,19 @@ function FILL.villa(f, F, W, D, H)
 	end
 end
 
+-- A garage under a house in The Hills (EstatesBuilder): a bare floor for a car or two, shelves at the back.
+function FILL.garage(f, F, W, D, H, r)
+	for _, y in { 2.2, 4.4, 6.4 } do
+		deco(f, V(W - 1, 0.2, 1.3), F * at(0, y, D / 2 - 0.7), rgb(120, 104, 84), M.Wood)
+	end
+	for _ = 1, 4 do -- paint, boxes
+		local s = r:NextNumber(0.8, 1.3)
+		deco(f, V(s * 1.3, s, s), F * at(r:NextNumber(-W / 2 + 1.4, W / 2 - 1.4), ({ 2.3, 4.5 })[r:NextInteger(1, 2)] + s / 2, D / 2 - 0.75), rgb(160, 130, 92):Lerp(rgb(110, 116, 122), r:NextNumber()), M.Cardboard)
+	end
+	bulb(f, F * at(0, H - 0.4, 2), rgb(236, 236, 220), 24, 0.8)
+	stains(f, F, W - 3, D - 4, r, 2)
+end
+
 -- A shop that closed down: dust, a counter left behind, boxes, a ladder, a sign in the window.
 function FILL.closed(f, F, W, D, H, r)
 	box(f, V(8, 3.4, 2), F * at(-W / 2 + 6, 1.7, D / 2 - 6), rgb(120, 104, 84), M.Wood)

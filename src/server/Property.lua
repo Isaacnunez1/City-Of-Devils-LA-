@@ -254,6 +254,7 @@ end
 -- furniture while you rent it. Sit on them, turn them, carry them off or throw them out. The ones nobody
 -- touched stay behind when you leave. A piece that came with the place keeps its address (record.Came)
 -- and stands where it stood, even where you can't set things down yourself. home.Furn = it's been done.
+-- (A builder can also say it on the part: attribute Comes = the item, EstatesBuilder.)
 local COMES = { Mattress = "FloorBed", Couch = "Sofa", Boxes = false } -- [what the builders call it] = item (false: just gone)
 local function fixtures(place) -- found once, and hidden while somebody rents it
 	if place.fixtures then
@@ -268,7 +269,7 @@ local function fixtures(place) -- found once, and hidden while somebody rents it
 		end
 	end
 	for _, p in box:GetDescendants() do
-		if p:IsA("MeshPart") and COMES[p.Name] ~= nil then
+		if p:IsA("BasePart") and (p:GetAttribute("Comes") or p:IsA("MeshPart") and COMES[p.Name] ~= nil) then
 			local best, far = nil, math.huge
 			for _, room in rooms do -- the closest room on that floor is the one it belongs to
 				local off = p.Position - room.Position
@@ -287,7 +288,7 @@ end
 -- A place with nothing in it gets the basics: back corner, side wall. { item, x, z, quarter turns }
 local function basics(place)
 	local w, d = place.shape.Width / 2, place.shape.Depth / 2
-	if place.size == "Villa" then
+	if place.size == "Villa" or place.size == "Mansion" then
 		return {
 			{ "Rug", -9, 1, 0 }, { "Sofa", -9, 5, 0 }, { "CoffeeTable", -9, 1, 0 }, { "TV", -9, -7, 2 }, { "Armchair", -14, 1, 3 }, { "FloorLamp", -15, 6, 0 },
 			{ "FloorBed", w - 3, d - 4, 0 }, { "FloorLamp", w - 7, d - 2, 0 },
@@ -301,7 +302,7 @@ local function furnish(place, home)
 	if not home.Furn and place.size ~= "Warehouse" then
 		local beds = false
 		for _, it in had do
-			local kind, cf = COMES[it.part.Name], place.origin:ToObjectSpace(it.part.CFrame)
+			local kind, cf = it.part:GetAttribute("Comes") or COMES[it.part.Name], place.origin:ToObjectSpace(it.part.CFrame)
 			if kind then
 				beds = true
 				local look = cf.LookVector
@@ -1182,11 +1183,35 @@ function Property.init()
 			end
 		end
 	end
+	-- A house's garage gate and back door (attribute Garage = the address): its renter and their crew, and
+	-- anybody who's already inside
+	Doors.guard(function(player, model)
+		local place = places[model:GetAttribute("Garage") or ""]
+		if not place then
+			return nil
+		end
+		local part = model:FindFirstChild("Curtain") or model:FindFirstChild("Slab")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if part and root and part.CFrame:PointToObjectSpace(root.Position).Z > 0.2 then
+			return true
+		elseif not place.owner then
+			return false, "It's for lease. Rent the house and this comes with it."
+		elseif place.home.Sealed then
+			return false, "Sealed by the police."
+		end
+		local ok = place.owner == player or Property.friends(player, place.owner)
+		return ok, not ok and "Locked." or nil
+	end)
+	local garages = {}
+	for _, gate in CollectionService:GetTagged("RollUp") do
+		garages[gate:GetAttribute("Garage") or ""] = gate
+	end
 	table.sort(ordered, function(a, b)
 		return a.address < b.address
 	end)
 	for _, place in ordered do
 		places[place.address] = place
+		place.garage = garages[place.address]
 		place.shape = Rooms.Sizes[place.size]
 		measure(place, real[place.address])
 		place.door:SetAttribute("Real", true)

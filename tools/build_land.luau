@@ -66,7 +66,10 @@ function L.built()
 		end
 	end
 	for _, m in City.CH_Villas:GetChildren() do
-		if m.Name == "Villa" then
+		local lot = m:GetAttribute("Lot") -- EstatesBuilder cut the slab for the drive: this is where it was
+		if lot then
+			table.insert(boxes, { lot * CFrame.new(0, -0.5, 27), 29, 30, lot.Y, lot.Y })
+		elseif m.Name == "Villa" then
 			for _, p in m:GetChildren() do
 				if p:IsA("BasePart") and (p.Size - V(52, 1, 54)).Magnitude < 0.1 then
 					table.insert(boxes, { p.CFrame, 29, 30, p.Position.Y + 0.5, p.Position.Y + 0.5 })
@@ -75,6 +78,11 @@ function L.built()
 		end
 	end
 	for _, m in City.H_Mansions:GetChildren() do
+		local lot = m:GetAttribute("Lot")
+		if lot then
+			table.insert(boxes, { lot * CFrame.new(0, -0.5, 44), 35, 46, lot.Y, nil })
+			table.insert(boxes, { lot * CFrame.new(0, -0.5, 23), 34, 25, lot.Y, lot.Y })
+		end
 		for _, p in m:GetChildren() do
 			if p:IsA("BasePart") and (p.Size - V(64, 1, 70)).Magnitude < 0.1 then -- (its -Z is the road)
 				local y = p.Position.Y + 0.5
@@ -587,18 +595,9 @@ function L.land(drops)
 end
 
 -- What the surface is at a cell: 1 to 4 = Grass, Olive, Dirt, Rock.
-local function skin(h, i, k)
-	local a = id(i, k)
-	local l, r = h[id(math.max(1, i - 1), k)], h[id(math.min(NX, i + 1), k)]
-	local u, d = h[id(i, math.max(1, k - 1))], h[id(i, math.min(NZ, k + 1))]
-	local sx, sz = (r - l) / 8, (d - u) / 8
-	local slope = math.sqrt(sx * sx + sz * sz)
-	local hollow = (l + r + u + d) / 4 - h[a] -- + = a gully, - = a spur
-	local x, z = xOf(i), zOf(k)
+local function look(slope, hollow, x, z)
 	local n = math.noise(x / 34, z / 34, 5.5) * 0.22 + math.noise(x / 11, z / 11, 2.5) * 0.12
-	if L.worn[a] then
-		return L.SLOTS.Path[1]
-	elseif slope + n * 0.6 > 1.3 then
+	if slope + n * 0.6 > 1.3 then
 		return L.SLOTS.Rock[1]
 	elseif slope + n - hollow * 0.06 > 0.95 or n > 0.19 then
 		return L.SLOTS.Dirt[1]
@@ -606,6 +605,87 @@ local function skin(h, i, k)
 		return L.SLOTS.Olive[1]
 	end
 	return L.SLOTS.Grass[1]
+end
+local function skin(h, i, k)
+	local a = id(i, k)
+	local l, r = h[id(math.max(1, i - 1), k)], h[id(math.min(NX, i + 1), k)]
+	local u, d = h[id(i, math.max(1, k - 1))], h[id(i, math.min(NZ, k + 1))]
+	local sx, sz = (r - l) / 8, (d - u) / 8
+	local slope = math.sqrt(sx * sx + sz * sz)
+	local hollow = (l + r + u + d) / 4 - h[a] -- + = a gully, - = a spur
+	return L.worn[a] and L.SLOTS.Path[1] or look(slope, hollow, xOf(i), zOf(k))
+end
+
+-- What stands beside the road reaches the ground: rail posts grow down to it, lamps and signs get a footing.
+function L.stand()
+	local posts, feet = 0, 0
+	for _, f in { workspace.City.H_Road, workspace.City.CH_Villas } do
+		for _, p in f:GetChildren() do
+			if p.Name == "Footing" then
+				p:Destroy()
+			end
+		end
+		for _, p in f:GetChildren() do
+			if p:IsA("Part") and p.Material == M.Wood and math.abs(p.Size.X - 0.4) < 0.01 and math.abs(p.Size.Z - 0.4) < 0.01 then
+				local top, bottom = p.Position.Y + p.Size.Y / 2, p.Position.Y - p.Size.Y / 2
+				local y = math.min(bottom, ground(p.Position.X, p.Position.Z) - 0.6)
+				if bottom - y > 0.05 and bottom - y < 12 then
+					p.Size = V(0.4, top - y, 0.4)
+					p.CFrame = CFrame.new(p.Position.X, (top + y) / 2, p.Position.Z)
+					posts += 1
+				end
+			elseif p.Name == "StreetLamp" or p:IsA("Part") and p.Shape == Enum.PartType.Cylinder and p.Material == M.Metal and math.max(p.Size.X, p.Size.Y, p.Size.Z) > 9 then
+				local base, low = nil, math.huge
+				for _, q in p:IsA("Model") and p:GetDescendants() or { p } do
+					if q:IsA("BasePart") and q.Position.Y - q.ExtentsSize.Y / 2 < low then
+						base, low = q, q.Position.Y - q.ExtentsSize.Y / 2
+					end
+				end
+				local y = ground(base.Position.X, base.Position.Z) - 0.8
+				if low - y > 0.9 and low - y < 14 then
+					local c = Instance.new("Part")
+					c.Name, c.Anchored, c.Material, c.Color = "Footing", true, M.Concrete, Color3.fromRGB(138, 134, 126)
+					c.Size = V(1.8, low - y + 0.05, 1.8)
+					c.CFrame = CFrame.new(base.Position.X, (low + y) / 2 + 0.02, base.Position.Z)
+					c.Parent = f
+					feet += 1
+				end
+			end
+		end
+	end
+	return posts .. " posts, " .. feet .. " footings"
+end
+
+-- The next hill along (the oil field's) keeps its shape and gets the same ground. { x from, x to, z from, z to }
+L.EAST = { 496, 720, -880, -404 }
+function L.reskin(box)
+	box = box or L.EAST
+	L.slots()
+	local y0, ny, painted = -16, 72, 0
+	local plain = { [M.LeafyGrass] = true, [M.Ground] = true, [M.Sandstone] = true, [M.Grass] = true }
+	for x0 = box[1], box[2] - 1, 32 do
+		local x1 = math.min(x0 + 32, box[2])
+		local region = Region3.new(V(x0, y0, box[3]), V(x1, y0 + ny * 4, box[4]))
+		local was = terrain:ReadVoxelChannels(region, 4, { "SolidMaterial", "SolidMaterialIndex", "SolidOccupancy" })
+		local idx, occ, mat = was.SolidMaterialIndex, was.SolidOccupancy, was.SolidMaterial
+		for xi = 1, (x1 - x0) / 4 do
+			for zi = 1, (box[4] - box[3]) / 4 do
+				local x, z = x0 + xi * 4 - 2, box[3] + zi * 4 - 2
+				local l, r, u, d = ground(x - 4, z), ground(x + 4, z), ground(x, z - 4), ground(x, z + 4)
+				local sx, sz = (r - l) / 8, (d - u) / 8
+				local s = look(math.sqrt(sx * sx + sz * sz), (l + r + u + d) / 4 - ground(x, z), x, z)
+				for yi = 1, ny do
+					if plain[mat[xi][yi][zi]] and occ[xi][yi][zi] > 0 then
+						idx[xi][yi][zi] = s
+						painted += 1
+					end
+				end
+			end
+		end
+		terrain:WriteVoxelChannels(region, 4, { SolidMaterialIndex = idx, SolidOccupancy = occ })
+		task.wait()
+	end
+	return painted .. " cells painted"
 end
 
 -- Writes it, 48 studs of x at a time. Kept cells only get the new skin on the ground they have.

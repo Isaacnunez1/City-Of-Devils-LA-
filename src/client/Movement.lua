@@ -136,6 +136,25 @@ RunService:BindToRenderStep("Weight", Enum.RenderPriority.Input.Value + 1, funct
 	player:Move(glide, false)
 end)
 
+-- The hills. How steep the open ground under you is, and how much of it you're walking up
+-- (rise over run: 1 = a 45 degree climb, below 0 = going down). Roads, steps and floors are 0.
+local feel = RaycastParams.new()
+feel.RespectCanCollide = true
+local function slope(character, humanoid)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return 0, 0
+	end
+	feel.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(root.Position, Vector3.yAxis * -(humanoid.HipHeight + root.Size.Y / 2 + 2.5), feel)
+	if not hit or hit.Instance ~= workspace.Terrain then
+		return 0, 0
+	end
+	local normal = hit.Normal
+	local way = glide.Magnitude > 0.1 and glide.Unit or Vector3.zero
+	return math.deg(math.acos(math.clamp(normal.Y, -1, 1))), math.clamp(-normal:Dot(way) / math.max(normal.Y, 0.2), -3, 3)
+end
+
 -- What the HUD shows: how much breath you have, and the most you can have while you're hungry or thirsty.
 local Moving = { breath = 1, cap = 1 }
 
@@ -155,6 +174,9 @@ RunService.Heartbeat:Connect(function(dt)
 		winded = false
 	end
 	local ahead = not Guns.current() or wish:Dot(workspace.CurrentCamera.CFrame.LookVector) > 0.25 -- nobody sprints backwards
+	local steep, rise = slope(character, humanoid)
+	local hill = Config.Hill
+	local climbing = math.max(rise, 0)
 	local running = wantRun and not player:GetAttribute("InCar") and moving and ahead and not winded and not Guns.aiming and not player:GetAttribute("HandsUp") and not player:GetAttribute("Hauling") and not player:GetAttribute("Dragging") and (player:GetAttribute("Load") or 0) <= Config.CarryLimit
 	if running and crouching then
 		crouch(false) -- you can't run like that
@@ -184,7 +206,10 @@ RunService.Heartbeat:Connect(function(dt)
 	local back = need < Config.NeedLow and 0.5 or 1 -- you don't catch it as fast either
 	local bag = player:GetAttribute("Bag") or 0 -- pounds of duffel bag in your left hand (Server.Inventory)
 	local lugging = 1 + bag / Config.Duffel.Breath -- running with it takes it out of you
-	breath = math.clamp(breath + (running and -dt / (Config.StaminaSeconds * (1 + (player:GetAttribute("Wind") or 0))) * wired * lugging or dt / Config.StaminaRecoverSeconds * back), 0, Moving.cap)
+	local lungs = 1 + (player:GetAttribute("Wind") or 0)
+	local uphill = math.max(climbing - hill.Tires, 0) * hill.Breath / lungs * wired * lugging -- even at a walk
+	local spent = (running and 1 / (Config.StaminaSeconds * lungs) * wired * lugging or 0) + uphill
+	breath = math.clamp(breath + (spent > 0 and -spent or back / Config.StaminaRecoverSeconds) * dt, 0, Moving.cap)
 	if character:GetAttribute("Sprinting") ~= running then
 		character:SetAttribute("Sprinting", running)
 	end
@@ -201,11 +226,13 @@ RunService.Heartbeat:Connect(function(dt)
 		goal *= math.max(Config.Duffel.Slowest, 1 - bag * Config.Duffel.Slow)
 	end
 	goal *= (hurt and Config.LimpSpeed or 1) * (1 - stumble * 0.65)
+	goal *= climbing > 0 and (winded and climbing > hill.Tires and hill.Winded or 1) / (1 + climbing * hill.Slow) or 1 / (1 + math.max(-rise - 0.3, 0) * hill.Down)
+	humanoid.MaxSlopeAngle = steep > 0 and hill.Slip or 89
 	if climbed ~= Climb.climbed then
 		climbed = Climb.climbed
 		breath -= Config.ClimbBreath
 	end
-	humanoid.JumpPower = (crouching or winded or hurt) and Config.TiredJump or Config.Jump
+	humanoid.JumpPower = steep > hill.NoJump and 0 or (crouching or winded or hurt) and Config.TiredJump or Config.Jump
 	local now = humanoid.WalkSpeed
 	humanoid.WalkSpeed = now + math.clamp(goal - now, -40 * dt, 26 * dt) -- takes a step or two to get going
 

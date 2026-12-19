@@ -38,7 +38,7 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] 18. Furniture that comes with a home: pick it up, throw it out, turn it. (Round 156: T turns, R picks up, then set it down or drag it out of your pockets to drop it; villas come furnished)
 - [x] 19. Street meets: a crowd that feels alive. (Round 157)
 - [x] 20. About 20 different cars. (Round 157: 21 styles in 20 paints, no more orange ones, a third fewer on the streets)
-- [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use.
+- [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use. (Round 161: built, and the houses, garage and climbing are tested. Not ticked because I have not SEEN the finished version: Studio's 3D view is blank until you sign in again)
 
 ### County Jail, the big one (Dec 19, night): Round 160, before The Hills
 
@@ -130,7 +130,7 @@ Not tested: long car chases, the new car bodies up close (Studio has to be signe
 
 ## Needs you
 - **Publish Round 159:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
-- **The Hills are waiting on this one. Studio needs you to sign in again:** the 3D view is blank white, so I can't see what I build. the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
+- **Studio needs you to sign in again (first thing, please):** the 3D view is blank white, in Edit and in Play, so I can't see what I build. The Hills are built, but I can't judge how they look until this is fixed. Also, the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.
@@ -272,6 +272,22 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
    - [ ] Monetization (needs you)
 
 ---
+
+## Round 161 (Dec 19, 2026): The Hills, rebuilt
+**What's new**
+- **The land:** real ridges, gullies and banks instead of lumps, with its own grass, dirt and rock, about 1,300 bushes, oaks and rocks, and a hiking trail from Cresta Rd past the sign to Diablo Point. The hill by the oil field has the same ground now.
+- **Climbing:** a slope slows you down, a steep one costs breath, you can't hop your way up a bank, and past about 45 degrees you can't get up at all. Roads, steps and floors are not affected.
+- **All 23 houses are real homes:** 17 villas ($480 a day) and the 6 mansions on Cresta Rd ($720 a day, numbers 820 to 920). Before, only 6 villas opened. Each has a kitchen, a bedroom, a living room with furniture you can see through the window, and a back door to the pool. Rent it and the furniture is yours to move, sell or throw out.
+- **Garages:** every house has one. The gate lifts by itself for your car. Only you and your crew can open it. The mansions' garages are the wide ones.
+- Drives that meet the road, house foundations down to the ground, no lamps or rail posts floating.
+
+**Bugs found on the way**
+- Any car above height 60 was treated as flying: driving in The Hills pulled you back and could kick you from the game, and a parked car there was dropped to sea level. Fixed.
+- Cars slid sideways when standing still on a slope. Now they hold.
+
+**Tested in Play:** walking up slopes of 15 to 52 degrees, jumping at a steep one; renting 2013 Mirador Dr and walking in, all 8 pieces of furniture there; still mine after rejoining; driving a car into its garage. Every house was checked by measurement for a clear drive, a clear walk to the door and no ground through the floor.
+**Not tested:** how any of it looks in its final form (blank 3D view); driving all of Cresta Rd from the bottom to the top; a crewmate opening the garage (two players); renting a mansion; the back door.
+**My choices:** rents, 46 degrees as the limit, no cars standing in the drives anymore (they blocked the garages). Upstairs is still closed off.
 
 ## Round 156: your second playtest (Dec 19, still going)
 

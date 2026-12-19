@@ -109,11 +109,12 @@ function Chassis.step(car, go, turn, hand, weight, dt)
 		local along, across = at:Dot(ahead), at:Dot(side)
 
 		local grip = def.Grip * load * (hit.Material == Enum.Material.Asphalt and (hit.Instance:GetAttribute("Wet") and 0.82 or 1) or (hit.Material == Enum.Material.Grass or hit.Material == Enum.Material.Ground) and 0.72 or 0.95)
-		local lateral = -across * quarter * 15
+		local lateral = -across * quarter * 15 + quarter * GRAVITY * side.Y -- tires hold a car across a slope
+		local hold = quarter * GRAVITY * ahead.Y * math.clamp(1.5 - math.abs(along) / 3, 0, 1) -- and one that's stopped stays stopped
 		local push = 0
 		if hand and not wheel.front then
 			grip *= 0.62
-			push = -math.clamp(along * quarter * 10, -mass * def.Stop * 0.3, mass * def.Stop * 0.3)
+			push = -math.clamp(along * quarter * 10, -mass * def.Stop * 0.3, mass * def.Stop * 0.3) + hold * 2
 		elseif go > 0 and speed > -2 then
 			local left = 1 - math.clamp(speed / top, 0, 1) ^ 2
 			push = quarter * pull * (1 - weight * 0.35) * go * left * (1 + math.max(0, 1 - math.abs(speed) / 16) * 0.35)
@@ -124,7 +125,7 @@ function Chassis.step(car, go, turn, hand, weight, dt)
 		elseif go ~= 0 then
 			push = -math.clamp(along * quarter * 12, -quarter * def.Stop, quarter * def.Stop) * math.abs(go)
 		else
-			push = -math.clamp(along * quarter * 8, -quarter * 7, quarter * 7) -- rolling to a stop
+			push = -math.clamp(along * quarter * 8, -quarter * 7, quarter * 7) + hold -- rolling to a stop
 		end
 		local total = math.sqrt(lateral * lateral + push * push)
 		wheel.slip = math.max(total / math.max(grip, 1) - 1, 0)

@@ -23,6 +23,10 @@ Rooms.Sizes = {
 		Name = "Villa", Width = 34, Depth = 26, Height = 10, Power = 28, Rent = 480, DoorX = 2,
 		Blocks = { { 2, -11, 5, 4.4 } },
 	},
+	Mansion = { -- on Cresta Rd (EstatesBuilder): the most house there is, and two cars in the garage
+		Name = "Mansion", Width = 34, Depth = 36, Height = 10, Power = 36, Rent = 720, DoorX = 3,
+		Blocks = { { 3, -16, 5, 4.4 } },
+	},
 	Warehouse = { -- a bay at the Rust St Warehouse: lots of floor and power, and everybody knows what it costs
 		Name = "Warehouse bay", Width = 60, Depth = 44, Height = 16, Power = 40, Rent = 320, DoorX = -18,
 		Blocks = { { -18, -18.5, 14, 7 }, { 24.5, 17, 11, 10 }, { -23.5, 17.5, 13, 9 }, { 28, -14, 4, 12 } },

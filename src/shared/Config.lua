@@ -122,6 +122,15 @@ return {
 	-- Breath is the same for everybody: players (Client.Movement), people and cops (Server.People)
 	StaminaSeconds = 24, -- sprinting flat out (owner, Dec 18: was 14, players got tired too fast)
 	StaminaRecoverSeconds = 9,
+	Hill = { -- walking on open ground (terrain only: never roads, steps or ramps)
+		Slow = 1.5, -- how much a climb slows you (a 45 degree slope = 40% of your speed)
+		Down = 0.35, -- and how careful you are going down a steep one
+		Tires = 0.35, -- a climb steeper than this (rise over run) costs breath
+		Breath = 0.06, -- how much
+		Winded = 0.7, -- your speed uphill when you're out of breath
+		Slip = 46, -- degrees: steeper than this you can't stand, you slide back down
+		NoJump = 36, -- degrees: steeper than this you can't hop your way up
+	},
 	CatchBreath = 0.25, -- out of breath, you walk until this much is back
 	RunsAbove = 13, -- a person moving faster than this is running (Server.People)
 

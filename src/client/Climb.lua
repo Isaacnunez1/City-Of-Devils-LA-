@@ -41,6 +41,9 @@ local function plan(character, root, humanoid)
 	if not wall or wall.Normal:Dot(-way) < 0.45 then
 		return nil
 	end
+	if wall.Instance == workspace.Terrain and wall.Normal.Y > 0.3 then
+		return nil -- a hillside, not a ledge
+	end
 	local model = wall.Instance:FindFirstAncestorOfClass("Model")
 	if model and model:FindFirstChildOfClass("Humanoid") then
 		return nil -- people aren't furniture
@@ -50,6 +53,9 @@ local function plan(character, root, humanoid)
 	local height = top and top.Position.Y - feet.Y
 	if not height or height < 1.3 or height > Config.ClimbHeight then
 		return nil
+	end
+	if top.Instance == workspace.Terrain and top.Normal.Y < 0.75 then
+		return nil -- nothing up there to stand on
 	end
 	-- room to go through, above it
 	local over = Vector3.new(root.Position.X, feet.Y + height + 1.6, root.Position.Z)
