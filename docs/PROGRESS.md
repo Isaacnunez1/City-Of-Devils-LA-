@@ -59,7 +59,9 @@ All of it is built and played through alone in Studio.
 
 My choices, change any of them: old saves keep what they had on plus one mask, the rest of the old wardrobe is gone. Prints only happen when no cop or camera saw you, less than half the time, and count for about half of the crime.
 
-Not tested: the orders a man on top can give, getting released during lockdown, being arrested by a real cop from start to finish, and anything with two players. The 3D view is blank white in Studio until you sign in again, so I checked places by measuring, not by looking.
+Not tested: the orders a man on top can give, being arrested by a real cop from start to finish, and anything with two players. The 3D view is blank white in Studio until you sign in again, so I checked places by measuring, not by looking. Lalo's garage, the gloves on your hands and a hoodie on the ground still need a look.
+
+Also fixed on the way: when your time ran out during lockdown your cell stayed locked. Now it opens.
 
 ### What you asked for while playing it (Dec 19, later): Round 157
 
@@ -87,7 +89,7 @@ Not tested: long car chases, the new car bodies up close (Studio has to be signe
 
 ## Needs you
 - **Publish Round 159:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
-- **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
+- **The Hills are waiting on this one. Studio needs you to sign in again:** the 3D view is blank white, so I can't see what I build. the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
 - **Phase 3 is the first friends-only playtest point in the roadmap.** Once saving is on and you've played it yourself, get 2 to 5 friends in. Solo and 2-player tests can't show me if corners are worth fighting over.

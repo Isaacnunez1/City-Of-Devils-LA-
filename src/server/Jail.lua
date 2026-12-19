@@ -1108,6 +1108,10 @@ local function cellTick() -- several times a second while the place is open
 				if root and not exempt(player) and not inCellAt(root.Position, i) and (root.Position - spots.Cell[i].Position).Magnitude < 13 then
 					open = true
 				end
+				local free = leaving[player] and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if free and inCellAt(free.Position, i) then -- served their time in the middle of the night
+					open, d.held = true, os.clock() + 8
+				end
 			end
 		end
 		if setCell(d, open) and (not moved or i % 5 == 0) then
