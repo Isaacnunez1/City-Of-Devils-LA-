@@ -286,7 +286,7 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 - Cars slid sideways when standing still on a slope. Now they hold.
 
 **Tested in Play:** walking up slopes of 15 to 52 degrees, jumping at a steep one; renting 2013 Mirador Dr and walking in, all 8 pieces of furniture there; still mine after rejoining; driving a car into its garage. Every house was checked by measurement for a clear drive, a clear walk to the door and no ground through the floor.
-**Not tested:** how any of it looks in its final form (blank 3D view); driving all of Cresta Rd from the bottom to the top; a crewmate opening the garage (two players); renting a mansion; the back door.
+**Not tested:** how any of it looks in its final form (blank 3D view); driving all of Cresta Rd from the bottom to the top; a crewmate opening the garage (two players). (Renting 860 Cresta Rd and walking out its back door to the pool: tested after, works.)
 **My choices:** rents, 46 degrees as the limit, no cars standing in the drives anymore (they blocked the garages). Upstairs is still closed off.
 
 ## Round 156: your second playtest (Dec 19, still going)
