@@ -1,6 +1,7 @@
 --[[
 	Placement: setting a machine up. A see-through copy follows your aim, green
-	where it fits and red where it doesn't. Click (or Place) to put it down, R to
+	where it fits and red where it doesn't. It goes exactly where you point, with no grid, anywhere in
+	your place, and slides along walls and other machines. Click (or Place) to put it down, R to
 	turn it, X to put it back in your pocket. The server checks it all again.
 ]]
 
@@ -53,53 +54,6 @@ end)
 local function because(words)
 	why.Visible = words ~= nil
 	why.Text = words or ""
-end
-
--- The closest spot to where you're aiming that it fits in, so you never have to hunt for the exact stud.
--- If it only fits turned the other way it turns by itself, and it only says no when the room is really full.
-local SLIDE = 5 -- how far it slides over before it tries turning
-local WALL = 2.5 -- closer to a wall than this and it goes right up against it, so there's room left to walk
-local function closest(size, at, def, turns, others, good)
-	local function try(turned, reach)
-		local w, d = Rooms.footprint(def, turned)
-		local function fits(x, z)
-			return Rooms.fits(size, x, z, w, d, others) and (not good or good(x, z, w, d))
-		end
-		local x = math.clamp(Rooms.snap(at.X, w), -size.Width / 2 + w / 2, size.Width / 2 - w / 2)
-		local z = math.clamp(Rooms.snap(at.Z, d), -size.Depth / 2 + d / 2, size.Depth / 2 - d / 2)
-		if not (def.Decor and def.Decor.Flat) then
-			local sideX, sideZ = size.Width / 2 - w / 2 - math.abs(x), size.Depth / 2 - d / 2 - math.abs(z)
-			if math.min(sideX, sideZ) < WALL then
-				if sideX < sideZ then
-					x += sideX * (x < 0 and -1 or 1)
-				else
-					z += sideZ * (z < 0 and -1 or 1)
-				end
-			end
-		end
-		x, z = Rooms.snap(x, w), Rooms.snap(z, d)
-		if fits(x, z) then
-			return x, z, turned, true
-		end
-		local best, bx, bz = math.huge, x, z
-		for dx = -reach, reach do
-			for dz = -reach, reach do
-				local away = dx * dx + dz * dz
-				if away < best and fits(x + dx, z + dz) then
-					best, bx, bz = away, x + dx, z + dz
-				end
-			end
-		end
-		return bx, bz, turned, best < math.huge
-	end
-	local x, z, turned, fits = try(turns, SLIDE)
-	for _, other in { { turns + 1, SLIDE }, { turns, 20 }, { turns + 1, 20 } } do
-		if fits then
-			break
-		end
-		x, z, turned, fits = try(other[1] % 4, other[2])
-	end
-	return x, z, turned, fits
 end
 
 local context = UIKit.make("InputContext", { Name = "PlacingKeys", Enabled = false, Priority = 2000, Sink = true }, ReplicatedStorage)
@@ -202,9 +156,24 @@ local function update()
 				Blocks = HttpService:JSONDecode(room:GetAttribute("Blocks") or "[]"),
 			}
 		end
+		if room:GetAttribute("Mask") then -- every room of it (Rooms.survey)
+			if current.surveyed ~= room:GetAttribute("Mask") then
+				current.surveyed = room:GetAttribute("Mask")
+				current.reach, current.solids = HttpService:JSONDecode(room:GetAttribute("Reach")), HttpService:JSONDecode(room:GetAttribute("Solids"))
+			end
+			size.Reach, size.Solids, size.Mask = current.reach, current.solids, current.surveyed
+		end
 		local height = ray.Origin.Y - origin.Y
 		local flat = ray.Direction.Y < -0.02 and ray.Origin + ray.Direction * (height / -ray.Direction.Y)
-			or root.Position + ray.Direction * 10
+			or root.Position + ray.Direction * REACH
+		local params = RaycastParams.new() -- pointing at a wall: up against that wall, not behind it
+		params.FilterDescendantsInstances = { player.Character, ghost, room, workspace:FindFirstChild("People") }
+		params.RespectCanCollide = true
+		local eye = player.Character:FindFirstChild("Head") or root
+		local wall = workspace:Raycast(eye.Position, (flat + Vector3.new(0, 1.2, 0)) - eye.Position, params)
+		if wall and math.abs(wall.Normal.Y) < 0.5 then
+			flat = wall.Position + wall.Normal * 0.2
+		end
 		local spot = origin:PointToObjectSpace(near(root, Vector3.new(flat.X, origin.Y, flat.Z)))
 		local others, power = {}, def.Power
 		for _, machine in room:GetChildren() do
@@ -215,35 +184,17 @@ local function update()
 				power += machine:GetAttribute("Power") or 0
 			end
 		end
-		local x, z, fits
 		local me, apart = origin:PointToObjectSpace(root.Position), table.clone(others) -- not on your own feet if there's anywhere else
-		table.insert(apart, { X = me.X, Z = me.Z, W = 1.8, D = 1.8 })
-		-- The same spot gives the same answer, so it's only worked out again when something moved.
-		local key = table.concat({ math.floor(spot.X * 2), math.floor(spot.Z * 2), math.floor(me.X), math.floor(me.Z), turns, #others }, ",")
-		if current.key ~= key then
-			local function good(x2, z2, w2, d2) -- never walls in another machine, the door or you
-				if def.Decor and def.Decor.Flat then
-					return true
-				end
-				local all = table.clone(others)
-				table.insert(all, { X = x2, Z = z2, W = w2, D = d2 })
-				return Rooms.open(size, me, all)
-			end
-			local found = { closest(size, spot, def, turns, apart, good) }
-			if not found[4] then
-				found = { closest(size, spot, def, turns, others, good) }
-			end
-			if not found[4] then
-				found = { closest(size, spot, def, turns, others) }
-			end
-			current.key, current.found = key, found
+		table.insert(apart, { X = me.X, Z = me.Z, W = 1.6, D = 1.6 })
+		local x, z, fits = Rooms.settle(size, spot.X, spot.Z, w, d, def.Decor and def.Decor.Flat and others or apart)
+		if not fits then
+			x, z, fits = Rooms.settle(size, spot.X, spot.Z, w, d, others)
 		end
-		x, z, turns, fits = table.unpack(current.found)
 		base = origin * CFrame.new(x, 0, z)
 		local mine = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
 		current.ok = mine and power <= size.Power and fits
 		because(not mine and "This isn't your place." or power > size.Power and "The wiring in here can't take any more."
-			or not fits and "No room left in here. Pick something up first." or UIKit.touch() and "Tap the floor where you want it." or nil)
+			or not fits and (UIKit.touch() and "It doesn't fit there. Turn it or try another spot." or "It doesn't fit there. Turn it with R or try another spot.") or UIKit.touch() and "Tap the floor where you want it." or nil)
 	else
 		local params = RaycastParams.new()
 		params.FilterDescendantsInstances = { player.Character, ghost }

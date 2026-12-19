@@ -527,11 +527,11 @@ local function breathe(dt)
 		local humanoid, root = self.humanoid, self.root
 		if humanoid and root and humanoid.Health > 0 then
 			local running = humanoid.WalkSpeed > Config.RunsAbove and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > Config.RunsAbove * 0.6
-			self.breath = math.clamp((self.breath or 1) + (running and -dt / Config.StaminaSeconds or dt / Config.StaminaRecoverSeconds), 0, 1)
+			self.breath = math.clamp((self.breath or 1) + (running and -dt / (self.lungs or Config.StaminaSeconds) or dt / Config.StaminaRecoverSeconds), 0, 1)
 			if self.breath <= 0 and not self.winded then
 				self.winded = true
 				model:SetAttribute("Winded", true)
-			elseif self.winded and self.breath > Config.CatchBreath then
+			elseif self.winded and self.breath > (self.catch or Config.CatchBreath) then
 				self.winded = nil
 				model:SetAttribute("Winded", nil)
 				if self.wanted and humanoid.WalkSpeed == Config.WalkSpeed then

@@ -65,7 +65,7 @@ local function line(station, n)
 end
 
 local function build(model)
-	local root = model:FindFirstChild("Chassis")
+	local root = (model:FindFirstChild("Chassis") or model.PrimaryPart)
 	if not root then
 		return nil
 	end
@@ -100,7 +100,7 @@ end
 -- Keeps one car's radio where the station is.
 local function tune(model, inside)
 	local station = Radio.Stations[model:GetAttribute("Radio") or 0]
-	local root = model:FindFirstChild("Chassis")
+	local root = (model:FindFirstChild("Chassis") or model.PrimaryPart)
 	local camera = workspace.CurrentCamera
 	if not station or not model:GetAttribute("Running") or not root or not camera
 		or not inside and (root.Position - camera.CFrame.Position).Magnitude > Radio.Hear + 10 then
@@ -112,7 +112,7 @@ local function tune(model, inside)
 		return
 	end
 	live[model] = r
-	r.filter.Frequency = inside and 9000 or 900 -- through the doors it's mostly bass
+	r.filter.Frequency = (inside or model:HasTag("Speaker")) and 9000 or 900 -- through the doors it's mostly bass
 	r.player.Volume = inside and 0.55 or 0.8
 	local what, part, into = Radio.at(table.find(Radio.Stations, station), clock())
 	if what == "song" then
@@ -211,13 +211,15 @@ local function add(model)
 		cars[model] = true
 	end
 end
-CollectionService:GetInstanceAddedSignal("Car"):Connect(add)
-CollectionService:GetInstanceRemovedSignal("Car"):Connect(function(model)
-	cars[model] = nil
-	drop(model)
-end)
-for _, model in CollectionService:GetTagged("Car") do
-	add(model)
+for _, tag in { "Car", "Speaker" } do -- Speaker: a parked car at a street meet with its radio up (Server.Races)
+	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(model)
+		cars[model] = nil
+		drop(model)
+	end)
+	for _, model in CollectionService:GetTagged(tag) do
+		add(model)
+	end
 end
 
 task.spawn(function()

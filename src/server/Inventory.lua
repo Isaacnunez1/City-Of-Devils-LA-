@@ -50,24 +50,27 @@ local function totalDirty(data)
 	return math.min(data.Dirty or 0, data.Cash) + (bag and math.min(bag.D or 0, bag.C) or 0)
 end
 
--- Whatever doesn't fit in your pockets goes in the bag (you grab one if you haven't got one).
+-- How much they like to keep on them when there's a bag (they pick it in the pockets window).
+local function keeps(data)
+	return math.clamp(math.floor(tonumber(data.Keep) or Config.Duffel.Keep), 0, POCKET)
+end
+
+-- More than your pockets hold: the big money goes in the bag (you grab one if you haven't got one)
+-- and what you like to carry stays on you. What's in the bag stays there until you take it out.
 -- Returns true if a bag just appeared.
 local function settle(data)
 	data.Dirty = math.clamp(data.Dirty or 0, 0, data.Cash)
 	local had = bagOf(data) ~= nil
 	if data.Cash > POCKET then
-		local extra = data.Cash - POCKET
+		local extra = data.Cash - keeps(data)
 		local dirty = math.floor(data.Dirty * extra / data.Cash)
-		data.Cash, data.Dirty = POCKET, data.Dirty - dirty
+		data.Cash, data.Dirty = data.Cash - extra, data.Dirty - dirty
 		local bag = data.Bag or { C = 0, D = 0 }
 		bag.C, bag.D = bag.C + extra, (bag.D or 0) + dirty
 		data.Bag = bag
 	end
 	if data.Bag then
 		data.Bag.D = math.clamp(data.Bag.D or 0, 0, data.Bag.C)
-		if data.Cash + data.Bag.C <= POCKET then -- it all fits in your pockets: no need for the bag
-			data.Cash, data.Dirty, data.Bag = data.Cash + data.Bag.C, data.Dirty + data.Bag.D, nil
-		end
 	end
 	return not had and bagOf(data) ~= nil
 end
@@ -114,7 +117,7 @@ function Inventory.refresh(player)
 		return
 	end
 	if settle(data) and player.Parent then
-		Remotes.notify(player, "Too much for your pockets. It's in a duffel bag, in your left hand.")
+		Remotes.notify(player, "Too much for your pockets: most of it's in a duffel bag now. Open your pockets to pick how much you keep on you.")
 	end
 	local stats = player:FindFirstChild("leaderstats")
 	if not stats then
@@ -152,6 +155,36 @@ end
 function Inventory.pocket(player)
 	local data = Data.get(player)
 	return data and data.Cash or 0
+end
+
+-- They pick how much stays in their pockets: the rest rides in the bag. Nothing is gained or lost,
+-- and dirty bills move in the same share as the rest.
+function Inventory.split(player, pocket)
+	local data = Data.get(player)
+	if not data or pocket ~= pocket then
+		return
+	end
+	local all = total(data)
+	if all <= 0 then
+		return
+	end
+	local bag = bagOf(data) or { C = 0, D = 0 }
+	data.Dirty = math.clamp(data.Dirty or 0, 0, data.Cash)
+	bag.D = math.clamp(bag.D or 0, 0, bag.C)
+	pocket = math.clamp(math.floor(pocket), 0, math.min(all, POCKET))
+	local n = data.Cash - pocket -- into the bag (below zero: out of it)
+	if n > 0 then
+		local dirty = math.floor(data.Dirty * n / data.Cash)
+		data.Cash, data.Dirty, bag.C, bag.D = data.Cash - n, data.Dirty - dirty, bag.C + n, bag.D + dirty
+	elseif n < 0 then
+		local dirty = math.min(math.ceil(bag.D * -n / bag.C), bag.D)
+		data.Cash, data.Dirty, bag.C, bag.D = data.Cash - n, data.Dirty + dirty, bag.C + n, bag.D - dirty
+	end
+	data.Bag = bag
+	if bag.C > 0 then
+		data.Keep = pocket
+	end
+	Inventory.refresh(player)
 end
 
 -- The bag in your hand: its cash and how much of that is dirty, or nil.

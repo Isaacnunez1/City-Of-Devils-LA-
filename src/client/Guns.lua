@@ -77,6 +77,7 @@ local climb = Vector2.zero -- kick that hasn't reached your aim yet
 local owed = Vector2.zero -- kick your arms will pull back down by themselves
 local bob, lastStance = 0, 0
 local reloadPose = HOME
+local busyAt = -1 -- the last moment a screen was open: the click that closed it isn't a shot
 local wantAim, wantFire, held, leanLeft, leanRight = false, false, false, false, false
 local pressedAt = 0 -- when the trigger went down
 local TAP = 0.2 -- seconds: let go before this and an automatic fires just the one
@@ -527,6 +528,7 @@ local function lookBack() -- step back behind yourself, as far as you were befor
 end
 
 local function draw(tool)
+	UIKit.gui.PhoneOut.Visible = false -- one or the other: with the phone up you couldn't aim (owner, Dec 19)
 	finish()
 	local kind = tool:GetAttribute("Kind")
 	local look, item = Weapons[kind], Items[kind]
@@ -648,6 +650,12 @@ local function step(dt)
 		end
 	end
 	if busy then
+		busyAt = now
+	end
+	if now - busyAt < 0.15 then
+		wantFire = false
+	end
+	if busy then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default -- first person holds it in the middle, and then you can't click anything
 	end
 	if not busy then
@@ -656,7 +664,7 @@ local function step(dt)
 			if not fire(now) and not look.Auto and now < gun.ready and gun.ready - now < 0.12 then
 				wantFire = held -- a click a hair early still counts
 			end
-		elseif held and look.Auto and now - pressedAt > TAP then
+		elseif held and look.Auto and now - pressedAt > TAP and pressedAt > busyAt + 0.15 then
 			fire(now)
 		end
 	end

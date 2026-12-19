@@ -22,6 +22,7 @@ local County = require(ReplicatedStorage.Shared.County)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Motors = require(ReplicatedStorage.Shared.Motors)
+local Styles = require(ReplicatedStorage.Shared.Styles)
 local Smuggle = require(ReplicatedStorage.Shared.Smuggle)
 local Cars = require(script.Parent.Cars)
 local Data = require(script.Parent.Data)
@@ -81,8 +82,11 @@ local function nearest(position)
 	return best
 end
 
--- Somebody's car, with whatever they left in it.
+-- Somebody's car, with whatever they left in it. No look = any style of that kind (Shared.Styles).
 local function make(kind, spot, tint, look)
+	if not look and type(tint) ~= "string" then
+		look = Styles.pick(rng, kind)
+	end
 	local trunk = { Items = {}, Cash = rng:NextNumber() < 0.3 and rng:NextInteger(6, 60) or 0, Guns = {} }
 	for _ = 1, rng:NextInteger(0, 3) do
 		Goods.add(trunk.Items, pick(GLOVEBOX), 1)
@@ -128,7 +132,7 @@ local function curbCars()
 	for _, prop in workspace.City:GetDescendants() do
 		if prop:IsA("Model") and prop.Name == "CurbCar" then
 			local body = prop:FindFirstChildWhichIsA("MeshPart", true)
-			if body and CURB[body.Name] then
+			if body and (prop:GetAttribute("Style") or CURB[body.Name]) then
 				local p = body.Position
 				local key = math.floor(p.X / CELL) .. "," .. math.floor(p.Z / CELL)
 				curbGrid[key] = curbGrid[key] or {}
@@ -139,15 +143,16 @@ local function curbCars()
 end
 local function wake(prop)
 	local body = prop:FindFirstChildWhichIsA("MeshPart", true)
-	local what = body and CURB[body.Name]
+	local style = Styles.read(prop:GetAttribute("Style"))
+	local what = style and { style.Kind, 1 } or body and CURB[body.Name]
 	if not what then
 		return
 	end
 	local def = Motors.Kinds[what[1]]
-	local spot = body.CFrame * CFrame.new(0, -body.Size.Y / 2, 0) -- the ground under it: Cars.spawn stands it up from there
+	local spot = style and prop:GetPivot() or body.CFrame * CFrame.new(0, -body.Size.Y / 2, 0) -- the ground under it: Cars.spawn stands it up from there
 	local parent = prop.Parent
 	prop.Parent = nil
-	local ok, car = pcall(make, what[1], spot, what[2] or rng:NextInteger(1, #def.Tints), not what[2] and body.Name or nil)
+	local ok, car = pcall(make, what[1], spot, what[2] or rng:NextInteger(1, #def.Tints), style and prop:GetAttribute("Style") or not what[2] and body.Name or nil)
 	if not ok or not car then
 		prop.Parent = parent
 		return

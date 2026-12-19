@@ -130,10 +130,11 @@ return {
 	CashPerPound = 4000, -- street cash in rubber-banded stacks: about $4,000 to the pound
 	LoadedSpeed = 0.72, -- carrying more than you can: slower, and no running
 	-- Big money rides in a duffel bag in your left hand (Inventory: data.Bag = { C = cash, D = dirty }).
-	-- Your pockets hold Pocket; anything past that goes in the bag. You can still draw a gun and
+	-- Your pockets hold Pocket. You pick how much rides in the bag (Inventory.split, the slider in Client.Pockets). You can still draw a gun and
 	-- shoot, one-handed (Ballistics OneHand). The bag can go in any trunk, stash, safe or compartment.
 	Duffel = {
 		Pocket = 30000, -- cash that fits in your pockets: past this you need the bag (owner, Dec 19)
+		Keep = 1000, -- what stays in your pockets when the rest goes in the bag, until you pick your own number
 		Empty = 3, -- pounds, the bag itself
 		Slow = 0.007, -- walking speed lost per pound in the bag
 		Slowest = 0.62, -- however full it is, you still move at least this fast
@@ -211,19 +212,20 @@ return {
 	},
 	OctaneBonus = 0.03, -- +3% price per octane point above 90
 
-	-- People in your phone, and what you can text them
+	-- People in your phone, and what you can text them. Group = their tab in Messages: "Customers" (people
+	-- you bring things to), "People" (family and friends); everybody else is "Services" (dealers, shops, work).
 	Contacts = {
 		BlackMarket = { Name = "Lefty", Asks = { "Where you stay at?" } }, -- the Flats dealer (Ramón Arriaga); people call it the Black Market
 		Beto = { Name = "Beto", Asks = { "Where you at?", "Anybody need something?" } },
 		Chuy = { Name = "Memo (street meets)", Asks = { "Anything tonight?" } }, -- Server.Races. (Chuy is the one with the gear: Supplier)
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },
-		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
-		Help = { Name = "Your people", Asks = { "What's on the shelf?", "When do I owe you?" } },
+		Friend = { Group = "People", Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
+		Help = { Group = "People", Name = "Your people", Asks = { "What's on the shelf?", "When do I owe you?" } },
 		Supplier = { Name = "Chuy (gear)", Asks = { "Where you at?", "What you paying for cans?" } },
 		Ray = { Name = "Ray's Autos", Asks = { "Where's my car?", "Bring me my car.", "Bring me my other one.", "What you got on the lot?" } },
 		Nando = { Name = "Nando", Asks = { "What you looking for?", "Where you at?", "Get my people out of County." } },
 		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },
-		County = { Name = "County Jail", Asks = { "Who can I visit?", "Book me a visit.", "Accept the call." } },
+		County = { Group = "People", Name = "County Jail", Asks = { "Who can I visit?", "Book me a visit.", "Accept the call." } },
 		Tino = { Name = "Tino", Asks = { "You need anything?" } },
 		Marv = { Name = "Big Marv", Asks = { "You need anything?" } },
 		Lupe = { Name = "Lupe", Asks = { "You need anything?" } },
@@ -233,13 +235,14 @@ return {
 		Fausto = { Name = "Fausto (other side)", Asks = { "What you need?", "Where you at?" } }, -- Server.Fausto
 		Ozzie = { Name = "Ozzie (Terminal 4)", Asks = { "What are you paying?", "Where do I bring it?" } }, -- Server.Dock
 		Hollis = { Name = "Hollis (Sol Seco)", Asks = { "Where you at?", "What you got?" } }, -- Server.GunRun
-		Iron = { Name = "Somebody who needs a piece", Asks = { "Where you at?" } }, -- Server.GunRun
-		Cousin = { Name = "Nene (cousin)", Asks = { "What should I do?", "Where's Beto?" } }, -- Server.Primer
+		Iron = { Group = "Customers", Name = "Somebody who needs a piece", Asks = { "Where you at?" } }, -- Server.GunRun
+		Cousin = { Group = "People", Name = "Nene (cousin)", Asks = { "What should I do?", "Where's Beto?" } }, -- Server.Primer
 		Teo = { Name = "Teo (Estrella del Sur)", Asks = { "What do you need?", "Where do I bring it?", "When are you there?" } }, -- Server.ShipRun
 	},
 
 	-- The corner
 	Shoes = { "Shoes1", "Shoes2", "Shoes3" }, -- worst to best
+	CornerAwaySeconds = 8, -- you left your corner: this long and the line goes home
 	BuyerPatience = 45, -- seconds at the front of the line
 	CornerHotSeconds = 75, -- nobody comes for this long after a shooting
 	GunshotRange = 95, -- how far people run from a shot

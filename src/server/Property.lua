@@ -340,8 +340,8 @@ local function fit(player, place, home)
 		local placed = false
 		if def then
 			local w, d = Rooms.footprint(def, record.R or 0)
-			local function try(x, z)
-				if power + (def.Power or 0) <= shape.Power and Rooms.fits(shape, x, z, w, d, others) then
+			local function try(x, z, stood) -- stood = it was right there before: good enough
+				if power + (def.Power or 0) <= shape.Power and (Rooms.fits(shape, x, z, w, d, others) or stood and shape.Core and Rooms.fits(shape.Core, x, z, w, d, others)) then
 					record.X, record.Z = x, z
 					table.insert(others, { X = x, Z = z, W = w, D = d })
 					power += def.Power or 0
@@ -357,12 +357,13 @@ local function fit(player, place, home)
 				end
 			else
 				record.Came = nil
-				placed = try(record.X or 0, record.Z or 0)
+				placed = try(record.X or 0, record.Z or 0, true)
 			end
 			if not placed then
-				for z = -shape.Depth / 2 + d / 2, shape.Depth / 2 - d / 2, 1 do
-					for x = -shape.Width / 2 + w / 2, shape.Width / 2 - w / 2, 1 do
-						if try(Rooms.snap(x, w), Rooms.snap(z, d)) then
+				local reach = shape.Reach or { -shape.Width / 2, shape.Width / 2, -shape.Depth / 2, shape.Depth / 2 }
+				for z = reach[3] + d / 2, reach[4] - d / 2, 1 do
+					for x = reach[1] + w / 2, reach[2] - w / 2, 1 do
+						if try(x, z) then
 							placed, moved = true, moved + 1
 							break
 						end
@@ -391,11 +392,37 @@ local function fit(player, place, home)
 	end
 end
 
+-- All of its floor, not just the room by the door (owner, Dec 19). Done each time somebody moves in.
+local function survey(place)
+	local shape = place.shape
+	if not place.real or not place.bounds then
+		return
+	end
+	shape.Core = shape.Core or { Width = shape.Width, Depth = shape.Depth, Blocks = shape.Blocks }
+	local skip = { workspace:FindFirstChild("Homes"), workspace:FindFirstChild("People"), workspace:FindFirstChild("Cars"), roomsFolder }
+	for _, it in fixtures(place) do
+		table.insert(skip, it.part)
+	end
+	for _, player in Players:GetPlayers() do
+		table.insert(skip, player.Character)
+	end
+	local doorZ = place.origin:PointToObjectSpace(place.door.Position).Z
+	local reach, solids, mask, studs = Rooms.survey(place.origin, place.bounds, doorZ, skip)
+	if studs < 20 then
+		return -- couldn't make it out: the room by the door it is
+	end
+	shape.Reach, shape.Solids, shape.Mask = reach, solids, mask
+	if place.size ~= "Warehouse" then
+		shape.Blocks = { { shape.DoorX, doorZ + 1.9, 4.6, 3.8 } }
+	end
+end
+
 local function occupy(player, place, home)
 	place.owner, place.home = player, home
 	place.people, place.openUntil, place.doorOpen = {}, nil, nil
 	home.Address = place.address
 	local shape = place.shape
+	survey(place)
 	place.room = Instance.new("Model") -- what the machines are kept in, and what Client.Placement reads
 	place.room.Name = "Inside " .. place.address
 	place.room:SetAttribute("Size", place.size)
@@ -404,6 +431,11 @@ local function occupy(player, place, home)
 	place.room:SetAttribute("Depth", shape.Depth)
 	place.room:SetAttribute("Power", shape.Power)
 	place.room:SetAttribute("Blocks", HttpService:JSONEncode(shape.Blocks))
+	if shape.Mask then
+		place.room:SetAttribute("Reach", HttpService:JSONEncode(shape.Reach))
+		place.room:SetAttribute("Solids", HttpService:JSONEncode(shape.Solids))
+		place.room:SetAttribute("Mask", shape.Mask)
+	end
 	if not home.Faced then -- saved when rooms were measured from the wrong wall: turn it around, so everything stays where it stood
 		home.Faced = true
 		for _, record in home.Machines do
@@ -679,7 +711,6 @@ local function placeInside(player, place, kind, x, z, r)
 		return
 	end
 	local w, d = Rooms.footprint(def, r)
-	x, z = Rooms.snap(x, w), Rooms.snap(z, d)
 	local others, power = {}, def.Power
 	local flat = def.Decor and def.Decor.Flat -- a rug goes under things, and things go on a rug
 	for _, live in place.site.live do
@@ -690,6 +721,7 @@ local function placeInside(player, place, kind, x, z, r)
 		power += live.def.Power
 	end
 	if not Rooms.fits(place.site.size, x, z, w, d, others) then
+		Remotes.notify(player, "It doesn't fit there.")
 		return
 	end
 	if def.Only and place.size ~= def.Only then

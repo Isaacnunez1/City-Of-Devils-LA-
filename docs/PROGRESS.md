@@ -36,9 +36,27 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] 16. Every seller: pictures, descriptions and prices, and drag what you buy into your pockets. (Round 156: one counter for shop shelves, Chuy and Lefty)
 - [x] 17. A short guide to crews, streets and the shoes (where to buy them), and one for the chop shop. (Round 156: three new Guide pages in numbered steps, with buttons that lay a trail to Chuy, an open corner, a place with lockpicks and Nando)
 - [x] 18. Furniture that comes with a home: pick it up, throw it out, turn it. (Round 156: T turns, R picks up, then set it down or drag it out of your pockets to drop it; villas come furnished)
-- [ ] 19. Street meets: a crowd that feels alive.
-- [ ] 20. About 20 different cars.
+- [x] 19. Street meets: a crowd that feels alive. (Round 157)
+- [x] 20. About 20 different cars. (Round 157: 21 styles in 20 paints, no more orange ones, a third fewer on the streets)
 - [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use.
+
+### What you asked for while playing it (Dec 19, later): Round 157
+
+- [x] Getting in and out of cars: no jerking, you never end up flat on the floor
+- [x] Losing the cops like GTA: break their line of sight and the stars go away; one star never sends a car
+- [x] Fists can come off the item bar, two-fist icon, a soft whoosh when you punch
+- [x] M opens the map, H honks, L turns the lights on and off
+- [x] Phone back arrow goes to the page before, in every app; a gun in your hand no longer clicks the phone
+- [x] Placing machines: slide them anywhere, no blocks, the whole apartment counts, R turns
+- [x] Cash and duffel: open your pockets, click Cash, slide or type how much stays on you. Past $30,000 the big part goes in the duffel and $1,000 (or your own number) stays in your pockets
+- [x] Stashes: type the exact amount to take or put in (Enter does it), or slide
+- [x] Corners: you're told when you run out, and people stop coming until you have more. F at the post stops and starts selling. Walk off and the line goes home
+- [x] Messages in three tabs: Services, Customers, People
+- [ ] Chuy moves: a normal shop in front, a back room you knock at
+- [ ] Driveways into every shop and strip mall parking lot
+- [ ] The Hills (21 above)
+
+Not tested: long car chases, the new car bodies up close (Studio has to be signed in to show them), two players.
 
 ## Needs you
 - **Publish Round 156:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.

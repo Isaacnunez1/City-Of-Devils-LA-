@@ -133,6 +133,26 @@ local ACTS = {
 	Bar = { V3(0.55, 3.2, -0.1), V3(-0.55, 3.2, -0.1) }, -- hanging off the pull-up bar
 	Swing = { V3(0.7, 0.6, -1.2), V3(-0.6, -0.6, -0.4) }, -- handball, the hand out to meet it
 	Read = { V3(0.32, 0.35, -1.05), V3(-0.32, 0.35, -1.05) }, -- a paperback held open (Server.Tables)
+	-- A crowd (Server.Crowd). move = where each wrist goes from there (i = 1 right, 2 left; t = seconds), bob = bouncing.
+	Film = { V3(0.2, 0.92, -1.2), V3(-0.14, 0.84, -1.14), move = function(_, t)
+		return V3(math.noise(t * 0.4, 3) * 0.14, math.noise(t * 0.5, 9) * 0.08, 0)
+	end },
+	Cheer = { V3(0.72, 1.85, -0.45), V3(-0.72, 1.7, -0.5), bob = 0.13, beat = 8, move = function(i, t)
+		return V3(0, math.sin(t * 8 + i * 0.7) * 0.26, math.cos(t * 8 + i) * 0.1)
+	end },
+	Clap = { V3(0.1, 0.3, -1.12), V3(-0.1, 0.3, -1.12), bob = 0.03, beat = 6, move = function(i, t)
+		return V3((i == 1 and 1 or -1) * (0.5 + 0.5 * math.sin(t * 13)) * 0.3, 0, 0)
+	end },
+	Groove = { V3(0.52, -0.3, -0.95), V3(-0.52, -0.38, -0.9), bob = 0.1, beat = 5.2, nod = true, move = function(i, t)
+		return V3(math.sin(t * 2.6) * 0.1, math.sin(t * 5.2 + i * 1.4) * 0.12, math.cos(t * 2.6 + i) * 0.1)
+	end },
+	Talk = { V3(0.5, -0.1, -1.05), V3(-0.55, -0.55, -0.7), move = function(i, t)
+		return V3(math.noise(t * 1.5, i * 5.3) * 0.5, math.noise(t * 1.7, i * 9.1 + 2) * 0.7, math.noise(t * 1.3, i * 4.7 + 6) * 0.3) * (i == 1 and 1 or 0.4)
+	end },
+	Point = { V3(0.34, 0.62, -1.75), V3(-0.62, -0.92, -0.3) },
+	Wipe = { V3(0.25, -0.42, -1.45), V3(-0.62, -0.92, -0.3), rad(-20), move = function(i, t)
+		return i == 1 and V3(math.cos(t * 4) * 0.3, 0, math.sin(t * 4) * 0.2) or Vector3.zero
+	end },
 }
 
 -- Fists (Server.Brawl). Where each wrist goes, from the same frame as ACTS.
@@ -565,6 +585,10 @@ RunService.PreSimulation:Connect(function(dt)
 
 			local tuck = rad(armed and 14 or 24) * person.crouch + rad(26) * person.climb + rad(16) * person.squash + rad(7) * person.limp
 			local dip = person.squash * 0.75 + math.abs(math.sin(person.stride * 0.5)) * 0.12 * person.limp * clamp(speed / 5, 0, 1)
+			local busy = (person.act or 0) > 0.02 and person.doing
+			if busy and busy.bob then
+				dip += busy.bob * person.act * (0.5 + 0.5 * math.sin((now + person.phase) * busy.beat)) * (1 - clamp(speed / 3, 0, 1))
+			end
 			if character:GetAttribute("Shock") then -- every muscle at once
 				tuck += math.noise(now * 31, person.phase) * rad(9)
 				person.bank += math.noise(person.phase, now * 29) * rad(5)
@@ -590,6 +614,9 @@ RunService.PreSimulation:Connect(function(dt)
 					yaw, pitch = 0, doing[3] -- reading something
 				elseif doing and doing.sweep and math.abs(yaw) < 0.2 then
 					yaw = clamp(math.noise(now * 0.38, person.phase + 3) * 2.6, -1.1, 1.1)
+				end
+				if doing and doing.nod then
+					pitch += math.sin((now + person.phase) * doing.beat) * rad(7)
 				end
 				person.headYaw, person.headPitch = ease(person.headYaw, yaw, 6, dt), ease(person.headPitch, pitch, 6, dt)
 				-- took a punch: the head snaps back and away from it
@@ -682,7 +709,7 @@ RunService.PreSimulation:Connect(function(dt)
 			local doing = not armed and not fists and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
 			person.act = ease(person.act or 0, doing and 1 or 0, 6, dt)
 			person.doing = doing or person.doing
-			screen(person, doing == ACTS.Phone or doing == ACTS.Burner)
+			screen(person, doing == ACTS.Phone or doing == ACTS.Burner or doing == ACTS.Film)
 			if person.act > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then
 				local a, b = ends(person.waist)
 				local c, d = ends(person.middle)
@@ -690,6 +717,9 @@ RunService.PreSimulation:Connect(function(dt)
 				for i, limb in { person.right, person.left } do
 					local at = person.doing[i]
 					if at then
+						if person.doing.move then
+							at += person.doing.move(i, now + person.phase)
+						end
 						stretch(limb, torso, torso * CF(0, -person.chest.Y, 0) * at, nil, person.act)
 					end
 				end

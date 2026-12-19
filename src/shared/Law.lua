@@ -61,8 +61,21 @@ Law.Levels = {
 Law.Most = 320
 Law.ShootFrom = 3
 
-Law.Cool = 0.42 -- heat lost each second while nobody sees you
-Law.Forget = 12 -- seconds out of sight before it starts cooling off
+-- Losing them (owner, Dec 19: "there needs to be a way to lose the cops"). Break their line of sight and they
+-- search around the last place they saw you, with whoever's already there. Stay out of sight and the stars come
+-- off one by one until they give up. Getting far from that place is quicker, another neighborhood quicker still.
+Law.Search = { -- each list is by level
+	Grace = { 3, 4, 5, 6 }, -- seconds out of sight before they've lost you
+	Lose = { 25, 45, 75, 110 }, -- seconds from there until it's all gone, if you only hide close by
+	Zone = { 110, 150, 200, 250 }, -- studs around the last place they saw you: where they look
+	Far = 1.7, Hood = 1.4, Inside = 1.5, -- that much quicker outside the zone, in another district, and at home
+	Cameras = 3, -- from this level on cameras give you away; under it nobody's watching the screens
+	Notice = { 48, 32 }, -- studs from which a cop who isn't after you yet knows it's you, by day and at night (under level 3)
+}
+Law.Sight = { 82, 54 } -- how far a cop on foot sees, by day and at night
+Law.Breath = { Pace = 0.92, Run = 13, Catch = 0.75 } -- cops: share of their Legs they chase at, seconds they can run, and how much breath they need back before they run again
+Law.Winded = { "Hold on... hold on...", "I'm too old for this.", "Somebody cut them off!", "Can't... breathe...", "Radio it in! I'm done running!" }
+Law.Forget = 5 -- seconds out of sight before new clothes help
 Law.Masked = 0.6 -- heat for something a camera saw somebody in a mask do
 Law.CameraReach = 75
 Law.CameraDays = 2 -- until a broken one is replaced

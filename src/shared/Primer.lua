@@ -94,7 +94,7 @@ Primer.Pages = {
 	{ Id = "phone", Title = "Your phone", Text = {
 		"P (or the phone in the corner) takes it out.",
 		"Messages: people text you work. Tap one of the ready-made answers to text back.",
-		"Maps: where you are and anything marked for you. The place you're headed has a light in the sky over it. Tap a place to pin it and the light moves there. Tap the pin again to take it off.",
+		"Maps (M): where you are and anything marked for you. The place you're headed has a light in the sky over it. Tap a place to pin it and the light moves there. Tap the pin again to take it off.",
 		"Bank: what's in the bank. Cash in hand is in your pockets (G).",
 	} },
 	{ Id = "alive", Title = "Staying alive", Text = {
@@ -125,10 +125,13 @@ Primer.Pages = {
 		"A shop that fronts for you washes dirty money into clean, for a cut.",
 	} },
 	{ Id = "cops", Title = "Cops and jail", Open = "cops", Text = {
-		"Cops and cameras see crimes. The stars on your phone are how badly they want you.",
+		"Cops and cameras see crimes. The stars over your health bar are how badly they want you, one to four.",
+		"Red stars: they see you. Blinking stars: they lost you and they're looking around.",
+		"To lose them, get out of sight and keep going. Far away or in another neighborhood they give up sooner.",
+		"Cops get tired when they run. Corners, alleys and fences buy you time, and new clothes help.",
 		"Hands up (H) when they tell you to and it goes easier. Run and they tase or shoot.",
 		"Caught: a fine, they take what's illegal, and you do time in County. Sal bails people out.",
-		"Stay out of sight long enough and they lose interest. A mask keeps your face off cameras.",
+		"With three or four stars cameras give you away too. A mask keeps your face off them.",
 	} },
 	{ Id = "fair", Title = "Protection", Open = "fair", Quiet = true, Text = { -- (Server.Protection already texts)
 		"When you're new, nobody can hurt or rob you. That's the small shield on the end of your health bar.",

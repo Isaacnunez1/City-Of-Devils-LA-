@@ -1054,8 +1054,8 @@ local function turn(player, live)
 	for step = 1, 2 do
 		local r = (record.R + step) % 4
 		local w, d = Rooms.footprint(live.def, r)
-		local x, z = Rooms.snap(record.X, w), Rooms.snap(record.Z, d)
-		if Rooms.fits(site.size, x, z, w, d, others) then
+		local x, z, fits = Rooms.settle(site.size, record.X, record.Z, w, d, others)
+		if fits and math.max(math.abs(x - record.X), math.abs(z - record.Z)) < 2.5 then
 			record.X, record.Z, record.R, record.Came = x, z, r, record.Came
 		elseif record.Came and (step == 2 or free(record.X, record.Z, w, d)) then
 			record.R = r

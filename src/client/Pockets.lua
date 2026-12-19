@@ -83,7 +83,7 @@ local function mine()
 	local pocket = player:GetAttribute("Pocket") or 0
 	if pocket > 0 then
 		table.insert(list, { key = "Cash", kind = "Cash", name = "Cash", amount = pocket, tag = short(pocket), what = "cash",
-			note = "Pockets hold up to " .. UIKit.money(Config.Duffel.Pocket) .. ". Gone if you die." })
+			note = "Pockets hold up to " .. UIKit.money(Config.Duffel.Pocket) .. ". Slide to pick how much rides in the duffel." })
 	end
 	local bag = player:GetAttribute("BagCash")
 	if bag then
@@ -240,6 +240,51 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
+-- A knob you slide. fn(far) while it moves (0 = all the way left, 1 = right), done() when you let go.
+-- Returns set(far), which moves the knob.
+local held = nil -- { input, track, fn, done }: the one under your finger
+local function slider(parent, props, fn, done)
+	local track = make("TextButton", { Name = "Track", Text = "", AutoButtonColor = false, BackgroundTransparency = 1 }, parent)
+	for key, value in props do
+		track[key] = value
+	end
+	local rail = UIKit.round(make("Frame", { Size = UDim2.new(1, 0, 0, 6), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = UIKit.LINE, BorderSizePixel = 0 }, track), 3)
+	local filled = UIKit.round(make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = UIKit.HOT, BorderSizePixel = 0 }, rail), 3)
+	local knob = UIKit.round(make("Frame", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = UIKit.WHITE }, track), 9)
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			held = { input = input, track = track, fn = fn, done = done }
+			fn(math.clamp((input.Position.X - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1))
+		end
+	end)
+	return function(far)
+		knob.Position, filled.Size = UDim2.fromScale(far, 0.5), UDim2.fromScale(far, 1)
+	end
+end
+UserInputService.InputChanged:Connect(function(input)
+	if held and (input == held.input or held.input.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then
+		held.fn(math.clamp((input.Position.X - held.track.AbsolutePosition.X) / math.max(held.track.AbsoluteSize.X, 1), 0, 1))
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if held and (input == held.input or input.UserInputType == Enum.UserInputType.MouseButton1) then
+		local was = held
+		held = nil
+		if was.done then
+			was.done()
+		end
+	end
+end)
+
+-- Round numbers on the way from nothing to all of it.
+local function rounded(amount, most)
+	if amount <= 0 or amount >= most then
+		return math.clamp(amount, 0, most)
+	end
+	local step = most > 5000 and 500 or most > 1000 and 100 or most > 200 and 20 or 1
+	return math.min(math.round(amount / step) * step, most)
+end
+
 -- For the window where you buy things (Client.Counter).
 Pockets.kit = { tile = tile, grid = grid, drag = startDrag, inside = inside, mine = mine, bar = bar, setWeight = setWeight, empty = empty }
 
@@ -308,6 +353,62 @@ make("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 30), CellPadding = UDim2
 local hintText = UIKit.label("Drag something onto the bar below to pick its number. Drag it out of this window to drop it.", detail, {
 	Size = UDim2.new(1, -20, 0, 54), Position = UDim2.fromOffset(10, 130), TextSize = 13, TextColor3 = UIKit.GREY, Visible = false,
 })
+
+-- Cash or the duffel: how much goes where. The knob slides from all in your pockets to all in the bag.
+local split = UIKit.round(make("Frame", { Name = "Split", Size = UDim2.new(1, -16, 0, 118), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = WELL, Visible = false }, detail), 6)
+UIKit.label("In your pockets", split, { Size = UDim2.fromOffset(100, 22), Position = UDim2.fromOffset(8, 5), TextSize = 13, TextColor3 = UIKit.GREY, TextWrapped = false })
+local pocketBox = UIKit.round(make("TextBox", {
+	Name = "Amount", Size = UDim2.fromOffset(88, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 5), BackgroundColor3 = UIKit.PANEL,
+	TextColor3 = UIKit.MONEY, FontFace = UIKit.BOLD, TextSize = 14, Text = "", ClearTextOnFocus = true, PlaceholderText = "how much",
+}, split), 4)
+UIKit.label("In the duffel", split, { Size = UDim2.fromOffset(100, 22), Position = UDim2.fromOffset(8, 60), TextSize = 13, TextColor3 = UIKit.GREY, TextWrapped = false })
+local bagText = UIKit.label("", split, { Size = UDim2.fromOffset(88, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 60), FontFace = UIKit.BOLD, TextSize = 14, TextColor3 = UIKit.MONEY, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+local aim = 0 -- what your pockets would hold
+
+local function allCash()
+	return (player:GetAttribute("Pocket") or 0) + (player:GetAttribute("BagCash") or 0)
+end
+
+local setKnob
+local function showSplit(pocket)
+	local all = allCash()
+	local most = math.min(all, Config.Duffel.Pocket)
+	aim = math.clamp(math.floor(pocket), 0, most)
+	local far = most > 0 and 1 - aim / most or 0
+	setKnob(far)
+	if not pocketBox:IsFocused() then
+		pocketBox.Text = UIKit.money(aim)
+	end
+	bagText.Text = UIKit.money(all - aim)
+end
+
+local function sendSplit()
+	Remotes.Split:FireServer(aim)
+	task.delay(0.8, function() -- what they really let you do
+		if not held then
+			showSplit(player:GetAttribute("Pocket") or 0)
+		end
+	end)
+end
+
+setKnob = slider(split, { Size = UDim2.new(1, -32, 0, 28), Position = UDim2.fromOffset(16, 30) }, function(far)
+	local most = math.min(allCash(), Config.Duffel.Pocket)
+	showSplit(rounded(most * (1 - far), most))
+end, sendSplit)
+pocketBox.FocusLost:Connect(function()
+	local typed = tonumber((pocketBox.Text:gsub("[^%d]", "")))
+	showSplit(typed or aim)
+	if typed then
+		sendSplit()
+	end
+end)
+for i, side in { { "All on me", math.huge }, { "All in duffel", 0 } } do
+	UIKit.button(side[1], UIKit.PANEL, split, { Size = UDim2.new(0.5, -11, 0, 24), Position = UDim2.new((i - 1) / 2, i == 1 and 8 or 3, 0, 88), TextSize = 12 }).Activated:Connect(function()
+		showSplit(side[2] == 0 and 0 or math.min(allCash(), Config.Duffel.Pocket))
+		sendSplit()
+	end)
+end
+
 UIKit.onSmall(function(small) -- on a phone the words take the picture's place (it's on the tile already)
 	bigWell.Visible = not small
 	local top = small and 8 or 130
@@ -341,7 +442,13 @@ local function showDetail(info)
 		end
 	end
 	hintText.Visible = info == nil
-	detailName.Visible, detailNote.Visible = info ~= nil, info ~= nil
+	local money = info ~= nil and (info.what == "cash" or info.what == "bag")
+	local words = info ~= nil and not (money and UIKit.small()) -- on a phone the slider takes their place
+	detailName.Visible, detailNote.Visible = words, words
+	split.Visible, bigWell.Visible = money, not money and not UIKit.small()
+	if money and not held then
+		showSplit(player:GetAttribute("Pocket") or 0)
+	end
 	if not info then
 		return
 	end
@@ -393,6 +500,12 @@ local function showDetail(info)
 		act("Press it", UIKit.BLUE, 1, function()
 			Remotes.Keys:FireServer()
 		end)
+	elseif info.what == "fists" then
+		local Fists = require(script.Parent.Fists)
+		act(Fists.up() and "Put them down" or "Put them up", UIKit.BLUE, 1, function()
+			frame.Visible = false
+			Fists.toggle()
+		end)
 	elseif info.what == "cash" then
 		for i, n in { 100, 1000 } do
 			if info.amount > n then
@@ -413,6 +526,20 @@ local function showDetail(info)
 			dropIt(info, 1)
 		end)
 	end
+	-- on or off the item bar, without dragging
+	local Hotbar = require(script.Parent.Hotbar)
+	local key = Hotbar.keyOf(info)
+	if key then
+		local on = Hotbar.has(key)
+		act(on and "Off the bar" or "On the bar", UIKit.PANEL, 4, function()
+			if on then
+				Hotbar.takeOff(key)
+			elseif not Hotbar.add(key) then
+				require(script.Parent.Messages).popup("The bar is full. Take something off it first.")
+			end
+			Pockets.draw()
+		end)
+	end
 end
 
 local function drawItems()
@@ -426,8 +553,14 @@ local function drawItems()
 	if player:GetAttribute("CarKeys") then
 		table.insert(list, { key = "Keys", kind = "Keys", name = "Car keys", what = "keys", note = "Press it near your car and it chirps. From far off, it marks the way there." })
 	end
+	table.insert(list, { key = "Fists", kind = "Fists", name = "Fists", what = "fists", note = "Always on you. Off the bar they leave a number free for something else." })
 	local Hotbar = require(script.Parent.Hotbar)
 	local found = nil
+	if picked == "Cash" and Pockets.cash() > 0 and (player:GetAttribute("Pocket") or 0) == 0 then
+		picked = "Duffel" -- it's all in there now
+	elseif picked == "Duffel" and not player:GetAttribute("BagCash") then
+		picked = "Cash"
+	end
 	for i, info in list do
 		if info.key == picked then
 			found = info
@@ -438,17 +571,18 @@ local function drawItems()
 			Pockets.draw()
 		end)
 		local key = Hotbar.keyOf(info)
+		local stays = info.what == "keys" or info.what == "fists" -- can't be dropped
 		startDrag(button, info, function(at)
 			local slot = Hotbar.slotAt(at)
 			if slot then
 				if key then
 					Hotbar.put(key, slot)
 				end
-			elseif not inside(frame, at) and info.what ~= "keys" then
+			elseif not inside(frame, at) and not stays then
 				dropIt(info, info.count or info.amount or 1)
 			end
 		end, function(at)
-			return Hotbar.slotAt(at) and (key and "Put it here" or "Can't go here") or inside(frame, at) and "" or info.what ~= "keys" and "Drop it" or ""
+			return Hotbar.slotAt(at) and (key and "Put it here" or "Can't go here") or inside(frame, at) and "" or not stays and "Drop it" or ""
 		end)
 	end
 	if #list == 0 then
@@ -540,8 +674,8 @@ UIKit.icon("chevL", storeFrame, { Size = UDim2.fromOffset(26, 26), AnchorPoint =
 
 -- the strip along the bottom: the picked thing and the move buttons
 local strip = make("Frame", { Size = UDim2.new(1, -32, 0, 40), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -10), BackgroundTransparency = 1 }, storeFrame)
-local stripText = UIKit.label("", strip, { Size = UDim2.new(1, -330, 1, 0), TextSize = 14, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
-local stripButtons = make("Frame", { Size = UDim2.fromOffset(320, 34), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1 }, strip)
+local stripText = UIKit.label("", strip, { Size = UDim2.new(1, -350, 1, 0), TextSize = 14, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+local stripButtons = make("Frame", { Size = UDim2.fromOffset(340, 34), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1 }, strip)
 make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, stripButtons)
 
 local open = nil -- { id, items, limit, cash, guns }
@@ -608,8 +742,15 @@ local function move(direction, info, n)
 	send(direction, info.key, n)
 end
 
+local amount = nil -- how much of a pile you're about to move: { key, n, total, box, show }
 local function stripFor(info, direction)
+	local key = info and direction .. info.key
+	local total = info and (info.count or info.amount)
+	if amount and amount.key == key and amount.total == total and amount.box.Parent and fits(info) == amount.ok then
+		return -- the same pile: leave what you typed alone
+	end
 	UIKit.clear(stripButtons)
+	amount = nil
 	if not info then
 		stripText.Text = UIKit.touch() and "Tap something to move it, or double-tap to send all of it across." or "Drag things across, or double-click them."
 		return
@@ -621,22 +762,45 @@ local function stripFor(info, direction)
 		return
 	end
 	local word = direction == "put" and "Put in" or "Take"
-	local function button(text, order, n)
-		UIKit.button(text, order == 9 and UIKit.BLUE or UIKit.PANEL, stripButtons, { Size = UDim2.fromOffset(96, 34), LayoutOrder = order, TextSize = 14 }).Activated:Connect(function()
-			move(direction, info, n)
+	local go = UIKit.button(word, UIKit.BLUE, stripButtons, { Size = UDim2.fromOffset(84, 34), LayoutOrder = 9, TextSize = 14 })
+	if info.what ~= "goods" and info.what ~= "cash" or not total or total <= 1 then
+		go.Activated:Connect(function()
+			move(direction, info, nil)
 		end)
+		return
 	end
-	local total = info.count or info.amount
-	if info.what == "goods" and total and total > 1 then
-		button(word .. " 1", 1, 1)
-		if total > 3 then
-			button(word .. " half", 2, math.floor(total / 2))
+	-- part of a pile: slide right for more, or type the exact number
+	local cash = info.what == "cash"
+	local this = { key = key, n = total, total = total, ok = fits(info) }
+	local set = slider(stripButtons, { Size = UDim2.fromOffset(126, 34), LayoutOrder = 1 }, function(far)
+		this.n = math.max(1, math.floor(rounded(total * far, total)))
+		this.show()
+	end)
+	make("Frame", { Size = UDim2.fromOffset(4, 1), BackgroundTransparency = 1, LayoutOrder = 2 }, stripButtons)
+	this.box = UIKit.round(make("TextBox", {
+		Name = "Amount", Size = UDim2.fromOffset(96, 34), LayoutOrder = 3, BackgroundColor3 = WELL, TextColor3 = cash and UIKit.MONEY or UIKit.WHITE, FontFace = UIKit.BOLD,
+		TextSize = 15, Text = "", ClearTextOnFocus = true, PlaceholderText = "how much", PlaceholderColor3 = UIKit.GREY,
+	}, stripButtons), 5)
+	make("UIStroke", { Color = UIKit.LINE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, this.box)
+	function this.show()
+		set(this.n / total)
+		this.box.Text = cash and UIKit.money(this.n) or this.n .. " of " .. total
+	end
+	this.box.FocusLost:Connect(function(entered)
+		local typed = tonumber((this.box.Text:gsub("[^%d]", "")))
+		if typed and typed > 0 then
+			this.n = math.min(typed, total)
 		end
-	elseif info.what == "cash" and total and total > 1000 then
-		button(word .. " $1k", 1, 1000)
-		button(word .. " half", 2, math.floor(total / 2))
-	end
-	button(info.what == "goods" and total and total > 1 and word .. " all" or word, 9, nil)
+		this.show()
+		if entered and typed and typed > 0 then
+			move(direction, info, this.n)
+		end
+	end)
+	go.Activated:Connect(function()
+		move(direction, info, this.n)
+	end)
+	amount = this
+	this.show()
 end
 
 local function storeTile(gridFrame, order, info, direction)

@@ -563,6 +563,68 @@ function I.curbs()
 	return tostring(r) .. " | " .. tostring(said)
 end
 
+-- The parked cars in about twenty styles and real colors (Shared.Styles), a third fewer of them
+-- (owner, Dec 19). Run it after I.curbs(), or after anything that puts CurbCar props down: cars that
+-- already have a style are left alone.
+function I.cars()
+	local source = game:GetService("ReplicatedStorage").Shared
+	local Styles = require(source.Styles)
+	local assets = game:GetService("ServerStorage").CityAssets
+	local rng = Random.new(1912)
+	local old = {}
+	for _, m in workspace.City:GetDescendants() do
+		if m:IsA("Model") and m.Name == "CurbCar" and not m:GetAttribute("Style") and not m:FindFirstAncestor("L_Alley") then
+			table.insert(old, m)
+		end
+	end
+	local kept, gone = 0, 0
+	for i, m in old do
+		local body = m:FindFirstChildWhichIsA("MeshPart", true)
+		local curb = m:FindFirstAncestor("Curbs") ~= nil
+		if body and curb and rng:NextNumber() < 0.34 then
+			m:Destroy()
+			gone += 1
+		elseif body then
+			local rich = m:FindFirstAncestor("CH_Villas") or m:FindFirstAncestor("H_Mansions")
+			local new = Styles.prop(assets, Styles.pick(rng, nil, rich ~= nil), body.CFrame * CFrame.new(0, -body.Size.Y / 2, 0))
+			new.ModelStreamingMode = m.ModelStreamingMode
+			new.Parent = m.Parent
+			m:Destroy()
+			kept += 1
+		end
+		if i % 60 == 0 then
+			task.wait()
+		end
+	end
+	return kept .. " restyled, " .. gone .. " gone, " .. I.parked() .. " parked cars gone"
+end
+
+-- The cars that become real ones when the server starts (ParkedCar) on the busiest streets: a third
+-- fewer too. The ones that stay are marked Kept, so running it again never thins them twice.
+-- Cars standing at somebody's job are left alone.
+function I.parked()
+	local rng, gone = Random.new(1913), 0
+	local jobs = game:GetService("CollectionService"):GetTagged("JobSpot")
+	for _, stage in { "Street", "EastStreet", "W_RustWest", "N_CenizaNorth" } do
+		local folder = workspace.City:FindFirstChild(stage)
+		for _, m in folder and folder:GetDescendants() or {} do
+			if m:IsA("Model") and m.Name == "ParkedCar" and not m:GetAttribute("Kept") then
+				local at, needed = m:GetPivot().Position, false
+				for _, spot in jobs do
+					needed = needed or spot:IsA("BasePart") and (spot.Position - at).Magnitude < 25
+				end
+				if needed or rng:NextNumber() > 0.34 then
+					m:SetAttribute("Kept", true)
+				else
+					m:Destroy()
+					gone += 1
+				end
+			end
+		end
+	end
+	return gone
+end
+
 -- Homes you can rent in the packed houses (the owner, Dec 17: more homes in the packed-in streets).
 -- Every cottage is a small house (Rooms "House"), every fourplex two flats downstairs (Rooms "Studio").
 -- The address comes from the street the door faces and where it stands on it, so a rerun gives

@@ -141,6 +141,10 @@ local function to(name, who)
 	end
 end
 
+local function before() -- the page this one opened from
+	return screen == "person" and "people" or screen == "crew" and "others" or "home"
+end
+
 local pages = {}
 
 local function offers()
@@ -649,7 +653,7 @@ function draw()
 		outside()
 	else
 		if screen ~= "home" then
-			button("Back", to(screen == "person" and "people" or screen == "crew" and "others" or "home"))
+			button("Back", to(before()))
 		else
 			offers()
 		end
@@ -666,6 +670,13 @@ app = Phone.app("Crew", { "people", Color3.fromRGB(164, 40, 38), 6 }, function()
 	act("look")
 	draw()
 end)
+function app.back()
+	if not view.name or screen == "home" or list.Parent ~= app.page then
+		return false
+	end
+	to(before())()
+	return true
+end
 list = UIKit.list(app.page, { ScrollBarThickness = 3 })
 
 local function badge()

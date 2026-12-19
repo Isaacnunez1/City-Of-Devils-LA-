@@ -283,6 +283,7 @@ end
 local held = { gas = 0, brake = 0, hand = false }
 local leave = key("GetOut", nil, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
 local horn = key("Horn", nil, Enum.KeyCode.H, Enum.KeyCode.ButtonL3)
+local lights = key("Lights", nil, Enum.KeyCode.L)
 local hand = key("Handbrake", nil, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
 local gas = key("Gas", Enum.InputActionType.Direction1D, Enum.KeyCode.ButtonR2)
 local brake = key("Brake", Enum.InputActionType.Direction1D, Enum.KeyCode.ButtonL2)
@@ -326,6 +327,13 @@ local function honk()
 	end
 end
 horn.Pressed:Connect(honk)
+local function beams()
+	if driving and riding then
+		Audio.play("Dry", riding.root, { Vol = 0.25 })
+		Remotes.Lights:FireServer()
+	end
+end
+lights.Pressed:Connect(beams)
 
 -- What you need to know when you get in (the keys, the tracker), gone after a few seconds, and the Redline while it burns. No numbers stay on screen. ---
 local dash = UIKit.make("Frame", {
@@ -333,7 +341,7 @@ local dash = UIKit.make("Frame", {
 	BackgroundTransparency = 1, Visible = false,
 }, UIKit.gui)
 
-local under = UIKit.label("", dash, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 34), TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Center })
+local under = UIKit.label("", dash, { Size = UDim2.new(1, 320, 0, 16), Position = UDim2.fromOffset(-160, 34), TextWrapped = false, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Center })
 UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, under)
 local tank = UIKit.round(UIKit.make("Frame", { Name = "Tank", Size = UDim2.fromOffset(96, 5), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 54), BackgroundColor3 = UIKit.PANEL, BackgroundTransparency = 0.3, Visible = false }, dash), 2)
 local level = UIKit.round(UIKit.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UIKit.HOT }, tank), 2)
@@ -356,8 +364,8 @@ local function gauges()
 	end
 end
 -- by your right thumb, off the road: the brake lowest (Client.Radio has the sixth spot)
-local THUMB = { { 1, 2 }, { 0, 2 }, { 0, 0 }, { 0, 1 } } -- columns from the right, rows from the bottom
-for i, info in { { "Out", getOut }, { "Horn", honk }, { "Brake" }, { "Boost" } } do
+local THUMB = { { 1, 2 }, { 0, 2 }, { 0, 0 }, { 0, 1 }, { 2, 2 } } -- columns from the right, rows from the bottom
+for i, info in { { "Out", getOut }, { "Horn", honk }, { "Brake" }, { "Boost" }, { "Lights", beams } } do
 	local button = UIKit.button(info[1], UIKit.DARK, UIKit.gui, {
 		Size = UDim2.fromOffset(60, 60), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20 - THUMB[i][1] * 68, 1, -20 - THUMB[i][2] * 68), BackgroundTransparency = 0.35, Visible = false,
 	})
@@ -421,7 +429,7 @@ local function inside(car, wheel)
 			end
 		end)
 		local fuel = wheel and (car.model:GetAttribute("Fuel") or 0) > 0
-		under.Text = (UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and (car.def.Police and "H  siren    E  get out" or fuel and "SHIFT  boost    E  get out" or "E  get out") or "")
+		under.Text = (UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and (not wheel and "E  get out" or (car.def.Police and "H  siren    " or "H  honk    ") .. "L  lights    " .. (fuel and "SHIFT  boost    " or "") .. "E  get out") or "")
 		task.delay(7, function()
 			under.Text = ""
 		end)
@@ -683,20 +691,64 @@ local function watch(character)
 	if not humanoid then
 		return
 	end
+	-- nothing trips you over by itself: being knocked down, tased or shot is ours (Client.Hands, Client.Down)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local function down() -- supposed to be lying or sitting there
+		return humanoid.Health <= 0 or humanoid.PlatformStand or character:GetAttribute("Boarding") or player:GetAttribute("Stunned")
+			or player:GetAttribute("Downed") or character:GetAttribute("Climbing") or humanoid:GetState() == Enum.HumanoidStateType.Swimming
+	end
+	local function seated() -- really in a seat: SeatPart keeps naming the last one after you get up
+		local weld = humanoid.SeatPart and humanoid.SeatPart:FindFirstChild("SeatWeld")
+		return weld ~= nil and weld.Part1 ~= nil and weld.Part1:IsDescendantOf(character)
+	end
+	local function stand() -- on your feet, facing the way you were facing
+		humanoid.Sit = false
+		local look = root.CFrame.LookVector * V3(1, 0, 1)
+		if root.CFrame.UpVector.Y < 0.9 then
+			root.CFrame = CFrame.lookAlong(root.Position + V3(0, (1 - root.CFrame.UpVector.Y) * 2, 0), look.Magnitude > 0.1 and look or Vector3.zAxis)
+		end
+		root.AssemblyAngularVelocity = Vector3.zero
+		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+	local function landed()
+		for _, wait in { 0, 0.15, 0.4 } do -- in the seat by now, or standing in the street
+			task.delay(wait, function()
+				if humanoid.Parent and not seated() and not player:GetAttribute("InCar") and not down()
+					and (humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Physics) then
+					stand()
+				end
+			end)
+		end
+	end
 	character:GetAttributeChangedSignal("Boarding"):Connect(function()
 		if character:GetAttribute("Boarding") then
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+			humanoid.Sit = false
 			humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 		else
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
-			for _, wait in { 0.1, 0.4 } do -- in the seat by now, or standing in the street
-				task.delay(wait, function()
-					if humanoid.Parent and humanoid:GetState() == Enum.HumanoidStateType.Physics and not character:GetAttribute("Boarding") then
-						humanoid:ChangeState(humanoid.Sit and Enum.HumanoidStateType.Seated or Enum.HumanoidStateType.GettingUp)
-					end
-				end)
+			landed()
+		end
+	end)
+	local leaving = player:GetAttributeChangedSignal("InCar"):Connect(function() -- jumped out, or pulled out
+		if not player:GetAttribute("InCar") then
+			landed()
+		end
+	end)
+	character.Destroying:Once(function()
+		leaving:Disconnect()
+	end)
+	-- and if you ever do end up flat on the ground, or sitting on nothing, you get back up
+	task.spawn(function()
+		local flat = 0
+		while character.Parent and root do
+			task.wait(0.25)
+			local stuck = not down() and not root.Anchored and not seated()
+				and (root.CFrame.UpVector.Y < 0.5 or humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Physics)
+			flat = stuck and flat + 0.25 or 0
+			if flat >= 0.75 then
+				flat = 0
+				stand()
 			end
 		end
 	end)

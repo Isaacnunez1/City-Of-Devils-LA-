@@ -2,6 +2,7 @@
 	Hotbar: six slots at the bottom, and your pockets at the end. You decide what goes where (owner,
 	Dec 19): drag something from your pockets onto a slot, or one slot onto another. A slot holds
 	  "Fists" (Client.Fists, not an item), "Keys" (your car's), "Gun:<id>" or "Good:<kind>".
+	Anything can come off the bar, the fists too: drag it into your pockets, or use the button there.
 	New things find a free slot by themselves: weapons in 2 to 4, things you use in 5 and 6.
 	Saved by Server.Preferences. Press the number to take it out, put it away, or use it.
 ]]
@@ -135,12 +136,19 @@ local function save()
 	for i = 1, SLOTS do
 		list[i] = layout[i] or ""
 	end
+	for key in off do -- after the slots: what you took off yourself, so it stays off next time
+		if have[key] and #list < SLOTS + 12 then
+			table.insert(list, key)
+		end
+	end
 	Remotes.Bar:FireServer(table.concat(list, "|"))
 end
 Remotes:WaitForChild("Bar").OnClientEvent:Connect(function(text)
 	for i, key in text:split("|") do
 		if i <= SLOTS then
 			layout[i] = key ~= "" and key or nil
+		else
+			off[key] = true
 		end
 	end
 end)
@@ -180,7 +188,7 @@ end
 -- What something in your pockets is called on the bar, or nil if it can't go there.
 function Hotbar.keyOf(info)
 	local def = Items[info.kind]
-	if info.what == "gun" or info.what == "keys" then
+	if info.what == "gun" or info.what == "keys" or info.what == "fists" then
 		return info.key
 	elseif info.what == "goods" and def and (def.Use or def.Kind == "Machine") then
 		return "Good:" .. info.kind
@@ -203,6 +211,38 @@ function Hotbar.put(key, index)
 		off[was] = find(was) == nil or nil
 	end
 	save()
+end
+
+function Hotbar.has(key)
+	return find(key) ~= nil
+end
+
+-- Off the bar, back to your pockets: its number is free for something else.
+function Hotbar.takeOff(key)
+	local index = find(key)
+	if not index then
+		return
+	end
+	if key == "Fists" and Fists.up() then
+		Fists.toggle()
+	end
+	layout[index] = nil
+	off[key] = true
+	save()
+end
+
+-- On the bar, in the first free slot. False if they're all taken.
+function Hotbar.add(key)
+	local sort = key:match("^%a+")
+	for _, list in { HOME[sort] or {}, { 1, 2, 3, 4, 5, 6 } } do
+		for _, i in list do
+			if not layout[i] or not have[layout[i]] then
+				Hotbar.put(key, i)
+				return true
+			end
+		end
+	end
+	return false
 end
 
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six }
@@ -272,13 +312,12 @@ task.defer(function()
 			local key, to = info.held, Hotbar.slotAt(at)
 			if to and key then
 				Hotbar.put(key, to)
-			elseif key and key ~= "Fists" and Pockets.over(at) and find(key) then
-				layout[find(key)] = nil
-				off[key] = true
-				save()
+			elseif key and Pockets.over(at) then
+				Hotbar.takeOff(key)
+				Pockets.draw()
 			end
 		end, function(at)
-			return Hotbar.slotAt(at) and "Put it here" or info.held ~= "Fists" and Pockets.over(at) and "Off the bar" or ""
+			return Hotbar.slotAt(at) and "Put it here" or Pockets.over(at) and "Off the bar" or ""
 		end, function() -- when you press it: what's in it now
 			info.held = have[layout[index]] and layout[index]
 			info.kind = slot.kind

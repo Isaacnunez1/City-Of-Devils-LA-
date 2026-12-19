@@ -1,5 +1,5 @@
 --[[
-	Fists: slot 1, always (DESIGN.md 12b item 10). Press 1 to put them up, again to
+	Fists: slot 1 unless you move them (DESIGN.md 12b item 10). Press its number to put them up, again to
 	drop them. Click to jab (left and right in turn), hold for the big swing, right
 	click to block. Every punch costs breath. The server decides what lands
 	(Server.Brawl); Client.Bodies draws the moves for everybody.
@@ -51,6 +51,7 @@ function Fists.toggle()
 	end
 	local up = not Fists.up()
 	if up then
+		UIKit.gui.PhoneOut.Visible = false
 		local humanoid = c:FindFirstChildOfClass("Humanoid")
 		if humanoid then
 			humanoid:UnequipTools()
@@ -100,7 +101,11 @@ local function action(name, keys, pressed, released)
 	a.Released:Connect(released)
 	return a
 end
+local busyAt = -1 -- when a screen was last open: the click that closed it isn't a punch
 local punchAction = action("Punch", { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 }, function()
+	if screenOpen() or os.clock() - busyAt < 0.15 then
+		return
+	end
 	pressedAt = os.clock()
 end, function()
 	if not pressedAt then
@@ -142,6 +147,9 @@ RunService:BindToRenderStep("Fists", Enum.RenderPriority.Character.Value + 1, fu
 	local root = c and c:FindFirstChild("HumanoidRootPart")
 	local up = Fists.up() and humanoid and humanoid.Health > 0 and not player:GetAttribute("Stunned")
 	context.Enabled = up == true
+	if screenOpen() then
+		busyAt = os.clock()
+	end
 	touch.Visible = up == true and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	if pressedAt and os.clock() - pressedAt >= Brawl.Heavy.Hold then
 		Bodies.winding(true)

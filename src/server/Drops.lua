@@ -31,12 +31,12 @@ local byPlayer = {} -- [userId] = { part, ... } oldest first
 
 local BLOCKED = { "Downed", "Jailed", "InCar", "Cuffed", "Flying", "HandsUp", "Stunned", "Hauling", "Dragging", "KnockedOut" }
 
-local function busy(player)
+local function busy(player, seated) -- seated = fine from a car seat
 	if not Use.alive(player) then
 		return true
 	end
 	for _, name in BLOCKED do
-		if player:GetAttribute(name) then
+		if player:GetAttribute(name) and not (seated and name == "InCar") then
 			return true
 		end
 	end
@@ -387,6 +387,11 @@ function Drops.init()
 	folder = workspace:FindFirstChild("Dropped") or Instance.new("Folder")
 	folder.Name = "Dropped"
 	folder.Parent = workspace
+	Security.on(Remotes.Split, { rate = 4, burst = 8, types = { "number" } }, function(player, pocket) -- pockets or duffel
+		if not busy(player, true) then
+			Inventory.split(player, pocket)
+		end
+	end)
 	Security.on(Remotes.Drop, { rate = 4, burst = 8, types = { "string", "number" } }, drop)
 	task.spawn(function()
 		while true do

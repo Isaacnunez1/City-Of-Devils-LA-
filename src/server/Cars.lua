@@ -28,6 +28,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Motors = require(ReplicatedStorage.Shared.Motors)
+local Styles = require(ReplicatedStorage.Shared.Styles)
 local Chassis = require(ReplicatedStorage.Shared.Chassis)
 local Smuggle = require(ReplicatedStorage.Shared.Smuggle)
 local Combat = require(script.Parent.Combat)
@@ -85,6 +86,12 @@ end
 local function bodyFor(def, tint, dented, open, look)
 	local name = def.Body[1]
 	local assets = ServerStorage.CityAssets
+	local styled, middle = Styles.body(assets, look, dented) -- Shared.Styles: "Coupe#7"
+	if styled then
+		styled.Anchored, styled.CanCollide, styled.CanTouch, styled.Massless = false, false, false, true
+		styled.CollisionGroup = "Cars"
+		return styled, middle
+	end
 	if look and assets:FindFirstChild(look) then
 		local body = assets[look]:Clone()
 		body.Name = "Body"
@@ -136,11 +143,17 @@ local function build(kind, tint, cf, dented, look)
 	local body, where = bodyFor(def, tint, dented, nil, look)
 	body.CFrame = cf * where
 	stick(body)
+	for _, extra in Styles.extras(look) do -- a roof rack, a camper shell
+		extra[1].CFrame = cf * extra[2]
+		stick(extra[1])
+	end
+	local hidden, stretch = look ~= nil and Styles.bare(look), Styles.stretch(look)
 	local name, radius, track, front, back, scale = table.unpack(def.Wheel)
+	front, back = front * stretch, back * stretch
 	for i, spot in { V(-track, radius, front), V(track, radius, front), V(-track, radius, back), V(track, radius, back) } do
 		local wheel = ghost(assets[name]:Clone())
 		wheel.Name, wheel.Anchored, wheel.Size = "Wheel" .. i, false, wheel.Size * (scale or 1)
-		wheel.Transparency = look and 1 or 0 -- (those bodies have their wheels on already)
+		wheel.Transparency = hidden and 1 or 0 -- (those bodies have their wheels on already)
 		local joint = Instance.new("Motor6D") -- devices turn these (Client.Drive)
 		joint.Name = "Joint"
 		joint.C0 = root.CFrame:ToObjectSpace(cf * at(spot) * CFrame.Angles(0, i % 2 == 0 and math.pi or 0, 0))
@@ -218,6 +231,24 @@ local function show(car)
 	car.model:SetAttribute("Full", full)
 end
 
+-- The headlights: on by themselves after dark, unless the driver pressed L (car.wants).
+local function lamps(car)
+	local lights = (car.seats[1].who ~= nil or car.npc == true) and (Lighting.ClockTime > 18.4 or Lighting.ClockTime < 6.3 or workspace:GetAttribute("Weather") == "Storm")
+	if car.seats[1].who == nil then
+		car.wants = nil
+	elseif car.wants ~= nil then
+		lights = car.wants
+	end
+	if lights ~= car.lit then
+		car.lit = lights
+		for _, item in car.root:GetDescendants() do
+			if item:IsA("Light") then
+				item.Enabled = lights
+			end
+		end
+	end
+end
+
 -- Next to the car, on the side you were sitting if there's room.
 local function beside(car, index)
 	local root, low = car.root, car.def.Low
@@ -257,6 +288,18 @@ local CLIMB = { -- seconds into it, and where: 1 = standing at the door, 2 = duc
 local function smooth(t)
 	return t * t * (3 - 2 * t)
 end
+-- While somebody climbs through a door their body is inside the car's own shape. If the two can touch, the
+-- physics throws them apart: the car jumped sideways and you ended up flat on the street (owner, Dec 19).
+local passing = {} -- [character] = how many reasons it has to pass through cars
+local function passThrough(character, on)
+	local n = math.max((passing[character] or 0) + (on and 1 or -1), 0)
+	passing[character] = n > 0 and character.Parent and n or nil
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and (part.CollisionGroup == "Default" or part.CollisionGroup == "Boarding") then
+			part.CollisionGroup = n > 0 and "Boarding" or "Default"
+		end
+	end
+end
 local function climbSpots(car, seat, character)
 	local low = car.def.Low
 	local side = seat.index % 2 == 1 and -1 or 1
@@ -283,6 +326,7 @@ local function climb(player, car, seat, keys, ride, finish)
 		return a:Lerp(b, k - i)
 	end
 	Security.allowTeleport(player, keys[#keys][1] + 1.5)
+	passThrough(character, true)
 	root.Anchored = true
 	character:SetAttribute("Boarding", true)
 	car.model:SetAttribute("Door", seat.index)
@@ -311,8 +355,10 @@ local function climb(player, car, seat, keys, ride, finish)
 				Remotes.WorldSound:FireAllClients("CarDoor", car.root.Position) -- shut
 			end
 			if character.Parent then
+				root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 				root.Anchored = false
 			end
+			task.delay(0.4, passThrough, character, false)
 			finish(not broken)
 		end
 	end)
@@ -354,6 +400,13 @@ local function getOut(player, quick)
 	Remotes.WorldSound:FireAllClients("CarDoor", car.root.Position)
 	if not character or not character.Parent then
 		return
+	end
+	passThrough(character, true) -- before they come apart
+	task.delay(0.7, passThrough, character, false)
+	if seat.index == 1 and speed < 1.5 and car.root.CFrame.UpVector.Y > 0.8 then -- it's standing still: it stays right there
+		car.root.AssemblyLinearVelocity, car.root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		car.root.Anchored = true
+		car.chassis = nil
 	end
 	local weld = seat.part:FindFirstChild("SeatWeld")
 	if weld then
@@ -1784,6 +1837,8 @@ end
 function Cars.init()
 	PhysicsService:RegisterCollisionGroup("Cars")
 	PhysicsService:CollisionGroupSetCollidable("Cars", "People", false)
+	PhysicsService:RegisterCollisionGroup("Boarding")
+	PhysicsService:CollisionGroupSetCollidable("Cars", "Boarding", false)
 	Police.unseat = getOut
 	Police.carOf = function(character)
 		local player = Players:GetPlayerFromCharacter(character)
@@ -1814,6 +1869,15 @@ function Cars.init()
 			ride.car.model:SetAttribute("Siren", ride.car.model:GetAttribute("Siren") ~= 2 and 2 or nil)
 		elseif ride and ride.seat.index == 1 then
 			Remotes.WorldSound:FireAllClients(ride.car.def.Heavy and "TruckHorn" or "Horn", ride.car.root.Position)
+		end
+	end)
+
+	Security.on(Remotes.Lights, { rate = 3, burst = 5, types = {} }, function(player)
+		local ride = riding[player]
+		if ride and ride.seat.index == 1 then
+			lamps(ride.car)
+			ride.car.wants = not ride.car.lit
+			lamps(ride.car)
 		end
 	end)
 
@@ -1928,16 +1992,7 @@ function Cars.init()
 						car.lit = nil
 						continue -- they're blinking (Server.Theft)
 					end
-					local lights = (car.seats[1].who ~= nil or car.npc == true) and (Lighting.ClockTime > 18.4 or Lighting.ClockTime < 6.3 or workspace:GetAttribute("Weather") == "Storm")
-					if lights == car.lit then
-						continue
-					end
-					car.lit = lights
-					for _, item in car.root:GetDescendants() do
-						if item:IsA("Light") then
-							item.Enabled = lights
-						end
-					end
+					lamps(car)
 				end
 			end
 		end

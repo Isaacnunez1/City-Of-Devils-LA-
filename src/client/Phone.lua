@@ -199,6 +199,9 @@ local LATER = { Underground = true, Crew = true, Wallet = true, Garage = true, J
 
 -- Puts an app on the phone. onShow runs each time it's opened. Returns { page, title(text), show(), badge(n) }.
 -- look = { icon, colour }, or nil for a page that isn't on the home screen.
+-- An app with pages of its own sets app.back: one page back, and true if there was one.
+local trail = {} -- the apps you came through to get to this one, for the arrow at the top
+local returning = false
 function App.app(name, look, onShow)
 	local app = { name = name, page = page(name) }
 	table.insert(apps, app)
@@ -211,6 +214,19 @@ function App.app(name, look, onShow)
 	function app.show()
 		if player:GetAttribute("NoPhone") then
 			return
+		end
+		if not returning and open ~= app then
+			if locked or not open or not out.Visible then
+				trail = {}
+			else
+				local was = table.find(trail, app)
+				for i = #trail, was or #trail + 1, -1 do
+					trail[i] = nil
+				end
+				if not was then
+					table.insert(trail, open)
+				end
+			end
 		end
 		locked, open = false, app
 		out.Visible = true
@@ -245,6 +261,7 @@ function App.app(name, look, onShow)
 end
 
 function App.home()
+	trail = {}
 	locked, open = false, nil
 	refresh()
 end
@@ -600,16 +617,45 @@ Remotes:WaitForChild("Offer").OnClientEvent:Connect(function(what, id, info)
 	end
 end)
 
--- One list for both apps: everybody you know, or everybody who wrote you.
+-- Messages come in three piles (owner, Dec 19): who you deal with, who you sell to, and your own people.
+local GROUPS = { "Services", "Customers", "People" }
+local EMPTY = { Services = "No dealers or shops have texted you yet.", Customers = "No customers yet. Sell to people and some will take your number.", People = "Nothing from your people." }
+local function groupOf(contact)
+	if Config.Customers[contact] or contact:find("^Client") then
+		return "Customers"
+	end
+	return Config.Contacts[contact].Group or "Services"
+end
+
+-- One list for both apps: everybody you know (under their group's name), or everybody in this tab who wrote you.
 local function roster(app, all)
 	local list = app.list
 	UIKit.clear(list)
 	local shown = 0
-	for i, contact in contacts() do
+	local known = contacts()
+	if all then
+		for i, contact in known do
+			known[i] = { contact, table.find(GROUPS, groupOf(contact)), i }
+		end
+		table.sort(known, function(a, b)
+			return a[2] < b[2] or a[2] == b[2] and a[3] < b[3]
+		end)
+		for i, one in known do
+			known[i] = one[1]
+		end
+	else
+		app.drawTabs()
+	end
+	local under = nil
+	for i, contact in known do
 		local info, thread = Config.Contacts[contact], threads[contact]
-		if info and (all and (app.looking or "") ~= "" and info.Name:lower():find(app.looking, 1, true) or all and (app.looking or "") == "" or not all and thread and thread.count > 0) then
+		if all and (app.looking or "") == "" and groupOf(contact) ~= under then
+			under = groupOf(contact)
+			label(under, list, { Size = UDim2.new(1, -10, 0, 24), LayoutOrder = i * 2 - 1, TextColor3 = UIKit.GREY, FontFace = UIKit.BOLD, TextSize = 14, TextWrapped = false })
+		end
+		if info and (all or groupOf(contact) == app.tab) and (all and (app.looking or "") ~= "" and info.Name:lower():find(app.looking, 1, true) or all and (app.looking or "") == "" or not all and thread and thread.count > 0) then
 			shown += 1
-			local row = round(make("TextButton", { Text = "", Size = UDim2.new(1, -6, 0, 62), BackgroundColor3 = Color3.fromRGB(32, 33, 36), LayoutOrder = all and i or -math.floor((thread.at or 0) * 10) }, list), 10)
+			local row = round(make("TextButton", { Text = "", Size = UDim2.new(1, -6, 0, 62), BackgroundColor3 = Color3.fromRGB(32, 33, 36), LayoutOrder = all and i * 2 or -math.floor((thread.at or 0) * 10) }, list), 10)
 			UIKit.edge(row)
 			local picture = round(make("Frame", { Size = UDim2.fromOffset(44, 44), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 9) }, row), 22)
 			portrait(picture, contact)
@@ -628,14 +674,50 @@ local function roster(app, all)
 		end
 	end
 	if shown == 0 then
-		label(all and ((app.looking or "") ~= "" and "Nobody by that name." or "No numbers yet. Meet some people.") or "No messages yet.", list, { Size = UDim2.new(1, 0, 0, 40), TextColor3 = UIKit.GREY, TextSize = 16 })
+		label(all and ((app.looking or "") ~= "" and "Nobody by that name." or "No numbers yet. Meet some people.") or EMPTY[app.tab], list, { Size = UDim2.new(1, 0, 0, 40), TextColor3 = UIKit.GREY, TextSize = 16 })
 	end
 end
 
 messagesApp = App.app("Messages", { "chat", Color3.fromRGB(52, 168, 83), 1 }, function()
+	local unread, newest = {}, nil
+	for contact, thread in threads do
+		if thread.unread > 0 then
+			unread[groupOf(contact)] = true
+			if not newest or (thread.at or 0) > (threads[newest].at or 0) then
+				newest = contact
+			end
+		end
+	end
+	if newest and not returning and not unread[messagesApp.tab] then -- open on the tab that has something new
+		messagesApp.tab = groupOf(newest)
+	end
 	roster(messagesApp, false)
 end)
-messagesApp.list = UIKit.list(messagesApp.page, { ScrollBarThickness = 3 })
+messagesApp.tab = GROUPS[1]
+messagesApp.list = UIKit.list(messagesApp.page, { Size = UDim2.new(1, 0, 1, -48), Position = UDim2.fromOffset(0, 48), ScrollBarThickness = 3 })
+local groupTabs = {}
+for i, name in GROUPS do
+	local button = round(UIKit.button(name, UIKit.PANEL, messagesApp.page, { Name = "Tab" .. name, Size = UDim2.new(1 / #GROUPS, -6, 0, 36), Position = UDim2.new((i - 1) / #GROUPS, 0, 0, 2), TextSize = 14 }), 9)
+	UIKit.edge(button)
+	local dot = round(label("", button, {
+		Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 3, 0, 4), BackgroundTransparency = 0, BackgroundColor3 = UIKit.HOT, TextXAlignment = CENTER, FontFace = UIKit.BOLD, TextSize = 13, Visible = false, ZIndex = 3,
+	}), 10)
+	groupTabs[name] = { button = button, dot = dot }
+	button.Activated:Connect(function()
+		messagesApp.tab = name
+		roster(messagesApp, false)
+	end)
+end
+function messagesApp.drawTabs()
+	for name, one in groupTabs do
+		local n = 0
+		for contact, thread in threads do
+			n += groupOf(contact) == name and thread.unread or 0
+		end
+		one.button.BackgroundColor3 = name == messagesApp.tab and UIKit.BLUE or UIKit.PANEL
+		one.dot.Visible, one.dot.Text = n > 0, tostring(n)
+	end
+end
 contactsApp = App.app("Contacts", { "person", Color3.fromRGB(92, 94, 100), 2 }, function()
 	roster(contactsApp, true)
 end)
@@ -661,6 +743,7 @@ local function toggle()
 	if not out.Visible then
 		local newest = notices[1]
 		if newest and newest.open and os.clock() - newest.at < 120 then -- it just buzzed: straight to what it says
+			locked, open = false, nil
 			out.Visible = true
 			newest.open()
 			return
@@ -696,9 +779,21 @@ line.Activated:Connect(function()
 		out.Visible = false
 	end
 end)
-backButton.Activated:Connect(function()
-	if open == chat then
+backButton.Activated:Connect(function() -- always one page back, never straight to the home screen (owner, Dec 19)
+	if open and open.back and open.back() then
+		return
+	end
+	local from = table.remove(trail)
+	if from and from.back then -- it's still on the page you left
+		open = from
+		refresh()
+	elseif from then
+		returning = true
+		from.show()
+		returning = false
+	elseif open == chat then
 		messagesApp.show()
+		trail = {}
 	else
 		App.home()
 	end
@@ -725,8 +820,29 @@ UserInputService.TouchTap:Connect(function(_, onScreenThing) -- tapping the stre
 	end
 end)
 UserInputService.InputBegan:Connect(function(input, typing)
+	local click = input.UserInputType == Enum.UserInputType.MouseButton1 and not typing or input.UserInputType == Enum.UserInputType.MouseButton2
+	if click and out.Visible then -- with a gun or your fists up, a click on the street puts the phone away
+		local character = player.Character
+		local tool = character and character:FindFirstChildOfClass("Tool")
+		local at, from, size = input.Position, phone.AbsolutePosition, phone.AbsoluteSize
+		local off = at.X < from.X or at.X > from.X + size.X or at.Y < from.Y or at.Y > from.Y + size.Y
+		if off and character and (tool and tool:GetAttribute("IsWeapon") or character:GetAttribute("Fists")) then
+			out.Visible = false
+		end
+		return
+	end
 	if not typing and input.KeyCode == Enum.KeyCode.P then
 		toggle()
+	elseif not typing and input.KeyCode == Enum.KeyCode.M then -- straight to the map, and away again (owner, Dec 19)
+		if out.Visible and open and open.name == "Maps" or player:GetAttribute("NoPhone") then
+			toggle()
+			return
+		end
+		for _, app in apps do
+			if app.name == "Maps" then
+				app.show()
+			end
+		end
 	end
 end)
 -- swipe up, or the same with a mouse

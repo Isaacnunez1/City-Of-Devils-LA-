@@ -22,10 +22,11 @@ function Preferences.setup(player)
 end
 
 function Preferences.init()
-	-- which item goes in which slot (Client.Hotbar): only words about what it draws, so any short text is fine
+	-- which item goes in which slot, then what they took off the bar (Client.Hotbar): only words about what it draws, so any short text is fine
 	Security.on(Remotes.Bar, { rate = 4, burst = 10, types = { "string" } }, function(player, text)
 		local data = Data.get(player)
-		if data and #text <= 400 and utf8.len(text) and select(2, text:gsub("|", "")) == 5 then
+		local bars = select(2, text:gsub("|", ""))
+		if data and #text <= 800 and utf8.len(text) and bars >= 5 and bars <= 18 then
 			data.Bar = text
 		end
 	end)

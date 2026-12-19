@@ -263,8 +263,8 @@ end
 
 function BorderWatch.init()
 	local cars = Police.carSees
-	Police.carSees = function(player, root, character)
-		return cars(player, root, character) or truckSees(player, root, character)
+	Police.carSees = function(player, root, character, who)
+		return cars(player, root, character, who) or truckSees(player, root, character)
 	end
 	Protection.onCrime(function(player, kind)
 		if kind ~= "Smuggling" or not player:GetAttribute("Flying") then -- a drone in the lights (the checkpoint has its own agents)

@@ -19,7 +19,7 @@ local Motors = {
 		Body = { "MotorSedan", 3.02 }, Wheel = { "MotorSedanWheel", 1.1, 2.69, -4.22, 4.32 },
 		Low = { 6.7, 2.3, 13.2, 2.15, 0 }, Cabin = { 5.8, 1.9, 7.4, 4.2, 0.8 },
 		Hatch = V(0, 3, 7), Door = V(-3.6, 2.8, -0.6), Lamp = V(2.3, 2.4, -6.8), Tail = V(2.4, 2.8, 6.8), Eye = 6.2, Far = 19,
-		Tints = { rgb(176, 168, 154), rgb(96, 108, 124), rgb(98, 62, 54), rgb(82, 82, 84) },
+		Tints = { rgb(176, 168, 154), rgb(96, 108, 124), rgb(98, 62, 54), rgb(82, 82, 84), rgb(232, 232, 226), rgb(48, 70, 124), rgb(176, 52, 50), rgb(64, 132, 132) }, -- (saved by number: new ones at the end)
 	},
 	Suv = {
 		Name = "Halvorn Ridge", Plain = "SUV", Price = 4200, Trunk = 220, Seats = 4,
@@ -28,7 +28,7 @@ local Motors = {
 		Body = { "MotorSuv", 3.625 }, Wheel = { "MotorSuvWheel", 1.57, 2.95, -4.49, 4.12 },
 		Low = { 7.4, 3, 13.8, 2.7, 0 }, Cabin = { 6.6, 3, 9.8, 5.7, 1.2 },
 		Hatch = V(0, 3.6, 7.4), Door = V(-3.9, 3.4, -0.8), Lamp = V(2.6, 3.4, -7.1), Tail = V(2.9, 3.6, 7.1), Eye = 8, Far = 22,
-		Tints = { rgb(150, 146, 138), rgb(70, 70, 74), rgb(92, 104, 90), rgb(112, 66, 56) },
+		Tints = { rgb(150, 146, 138), rgb(70, 70, 74), rgb(92, 104, 90), rgb(112, 66, 56), rgb(232, 232, 226), rgb(72, 114, 178), rgb(52, 98, 70) },
 	},
 	Van = {
 		Name = "Costera Hauler", Plain = "van", Price = 5200, Trunk = 480, Seats = 2,
@@ -37,7 +37,7 @@ local Motors = {
 		Body = { "MotorVan", 4.09 }, Wheel = { "MotorVanWheel", 1.395, 3.06, -4.58, 4.19 },
 		Low = { 7.6, 3.2, 13.8, 2.7, 0 }, Cabin = { 7, 3, 12, 5.8, 0.9 },
 		Hatch = V(0, 3.8, 7.4), Door = V(-4.1, 3.6, -3.4), Lamp = V(2.8, 3, -7.1), Tail = V(3.2, 3.4, 7.1), Eye = 8.4, Far = 23,
-		Tints = { rgb(186, 182, 172), rgb(126, 130, 134), rgb(150, 138, 110), rgb(92, 100, 112) },
+		Tints = { rgb(186, 182, 172), rgb(126, 130, 134), rgb(150, 138, 110), rgb(92, 100, 112), rgb(48, 70, 124), rgb(112, 40, 52) },
 	},
 	Box = {
 		Name = "Costera Box 14", Plain = "box truck", Price = 11000, Trunk = 1200, Seats = 2,
@@ -96,9 +96,9 @@ return {
 		PickBreaks = 0.2, -- odds the lockpick snaps in the lock
 		Curb = { Wake = 45, Sleep = 130, Quiet = 20, Most = 40 }, -- the cars parked along the curbs: studs from you when one turns into a real car, how far everybody has to be (and for how many seconds) before it goes back to being parked scenery, and how many can be real at once
 		Tracker = 150, Ping = 15, -- seconds until the tracker dies, and how often it tells somebody
-		Street = 54, Every = 8, Stay = 1500, -- how many strangers' cars are parked around, seconds between new ones, and until one gets driven home
+		Street = 36, Every = 8, Stay = 1500, -- how many strangers' cars are parked around, seconds between new ones, and until one gets driven home
 		Kinds = { "Beater", "Pickup", "Sedan", "Suv", "Van", "Box" },
-		Mix = { Beater = 0.5, Pickup = 0.21, Sedan = 0.12, Suv = 0.09, Van = 0.06, Box = 0.02 },
+		Mix = { Beater = 0.32, Pickup = 0.19, Sedan = 0.27, Suv = 0.13, Van = 0.07, Box = 0.02 },
 		Pay = { Beater = { 110, 170 }, Pickup = { 190, 270 }, Sedan = { 220, 320 }, Suv = { 360, 500 }, Van = { 420, 600 } }, -- what Nando gives you
 		Bent = 0.4, -- how much less for a car that's beat up
 		Cold = 0.65, Order = 1.5, Turf = 1.15, -- once the tracker's dead every cop has the plates / the kind he's looking for / your organization runs his block
@@ -115,7 +115,7 @@ return {
 		},
 	},
 	Traffic = { -- the people driving around (Server.Traffic)
-		Drivers = 20, -- how many are out at once
+		Drivers = 14, -- how many are out at once
 		Report = 24, -- losing this many studs a second against their car is worth calling the police over
 		Cruise = { 23, 31 }, Turn = 12.5, Rush = 52, -- studs a second: normal, around a corner, when somebody's shooting
 		Jack = { -- grabbing the door of a car somebody's driving (Server.Traffic, Server.Cars). Odds add up to 1.
@@ -150,8 +150,8 @@ return {
 	},
 	Patrol = { -- police cars (Server.Patrol)
 		Roaming = 2, More = { 0, 1, 2, 3 }, -- always out there, and how many more come at each wanted level
-		Chase = 66, Bump = 13, -- studs a second flat out, and how much faster than you when they're right behind you
-		Reach = 105, Dark = 78, -- how far they see from the car
+		Chase = { 50, 55, 61, 67 }, Bump = { 4, 6, 8, 10 }, -- by wanted level: studs a second flat out, and how much faster than you when they're right behind you
+		Reach = 95, Dark = 68, -- how far they see from the car
 		Crew = 2, Away = 34, -- how many get out, and from how close
 		Search = 3.5, Stop = 18, -- seconds to go through a trunk, and how close behind you have to be for somebody to pull over
 		Dirty = 0.22, -- how many of the people you pull over have something in the trunk

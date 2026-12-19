@@ -54,6 +54,12 @@ local function bodyOf(player)
 	return nil
 end
 
+-- Somebody who isn't already after them has to get close to know who they are, unless the whole city's looking.
+local function known(player, from, root)
+	return Wanted.level(player) >= 3 or (root.Position - from).Magnitude < Law.Search.Notice[(Lighting.ClockTime > 19 or Lighting.ClockTime < 5.8) and 2 or 1]
+end
+Police.known = known
+
 local function gunOut(player)
 	local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
 	return tool ~= nil and tool:GetAttribute("IsGun") == true
@@ -72,7 +78,7 @@ local function sees(unit, player, root, character)
 	if way.Magnitude < 6.5 then
 		return true -- right on top of you
 	end
-	local reach = (dark() and 62 or 95) * (character:GetAttribute("Crouching") and 0.6 or 1)
+	local reach = Law.Sight[dark() and 2 or 1] * (character:GetAttribute("Crouching") and 0.6 or 1)
 	if way.Magnitude > reach then
 		return false
 	elseif unit.target ~= player and way.Magnitude > 13 and unit.person.root.CFrame.LookVector:Dot(way.Unit) < 0.15 then
@@ -440,7 +446,11 @@ end
 local function chase(unit, goal, close)
 	local person = unit.person
 	local humanoid, root = person.humanoid, person.root
-	local legs = People.legs(person, os.clock() < (unit.slow or 0) and 5 or unit.who.Legs) -- (cops get winded too)
+	local legs = People.legs(person, os.clock() < (unit.slow or 0) and 5 or unit.who.Legs * Law.Breath.Pace) -- (cops get winded too, and sooner than you)
+	if person.winded and not unit.puffed then
+		shout(unit, Law.Winded, 5)
+	end
+	unit.puffed = person.winded
 	if close and os.clock() > (unit.around or 0) then
 		person:stand()
 		person.trip += 1
@@ -626,7 +636,7 @@ local function drive(unit)
 						end
 					end
 				end
-			elseif where and ago < 45 then
+			elseif where and ago < 60 then
 				draw(unit, false)
 				if ((where - person.root.Position) * FLAT).Magnitude < 7 then -- gone
 					shout(unit, Law.Lost, 9)
@@ -695,6 +705,7 @@ end
 function enlist(position, who, template, unit)
 	local person = People.make(position, template)
 	person.brave, person.cop, person.pace = true, who, 6.4
+	person.lungs, person.catch = Law.Breath.Run * (who.Legs or 18) / 18, Law.Breath.Catch
 	person.humanoid.MaxHealth, person.humanoid.Health = 160, 160 -- the vest
 	unit.person, unit.who, unit.blind = person, who, {}
 	table.insert(units, unit)
@@ -824,7 +835,7 @@ local function look() -- everything the cops can see right now
 			if mine and gunOut(player) and not player:GetAttribute("OnDuty") and not Protection.isProtected(player) then
 				Wanted.add(player, "Gun", 1, Looks.masked(player))
 			end
-			if mine and Wanted.level(player) > 0 then
+			if mine and Wanted.level(player) > 0 and (unit.target == player or known(player, unit.person.root.Position, root)) then
 				Wanted.saw(player)
 				spotted = true
 				if not unit.target and os.clock() > (unit.recall or 0) then
@@ -836,7 +847,7 @@ local function look() -- everything the cops can see right now
 				unit.seeing = mine
 			end
 		end
-		if root and not player:GetAttribute("OnDuty") and not held[player] and (gunOut(player) or Wanted.level(player) > 0) and Police.carSees(player, root, character) then
+		if root and not player:GetAttribute("OnDuty") and not held[player] and (gunOut(player) or Wanted.level(player) > 0) and Police.carSees(player, root, character, not gunOut(player)) then
 			if gunOut(player) and not Protection.isProtected(player) then
 				Wanted.add(player, "Gun", 1, Looks.masked(player))
 			end
@@ -914,7 +925,7 @@ local function dispatch() -- more of them, if you're worth it
 	for _, player in Players:GetPlayers() do
 		local level = Wanted.level(player)
 		local where, ago = Wanted.last(player)
-		if level > 0 and where and ago < 40 and not held[player] then
+		if level > 0 and where and ago < Law.Search.Grace[level] and not held[player] then -- (once they've lost you, nobody new comes)
 			local on = 0
 			for _, unit in units do
 				on += unit.target == player and 1 or 0
@@ -922,7 +933,7 @@ local function dispatch() -- more of them, if you're worth it
 			if on < Law.Levels[level].Cops then
 				sent = os.clock() + rng:NextNumber(4, 7)
 				local unit = nearestFree(where, 90)
-				if not unit and Police.backup(player, where) then
+				if not unit and level >= 2 and Police.backup(player, where) then -- (one star is officers on foot)
 					return
 				end
 				unit = unit or nearestFree(where, 260)

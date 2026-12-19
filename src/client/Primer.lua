@@ -151,6 +151,13 @@ app = Phone.app("Guide", { "note", Color3.fromRGB(150, 112, 52), 0 }, function()
 	app.badge(0)
 	showList()
 end)
+function app.back()
+	if onList then
+		return false
+	end
+	showList()
+	return true
+end
 list = UIKit.list(app.page, { ScrollBarThickness = 3 })
 make("UIPadding", { PaddingTop = UDim.new(0, 4) }, list)
 player:GetAttributeChangedSignal("GuidePages"):Connect(function()

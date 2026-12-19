@@ -89,8 +89,11 @@ local function sees(d, root, character)
 end
 
 -- What the cars see counts like what a cop on foot sees (Server.Police asks).
-function Police.carSees(player, root, character)
+function Police.carSees(player, root, character, who) -- who = only if they'd know who it is
 	for _, d in cars do
+		if who and d.hunt ~= player and not Police.known(player, d.car.root.Position, root) then
+			continue
+		end
 		if not d.out and not d.car.gone and os.clock() > (d.blind and d.blind[player] or 0) and sees(d, root, character) then
 			return true
 		end
@@ -240,7 +243,7 @@ local function chase(d, now)
 	if player.Parent then
 		last, ago = Wanted.last(player)
 	end
-	if not player.Parent or Wanted.level(player) == 0 or Police.holding(player) or not last or ago > 40 then
+	if not player.Parent or Wanted.level(player) == 0 or Police.holding(player) or not last or ago > 45 then
 		d.hunt, d.where, d.aim = nil, nil, nil
 		siren(d, nil)
 		Traffic.route(d)
@@ -256,7 +259,8 @@ local function chase(d, now)
 	local speed = ride and Cars.speedOf(ride) or 0
 	local away = ((last - from) * FLAT).Magnitude
 	local moving = ride ~= nil and speed > 9
-	d.chase = K.Chase
+	local level = math.clamp(Wanted.level(player), 1, 4)
+	d.chase = K.Chase[level]
 	d.near = not moving and away < 62 and (d.near or now) or nil
 	if not moving and (away < K.Away or d.near and now - d.near > 3.5) then
 		task.spawn(bail, d)
@@ -270,7 +274,7 @@ local function chase(d, now)
 		local way = (goal - from) * FLAT
 		local angle = math.acos(math.clamp(way.Magnitude > 0.1 and way.Unit:Dot((car.root.CFrame.LookVector * FLAT).Unit) or 1, -1, 1))
 		d.aim = goal
-		d.aimWant = math.min(math.max(speed, 18) + K.Bump, K.Chase * 1.15) * math.clamp(1.25 - angle * 0.75, 0.25, 1)
+		d.aimWant = math.min(math.max(speed, 18) + K.Bump[level], K.Chase[level] * 1.15) * math.clamp(1.25 - angle * 0.75, 0.25, 1)
 		if not moving then
 			d.aimWant = math.min(d.aimWant, math.max(away - K.Away, 0) + 9)
 		end
@@ -285,7 +289,7 @@ end
 local function cruise(d, now)
 	for _, player in Players:GetPlayers() do
 		local root, character = bodyOf(player)
-		if root and Wanted.level(player) > 0 and not Police.holding(player) and not (d.blind and now < (d.blind[player] or 0)) and sees(d, root, character) then
+		if root and Wanted.level(player) > 0 and not Police.holding(player) and not (d.blind and now < (d.blind[player] or 0)) and Police.known(player, d.car.root.Position, root) and sees(d, root, character) then
 			d.hunt, d.call = player, nil
 			return
 		end

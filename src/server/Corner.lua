@@ -251,6 +251,55 @@ local function newBuyer(corner)
 	shuffle(corner)
 end
 
+-- Out of cans (owner, Dec 19): they're told, the line goes home and nobody new walks up until
+-- they're back with something to sell.
+-- stocked: is there something to sell here, and are there any cans at all (even too weak)?
+local function stocked(corner)
+	local least, any = Items[corner.kind].Shoes.Octane, false
+	for _, entry in Inventory.goods(corner.owner) do
+		if entry.K == "Can" then
+			any = true
+			if (entry.Q or 90) >= least then
+				return true, true
+			end
+		end
+	end
+	return false, any
+end
+
+-- Everybody in line goes home.
+local function sendHome(corner, line)
+	for _, buyer in table.clone(corner.line) do
+		if not buyer.served then
+			buyer.served = true
+			drop(corner, buyer)
+			if buyer.person then
+				if line then
+					buyer.person:say(line)
+					line = nil
+				end
+				buyer.person:leave()
+			end
+		end
+	end
+end
+
+local function checkStock(corner)
+	local good, any = stocked(corner)
+	if good == not corner.dry then
+		return
+	end
+	corner.dry = not good
+	if good then
+		corner.nextAt = os.clock() + rng:NextNumber(5, 9)
+		Remotes.notify(corner.owner, "You got Redline again. Buyers are on their way.")
+		return
+	end
+	Remotes.notify(corner.owner, any and ("What you got left is too weak for this corner. They want %d octane or better, so nobody else is coming."):format(Items[corner.kind].Shoes.Octane)
+		or "You're out of Redline. Nobody else is coming till you bring more cans. Your shoes stay up.")
+	sendHome(corner, pick(DRY))
+end
+
 -- The shoes -----------------------------------------------------------------------
 local function hangModel(corner, player)
 	local look = ServerStorage.CityAssets:FindFirstChild(corner.kind)
@@ -398,10 +447,34 @@ local function postLookout(corner, player)
 	end)
 end
 
+-- The corner stays yours while the shoes are up; whether you're selling is up to you (owner, Dec 19).
+local function sellingPrompt(corner)
+	if corner.prompts.selling then
+		corner.prompts.selling:Destroy()
+	end
+	local on = corner.selling
+	private(corner, "selling", corner.owner.UserId, nil, on and "Stop selling" or "Start selling", on and "You're open" or "You're closed", 0.3, Enum.KeyCode.F, function(player)
+		if corner.owner ~= player then
+			return
+		end
+		corner.selling = not corner.selling
+		if corner.selling then
+			corner.dry = not stocked(corner)
+			corner.nextAt = os.clock() + rng:NextNumber(4, 8)
+			Remotes.notify(player, corner.dry and "You're open, but you got no Redline on you that they'd buy. Nobody's coming till you do." or "You're open. Buyers are on their way.")
+		else
+			sendHome(corner, "Closed? Aight.")
+			Remotes.notify(player, "You quit selling. Nobody's coming till you start again. The corner's still yours.")
+		end
+		sellingPrompt(corner)
+	end)
+end
+
 local function opened(corner)
 	clearPrompts(corner)
 	local owner = corner.owner
 	local name = Items[corner.kind].Name
+	sellingPrompt(corner)
 	private(corner, "down", owner.UserId, nil, "Take your shoes down", name, 1.5, Enum.KeyCode.E, function(player)
 		if corner.owner == player then
 			if Inventory.addGoods(player, corner.kind, 1) == 0 then
@@ -460,10 +533,16 @@ function closed(corner)
 		Inventory.takeGoods(player, best, 1)
 		Protection.crime(player, "opened a corner", "Corner")
 		corner.owner, corner.kind, corner.line = player, best, {}
+		corner.selling, corner.awayAt = true, nil
 		corner.nextAt = os.clock() + 7
 		corner.spot:SetAttribute("OwnerId", player.UserId)
 		hangModel(corner, player)
 		opened(corner)
+		corner.dry = not stocked(corner)
+		if corner.dry then
+			Remotes.notify(player, "Shoes are up, but you got no Redline on you that they'd buy. Nobody's coming till you do.")
+			return
+		end
 		Remotes.notify(player, Wanted.covered(corner.spot.Position) and "Shoes are up. That camera sees every sale here, so keep your face covered." or "Shoes are up. Word gets around.")
 	end)
 end
@@ -545,10 +624,21 @@ function Corner.init()
 			local now = os.clock()
 			for _, corner in corners do
 				local owner = corner.owner
-				if owner and now > corner.hotUntil and now > corner.nextAt then
+				local there = owner and Use.alive(owner) and not owner:GetAttribute("Inside") and Use.near(owner, corner.spot, 60)
+				if there then
+					corner.awayAt = nil
+					if corner.selling then
+						checkStock(corner)
+					end
+				elseif owner then -- you walked off: nobody stands around waiting for you
+					corner.awayAt = corner.awayAt or now
+					if #corner.line > 0 and now - corner.awayAt > Config.CornerAwaySeconds then
+						sendHome(corner, pick(BORED))
+					end
+				end
+				if there and corner.selling and not corner.dry and now > corner.hotUntil and now > corner.nextAt then
 					local shoes = Items[corner.kind].Shoes
-					local there = Use.alive(owner) and not owner:GetAttribute("Inside") and Use.near(owner, corner.spot, 60)
-					if there and #corner.line < shoes.Line then
+					if #corner.line < shoes.Line then
 						corner.nextAt = now + rng:NextNumber(shoes.Every[1], shoes.Every[2])
 						task.spawn(newBuyer, corner)
 					end

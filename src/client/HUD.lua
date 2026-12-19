@@ -151,6 +151,34 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
+-- Wanted: small stars over the bars, only while the police want you. Steady red while they can see you,
+-- blinking while they've lost you and are looking around: stay out of sight and they go out one by one (owner, Dec 19).
+local stars = make("Frame", { Name = "Wanted", Size = UDim2.fromOffset(80, 18), BackgroundTransparency = 1, Visible = false }, corner)
+local marks = {}
+for i = 1, 4 do
+	marks[i] = UIKit.icon("star", stars, { Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset((i - 1) * 19, 1) })
+end
+local byTouch = false
+UIKit.onInput(function(touch)
+	byTouch = touch
+end)
+RunService.Heartbeat:Connect(function()
+	local level = player:GetAttribute("Wanted") or 0
+	local on = level > 0 and not player:GetAttribute("Jailed") and not player:GetAttribute("OnDuty")
+	stars.Visible = on
+	if not on then
+		return
+	end
+	local beside = rec.Visible and 126 or 0 -- next to the camera mark when that's up too
+	stars.Position = UDim2.fromOffset(26 + beside, byTouch and 97 or -23)
+	local lost = player:GetAttribute("Searching")
+	local lit = not lost or os.clock() % 0.9 < 0.5
+	for i, mark in marks do
+		mark.ImageColor3 = i <= level and (lost and Color3.fromRGB(222, 206, 190) or Color3.fromRGB(214, 52, 38)) or Color3.fromRGB(60, 54, 50)
+		mark.ImageTransparency = i <= level and (lit and 0.05 or 0.65) or 0.55
+	end
+end)
+
 -- Protected: a small shield on the end of the bar until your first crime; then it cracks and falls away
 -- while you keep playing (owner, Dec 18: no big message, no pause). Client.Phone shows the notice.
 local SAFE, EDGE = Color3.fromRGB(168, 186, 200), Color3.fromRGB(8, 7, 7)

@@ -21,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Street = require(ReplicatedStorage.Shared.Street)
 local Cars = require(script.Parent.Cars)
+local Crowd = require(script.Parent.Crowd)
 local Data = require(script.Parent.Data)
 local Dialog = require(script.Parent.Dialog)
 local Inventory = require(script.Parent.Inventory)
@@ -64,7 +65,8 @@ local function folder()
 end
 
 -- A car from the meet: scenery the devices move (Client.Races). Never a real car.
-local function showCar(cf, tint)
+local GLOW = { Color3.fromRGB(150, 40, 190), Color3.fromRGB(190, 34, 30), Color3.fromRGB(40, 90, 200), Color3.fromRGB(40, 150, 90) }
+local function showCar(cf, tint, lit)
 	local assets = ServerStorage:FindFirstChild("CityAssets")
 	local body = assets and assets:FindFirstChild(pick({ "Car1", "Car3", "Car7", "Car8", "Beater2", "Beater4" }))
 	if not body then
@@ -96,6 +98,22 @@ local function showCar(cf, tint)
 	back.Position = V(0, -p.Size.Y / 2 + 0.4, p.Size.Z / 2 - 1.5)
 	back.Parent = p
 	smoke.Parent = back
+	if lit then -- headlights, and a light under it
+		for _, s in { -1, 1 } do
+			local lamp = Instance.new("Attachment")
+			lamp.Position = V(s * p.Size.X * 0.34, -p.Size.Y * 0.08, -p.Size.Z / 2)
+			lamp.Parent = p
+			local beam = Instance.new("SpotLight")
+			beam.Face, beam.Angle, beam.Range, beam.Brightness, beam.Color = Enum.NormalId.Front, 62, 34, 1.6, Color3.fromRGB(255, 226, 180)
+			beam.Parent = lamp
+		end
+		local under = Instance.new("Attachment")
+		under.Position = V(0, -p.Size.Y / 2 + 0.3, 0)
+		under.Parent = p
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Range, glow.Brightness = pick(GLOW), 10, 1.8
+		glow.Parent = under
+	end
 	m.Parent = folder()
 	return m
 end
@@ -118,7 +136,7 @@ local function start(def)
 	meet = {
 		def = def, path = path, length = length, center = center, first = first,
 		ends = os.clock() + Street.Last, copsAt = rng:NextNumber() < Street.CopOdds and os.clock() + rng:NextNumber(Street.Cops[1], Street.Cops[2]) or nil,
-		people = {}, props = {}, sold = {}, id = HttpService:GenerateGUID(false),
+		props = {}, sold = {}, placed = {}, result = {}, id = HttpService:GenerateGUID(false),
 	}
 	require(script.Parent.Radio).news("Word is there's a takeover going on out at " .. def.Where .. ". You didn't hear it from me.")
 	-- where they run to when it's over: back up the streets around the crossing
@@ -126,9 +144,12 @@ local function start(def)
 	for _, way in { first, -first, first:Cross(V(0, 1, 0)), -first:Cross(V(0, 1, 0)) } do
 		table.insert(away, center + way * 150)
 	end
-	-- the car doing donuts in the middle, and two more parked with their doors open (Client.Races)
-	local donut = showCar(CFrame.new(center) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), pick(Street.Tints))
+	meet.away = away
+	-- the car doing donuts in the middle, and two more parked by it, one with the radio up (Client.Races)
+	local donut = showCar(CFrame.new(center) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), pick(Street.Tints), true)
 	if donut then
+		donut:SetAttribute("Angle", rng:NextNumber(0, 6))
+		meet.donut, meet.showAt = donut, os.clock() + 2
 		donut:SetAttribute("Donut", center)
 		donut:SetAttribute("Radius", 9)
 		CollectionService:AddTag(donut, "MeetCar")
@@ -137,27 +158,23 @@ local function start(def)
 	local side = first:Cross(V(0, 1, 0))
 	for _, s in { -1, 1 } do
 		local spot = center - first * 30 + side * s * 9
-		local parked = showCar(CFrame.lookAt(spot, spot + first), pick(Street.Tints))
+		local parked = showCar(CFrame.lookAt(spot, spot + first), pick(Street.Tints), true)
 		if parked then
+			if s == 1 then
+				parked:SetAttribute("Radio", rng:NextNumber() < 0.8 and 1 or 2)
+				parked:SetAttribute("Running", true)
+				CollectionService:AddTag(parked, "Speaker") -- (Client.Radio)
+			end
+			CollectionService:AddTag(parked, "MeetCar")
 			table.insert(meet.props, parked)
 		end
-	end
-	-- the crowd on the corners, watching
-	for i = 1, Street.Crowd do
-		local a = (i / Street.Crowd) * 2 * math.pi + rng:NextNumber(-0.2, 0.2)
-		local spot = center + V(math.cos(a), 0, math.sin(a)) * rng:NextNumber(19, 24)
-		local person = People.make(spot, rng:NextInteger(1000, 90000), "him")
-		person.corners = away
-		person:face(center)
-		person.model:SetAttribute("Act", pick({ "Arms", "Watch", "Burner", "Arms" }))
-		table.insert(meet.people, person)
 	end
 	-- Memo, by the line (contact key "Chuy"; not Chuy with the gear, Server.Supplier)
 	local spot = center + first * (Street.LINE - 8) + side * 14
 	local chuy = People.make(spot, 4417, "him")
 	chuy.brave, chuy.corners = true, away
 	chuy:face(center + first * Street.LINE)
-	local prompt = Use.prompt(chuy.root, "Talk", "Memo")
+	local prompt = Use.first(Use.prompt(chuy.root, "Talk", "Memo"))
 	prompt.MaxActivationDistance = 9
 	Use.on(prompt, chuy.root, function(player)
 		talk(player)
@@ -187,15 +204,7 @@ local function stop(cops)
 			m.chuy:say(L.Cops)
 		end
 	end
-	for _, person in m.people do
-		if person:alive() then
-			if cops then
-				person:flee(m.center)
-			else
-				person:leave()
-			end
-		end
-	end
+	Crowd.close(m, cops)
 	if m.chuy and m.chuy:alive() then
 		if cops then
 			m.chuy:flee(m.center)
@@ -208,7 +217,16 @@ local function stop(cops)
 			Remotes.Waypoint:FireClient(player, nil, "Race")
 		end
 	end
-	task.delay(cops and 1 or 6, function()
+	-- the cars drive off up the street, one after the other (Client.Races)
+	local after = cops and 0.6 or 5
+	for _, prop in m.props do
+		if prop.Parent and not prop:GetAttribute("Race") then
+			prop:SetAttribute("Way", m.first)
+			prop:SetAttribute("Leave", workspace:GetServerTimeNow() + after)
+			after += cops and 0.7 or 2.5
+		end
+	end
+	task.delay(after + 7, function()
 		for _, prop in m.props do
 			prop:Destroy()
 		end
@@ -219,6 +237,12 @@ end
 local function atWheel(player)
 	local car = Cars.last(player)
 	return car and not car.gone and car.seats[1].who == player and car or nil
+end
+
+-- Talking doesn't work from the driver's seat, so a car parked close by is enough to get in the race.
+local function brought(player)
+	local car = Cars.last(player)
+	return car and not car.gone and meet and ((car.root.Position - meet.center) * FLAT).Magnitude < 170 and car or nil
 end
 
 local function goal(race, player) -- the next corner they have to make, or the finish
@@ -240,6 +264,7 @@ local function settle(race, player, time) -- where they placed, against the meet
 		end
 	end
 	table.insert(race.times, time)
+	meet.placed[player], meet.result[player] = place, place -- they hear about it back at the crossing (Server.Crowd)
 	Remotes.Waypoint:FireClient(player, nil, "Race")
 	local secs = ("%.1f"):format(time)
 	if place <= #Street.Prize then
@@ -289,11 +314,12 @@ local function go(race)
 		table.insert(race.ghosts, { time = m.length / pace + 1.5, car = car }) -- (+1.5: getting up to speed, as Client.Races draws it)
 	end
 	m.chuy:say("Go!")
+	Crowd.roar(m, "Cheer", Street.People.Start, 0.8, m.center + m.first * Street.LINE)
 end
 
 local function line(player)
 	local m = meet
-	if not m or not atWheel(player) then
+	if not m or not brought(player) then
 		return
 	end
 	if m.race and m.race.started then
@@ -304,6 +330,7 @@ local function line(player)
 	if not race then
 		race = { entrants = {}, next = {}, times = {}, at = os.clock() + Street.Lineup }
 		m.race = race
+		Crowd.toLine(m)
 	end
 	race.entrants[player] = true
 	local left = math.max(1, math.floor(race.at - os.clock()))
@@ -351,7 +378,7 @@ function talk(player)
 	end
 	local function open(text, asked)
 		local choices = {}
-		if atWheel(player) then
+		if brought(player) then
 			table.insert(choices, { "race", "I'm in." })
 		end
 		table.insert(choices, { "cans", "Racers need Redline?" })
@@ -372,7 +399,7 @@ function talk(player)
 		end)
 	end
 	Phone.add(player, "Chuy")
-	open(atWheel(player) and pick(L.Hello) or L.NoCar)
+	open(brought(player) and pick(L.Hello) or L.NoCar)
 end
 
 -- Keeping up with it -----------------------------------------------------------------------------------
@@ -391,6 +418,23 @@ local function tick()
 	elseif now > m.ends then
 		stop(false)
 		return
+	end
+	Crowd.tick(m)
+	-- the car in the middle: a run of donuts, then it rests and people talk
+	if m.donut and m.donut.Parent and now > m.showAt then
+		if m.spinning then
+			m.donut:SetAttribute("Angle", (m.donut:GetAttribute("Angle") or 0) + Street.spun(m.spinning, m.spinning))
+			m.donut:SetAttribute("Spin", nil)
+			m.spinning = nil
+			m.showAt = now + rng:NextNumber(Street.Show.Off[1], Street.Show.Off[2])
+			Crowd.roar(m, "Clap", Street.People.Next, 0.5)
+		else
+			m.spinning = rng:NextNumber(Street.Show.On[1], Street.Show.On[2])
+			m.showAt = now + m.spinning
+			m.donut:SetAttribute("SpinFor", m.spinning)
+			m.donut:SetAttribute("Spin", workspace:GetServerTimeNow())
+			Crowd.roar(m, "Cheer", Street.People.Says.Cheer, 0.6, m.center)
+		end
 	end
 	local race = m.race
 	if not race then
@@ -454,8 +498,14 @@ function Races.state() -- for testing
 end
 
 function Races.cleanup(player)
-	if meet and meet.race then
-		meet.race.entrants[player] = nil
+	if meet then
+		meet.placed[player], meet.result[player] = nil, nil
+		if meet.seen then
+			meet.seen[player] = nil
+		end
+		if meet.race then
+			meet.race.entrants[player] = nil
+		end
 	end
 end
 

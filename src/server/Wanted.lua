@@ -25,6 +25,7 @@ local Wanted = {}
 local DAY = Config.DayLengthMinutes * 60
 local seen = {} -- [player] = { at = when somebody last saw them, where = position }
 local lately = {} -- [player] = { [crime] = when }, so one shootout isn't forty crimes
+local hiding = {} -- [player] = { heat, level } when they lost you: it runs down from there
 local changedAt = {} -- [player] = last time new clothes helped
 
 -- Server.Police fills these in.
@@ -170,7 +171,8 @@ function Wanted.drop(player)
 	if data then
 		data.Wanted = nil
 	end
-	seen[player], lately[player] = nil, nil
+	seen[player], lately[player], hiding[player] = nil, nil, nil
+	player:SetAttribute("Searching", nil)
 	player:SetAttribute("Wanted", 0)
 	player:SetAttribute("WantedFor", nil)
 	player:SetAttribute("Spotted", nil)
@@ -181,6 +183,10 @@ function Wanted.saw(player)
 	local root = rootOf(player)
 	if root then
 		seen[player] = { at = os.clock(), where = root.Position }
+		hiding[player] = nil
+		if player:GetAttribute("Searching") then
+			player:SetAttribute("Searching", nil)
+		end
 	end
 end
 
@@ -225,7 +231,8 @@ function Wanted.changed(player)
 		Remotes.notify(player, "New clothes. They're looking for somebody else now.")
 	elseif os.clock() - (changedAt[player] or -999) > 240 then
 		changedAt[player] = os.clock()
-		r.H *= 0.75
+		r.H *= 0.6
+		hiding[player] = nil
 		show(player)
 	end
 end
@@ -235,7 +242,29 @@ function Wanted.setup(player)
 end
 
 function Wanted.cleanup(player)
-	seen[player], lately[player], changedAt[player] = nil, nil, nil
+	seen[player], lately[player], changedAt[player], hiding[player] = nil, nil, nil, nil
+end
+
+-- Nobody can see them: how much heat comes off this second (Law.Search).
+local function cooling(player, r, root, where)
+	local S = Law.Search
+	local from = hiding[player]
+	if not from then
+		from = { heat = r.H, level = math.max(Law.level(r.H), 1) }
+		hiding[player] = from
+	end
+	local rate = from.heat / S.Lose[from.level]
+	if player:GetAttribute("Inside") then
+		rate *= S.Inside
+	elseif root and where then
+		if ((root.Position - where) * Vector3.new(1, 0, 1)).Magnitude > S.Zone[from.level] then
+			rate *= S.Far
+		end
+		if Hoods.district(root.Position) ~= Hoods.district(where) then
+			rate *= S.Hood
+		end
+	end
+	return rate
 end
 
 function Wanted.init()
@@ -268,17 +297,20 @@ function Wanted.init()
 				if r and r.H > 0 then
 					local root = rootOf(player)
 					-- cameras know who they're looking for
-					if root and not player:GetAttribute("Inside") and Wanted.level(player) > 0 and not Looks.masked(player) and r.F and Wanted.camera(root.Position + Vector3.yAxis * 2) then
+					if root and not player:GetAttribute("Inside") and Wanted.level(player) >= Law.Search.Cameras and not Looks.masked(player) and r.F and Wanted.camera(root.Position + Vector3.yAxis * 2) then
 						Wanted.saw(player)
 					end
-					local _, ago = Wanted.last(player)
-					if ago > Law.Forget then
-						local before = Wanted.level(player)
-						r.H = math.max(r.H - Law.Cool * (player:GetAttribute("Inside") and 1.5 or 1), 0)
+					local where, ago = Wanted.last(player)
+					local before = Wanted.level(player)
+					if ago > Law.Search.Grace[math.max(before, 1)] and not player:GetAttribute("Cuffed") then
+						r.H = math.max(r.H - cooling(player, r, root, where), 0)
 						if before > 0 and Law.level(r.H) == 0 then
 							Wanted.drop(player)
-							Remotes.notify(player, "The police stopped looking for you.")
+							Remotes.notify(player, "You lost them. Nobody's looking for you now.")
 						else
+							if before > 0 and not player:GetAttribute("Searching") then
+								player:SetAttribute("Searching", true) -- (Client.HUD: the stars blink)
+							end
 							show(player)
 						end
 					end

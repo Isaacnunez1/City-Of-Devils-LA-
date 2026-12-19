@@ -173,6 +173,7 @@ local SITES = { -- name, what it says it is, address
 	{ "Night Shift", "Work nobody posts on the wall", "nshft0c5hq3r8uavd62pje.onion" },
 	{ "Paperless", "Plates, keys, things with no receipt", "pprls91xw7tgk4mzs5bf8o.onion" },
 }
+local away = false -- on a site, not on the browser's own page
 local trip = 0 -- going somewhere else stops whatever was loading
 local home
 local function leave()
@@ -183,6 +184,7 @@ end
 local function visit(site)
 	leave()
 	trip += 1
+	away = true
 	local mine = trip
 	UIKit.clear(screen)
 	where.Text = "http://" .. site[3]
@@ -209,6 +211,7 @@ local function visit(site)
 	end)
 end
 function home()
+	away = false
 	leave()
 	trip += 1
 	UIKit.clear(screen)
@@ -230,6 +233,7 @@ function home()
 end
 local RELAYS = { "Guard relay, Reykjavik", "Middle relay, Bucharest", "Exit relay, somewhere" }
 function connect()
+	away = false
 	leave()
 	trip += 1
 	local mine = trip
@@ -256,6 +260,13 @@ function connect()
 			home()
 		end
 	end)
+end
+function under.back()
+	if not away then
+		return false
+	end
+	home()
+	return true
 end
 reload.Activated:Connect(function()
 	connect()
