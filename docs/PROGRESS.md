@@ -145,6 +145,51 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 ---
 
+## Round 151 (Dec 18, 2026): full playthrough and bug fixes
+You asked for a playthrough of everything, looking for bugs and for things that don't make sense. I played it the way a player would (walking up, pressing E, holding keys, talking through the menus), not just by calling code. Six fix commits ("Playthrough fixes 1" to "6").
+
+**Fixed**
+- **Corner sales blocked by parked cars.** A curb car's window prompt took the E key from the buyer standing next to it, so you couldn't sell. People you deal with (buyers, Beto and his clients, Ozzie, Fausto, Hollis, Teo, Chato, Silvio, Nando, Lefty, job bosses, shop owners, workers) now win the E key over cars and doors next to them, but only while you're looking their way: turn to your car and the car gets the key.
+- **Searching a body next to a car** opened the car's trunk instead.
+- **The Industrial Cracker** could be placed in a house; it's warehouse-only, as its note says. Nothing warehouse-only can go on the street either.
+- **Selling drums to Ozzie** didn't count as a crime; now it does, like every other Redline sale.
+- **Police never came to crimes outside The Flats** once every city cop was out on his beat. Now one cop nobody can see leaves his corner.
+- **Police, buyers and clients called somewhere outside The Flats** appeared at a random Flats corner about 1,000 studs away. They now come from somewhere nearby, out of sight.
+- **Eating a plate, wings or dumplings** threw an error.
+- **The talk box showed only 5 choices**; it now shows up to 8.
+- **Fausto's alley and Chato** were on the map before anyone told you where they were.
+- **Raw and blended Redline** didn't count as illegal in a search.
+- **Booked in after lights out**, you could miss the count; the officer now walks you to your bunk.
+- **Leaving jail could leave you frozen** (couldn't walk or drive) if something went wrong during the arrest. Leaving now always takes the cuffs off and unfreezes you.
+- **Your note: the stolen car's window and wires.** The "broken glass" was made of tiny glass pieces that glowed into white squares under the streetlights, and a flat black patch that never fit the window's slanted shape. Now it's a thin row of dull grey crumbs along the bottom of the frame, glass on the seat, and glass on the road where it happened. The hotwire wires were up on the dash, showing through the windshield. They're now measured from the driver's seat and hang low under the wheel in every car, in dull colours. Checked on the Beater, the Pickup and the Sedan.
+- **Machines:** with blend in the drum filler, pressing E while holding cans said "You need a blend, raw Redline or cans". It now says "It's still got redline blend in it. One kind at a time."
+- **Jail:** a shakedown could pick someone still being booked. It now skips anyone being booked, in the hole, at the hospital or at a visit.
+
+**Tested and working**
+- **Redline, start to finish, in a rented house:** rented at the door, placed all six machines, then soil, seeds, watering, pods (92 octane) → press (12 resin) → Boiler Still (12 raw, 97) → mixing drum with additive and booster jugs (108) → 6 cans → drum filler over three trips → a full 108-octane drum on the hand truck. Selling drums to Ozzie (3 drums, $11,250) was tested earlier in this round.
+- **A raid on that house:** the warrant, the team at the door, "hands up", taser, cuffs, booking. All six machines and the drum were taken, the house was sealed for about 20 minutes, and the sentence was 30 minutes.
+- **The rest:**
+  - Fausto's hand-off in the alley: 4 cans at 95 octane paid $828, dirty.
+  - The ATM: deposit, withdraw, the log, and the $10,000-a-week cap on dirty cash, which hands back the extra.
+  - Silvio's coins: bought through his menus, then sold half in the Wallet for $399, clean.
+  - Wild thorn on The Hills: 2 pods at 75 octane.
+  - Crews: making one, choosing the tag, wearing it on clothes, taking a block, tagging a wall (it shows "ECHO" in ochre).
+  - The street meet: donut car, smoke, crowd.
+  - Side jobs.
+  - Gun-running buyers, the safe heist, stealing and hotwiring a car, the dealer and the gun, arrest → jail, riot → lockdown, the hole, the laundry truck, the infirmary, the ER, death and looting a body.
+
+**Things that are by design but you might trip over**
+- **Cash weighs something** (a pound per $1,000), so a big payout from Ozzie or a heist can make you slow until you bank it. Same with machines: a mixing drum (24 lb) plus a pocket of cash can be too much, so you carry machines in one at a time.
+- **Ray, the people on the sidewalk and Chuy** don't win the E key over cars, on purpose: they stand by the lot and the street, and you need to get into cars there.
+- **Placing a machine on top of a house's own furniture** is refused (the ghost turns red).
+- **Planters dry out** between waterings (every 2 minutes or so); a dry plant still grows, at a quarter of the speed.
+
+**Still to test with two players**
+- Corner sales and the E key when two people stand at the same buyer.
+- Carjacking a player.
+- A raid while a crewmate is inside.
+- Gigs and tips between two crews.
+
 ## Round 150 (Dec 18, 2026): crew logos on clothes
 
 **What I did**
