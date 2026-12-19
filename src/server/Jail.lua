@@ -1048,6 +1048,16 @@ local function finishBooking(player, byClerk)
 			speaker("Pruitt", player)(pick(B.Done):format(sentence))
 		end
 	end)
+	task.delay(byClerk and 7 or 5.5, function() -- booked in after lights out (or in a count): new, no phone, no idea
+		-- where their bunk is, so the officer takes them, or they'd miss the count for it
+		if of(player) and shut() and not player:GetAttribute("InHole") and not player:GetAttribute("Downed") then
+			speaker("Pruitt", player)(B.LightsOut)
+			task.wait(1.5)
+			if of(player) and shut() then
+				move(player, cell(player))
+			end
+		end
+	end)
 	Remotes.notify(player, County.Name .. ": " .. sentence .. ".")
 	if Jail.onEnter then -- (Server.Inside: who already knows you)
 		task.delay(6, Jail.onEnter, player, jail)

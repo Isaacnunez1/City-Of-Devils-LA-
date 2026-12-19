@@ -327,6 +327,43 @@ function Person:say(text)
 	end
 end
 
+-- Open ground around a place with no corners of its own (the Belt, the port, the desert): somewhere a
+-- body fits, about as high as the place, as far from every player as it can get. nil if there's none.
+local OPEN = RaycastParams.new()
+OPEN.FilterType = Enum.RaycastFilterType.Exclude
+local ROOM = OverlapParams.new()
+ROOM.FilterType = Enum.RaycastFilterType.Exclude
+local function openGround(near, least, most)
+	local skip = { folder }
+	for _, player in Players:GetPlayers() do
+		table.insert(skip, player.Character)
+	end
+	local cars = workspace:FindFirstChild("Cars")
+	if cars then
+		table.insert(skip, cars)
+	end
+	OPEN.FilterDescendantsInstances, ROOM.FilterDescendantsInstances = skip, skip
+	local best, bestScore
+	for _ = 1, 28 do
+		local angle, away = rng:NextNumber(0, math.pi * 2), rng:NextNumber(least, math.min(most, least + 140))
+		local top = Vector3.new(near.X + math.cos(angle) * away, near.Y + 40, near.Z + math.sin(angle) * away)
+		local hit = workspace:Raycast(top, Vector3.new(0, -90, 0), OPEN)
+		if hit and hit.Normal.Y > 0.8 and math.abs(hit.Position.Y - near.Y) < 9 and #workspace:GetPartBoundsInBox(CFrame.new(hit.Position + Vector3.new(0, 3.2, 0)), Vector3.new(2.6, 5, 2.6), ROOM) == 0 then
+			local score = rng:NextNumber(0, 30)
+			for _, player in Players:GetPlayers() do
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root then
+					score += math.min((root.Position - hit.Position).Magnitude, 160)
+				end
+			end
+			if not bestScore or score > bestScore then
+				best, bestScore = hit.Position, score
+			end
+		end
+	end
+	return best
+end
+
 -- A corner nobody can watch them appear on.
 function People.hiddenCorner(near, least, most, list) -- list = other corners (Server.Strollers)
 	list = list or CORNERS
@@ -346,7 +383,23 @@ function People.hiddenCorner(near, least, most, list) -- list = other corners (S
 			end
 		end
 	end
-	return best or list[rng:NextInteger(1, #list)]
+	if best then
+		return best
+	end
+	-- no corner near enough (somewhere outside the streets these corners are on): open ground right there,
+	-- or else the closest corner. Never a random one across the map: they'd walk a thousand studs.
+	local open = openGround(near, least, most)
+	if open then
+		return open
+	end
+	local closest, how
+	for _, corner in list do
+		local away = (corner - near).Magnitude
+		if not how or away < how then
+			closest, how = corner, away
+		end
+	end
+	return closest or near
 end
 
 -- Walks off somewhere and is gone.

@@ -244,6 +244,7 @@ local function createBody(player, character, carried, lastPosition, life)
 	prompt.RequiresLineOfSight = false
 	prompt.Style = Enum.ProximityPromptStyle.Custom
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt:AddTag("FirstPrompt") -- a body next to a parked car: searching it wins E over the car's trunk and windows (Client.Prompts)
 	prompt.Parent = part
 	prompt.Triggered:Connect(function(looter)
 		if not bodies[id] or not lootRange(looter, body) then

@@ -669,6 +669,7 @@ return {
 		Easy = "You gave up, so they went easy.",
 		Done = { "%s. Block's through that door.", "%s. Through the door, find a bunk, keep your head down." },
 		Hurry = "Hey. Don't walk off on me. Fine. Put this on and go.",
+		LightsOut = "It's lights out, so you don't get the tour. Come on, I'll walk you to your bunk.",
 		Wait = 75, -- seconds before they stop waiting on you and just hand you the uniform
 	},
 	Release = {
