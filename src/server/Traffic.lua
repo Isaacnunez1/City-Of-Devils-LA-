@@ -61,6 +61,29 @@ local function beyond(ix, iz, way) -- the next crossing that way, if there is on
 	return ROADS[ix] and ROADS[iz] and ix, iz
 end
 
+-- Lalo's first bay (owner, Dec 19): somebody turns in off Rust St, has it looked at, backs out again.
+-- Never while there's any other car in it or in front of it.
+local G = {
+	lane = V3(-215.4, 0, -141), bend = V3(-215.4, 0, -124), curb = V3(-232, 0, -123.4), door = V3(-241, 0, -121.5), bay = V3(-257, 0, -121.2),
+	wait = V3(-243.6, 0.6, -130.6), face = V3(-250.5, 0.6, -131.2), away = V3(-215.4, 0, -145),
+}
+local function inGarage(position, deep) -- deep = in the bay itself
+	return position.X > -277 and position.X < (deep and -246 or -224) and position.Z > -129.5 and position.Z < -112.5
+end
+local function garageFree(d)
+	for _, car in Cars.all do
+		if car ~= d.car and not car.gone and inGarage(car.root.Position) then
+			return false
+		end
+	end
+	for _, other in drivers do
+		if other ~= d and other.goal and other.goal.garage then
+			return false
+		end
+	end
+	return true
+end
+
 local function watcher(position) -- how far the nearest player is
 	local near = math.huge
 	for _, player in Players:GetPlayers() do
@@ -115,6 +138,25 @@ local function plan(ix, iz, way, goal)
 end
 
 -- A curb with room to pull in: nothing around it, and not right at a corner.
+local ways = nil -- the driveways (DrivewayBuilder): nobody parks in front of one
+local function driveway(spot)
+	if not ways then
+		ways = {}
+		local stage = workspace.City:FindFirstChild("Driveways")
+		for _, m in stage and stage:GetChildren() or {} do
+			local cf, size = m:GetBoundingBox()
+			table.insert(ways, { cf.Position, math.abs((cf:VectorToWorldSpace(size) * FLAT):Dot(V3(1, 0, 0))), math.abs((cf:VectorToWorldSpace(size) * FLAT):Dot(V3(0, 0, 1))) })
+		end
+	end
+	for _, way in ways do
+		local off = spot.p - way[1]
+		local along = spot.way % 2 == 0
+		if math.abs(along and off.X or off.Z) < 18 and math.abs(along and off.Z or off.X) < (along and way[3] or way[2]) / 2 + 8 then
+			return true
+		end
+	end
+	return false
+end
 local function curbNear(near, kind)
 	local def = Motors.Kinds[kind]
 	local params = OverlapParams.new()
@@ -140,7 +182,7 @@ local function curbNear(near, kind)
 		for _, d in drivers do
 			taken = taken or d.goal ~= nil and (d.goal.p - spot.p).Magnitude < 40
 		end
-		if not taken then
+		if not taken and not driveway(spot) then
 			local cf = CFrame.lookAlong(spot.p, WAYS[spot.way]) * CFrame.new(0, 3.6, 1)
 			if #workspace:GetPartBoundsInBox(cf, V3(def.Low[1] + 0.8, 5, 35), params) == 0 then
 				return spot
@@ -232,6 +274,22 @@ local function onward(d)
 	d.ix, d.iz, d.way = nx, nz, way
 	local finish = lane(crossing(nx, nz), way, -HALF, off)
 	if d.goal and #d.turns == 0 and d.goal.ix == nx and d.goal.iz == nz and d.goal.way == way then -- this is the street: pull in
+		if d.goal.garage then -- off the street and into the bay
+			straight(d, b, G.lane)
+			d.points[#d.points].garage = true -- one last look: is it still empty?
+			for i = 1, 8 do
+				local t = i / 8
+				add(d, G.lane:Lerp(G.bend, t):Lerp(G.bend:Lerp(G.curb, t), t), 8)
+			end
+			straight(d, G.curb, G.door)
+			straight(d, G.door, G.bay)
+			for i = #d.points - 8, #d.points do
+				d.points[i].v = 7
+			end
+			d.points[#d.points].last = true
+			d.ending = true
+			return
+		end
 		local spot, right = d.goal.p, WAYS[(way + 1) % 4] * (PARKED - LANE)
 		straight(d, b, spot - right - WAYS[way] * 25)
 		for i = 1, 8 do
@@ -442,8 +500,68 @@ local function goAround(d, thing)
 	end
 end
 
+-- Backwards out of Lalo's bay, tail up the street, then on south like everybody else.
+local function backOut(d)
+	local from = d.car.root.Position * FLAT
+	d.points, d.at, d.ending, d.goal, d.what, d.arrived = {}, 1, nil, nil, nil, nil
+	if from.X < G.door.X then
+		straight(d, from, G.door)
+		from = G.door
+	end
+	if from.X < G.curb.X then
+		straight(d, from, G.curb)
+		from = G.curb
+	end
+	local bend = V3(G.away.X, 0, from.Z - 1)
+	local finish = bend - V3(0, 0, 17)
+	for i = 1, 8 do
+		local t = i / 8
+		add(d, from:Lerp(bend, t):Lerp(bend:Lerp(finish, t), t))
+	end
+	d.reverse, d.waited = true, 0
+end
+local function backing(d)
+	local car = d.car
+	local position = car.root.Position
+	if ((d.points[#d.points].p - position) * FLAT).Magnitude < 3.5 or d.at == #d.points then
+		d.reverse = nil
+		d.ix, d.iz, d.way = 1, 2, 2
+		d.points, d.at = {}, 1
+		straight(d, position * FLAT, lane(crossing(1, 2), 2, -HALF))
+		return
+	end
+	local gap = room(d, 16)
+	local blocked = gap < 4
+	if position.X < -238 then -- still inside: let the street go by first
+		for _, thing in things do
+			local off = thing[1] - V3(-215.4, 0, -136)
+			if thing[4] ~= car and math.abs(off.X) < 7 and off.Z < 14 and off.Z > -24 - math.max(thing[3].Z, 0) * 2.2 then
+				blocked = true
+			end
+		end
+	end
+	d.waited = blocked and d.waited + 0.1 or 0
+	if d.waited > 12 then
+		honk(d)
+	end
+	if d.waited > 40 then -- somebody left a car across the driveway for good
+		d.waited = 0
+		slip(d)
+		d.ignore, d.ignoreTill = select(2, room(d, 16)), os.clock() + 6
+		d.ignore = d.ignore and d.ignore[4]
+	end
+	d.want, d.stuck, d.lost, d.off = blocked and 0 or 5.5, 0, 0, false
+	if os.clock() < (d.frozen or 0) then
+		d.want = 0
+	end
+end
+
 -- Ten times a second: how fast they want to go right now.
 local function think(d)
+	if d.reverse then
+		backing(d)
+		return
+	end
 	local car, now = d.car, os.clock()
 	local speed = math.max(car.root.AssemblyLinearVelocity:Dot(car.root.CFrame.LookVector), 0)
 	local position = car.root.Position
@@ -462,6 +580,15 @@ local function think(d)
 		last = point.p
 		if long > 80 then
 			break
+		end
+		if point.garage and long < 14 and d.goal then
+			if garageFree(d) then
+				point.garage = nil
+			else -- somebody's in there after all: drive on
+				d.points, d.at, d.ending, d.goal, d.what, d.trips = {}, 1, nil, nil, nil, 3
+				straight(d, position * FLAT, lane(crossing(d.ix, d.iz), d.way, -HALF))
+				break
+			end
 		end
 		want = math.min(want, math.sqrt(math.min(point.v * (rushing and not d.police and 1.35 or 1), 999) ^ 2 + 2 * brake * math.max(long - 3, 0)))
 		if point.gate then
@@ -513,6 +640,10 @@ local function think(d)
 	end
 	if not thing or speed > 3 or waiting then
 		d.stuck = math.max(d.stuck - 0.2, 0)
+	end
+	if d.goal and d.goal.garage and d.stuck > 5 and position.X < -221 then -- somebody's in the way in there: never mind
+		backOut(d)
+		return
 	end
 	d.lost = (speed < 1 and not waiting and not thing or car.root.CFrame.UpVector.Y < 0.4 or d.off) and d.lost + 0.1 or 0
 	if d.lost > 1.5 and now > (d.shookAt or 0) + 3.5 then
@@ -575,7 +706,10 @@ local function steer(d, dt)
 	local turn = math.clamp(angle / most, -1, 1)
 	local err = d.want - speed
 	local go, hand = 0, false
-	if d.want < 0.6 and speed < 2.5 then
+	if d.reverse then
+		hand = d.want < 0.6
+		go = not hand and math.clamp((-d.want - speed) / 5, -0.7, 0.4) or 0
+	elseif d.want < 0.6 and speed < 2.5 then
 		hand = true
 	elseif err > 0 then
 		go = math.clamp(err / 5, 0, 1) * ((os.clock() < d.panic or d.siren) and 1 or 0.62)
@@ -615,7 +749,7 @@ local function start(d)
 	end
 	Chassis.ignore(d.chassis, ignore)
 	d.points, d.at, d.want, d.stuck, d.lost, d.off = {}, 1, 0, 0, 0, false
-	d.arrived, d.ending, d.goal, d.what, d.ignore = nil, nil, nil, nil, nil
+	d.arrived, d.ending, d.goal, d.what, d.ignore, d.reverse = nil, nil, nil, nil, nil, nil
 	d.turns, d.trips, d.cruise = {}, rng:NextInteger(2, 5), rng:NextNumber(T.Cruise[1], T.Cruise[2])
 	car.root.Anchored = false
 	car.root:SetNetworkOwner(nil)
@@ -683,8 +817,13 @@ local function visit(d)
 			if what.look then
 				person:face(what.look)
 			end
-			person.model:SetAttribute("Act", what.kind == "walk" and pick({ "Phone", "Arms", "Phone" }) or nil)
-			wait(12, 32)
+			person.model:SetAttribute("Act", (what.kind == "walk" or what.kind == "garage") and pick({ "Phone", "Arms", "Phone" }) or nil)
+			if what.kind == "garage" then
+				task.spawn(Traffic.onGarage, car, person)
+				wait(Motors.Lalo.Stay[1], Motors.Lalo.Stay[2])
+			else
+				wait(12, 32)
+			end
 			person.model:SetAttribute("Act", nil)
 		end
 	end
@@ -737,6 +876,12 @@ local function visit(d)
 	local spot = d.goal
 	start(d)
 	Remotes.WorldSound:FireAllClients("Ignition", car.root.Position)
+	if spot.garage then
+		backOut(d)
+		task.wait(1.2)
+		d.driving = not car.gone
+		return
+	end
 	d.ix, d.iz, d.way = spot.ix, spot.iz, spot.way
 	local ahead, right = WAYS[d.way], WAYS[(d.way + 1) % 4] * (PARKED - LANE)
 	local from = car.root.Position * FLAT
@@ -1040,6 +1185,29 @@ local function join(police, near, kind, tint) -- kind and tint: a set one (Serve
 end
 Traffic.join, Traffic.start, Traffic.stop, Traffic.forget, Traffic.taken, Traffic.hop = join, start, stop, forget, taken, hop
 Traffic.drivers, Traffic.driverOf = drivers, driverOf
+Traffic.onGarage = function() end -- (car, person): somebody's car is in Lalo's first bay (Server.Mechanic)
+function Traffic.inGarage(car)
+	return inGarage(car.root.Position, true)
+end
+-- Whoever gets there soonest goes to Lalo. Also a test hook.
+function Traffic.customer()
+	local best, turns
+	for _, d in drivers do
+		local car = d.car
+		if d.driving and not d.police and not d.armored and not d.goal and not d.ending and not d.reverse and not car.gone and not car.heist and not car.def.Heavy and car.def.Low[3] < 19 and car.def.Low[1] < 8.5 then
+			local way = plan(d.ix, d.iz, d.way, { ix = 1, iz = 2, way = 2 })
+			if #way > 0 and (not turns or #way < #turns) and garageFree(d) then
+				best, turns = d, way
+			end
+		end
+	end
+	if best then
+		best.goal = { p = G.lane, ix = 1, iz = 2, way = 2, garage = true }
+		best.what = { kind = "garage", pos = G.wait, look = G.face }
+		best.turns = turns
+	end
+	return best and best.kind
+end
 Traffic.onQuit = function() end -- (d) a police car that can't go on (Server.Patrol)
 
 function Traffic.count() -- for testing from Studio
@@ -1101,6 +1269,15 @@ function Traffic.init()
 			if d.driving and #d.points > 0 and not d.car.gone then
 				steer(d, dt)
 			end
+		end
+	end)
+	task.spawn(function() -- Lalo's customers, while somebody's around to see them
+		while true do
+			task.wait(rng:NextNumber(Motors.Lalo.Every[1], Motors.Lalo.Every[2]))
+			while watcher(G.bay) > 230 do
+				task.wait(5)
+			end
+			Traffic.customer()
 		end
 	end)
 	task.spawn(function()

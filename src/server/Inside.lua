@@ -1,9 +1,13 @@
 --[[
 	Inside: the people in County and where you stand with them (County.Inside is the data).
-	- Groups: three made-up groups by where in the city you're from, each with a shot-caller and a
-	  table in the chow hall (Chow spot attribute Table; Server.Jail seats their people there).
-	  Talking to a shot-caller: ask to eat at their table (needs Inside.Join respect), do their
-	  favor, or their usual business. Sitting at a table that isn't yours gets you told off.
+	- Groups: five made-up groups, one per part of the city, each with a shot-caller and a table in the
+	  chow hall (Chow spot attribute Table; Server.Jail seats their people there). You're with your own
+	  from the minute you walk in: where your crew holds the most blocks, or where you rent (homeOf).
+	  One of them comes up and says so. Sitting at somebody else's table gets you told off.
+	- The ladder (data.Inside.Rank 1 to 4, Work = jobs done; County.Inside.Ladder): the shot-caller
+	  gives you somebody to put on the floor (jail.Task), right hands get somebody to walk with them,
+	  and you take his seat one on one (duel). As the shot-caller you send people, squash beef and get
+	  dues. What fights around you is Server.Block.
 	- Respect (data.Inside.Respect, player attribute Respect, never on screen): Jail.respect from
 	  yard games, the tables, jobs, fights (Brawl.onKnock), favors. What you earn in a stay is kept
 	  in data.Jail.Earned; part of it goes to your street reputation when you walk out.
@@ -27,6 +31,8 @@ local Remotes = require(script.Parent.Remotes)
 local Reputation = require(script.Parent.Reputation)
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
 local Orgs = require(script.Parent.Orgs)
+local Property = require(script.Parent.Property)
+local Territory = require(script.Parent.Territory)
 local War = require(script.Parent.War)
 
 local I = County.Inside
@@ -73,6 +79,23 @@ local function groupOf(key) -- the group an inmate belongs to, and whether they 
 	return nil
 end
 
+local function oneOf(key)
+	for _, one in Jail.crowd do
+		if one.who.Key == key and one.person:alive() then
+			return one
+		end
+	end
+	return nil
+end
+
+local function bossOf(gk)
+	return oneOf(I.Groups[gk].Boss)
+end
+
+local function rootOf(player)
+	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+end
+
 local function show(player)
 	local s = mine(player)
 	if not s then
@@ -80,9 +103,28 @@ local function show(player)
 	end
 	player:SetAttribute("Respect", math.floor(s.Respect))
 	player:SetAttribute("InsideGroup", s.Group)
+	player:SetAttribute("InsideRank", s.Rank or 1)
 	for boss in I.Favors do
 		player:SetAttribute("Number" .. boss, s.Numbers[boss] or nil)
 	end
+end
+
+-- Up the ladder, when there's enough respect and work for the next step (the last one is a fight).
+local function climb(player)
+	local s = mine(player)
+	local jail = Jail.inside(player)
+	local rank = s and s.Rank or 1
+	local step = I.Ladder[rank + 1]
+	if not jail or not s.Group or rank >= 3 or s.Respect < step.Respect or (s.Work or 0) < step.Work then
+		return
+	end
+	s.Rank = rank + 1
+	show(player)
+	local boss = bossOf(s.Group)
+	if boss and boss.person:alive() then
+		boss.person:say(step.Says)
+	end
+	Remotes.notify(player, ("You're %s now."):format(step.Name))
 end
 
 function Inside.add(player, amount, why)
@@ -101,14 +143,30 @@ function Inside.add(player, amount, why)
 	if after ~= before and amount > 0 then
 		Remotes.notify(player, L.Level:format(after))
 	end
+	climb(player)
 end
 Jail.onRespect = Inside.add
 
--- Where a player is from: the district of the first place they rent with a door on the map.
+-- Where a player is from: the district where their crew holds the most blocks, or else the one with the
+-- first place they rent, or else the Flats.
 local function homeOf(player)
-	local ok, Property = pcall(require, script.Parent.Property)
-	if not ok then
-		return nil
+	local org = Orgs.of(player)
+	if org then
+		local count, best, most = {}, nil, 0
+		for _, block in Hoods.all() do
+			if Territory.owner(block.name) == org then
+				local group = I.From[block.district]
+				if group then
+					count[group] = (count[group] or 0) + 1
+					if count[group] > most then
+						best, most = group, count[group]
+					end
+				end
+			end
+		end
+		if best then
+			return best
+		end
 	end
 	for _, place in Property.placesOf(player) do
 		local door = place.door
@@ -119,8 +177,9 @@ local function homeOf(player)
 			end
 		end
 	end
-	return nil
+	return "Flats"
 end
+Jail.homeGroup = homeOf
 
 -- A shot-caller's favor: asked once, then done when you come back with it.
 local function favor(player, one, say, boss)
@@ -157,16 +216,159 @@ local function favor(player, one, say, boss)
 	task.delay(3, Remotes.notify, player, f.Number)
 end
 
+-- Somebody from another table to put on the floor: never their shot-caller.
+local function task_(player, boss, say)
+	local s, jail = mine(player), Jail.inside(player)
+	if jail.Task then
+		say(L.Still:format(jail.Task.Name, I.Groups[jail.Task.Group].Name))
+		return
+	end
+	local war = Jail.war and Jail.war()
+	local choices = {}
+	for gk, g in I.Groups do
+		if gk ~= s.Group then
+			for _, key in g.Members do
+				if oneOf(key) then
+					local weight = war and (war[1] == s.Group and war[2] == gk or war[2] == s.Group and war[1] == gk) and 4 or 1
+					for _ = 1, weight do
+						table.insert(choices, { key, gk })
+					end
+				end
+			end
+		end
+	end
+	if #choices == 0 then
+		return
+	end
+	local who = pick(choices)
+	local one = oneOf(who[1])
+	jail.Task = { Key = who[1], Group = who[2], Name = one.who.Name }
+	say(pick(L.Tasks):format(one.who.Name, I.Groups[who[2]].Name))
+	task.delay(2, Remotes.notify, player, L.Task:format(boss.who.Name, one.who.Name, I.Groups[who[2]].Name))
+end
+
+-- For the top seat: one on one, and nobody else is in it (model attribute Duel: the COs look away).
+local duels = {} -- [player] = the one they're fighting
+local function duel(player, one, say)
+	local jail = Jail.inside(player)
+	if jail.Dueled then
+		say(L.DuelNo)
+		return
+	end
+	jail.Dueled = true
+	say(pick(L.DuelYes))
+	one.borrowed, one.until_ = true, os.clock() + 3600
+	duels[player] = one
+	one.person.model:SetAttribute("Duel", true)
+	local stop = os.clock() + I.Duel.Seconds
+	task.wait(1.6)
+	while duels[player] == one and os.clock() < stop and one.person:alive() and Jail.inside(player) do
+		Brawl.fight(one.person, player)
+		task.wait(0.6)
+	end
+	duels[player] = nil
+	if one.person:alive() then
+		one.person.model:SetAttribute("Duel", nil)
+		one.person.model:SetAttribute("Fists", nil)
+		one.person:hold(false)
+	end
+	Jail.giveBack(one)
+end
+
+-- Your own people: what you can ask for goes up with where you stand.
+local function ours(player, one, say, plain, boss)
+	local s, jail = mine(player), Jail.inside(player)
+	local rank = s.Rank or 1
+	local key = one.who.Key
+	local choices = {}
+	if rank == 4 then
+		if Jail.walkWith then
+			table.insert(choices, { "walk", "\"" .. L.WalkAsk .. "\"" })
+		end
+		if Jail.send then
+			local n = 0
+			for gk, g in I.Groups do
+				if gk ~= s.Group and n < 2 and (jail.Beef and (jail.Beef[gk] or 0) > 0 or Jail.atWar and Jail.atWar(s.Group, gk)) then
+					n += 1
+					table.insert(choices, { "send|" .. gk, "\"" .. L.Send:format(g.Name) .. "\"" })
+				end
+			end
+		end
+		table.insert(choices, { "peace", "\"" .. L.Peace .. "\"" })
+		table.insert(choices, { "dues", "\"" .. L.DuesAsk .. "\"" })
+	else
+		if boss then
+			table.insert(choices, { "work", "\"" .. L.Work .. "\"" })
+			if rank == 3 and s.Respect >= I.Ladder[4].Respect then
+				table.insert(choices, { "duel", "\"" .. L.Duel .. "\"" })
+			end
+		end
+		if rank == 3 and not boss and Jail.walkWith then
+			table.insert(choices, { "walk", "\"" .. L.WalkAsk .. "\"" })
+		end
+	end
+	if I.Favors[key] and not s.Numbers[key] then
+		table.insert(choices, { "favor", "\"" .. L.Need .. "\"" })
+	end
+	if #choices == 0 then
+		if rng:NextNumber() < 0.5 then
+			return false
+		end
+		say(pick(L.Brother))
+		return true
+	end
+	table.insert(choices, { "plain", L.Business })
+	table.insert(choices, { "leave", "Walk away" })
+	Dialog.open(player, one.person.root, one.who.Name, pick(rank == 4 and L.Boss4 or L.Brother), choices, function(picked)
+		if Jail.inside(player) ~= jail or not one.person:alive() then
+			return
+		end
+		if picked == "plain" then
+			plain()
+		elseif picked == "favor" then
+			favor(player, one, say, key)
+		elseif picked == "work" then
+			task_(player, one, say)
+		elseif picked == "duel" then
+			task.spawn(duel, player, one, say)
+		elseif picked == "walk" then
+			say(pick(L.WalkYes))
+			Jail.walkWith(player, one)
+		elseif picked == "peace" then
+			say(L.PeaceYes)
+			jail.Beef, jail.Hit = nil, nil
+			if Jail.calm then
+				Jail.calm(s.Group)
+			end
+		elseif picked == "dues" then
+			local phase = Jail.now()
+			if jail.Dues == phase then
+				say(L.DuesNo)
+			else
+				jail.Dues = phase
+				say(L.DuesYes)
+				Inventory.addGoods(player, I.Dues.Item, I.Dues.Count)
+				Remotes.notify(player, "Got " .. I.Dues.Count .. " " .. Items[I.Dues.Item].Name:lower() .. ".")
+			end
+		elseif picked:sub(1, 5) == "send|" and I.Groups[picked:sub(6)] then
+			say(L.SendYes)
+			Jail.send(s.Group, picked:sub(6), one)
+		end
+	end)
+	return true
+end
+
 Jail.onTalk = function(player, one, say, plain)
 	local gk, g, boss = groupOf(one.who.Key)
 	local s = mine(player)
 	if not gk or not s then
 		return false
 	end
+	if s.Group == gk then
+		return ours(player, one, say, plain, boss)
+	end
 	if not boss then -- one of theirs
-		if s.Group == gk then
-			say(pick(L.Brother))
-		elseif s.Respect >= I.Levels[3][1] and rng:NextNumber() < 0.4 then
+		if s.Respect >= I.Levels[3][1] and rng:NextNumber() < 0.4 then
 			say(L.Respected)
 		elseif s.Respect >= I.Levels[2][1] and rng:NextNumber() < 0.3 then
 			say(L.Known)
@@ -176,16 +378,12 @@ Jail.onTalk = function(player, one, say, plain)
 		return true
 	end
 	local choices = {}
-	if s.Group ~= gk then
-		table.insert(choices, { "join", "\"" .. L.Ask .. "\"" })
-	end
 	if I.Favors[one.who.Key] and not s.Numbers[one.who.Key] then
 		table.insert(choices, { "favor", "\"" .. L.Need .. "\"" })
 	end
 	table.insert(choices, { "plain", L.Business })
 	table.insert(choices, { "leave", "Walk away" })
-	local line = s.Group == gk and pick(L.Brother) or L.Boss:format(g.Name)
-	Dialog.open(player, one.person.root, one.who.Name, line, choices, function(key)
+	Dialog.open(player, one.person.root, one.who.Name, L.Boss:format(g.Name), choices, function(key)
 		if not Jail.inside(player) then
 			return
 		end
@@ -193,19 +391,76 @@ Jail.onTalk = function(player, one, say, plain)
 			plain()
 		elseif key == "favor" then
 			favor(player, one, say, one.who.Key)
-		elseif key == "join" then
-			if s.Group and s.Group ~= gk then
-				say(L.Other:format(I.Groups[s.Group].Name))
-			elseif s.Respect < (gk == homeOf(player) and I.Join or I.JoinOther) then
-				say(L.NotYet)
-			else
-				s.Group = gk
-				show(player)
-				say(L.Welcome)
-			end
 		end
 	end)
 	return true
+end
+
+-- One of your own comes up to you: "I know you from Ceniza."
+local function welcome(player, home)
+	local g = I.Groups[home]
+	local jail = Jail.inside(player)
+	local said = false
+	local function word() -- on your screen too, once
+		if not said and Jail.inside(player) == jail then
+			said = true
+			local boss = bossOf(home)
+			Remotes.notify(player, L.Away:format(g.Name, boss and boss.who.Name or g.Boss))
+		end
+	end
+	while true do -- once you're through booking and on the floor with them
+		if Jail.inside(player) ~= jail or not player.Parent then
+			return
+		end
+		if not Jail.exempt(player) and rootOf(player) and rootOf(player).Position.X < 50 then
+			if not Jail.shut() then
+				break
+			end
+			word() -- everybody's locked in: he comes by when the doors open
+		end
+		task.wait(3)
+	end
+	local root = rootOf(player)
+	local best, far = nil, math.huge
+	for _, one in Jail.crowd do
+		if root and one.group == home and one.who.Key ~= g.Boss and not one.borrowed and one.person:alive() then
+			local d = (one.person.root.Position - root.Position).Magnitude
+			if d < far then
+				best, far = one, d
+			end
+		end
+	end
+	if best then
+		best.borrowed, best.until_ = true, os.clock() + 3600
+		local person = best.person
+		person.model:SetAttribute("Act", nil)
+		for _ = 1, 4 do
+			root = rootOf(player)
+			if not root or not person:alive() or (person.root.Position - root.Position).Magnitude < 6 then
+				break
+			end
+			person:go(root.Position + (person.root.Position - root.Position).Unit * 4, 9)
+		end
+		root = rootOf(player)
+		if root and person:alive() and (person.root.Position - root.Position).Magnitude < 14 then
+			person:hold(true)
+			person:face(root.Position)
+			person.model:SetAttribute("Act", "Talk")
+			local line = pick(L.Know):format(g.Name)
+			person:say(line:sub(1, 1):upper() .. line:sub(2))
+			task.wait(4)
+			if person:alive() then
+				person:say(pick(L.Rules):format((bossOf(home) or best).who.Name))
+			end
+			task.wait(4)
+			if person:alive() then
+				person.model:SetAttribute("Act", nil)
+				person:hold(false)
+			end
+		end
+		Jail.giveBack(best)
+	end
+	word()
 end
 
 -- Walking in: your name, your neighborhood and your crew get there before you do.
@@ -240,19 +495,18 @@ Jail.onEnter = function(player, jail)
 	end
 	if floor > s.Respect then
 		s.Respect = floor -- not Earned: the street already knew this
-		show(player)
 		tell(L.Heard)
 	end
 	local home = homeOf(player)
 	jail.From = home
-	local g = home and I.Groups[home]
-	if g and rep >= I.Kite and (not s.Group or s.Group == home) then
+	if s.Group ~= home then -- your people are wherever you hold the streets now: you start at the bottom with them
+		if s.Group then
+			s.Rank, s.Work = 1, 0
+		end
 		s.Group = home
-		show(player)
-		tell(L.Kite:format(g.Boss, g.Name))
-	elseif g and not s.Group then
-		tell(L.Homies:format(g.Name, g.Boss))
 	end
+	show(player)
+	task.spawn(welcome, player, home)
 	local org = Orgs.of(player)
 	if org then
 		for _, other in Players:GetPlayers() do
@@ -268,12 +522,12 @@ Jail.onEnter = function(player, jail)
 	end
 end
 
--- Rent: nobody vouched for you, so somebody from a group comes to collect. Pay, or fight.
-local function collector(near)
+-- Rent: somebody from another table comes to collect from the new guy. Pay, or fight.
+local function collector(near, mineIs)
 	local best, far = nil, math.huge
 	for _, one in Jail.crowd do
 		local gk, _, boss = groupOf(one.who.Key)
-		if gk and not boss and not one.guard and not one.post and not one.borrowed and one.person:alive() then
+		if gk and gk ~= mineIs and not boss and not one.guard and not one.post and not one.borrowed and one.person:alive() then
 			local d = (one.person.root.Position - near).Magnitude
 			if d < far then
 				best, far = one, d
@@ -301,7 +555,7 @@ local function collect(player)
 		jail.Rent = true
 		return
 	end
-	local one = collector(root.Position)
+	local one = collector(root.Position, mine(player).Group)
 	if not one then
 		return
 	end
@@ -386,7 +640,7 @@ local function rentDue(now)
 	for _, player in Players:GetPlayers() do
 		local jail = Jail.inside(player)
 		local s = mine(player)
-		if jail and s and jail.Met and not jail.Rent and not jail.NoRent and not s.Group and s.Respect < I.Rent.Below and rng:NextNumber() < I.Rent.Chance then
+		if jail and s and jail.Met and not jail.Rent and not jail.NoRent and s.Respect < I.Rent.Below and rng:NextNumber() < I.Rent.Chance then
 			task.delay(rng:NextNumber(I.Rent.Wait[1], I.Rent.Wait[2]), collect, player)
 		end
 	end
@@ -410,6 +664,36 @@ end
 Brawl.onKnock = function(fromModel, model)
 	local winner = Players:GetPlayerFromCharacter(fromModel)
 	local loser = Players:GetPlayerFromCharacter(model)
+	local fought = winner and duels[winner] or loser and duels[loser]
+	if winner and fought and fought.person.model == model then -- the top seat
+		duels[winner] = nil
+		local s = mine(winner)
+		s.Rank = 4
+		show(winner)
+		task.delay(2, function()
+			if fought.person:alive() then
+				fought.person:say(L.DuelWon)
+			end
+			Remotes.notify(winner, L.Crown:format(I.Groups[s.Group].Name))
+		end)
+	elseif loser and fought and fought.person.model == fromModel then
+		duels[loser] = nil
+		Inside.add(loser, -I.Duel.Lost)
+		task.delay(2, Remotes.notify, loser, L.DuelLost)
+	end
+	local jail = winner and Jail.inside(winner)
+	local job = jail and jail.Task
+	local down = job and oneOf(job.Key)
+	if down and down.person.model == model then -- what the shot-caller asked for
+		jail.Task = nil
+		local s = mine(winner)
+		s.Work = (s.Work or 0) + 1
+		task.delay(2, function()
+			local boss = bossOf(s.Group)
+			Remotes.notify(winner, L.TaskDone:format(boss and boss.who.Name or "Your shot-caller"))
+			Inside.add(winner, I.Work.Respect, "put in work")
+		end)
+	end
 	if winner and Jail.inside(winner) then
 		Inside.add(winner, I.Gain.Fight, "a fight")
 		local c = collecting[winner]
@@ -521,7 +805,10 @@ function Inside.init()
 	Players.PlayerRemoving:Connect(function(player)
 		warned[player] = nil
 		collecting[player] = nil
+		duels[player] = nil
 	end)
 end
+Inside.groupOf = groupOf
+Inside.mine = mine -- (player) data.Inside (also a test hook)
 
 return Inside

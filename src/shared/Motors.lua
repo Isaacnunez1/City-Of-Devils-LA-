@@ -164,6 +164,9 @@ return {
 	PryTime = 8, -- seconds to get into somebody's trunk
 	Hurts = 17, -- hitting somebody faster than this does damage
 	Lalo = { -- the mechanic at Rust St Llantas (Server.Mechanic)
+		Second = V(-256, 0.65, -121.2), -- the first bay, where the street's customers come and go (Server.Traffic): yours too when it's empty
+		Every = { 70, 150 }, Stay = { 24, 45 }, -- seconds between two customers, and how long one's in there (only while somebody's around)
+		Customer = { { "It's making that noise again.", "They're all making that noise." }, { "How long?", "Ten minutes. Maybe twenty." }, { "Can you look at the brakes?", "You been driving it like that?" }, { "Light came on.", "Which one? ...All of them. Okay." } },
 		Bay = V(-256, 0.65, -140), Stand = V(-250.5, 0.65, -131.2), Front = 25, -- the middle of his bay, where he waits, how far out front of it still counts
 		Seconds = 12, HalfPay = 0.5, HalfLeft = 38, -- how long it takes, and "just make it run": what share of the price, how beat up it stays
 		Hello = { "Who'd you hit? Don't tell me.", "I've seen worse. Not today, but I have.", "You drive like my cousin. He walks now." },

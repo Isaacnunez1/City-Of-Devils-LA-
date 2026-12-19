@@ -92,12 +92,14 @@ local DRAW = {
 				if Stock.own[id] then
 					order += 1
 					photo(tile(order, Threads.Items[id].Name, Stock.wear[slot] == id, nil, function()
-						Remotes.ClosetWear:FireServer(id)
+						if Threads.Off[slot] then
+							Remotes.ClosetWear:FireServer(id)
+						end
 					end), Threads.Items[id])
 				end
 			end
 		end
-		note.Text = order > 0 and "Everything you own. Press it again to take it off." or "You don't own anything."
+		note.Text = order > 0 and "What you have on. A mask, gloves and a hoodie or jacket come off." or "You don't own anything."
 	end,
 }
 

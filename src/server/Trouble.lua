@@ -31,6 +31,7 @@ local Trouble = {}
 
 local rng = Random.new()
 local tension = {} -- ["A|B"] = number, sorted pair of group keys
+local riotAt = -math.huge -- when the last one ended
 local busy = false -- a hit or a riot is going on
 local hits = {} -- [player] = true while one is being carried out
 
@@ -182,7 +183,7 @@ local function lockdown()
 end
 
 -- Tension between groups --------------------------------------------------------------------------
-local riot
+local riot, carryOut
 
 local function tense(a, b, amount)
 	if not a or not b or a == b then
@@ -190,7 +191,7 @@ local function tense(a, b, amount)
 	end
 	local k = pairKey(a, b)
 	tension[k] = (tension[k] or 0) + amount
-	if tension[k] >= T.Riot.Tension and not busy and not Jail.locked() and T.Hit.When[Jail.now() or ""] then
+	if tension[k] >= T.Riot.Tension and os.clock() - riotAt > T.Riot.Rest and not busy and not Jail.locked() and T.Hit.When[Jail.now() or ""] then
 		tension[k] = 0
 		task.spawn(riot, a, b)
 	end
@@ -202,7 +203,8 @@ local function scrap(a, b, untilAt)
 	hold(b)
 	local pa, pb = a.person, b.person
 	local n = 0
-	while os.clock() < untilAt and pa:alive() and pb:alive() do
+	a.stop, b.stop = nil, nil -- (Server.Officers sets it when a CO breaks them up)
+	while os.clock() < untilAt and pa:alive() and pb:alive() and not a.stop and not b.stop do
 		if pa.humanoid.PlatformStand or pb.humanoid.PlatformStand then
 			task.wait(1.5) -- down: give them a second to get up
 		else
@@ -228,8 +230,40 @@ local function scrap(a, b, untilAt)
 			task.wait(rng:NextNumber(0.5, 1.1))
 		end
 	end
+	if a.stop or b.stop then -- hands on their heads till the CO's done with them
+		task.wait(rng:NextNumber(4, 6))
+		for _, one in { a, b } do
+			one.stop = nil
+			if one.person:alive() then
+				one.person.model:SetAttribute("Act", nil)
+			end
+		end
+	end
 	release(a)
 	release(b)
+end
+Trouble.scrap = scrap
+Trouble.tense = tense
+Trouble.free = free
+Trouble.hold = hold
+Trouble.release = release
+Trouble.oneOf = oneOf
+Trouble.stab = function(player, group) -- (Server.Block) somebody with a blade, out of nowhere
+	if not busy and not hits[player] then
+		task.spawn(carryOut, player, group)
+		return true
+	end
+	return false
+end
+function Trouble.busy()
+	return busy
+end
+Jail.calm = function(group) -- a shot-caller squashed it
+	for k in tension do
+		if k:find(group, 1, true) then
+			tension[k] = nil
+		end
+	end
 end
 
 riot = function(a, b)
@@ -282,6 +316,7 @@ riot = function(a, b)
 	end
 	task.wait(T.Riot.Seconds * 0.4)
 	busy = false
+	riotAt = os.clock()
 	lockdown()
 	for player in inIt do -- (Server.Hole) the ones the COs saw in it go to the box
 		if Jail.toHole then
@@ -314,7 +349,7 @@ local function stab(from, player)
 	return true
 end
 
-local function carryOut(player, group)
+carryOut = function(player, group)
 	local jail = Jail.inside(player)
 	local root = rootOf(player)
 	if not jail or not root or hits[player] then

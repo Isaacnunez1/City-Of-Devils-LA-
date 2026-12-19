@@ -1,7 +1,8 @@
 --[[
 	Mechanic: where you get your car fixed (owner, Dec 19). Lalo works the open bay at Rust St
-	Llantas (FlatsBuilder W_RustWest, the middle roll-up door). Drive into the bay, or leave the car
-	right in front of it, get out and talk to him. He fixes any car you're using, yours or not: all
+	Llantas (FlatsBuilder W_RustWest, the middle roll-up door). The first bay is for the street's own
+	customers (Server.Traffic drives them in and out); when it's empty it's as good as the other one, and
+	nobody pulls in while a player's car is there. Drive into a bay, or leave the car right in front of it, get out and talk to him. He fixes any car you're using, yours or not: all
 	of it, or just enough to run right for half. It takes him a little while and he really does it.
 	Prices come from Cars.price (Motors.Damage.Fix), his lines and timings are Motors.Lalo.
 	A car that doesn't start anymore: Ray tows it and fixes it (text him).
@@ -18,11 +19,15 @@ local Jobs = require(script.Parent.Jobs)
 local Looks = require(script.Parent.Looks)
 local Moderation = require(script.Parent.Moderation)
 local Remotes = require(script.Parent.Remotes)
+local Traffic = require(script.Parent.Traffic)
 local Use = require(script.Parent.Use)
 
 local Mechanic = {}
 local L = Motors.Lalo
-local BAY = CFrame.lookAt(L.Bay, L.Bay + Vector3.new(1, 0, 0)) -- looking out of the door, at Rust St
+local BAYS = {} -- each looking out of its door, at Rust St
+for i, at in { L.Bay, L.Second } do
+	BAYS[i] = CFrame.lookAt(at, at + Vector3.new(1, 0, 0))
+end
 Mechanic.where = L.Bay + Vector3.new(20, 0, 0) -- on the street side, to send people to
 
 local rng = Random.new()
@@ -38,8 +43,13 @@ end
 
 -- In the bay, or on the ground right in front of it.
 local function inReach(car)
-	local at = BAY:PointToObjectSpace(car.root.Position)
-	return math.abs(at.X) < 13 and at.Z > -L.Front and at.Z < 12 and math.abs(at.Y) < 8
+	for _, bay in BAYS do
+		local at = bay:PointToObjectSpace(car.root.Position)
+		if math.abs(at.X) < 9.5 and at.Z > -L.Front and at.Z < 12 and math.abs(at.Y) < 8 then
+			return true
+		end
+	end
+	return false
 end
 
 -- Their own car there, the one they last drove, or the nearest one nobody's sitting in.
@@ -171,7 +181,22 @@ function Mechanic.state() -- for tests
 	return { working = working, at = lalo and lalo:GetPivot().Position }
 end
 
+-- Somebody from the street left their car in the first bay (Server.Traffic).
+local function customer(car, person)
+	local lines = pick(L.Customer)
+	person:say(lines[1])
+	task.wait(2.2)
+	if not working then
+		says(lines[2])
+	end
+	while not car.gone and car.root.Anchored and car.model.Parent and not car.holder and person:alive() and Traffic.inGarage(car) do
+		Remotes.WorldSound:FireAllClients(rng:NextNumber() < 0.8 and "Wrench" or "HitMetal", car.root.Position)
+		task.wait(rng:NextNumber(1.2, 3.5))
+	end
+end
+
 function Mechanic.init()
+	Traffic.onGarage = customer
 	lalo = Looks.npc("Lalo")
 	lalo.Name = "Lalo"
 	lalo:PivotTo(CFrame.lookAlong(L.Stand + Vector3.new(0, lalo:GetAttribute("StandHeight"), 0), Vector3.new(1, 0, -0.5).Unit))

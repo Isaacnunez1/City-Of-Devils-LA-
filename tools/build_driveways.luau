@@ -25,7 +25,7 @@ local SKIP = { World_Roads = true, D_Ground = true, J_Ground = true, P_Ground = 
 -- lots that aren't asphalt: { name, x, z, wide, deep }
 W.EXTRA = { { "S_GasAndCourt", 0, 140, 84, 84 } }
 W.NOT = { ["C_FlatsPlaza south"] = true } -- Ray's cars stand there
-W.MORE = { { "Lalo's garage", -227.8, -140, 1, 0, 11 } } -- by hand: { name, x, z at the curb, which way out (x, z), how deep }
+W.MORE = { { "Lalo's garage", -227.8, -133, 1, 0, 11, 29 } } -- by hand: { name, x, z at the curb, which way out (x, z), how deep, how wide }
 W.MOST = 8 -- a place that would need more cleared than this isn't worth it
 -- what may be cleared out of the way, and how much we'd rather not
 local LOOSE = { CurbCar = 1, TrashPile = 1, Cart = 1, Bush = 1, Couch = 2, Mattress = 2, Boxes = 1, Tire = 1, Tires = 1, Tree = 3, Palm = 3, TrashCan = 2, ParkedCar = 3, StreetLamp = 4, Litter = 0 }
@@ -196,9 +196,9 @@ local function choose(good)
 	return picked
 end
 
-function W.plan()
+function W.plan(hand) -- hand = only the ones by hand
 	local all, says = {}, {}
-	for _, lot in W.lots() do
+	for _, lot in hand and {} or W.lots() do
 		local line = string.format("%s (%d, %d) %dx%d:", lot.Name, lot.X, lot.Z, lot.W, lot.D)
 		for _, side in SIDES do
 			local good, why = along(lot, side[2])
@@ -227,8 +227,11 @@ function W.plan()
 	for _, e in W.MORE do
 		local p = V(e[2], 0, e[3])
 		local cf = CFrame.lookAt(p, p - V(e[4], 0, e[5]))
+		local normal = W.WIDE
+		W.WIDE = e[7] or normal
 		local cost, loose = inTheWay(cf, e[6] - 8)
-		table.insert(all, { At = cf, Cost = cost or 0, Loose = cost and loose or {}, Deep = e[6], Lot = e[1] })
+		W.WIDE = normal
+		table.insert(all, { At = cf, Wide = e[7], Cost = cost or 0, Loose = cost and loose or {}, Deep = e[6], Lot = e[1] })
 		table.insert(says, e[1] .. ": " .. (cost and "by hand, " .. cost or "in the way: " .. tostring(loose)))
 	end
 	return all, says
@@ -271,6 +274,8 @@ end
 
 function W.build(f, p, rng)
 	local cf = p.At
+	local normal = W.WIDE
+	W.WIDE = p.Wide or normal
 	for _, thing in p.Loose do
 		if thing.Parent then
 			if W.isWall(thing) then
@@ -306,7 +311,26 @@ function W.build(f, p, rng)
 		mark.Transparency = rng:NextNumber(0.72, 0.85)
 	end
 	T.deco(m, V(W.WIDE, 0.04, 0.16), cf * CFrame.new(0, top, -p.Deep * 0.55), rgb(104, 101, 96), M.Concrete)
+	W.WIDE = normal
 	return m
+end
+
+-- Just the ones by hand again (W.MORE), without touching the rest.
+function W.byHand()
+	local f = workspace.City.Driveways
+	for _, e in W.MORE do -- the old one first, or it's in its own way
+		for _, m in f:GetChildren() do
+			local off = m:GetBoundingBox().Position - V(e[2], 0, e[3])
+			if math.abs(off.X) < 16 and math.abs(off.Z) < 16 then
+				m:Destroy()
+			end
+		end
+	end
+	local all, says = W.plan(true)
+	for _, p in all do
+		W.build(f, p, Random.new(5757))
+	end
+	return table.concat(says, "\n")
 end
 
 -- Bushes and trash that nothing can touch don't show up in the search above: look for them by hand.

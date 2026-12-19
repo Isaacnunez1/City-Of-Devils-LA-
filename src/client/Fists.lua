@@ -182,4 +182,23 @@ RunService:BindToRenderStep("Fists", Enum.RenderPriority.Character.Value + 1, fu
 	end
 end)
 
+-- The mouse must never stay stuck in the middle. Roblox's camera remembers the mouse as "locked" if
+-- you go from over the shoulder to the sights, and puts that back once the gun is away (owner, Dec 19).
+-- So: nothing in your hands and not looking through your own eyes = the mouse is free.
+RunService:BindToRenderStep("FreeMouse", Enum.RenderPriority.Last.Value, function()
+	if locked or UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter then
+		return
+	end
+	local c = character()
+	local head = c and c:FindFirstChild("Head")
+	local camera = workspace.CurrentCamera
+	if c and c:FindFirstChildOfClass("Tool") or player.CameraMode == Enum.CameraMode.LockFirstPerson then
+		return
+	end
+	if not head or (camera.CFrame.Position - head.Position).Magnitude > 1.6 then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		UserInputService.MouseIconEnabled = true
+	end
+end)
+
 return Fists

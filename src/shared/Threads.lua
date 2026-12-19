@@ -11,6 +11,7 @@
 	  Tint   = dyed this colour (HoodTint = the hood, when it's its own piece)
 	  Called = what the catalog calls it, when two pieces of the same kind are worn at once
 	  Closed = zipped or pulled over: no shirt underneath, so it sits close to the body
+	  Hands  = full gloves: the hands themselves go this colour, and they leave no fingerprints
 	  Own    = our own model in ServerStorage.Wear, on the head (from tools/build_wear.luau)
 	  Bare   = what this turns into when there's no hood over it
 	  Start  = what people down here already have on
@@ -139,6 +140,10 @@ local Threads = {
 		Shiesty = { Slot = "Mask", Name = "Black ski mask, eyes out", Price = 30, Parts = {}, Own = "Shiesty", Full = true },
 		SkiMask = { Slot = "Mask", Name = "Three-hole ski mask", Price = 25, Parts = {}, Own = "SkiMask", Full = true },
 
+		-- Gloves
+		WorkGloves = { Slot = "Gloves", Name = "Black gloves", Price = 8, Parts = {}, Hands = rgb(30, 30, 32) },
+		TanGloves = { Slot = "Gloves", Name = "Tan work gloves", Price = 10, Parts = {}, Hands = rgb(142, 112, 74) },
+
 		-- Over the shoulder
 		RedRag = { Slot = "Carry", Name = "Red bandana", Price = 8, Parts = one(78124410843321, "Shoulder") },
 		Crossbody = { Slot = "Carry", Name = "Black crossbody", Price = 70, Parts = one(18961139852, "Front"), Plain = rgb(38, 37, 38) },
@@ -168,6 +173,10 @@ local Threads = {
 		Fluffy = { Slot = "Hair", Name = "Big curls", Price = 45, Parts = one(11523758418, "Hair") },
 	},
 }
+
+-- What you can take off and put back on (owner, Dec 19). Everything else is simply what you have on:
+-- buy another one and the old one's gone. Nobody carries a wardrobe around.
+Threads.Off = { Mask = true, Gloves = true, Layer = true }
 
 -- Everything in a slot, cheapest first. startOnly = just what broke people wear.
 function Threads.inSlot(slot, startOnly)

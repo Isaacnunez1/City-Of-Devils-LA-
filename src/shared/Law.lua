@@ -19,13 +19,13 @@ Law.Crimes = {
 	Corner = { Name = "hanging around on a corner", Small = true, Heat = 12, Every = 60 },
 	Robbery = { Name = "armed robbery", Heat = 46, Every = 40 },
 	Looting = { Name = "robbing a body", Heat = 26 },
-	BreakIn = { Name = "breaking and entering", Heat = 34, Loud = 45 },
-	Theft = { Name = "theft", Heat = 24 },
+	BreakIn = { Name = "breaking and entering", Heat = 34, Loud = 45, Prints = "the door" },
+	Theft = { Name = "theft", Heat = 24, Prints = "what you touched" },
 	Bribe = { Name = "bribing an officer", Heat = 20 },
 	Running = { Name = "running from the police", Heat = 10 },
 	HitRun = { Name = "running somebody over", Heat = 42, Every = 8, Loud = 60 },
 	Carjack = { Name = "pulling somebody out of their car", Heat = 46, Every = 20, Loud = 50 },
-	CarTheft = { Name = "stealing a car", Heat = 34, Every = 15 },
+	CarTheft = { Name = "stealing a car", Heat = 34, Every = 15, Prints = "the car" },
 	PoliceCar = { Name = "stealing a police car", Heat = 95, Every = 30, Loud = 120 },
 	Crash = { Name = "hitting somebody's car", Small = true, Heat = 12, Every = 25, Loud = 45 },
 	Stolen = { Name = "driving a stolen car", Heat = 26, Every = 45 },
@@ -77,6 +77,9 @@ Law.Breath = { Pace = 0.92, Run = 13, Catch = 0.75 } -- cops: share of their Leg
 Law.Winded = { "Hold on... hold on...", "I'm too old for this.", "Somebody cut them off!", "Can't... breathe...", "Radio it in! I'm done running!" }
 Law.Forget = 5 -- seconds out of sight before new clothes help
 Law.Masked = 0.6 -- heat for something a camera saw somebody in a mask do
+-- Fingerprints: no cop saw it and no camera got your face, but you touched something with bare hands.
+-- Sometimes they match. Gloves: never. Chance, seconds until they do, and how much of the heat it's worth.
+Law.Prints = { Chance = 0.4, Wait = { 50, 110 }, Heat = 0.45 }
 Law.CameraReach = 75
 Law.CameraDays = 2 -- until a broken one is replaced
 

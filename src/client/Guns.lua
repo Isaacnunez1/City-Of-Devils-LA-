@@ -86,7 +86,7 @@ local zoom = 9 -- how far back the camera was before you drew
 local over = false -- aiming over the shoulder right now (else through your own eyes)
 local NEAR, FAR = 4.5, 13 -- how close and how far the camera sits over your shoulder
 local SHOULDER_AIM = 0.65 -- over the shoulder you're this steady compared to the sights (Server.Combat too)
-local maxZoom = player.CameraMaxZoomDistance
+local maxZoom = 13 -- the same as Client.Movement (reading it here got Roblox's 400 when this loaded first)
 local turned = false -- we're turning your body to face where you look
 
 -- The small dim dot, only while aiming over the shoulder
@@ -173,7 +173,7 @@ local function dressHands()
 	local character = player.Character
 	local colors = character and character:FindFirstChildOfClass("BodyColors")
 	local arm = character and character:FindFirstChild("RightHand")
-	local skin = colors and colors.RightArmColor3 or arm and arm.Color or Color3.fromRGB(150, 104, 74)
+	local skin = character and character:GetAttribute("Hands") or colors and colors.RightArmColor3 or arm and arm.Color or Color3.fromRGB(150, 104, 74)
 	local sleeve = character and character:GetAttribute("Sleeve")
 	for _, name in view.hands do
 		view.parts[name].part.Color = skin

@@ -996,14 +996,8 @@ local function tireShop(f, c)
 		deco(m, V(3.85, 2.6, 0.12), c * at(x, 1.3, -D / 2 - 0.03), red, M.Concrete)
 	end
 	deco(m, V(W - 1.6, 0.05, D - 1.6), c * at(0, 0.03, 0), rgb(62, 58, 54), M.Concrete).Transparency = 0.35 -- oil
-	for i, x in { -18.75, 0, 18.75 } do
-		if i == 1 then -- this one's been shut for years
-			local door = solid(m, V(15, 10, 0.3), c * at(x, 5, -D / 2 + 0.6), rgb(150, 146, 138), M.CorrodedMetal)
-			T.scrawl(f, c * at(x, 0, -D / 2 + 0.43), 14, 2)
-			door.Name = "Shutter"
-		else
-			deco(m, V(15, 1.4, 1.4), c * at(x, 9.3, -D / 2 + 1.3), rgb(120, 116, 110), M.CorrodedMetal)
-		end
+	for _, x in { -18.75, 0, 18.75 } do -- three bays, all rolled up: the job's car, players' cars, customers
+		deco(m, V(15, 1.4, 1.4), c * at(x, 9.3, -D / 2 + 1.3), rgb(120, 116, 110), M.CorrodedMetal)
 		T.wallLamp(m, c * at(x, 10.8, -D / 2 - 0.5))
 	end
 	for _, x in { -12, 12 } do -- tubes inside, on by day too
@@ -1013,15 +1007,15 @@ local function tireShop(f, c)
 		local light = Instance.new("PointLight")
 		light.Range, light.Brightness, light.Color, light.Parent = 18, 0.6, rgb(236, 240, 226), low
 	end
-	prop(m, "EngineHoist", c * at(16.75, 0, 6) * turn(0.5), nil, true)
-	prop(m, "ToolChest", c * at(27, 0, 11) * turn(-pi / 2), nil, true)
+	prop(m, "EngineHoist", c * at(-16.75, 0, 6) * turn(0.5), nil, true)
+	prop(m, "ToolChest", c * at(-27, 0, 4) * turn(pi / 2), nil, true)
 	prop(m, "ToolChest", c * at(-6, 0, 13.4) * turn(pi), nil, true)
-	T.car(f, at(-297, CURB, -130) * turn(0.3)) -- out back in the yard: the middle bay is Lalo's, the north one has the job's car
+	T.car(f, at(-297, CURB, -130) * turn(0.3)) -- out back in the yard: the bays stay empty (Server.Mechanic, Server.Traffic), the south one has the job's car
 	for k = 0, 9 do -- the racks along the back
 		tires(f, c * at(-27 + k * 3, 0, D / 2 - 2.2), rng:NextInteger(3, 7))
 	end
-	for k = 0, 4 do -- and out front
-		tires(f, c * at(-26 + k * 3.1 + (k > 2 and 30 or 0), 0, -D / 2 - 3.5), rng:NextInteger(2, 6))
+	for _, x in { -37.7, -34.6, -31.5, 28.4, 31.5 } do -- and out front, at the two ends: never in front of a bay
+		tires(f, c * at(x, 0, -D / 2 - 3.5), rng:NextInteger(2, 6))
 	end
 	-- the sign: painted, by hand, a long time ago
 	local board = deco(m, V(34, 3.4, 0.25), c * at(-4, 12.4, -D / 2 - 0.15), rgb(164, 42, 34), M.Wood)

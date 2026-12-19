@@ -1,7 +1,7 @@
 --[[
 	Drops: put something you carry down on the ground, and anybody can pick it up.
 	Remotes.Drop(key, count) from the pockets screen. key is a goods key ("Can|98"),
-	"Gun:<id>", "Cash" (count = dollars, pockets only) or "Duffel" (the bag in your hand).
+	"Gun:<id>", "Thread:<id>" (a hoodie, mask or gloves you took off), "Cash" (count = dollars, pockets only) or "Duffel" (the bag in your hand).
 	A pile lies where you stood, in workspace.Dropped, with a "Pick up" prompt, for
 	Config.Drops.Seconds. Nothing here is saved: leave it lying around and it's gone.
 ]]
@@ -15,10 +15,12 @@ local Items = require(ReplicatedStorage.Shared.Items)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
+local Threads = require(ReplicatedStorage.Shared.Threads)
 local Data = require(script.Parent.Data)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
+local Looks = require(script.Parent.Looks)
 local Moderation = require(script.Parent.Moderation)
 local Use = require(script.Parent.Use)
 
@@ -106,10 +108,27 @@ local function groundAt(player)
 	return CFrame.new(hit.Position) * CFrame.Angles(0, spin, 0)
 end
 
+-- Clothes somebody took off, in a heap.
+local function heap(item)
+	local model = Instance.new("Model")
+	local color = item.Sleeve or item.Hands or Color3.fromRGB(28, 28, 30)
+	local big = item.Slot == "Layer" and 1 or 0.38
+	for i, at in { { 0, 0, 0, 1.5, 0.2, 1.15, 0 }, { 0.22, 0.16, -0.12, 1.05, 0.2, 0.8, 34 }, { -0.55, 0.06, 0.34, 0.95, 0.16, 0.36, -28 }, { 0.6, 0.05, 0.3, 0.9, 0.16, 0.34, 52 } } do
+		local part = Instance.new("Part")
+		part.Size = Vector3.new(at[4], at[5], at[6]) * big
+		part.CFrame = CFrame.new(Vector3.new(at[1], at[2], at[3]) * big) * CFrame.Angles(math.rad(i * 3), math.rad(at[7]), math.rad(i * -4))
+		part.Color, part.Material = color:Lerp(Color3.new(), i * 0.04), Enum.Material.Fabric
+		part.Parent = model
+	end
+	return model
+end
+
 -- What it looks like lying there: a model from ItemModels or GunModels when there is one.
 local function shape(what, kind)
 	local source
-	if what == "bag" then
+	if what == "thread" then
+		return heap(Threads.Items[kind])
+	elseif what == "bag" then
 		return Shapes.duffel(0.5)
 	elseif what == "gun" then
 		local models = ReplicatedStorage:FindFirstChild("GunModels")
@@ -194,6 +213,8 @@ end
 local function label(pile)
 	if pile.what == "cash" then
 		return Goods.money(pile.cash)
+	elseif pile.what == "thread" then
+		return Threads.Items[pile.id].Name
 	elseif pile.what == "bag" then
 		return "Duffel bag"
 	elseif pile.what == "gun" then
@@ -261,6 +282,15 @@ pickUp = function(player, part)
 		if pile.by ~= player.UserId then
 			Moderation.log("Drop", ("picked up $%d"):format(pile.cash), player)
 		end
+	elseif pile.what == "thread" then
+		if player:GetAttribute("OnDuty") then
+			return
+		elseif Looks.has(player, Threads.Items[pile.id].Slot) then
+			Remotes.notify(player, "You've got one of those already. Take it off and drop it first.")
+			return
+		end
+		remove(part)
+		require(script.Parent.Stores).find(player, pile.id)
 	elseif pile.what == "bag" then
 		if not Inventory.holdBag(player, pile.entry, "Picked up a duffel bag") then
 			Remotes.notify(player, "Your left hand's full. Put your own duffel down first.")
@@ -338,6 +368,16 @@ local function drop(player, key, count)
 			return
 		end
 		Moderation.log("Drop", ("put down a duffel bag with $%d"):format(entry.C or 0), player)
+	elseif key:sub(1, 7) == "Thread:" then -- only what you've taken off
+		local id = key:sub(8)
+		local item, closet = Threads.Items[id], Looks.closet(player)
+		if not item or not Threads.Off[item.Slot] or not closet.Own[id] or closet.Wear[item.Slot] == id or not groundAt(player) then
+			return
+		end
+		if place(player, { what = "thread", id = id }, id) then
+			Looks.lose(player, item.Slot)
+			require(script.Parent.Stores).sendCloset(player)
+		end
 	elseif key:sub(1, 4) == "Gun:" then
 		local record = Inventory.findWeapon(player, key:sub(5))
 		if not record or Inventory.isDuty(record) or not groundAt(player) then

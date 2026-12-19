@@ -594,9 +594,16 @@ local function drawItems()
 	showDetail(found)
 end
 
-local function closetRow(order, text, buttonText, color, action)
+local function closetRow(order, text, buttonText, color, action, drop)
 	local line = UIKit.round(make("Frame", { Size = UDim2.new(1, -6, 0, 42), BackgroundColor3 = CARD, LayoutOrder = order }, clothesList), 6)
-	UIKit.label(text, line, { Size = UDim2.new(1, -110, 1, 0), Position = UDim2.fromOffset(12, 0), TextTruncate = Enum.TextTruncate.AtEnd })
+	UIKit.label(text, line, { Size = UDim2.new(1, drop and -200 or -110, 1, 0), Position = UDim2.fromOffset(12, 0), TextTruncate = Enum.TextTruncate.AtEnd })
+	if drop then
+		UIKit.button("Drop", UIKit.PANEL, line, { Size = UDim2.fromOffset(84, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -98, 0.5, 0), TextSize = 14 }).Activated:Connect(drop)
+	end
+	if not action then
+		UIKit.label(buttonText, line, { Size = UDim2.fromOffset(84, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), TextSize = 14, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Center })
+		return
+	end
 	UIKit.button(buttonText, color, line, { Size = UDim2.fromOffset(84, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), TextSize = 14 }).Activated:Connect(action)
 end
 
@@ -605,15 +612,19 @@ local function drawClothes()
 	closetRow(0, "How you look", "Change", UIKit.BLUE, function()
 		require(script.Parent.Mirror).open()
 	end)
+	-- What you have on. Only a mask, gloves and a hoodie or jacket come off.
 	local order = 0
 	for _, slot in Threads.Slots do
 		for _, id in Threads.inSlot(slot) do
 			if Stock.own[id] then
-				order += 1
 				local on = Stock.wear[slot] == id
-				closetRow(order, Threads.Items[id].Name, on and (slot == "Bottom" and "On" or "Take off") or "Wear", on and UIKit.PANEL or UIKit.GREEN, function()
+				local free = Threads.Off[slot]
+				order += 1
+				closetRow(order + (free and 0 or 100), Threads.Items[id].Name, not free and "On you" or on and "Take off" or "Put on", on and UIKit.PANEL or UIKit.GREEN, free and function()
 					Remotes.ClosetWear:FireServer(id)
-				end)
+				end or nil, free and not on and function()
+					Remotes.Drop:FireServer("Thread:" .. id, 1)
+				end or nil)
 			end
 		end
 	end

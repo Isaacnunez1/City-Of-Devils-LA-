@@ -42,6 +42,15 @@ function module.photo(picture, item)
 			BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit, ImageColor3 = item.Tint or Color3.new(1, 1, 1),
 			Image = ("rbxthumb://type=Asset&id=%d&w=150&h=150"):format(part[1]),
 		}, picture)
+	elseif item.Hands then -- a pair of gloves, flat on the table
+		for i, x in { 0.31, 0.69 } do
+			local palm = UIKit.round(UIKit.make("Frame", { BackgroundColor3 = item.Hands, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.62), Size = UDim2.fromScale(0.25, 0.4) }, picture), 6)
+			for n = 0, 3 do
+				UIKit.round(UIKit.make("Frame", { BackgroundColor3 = item.Hands, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(n * 0.26, 0.2), Size = UDim2.fromScale(0.22, (n == 0 or n == 3) and 0.6 or 0.75) }, palm), 4)
+			end
+			UIKit.round(UIKit.make("Frame", { BackgroundColor3 = item.Hands, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(i == 1 and 1.12 or -0.12, 0.42), Rotation = i == 1 and 28 or -28, Size = UDim2.fromScale(0.26, 0.5) }, palm), 4)
+			UIKit.make("UIStroke", { Color = item.Hands:Lerp(Color3.new(1, 1, 1), 0.25), Thickness = 1 }, palm)
+		end
 	else
 		UIKit.icon(item.Slot == "Hair" and "person" or "horns", picture, { Size = UDim2.fromOffset(44, 44), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ImageColor3 = UIKit.GREY })
 	end
@@ -67,7 +76,7 @@ local function drawWear(wear)
 			end
 		end)
 		module.photo(picture, item)
-		local tag = UIKit.round(UIKit.label(on and "Got it on" or mine and "Yours" or out and "None left" or left == 1 and "Last one  $" .. price or "$" .. price, picture, {
+		local tag = UIKit.round(UIKit.label(on and "Got it on" or mine and "In your pocket" or out and "None left" or left == 1 and "Last one  $" .. price or "$" .. price, picture, {
 			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 18), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3), ZIndex = 3,
 			BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.15, FontFace = UIKit.BOLD, TextSize = 13, TextWrapped = false, TextColor3 = (on or mine or out) and UIKit.GREY or UIKit.WHITE,
 		}), 3)

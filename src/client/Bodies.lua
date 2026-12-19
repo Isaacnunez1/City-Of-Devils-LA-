@@ -117,6 +117,7 @@ end
 -- goes, and where they look. The server sets the Act attribute.
 local ACTS = {
 	Lap = { V3(0.46, -0.98, -0.86), V3(-0.46, -0.98, -0.86) }, -- sitting, hands on their legs
+	Sleep = { V3(0.14, -0.35, -0.82), V3(-0.14, -0.42, -0.84) }, -- on their back, hands on the stomach
 	Low = { V3(0.3, -0.5, -1.36), V3(-0.34, -0.62, -1.3) }, -- crouched, arms over the knees
 	Arms = { V3(-0.42, 0.28, -0.98), V3(0.42, 0.1, -0.86) },
 	Phone = { V3(0.28, 0.12, -1.3), nil, rad(-28) },
@@ -149,6 +150,7 @@ local ACTS = {
 	Talk = { V3(0.5, -0.1, -1.05), V3(-0.55, -0.55, -0.7), move = function(i, t)
 		return V3(math.noise(t * 1.5, i * 5.3) * 0.5, math.noise(t * 1.7, i * 9.1 + 2) * 0.7, math.noise(t * 1.3, i * 4.7 + 6) * 0.3) * (i == 1 and 1 or 0.4)
 	end },
+	PushUp = { V3(0.95, 0.35, -1.15), V3(-0.95, 0.35, -1.15) }, -- face down, hands on the floor (Server.Block)
 	Point = { V3(0.34, 0.62, -1.75), V3(-0.62, -0.92, -0.3) },
 	Wipe = { V3(0.25, -0.42, -1.45), V3(-0.62, -0.92, -0.3), rad(-20), move = function(i, t)
 		return i == 1 and V3(math.cos(t * 4) * 0.3, 0, math.sin(t * 4) * 0.2) or Vector3.zero
@@ -706,7 +708,7 @@ RunService.PreSimulation:Connect(function(dt)
 				stretch(person.right, torso, frame * r, nil, person.fist)
 				stretch(person.left, torso, frame * l, nil, person.fist)
 			end
-			local doing = not armed and not fists and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
+			local doing = not armed and not fists and (ACTS[character:GetAttribute("Act")] or character:GetAttribute("Lying") and ACTS.Sleep or character:GetAttribute("Seated") and ACTS.Lap or person.crouch > 0.5 and speed < 1.5 and ACTS.Low) or nil
 			person.act = ease(person.act or 0, doing and 1 or 0, 6, dt)
 			person.doing = doing or person.doing
 			screen(person, doing == ACTS.Phone or doing == ACTS.Burner or doing == ACTS.Film)

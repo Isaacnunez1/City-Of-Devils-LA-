@@ -145,6 +145,12 @@ end
 local fightBack
 
 local function answer(person, player)
+	if person.onStruck then -- somebody with a life of their own (Server.Block, Server.Officers: the jail)
+		if not busy[person] and person:alive() then
+			person.onStruck(player)
+		end
+		return
+	end
 	if busy[person] or person.cop or person.onHit or not person:alive() then
 		return
 	end
@@ -333,6 +339,9 @@ local function punch(player, kind, aim, id)
 end
 
 -- the street fights in Server.Happenings use the same moves
+Server.busy = function(person)
+	return busy[person] == true
+end
 Server.land = function(fromModel, model, kind)
 	land(nil, fromModel, model, Brawl[kind] or Brawl.Jab)
 end

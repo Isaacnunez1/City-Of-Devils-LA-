@@ -275,7 +275,7 @@ local function dye(accessory, wear)
 	end
 	for _, slot in { "Over", "Gloves" } do -- worn on top of a jacket, and the catalog says they're jackets too
 		local item = Threads.Items[wear[slot] or ""]
-		if item and string.find(accessory.Name, item.Called, 1, true) then
+		if item and item.Called and string.find(accessory.Name, item.Called, 1, true) then
 			local handle = item.Tint and accessory:WaitForChild("Handle", 5)
 			local skin = handle and handle:FindFirstChildOfClass("SurfaceAppearance")
 			if skin then
@@ -382,8 +382,26 @@ function Looks.ink(character, marks)
 	end
 end
 
+-- Gloves are the hands themselves in another colour.
+local function glove(character, wear)
+	local item = Threads.Items[wear.Gloves or ""]
+	local color = item and item.Hands
+	if not color and not character:GetAttribute("Hands") then
+		return
+	end
+	character:SetAttribute("Hands", color)
+	local skin = character:FindFirstChildOfClass("BodyColors")
+	for _, side in { "Left", "Right" } do
+		local hand = character:FindFirstChild(side .. "Hand")
+		if hand then
+			hand.Color = color or skin and skin[side .. "ArmColor3"] or hand.Color
+		end
+	end
+end
+
 local function finish(character, wear, face, marks)
 	local layer = Threads.Items[wear.Layer or ""]
+	glove(character, wear)
 	Looks.paint(character, face)
 	Looks.ink(character, marks)
 	cover(character, wear)
@@ -458,9 +476,53 @@ function Looks.closet(player)
 				own[id] = true
 			end
 		end
-		data.Closet = { Own = own, Wear = wear }
+		data.Closet = { Own = own, Wear = wear, One = true }
 	end
-	return data.Closet
+	local closet = data.Closet
+	if not closet.One then -- from when people kept a whole wardrobe: just what's on, plus a mask in the pocket
+		local mask = nil
+		for id in closet.Own do
+			local item = Threads.Items[id]
+			if item and item.Slot == "Mask" then
+				mask = id
+			end
+		end
+		local own = {}
+		for slot, id in closet.Wear do
+			if slot ~= "Hair" then
+				own[id] = true
+			end
+		end
+		if mask and not closet.Wear.Mask then
+			own[mask] = true
+		end
+		closet.Own, closet.One = own, true
+	end
+	return closet
+end
+
+-- The one piece they have for this slot, on or off.
+function Looks.has(player, slot)
+	for id in Looks.closet(player).Own do
+		local item = Threads.Items[id]
+		if item and item.Slot == slot then
+			return id
+		end
+	end
+	return nil
+end
+
+-- That slot's piece is gone: replaced, dropped or taken.
+function Looks.lose(player, slot)
+	local closet = Looks.closet(player)
+	local id = Looks.has(player, slot)
+	if id then
+		closet.Own[id] = nil
+	end
+	if closet.Wear[slot] == id then
+		closet.Wear[slot] = nil
+	end
+	return id
 end
 
 -- What they have on right now: in jail you wear what everybody in jail wears.
@@ -528,6 +590,12 @@ end
 
 function Looks.masked(player)
 	return wearing(player).Mask ~= nil
+end
+
+-- Full gloves: no fingerprints (Law.Prints).
+function Looks.gloved(player)
+	local item = Threads.Items[wearing(player).Gloves or ""]
+	return item ~= nil and item.Hands ~= nil
 end
 
 -- How a witness would describe them.

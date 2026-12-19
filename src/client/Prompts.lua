@@ -276,7 +276,7 @@ local function sortOut(root, camera)
 	flat = flat.Magnitude > 0.05 and flat.Unit or nil
 	local best, score, rivals, quiet = {}, {}, {}, {}
 	local humanoid = root.Parent:FindFirstChildOfClass("Humanoid")
-	local free = flat and humanoid and not humanoid.Sit and not humanoid.SeatPart -- (sitting down you look all over)
+	local free = flat and humanoid and not humanoid.Sit and not humanoid.SeatPart and not Players.LocalPlayer:GetAttribute("Sleeping") -- (sitting or lying down you look all over)
 	for _, prompt in near do
 		local at = prompt.Parent and prompt.Enabled and not prompt.RequiresLineOfSight and spotOf(prompt)
 		local reach = quieted[prompt] or prompt.MaxActivationDistance

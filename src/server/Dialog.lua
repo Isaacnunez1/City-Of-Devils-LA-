@@ -37,6 +37,10 @@ function Dialog.close(player)
 	end
 end
 
+function Dialog.talking(player) -- the talk box is open
+	return open[player] ~= nil
+end
+
 function Dialog.cleanup(player)
 	local talk = open[player]
 	open[player] = nil

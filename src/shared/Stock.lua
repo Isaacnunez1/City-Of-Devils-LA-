@@ -9,7 +9,7 @@ local Threads = require(script.Parent.Threads)
 
 local jackets, chains, hair = Threads.inSlot("Layer"), Threads.inSlot("Chain"), Threads.inSlot("Hair")
 local extras = {}
-for _, slot in { "Hat", "Mask", "Carry" } do
+for _, slot in { "Hat", "Mask", "Gloves", "Carry" } do
 	table.move(Threads.inSlot(slot), 1, #Threads.inSlot(slot), #extras + 1, extras)
 end
 
@@ -33,10 +33,10 @@ return {
 	Parts = { Name = "Parts and tools", Verb = "Look at the shelf", Items = { "GasCan", "EmptyCan", "Flashlight", "Lockpick" } },
 	Jewelry = { Name = "Chains", Verb = "Look in the case", Wear = chains },
 	Haircut = { Name = "Haircuts", Verb = "Sit down", Wear = hair },
-	LostFound = { Name = "Lost and found", Verb = "Dig through the rack", Wear = { "DirtyTank", "BlackTank", "GreyTee", "StainJeans", "GreySweats", "BlackJorts", "OldSneakers", "Beanie" } },
+	LostFound = { Name = "Lost and found", Verb = "Dig through the rack", Wear = { "DirtyTank", "BlackTank", "GreyTee", "StainJeans", "GreySweats", "BlackJorts", "OldSneakers", "Beanie", "ClothMask", "WorkGloves" } },
 	Shirts = { Name = "Shirts", Verb = "Look through the rack", Wear = Threads.inSlot("Top") },
 	Pants = { Name = "Pants", Verb = "Look through the rack", Wear = Threads.inSlot("Bottom") },
 	Jackets = { Name = "Hoodies and jackets", Verb = "Look through the rack", Wear = jackets },
 	Kicks = { Name = "Shoes", Verb = "Look at the shoes", Wear = Threads.inSlot("Shoes") },
-	Hats = { Name = "Hats, masks and packs", Verb = "Look through it", Wear = extras },
+	Hats = { Name = "Hats, masks and gloves", Verb = "Look through it", Wear = extras },
 }

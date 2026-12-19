@@ -193,39 +193,84 @@ return {
 		} },
 		{ Key = "Moses", Name = "Moses", Seed = 90, Lines = {
 			"Fifty a day. Push-ups, not dollars.",
-			"Keep your cash in your sock and your mouth shut.",
+			"Keep your soups hidden and your mouth shut.",
 			"You got a crew? Use the phone. They can pay your way out.",
 		} },
 		{ Key = "Smiley", Name = "Smiley", Seed = 104, Lines = { "Don't let the name fool you.", "Tito's table. You eat there when he says." } },
-		{ Key = "Junebug", Name = "Junebug", Seed = 119, Lines = { "I grew up two streets off Kingsdale. Cruz knew my grandpa.", "Flats table's the one by the wall. Ask Cruz, not me." } },
+		{ Key = "Junebug", Name = "Junebug", Seed = 119, Lines = { "I grew up two streets off Kingsdale. Cruz knew my grandpa.", "Our table's the fourth one. Big Ernie runs it." } },
+		{ Key = "Pelon", Name = "Pelón", Seed = 301, Lines = { "I cut the line at chow once. Once.", "They moved my bunk three times this month. They think I don't know why.", "You got a soup? I'll get you back Friday." } },
+		{ Key = "Huesos", Name = "Huesos", Seed = 318, Lines = { "They call me Huesos 'cause I break 'em. Nah, 'cause I'm skinny.", "I seen two guys go to the box over a remote control.", "Don't sleep on count. Sarge don't forget faces." } },
+		{ Key = "Chato", Name = "Lil Chato", Seed = 333, Lines = { "First time? You got that look.", "Everything in here costs a soup. Everything.", "My mom thinks I'm at work." } },
+		{ Key = "Cuervo", Name = "Cuervo", Seed = 349, Lines = { "I don't sleep. Somebody's gotta watch the tier.", "Ceniza don't forget. Remember that.", "You owe somebody? 'Cause you walk like you owe somebody." } },
+		{ Key = "Nopal", Name = "Nopal", Seed = 362, Lines = { "I grew up by the church. You know the one.", "Eat fast. That's the advice. Eat fast.", "They lost my paperwork. I been here nine extra days." } },
+		{ Key = "Anchor", Name = "Anchor", Seed = 377, Lines = { "Twelve years on the docks. One bad container.", "I lift, I eat, I sleep. That's the whole program.", "Harbor looks out for Harbor." } },
+		{ Key = "Crane", Name = "Crane", Seed = 391, Lines = { "I can see both tiers from my bunk. I see everything.", "Ship comes in, ship goes out. I'm still here.", "Somebody's gonna get touched today. I can feel it." } },
+		{ Key = "Ernie", Name = "Big Ernie", Seed = 406, Lines = { "Kingsdale table. You sit when I say sit." } },
+		{ Key = "Domino", Name = "Domino", Seed = 421, Lines = { "You play bones? I don't play for fun.", "I had a whole plan for this year. This wasn't it.", "Watch Cuervo. He don't blink." } },
+		{ Key = "Tank", Name = "Tank", Seed = 437, Lines = { "What.", "I'm in here for a misunderstanding. I misunderstood a guy's face.", "Move." } },
+		{ Key = "Uncle", Name = "Uncle Wei", Seed = 452, Lines = { "Jade Row eats together. That's the only rule." } },
+		{ Key = "Lucky", Name = "Lucky", Seed = 466, Lines = { "They call me Lucky. Look around. You think it's a joke? It's a joke.", "I run the shop on Jade Row. My sister does now.", "Count's coming. I can always tell." } },
+		{ Key = "Vince", Name = "Vince", Seed = 483, Lines = { "I don't start things.", "You see who was by the showers? Yeah. Me neither.", "Two more months and I'm eating real noodles." } },
+		{ Key = "Ghost", Name = "Ghost", Seed = 497, Lines = { "You didn't hear me walk up. Nobody does.", "Keep your back to a wall. Free advice.", "The COs switch at count. That's all I'm saying." } },
 	},
 
-	-- People inside (Server.Inside): three groups by where in the city you're from, made up, no real
+	-- Who sleeps where is worked out by Server.Jail: most of a group downstairs, one or two of each
+	-- upstairs on the top bunks. Players get a bottom bunk upstairs (cells 9 to 16, B1 to B8).
+	-- Sleeping through lockdown: your time runs Rate times as fast. Doors shut Call seconds after a
+	-- count or lockdown is called (Alarm when it's an emergency); whoever isn't in their cell by then
+	-- gets walked to it. Out = how long you can be out of your cell once they're shut.
+	Cells = {
+		Call = 22, Alarm = 14, Out = 12, Rate = 3,
+		Lines = {
+			Yours = "Your cell's %s, %s. Bottom bunk. Your name's on the door.",
+			Up = "up the stairs", Down = "ground floor",
+			Walked = "A CO walks you to your cell. %s.",
+			Missed = "You weren't in your cell for count. %d more minutes.",
+			NotYours = "That's not your bunk. Yours is in %s.",
+			Sleep = "You shut your eyes. The night goes faster.",
+			Asleep = { "Go to sleep.", "It's the middle of the night, man.", "Shh. Lights are out." },
+			Shut = "The doors are locked till it's over. Lie down on your bunk: time goes faster asleep.",
+		},
+	},
+
+	-- People inside (Server.Inside): a group for every part of the city, made up, no real
 	-- gangs, colors or signs. Each has a shot-caller and a table in the chow hall (Chow spot attribute
 	-- Table). Respect inside is saved as data.Inside.Respect; part of what you earned on a stay goes to
 	-- your street reputation when you walk out. A favor for a shot-caller gets you a number outside.
 	Inside = {
 		Groups = {
-			Flats = { Name = "the Flats", Boss = "Cruz", Members = { "Rooster", "Junebug" }, Table = 1 },
-			Ceniza = { Name = "Ceniza", Boss = "Tito", Members = { "Smiley" }, Table = 2 },
-			Harbor = { Name = "the Harbor", Boss = "Moses", Members = { "Wires" }, Table = 3 },
+			Flats = { Name = "the Flats", Boss = "Cruz", Members = { "Rooster", "Deacon", "Pelon", "Huesos" }, Table = 1 },
+			Ceniza = { Name = "Ceniza", Boss = "Tito", Members = { "Smiley", "Chato", "Cuervo", "Nopal" }, Table = 2 },
+			Harbor = { Name = "the Harbor", Boss = "Moses", Members = { "Wires", "Anchor", "Crane" }, Table = 3 },
+			Kingsdale = { Name = "Kingsdale", Boss = "Ernie", Members = { "Junebug", "Domino", "Tank" }, Table = 4 },
+			Jade = { Name = "Jade Row", Boss = "Uncle", Members = { "Lucky", "Vince", "Ghost" }, Table = 5 },
 		},
 		Levels = { { 0, "new" }, { 10, "known" }, { 25, "respected" }, { 50, "somebody" } },
-		Join = 10, -- respect before your own neighborhood's shot-caller lets you sit with them
-		JoinOther = 25, -- and before a group from somewhere else does
-		-- Where you're from: the district of the first place you rent. No place = nobody's.
+		-- Where you're from: the district where your crew holds the most blocks, or else where the first
+		-- place you rent is, or else the Flats. Those are your people, from the minute you walk in.
 		From = {
-			["The Flats"] = "Flats", Kingsdale = "Flats",
-			["Barrio Ceniza"] = "Ceniza", ["Jade Row"] = "Ceniza", ["Cresta Heights"] = "Ceniza",
-			["Industrial Belt"] = "Harbor", Downtown = "Harbor",
+			["The Flats"] = "Flats", ["Barrio Ceniza"] = "Ceniza", ["Industrial Belt"] = "Harbor",
+			Kingsdale = "Kingsdale", Downtown = "Kingsdale", ["Jade Row"] = "Jade", ["Cresta Heights"] = "Jade",
 		},
+		-- The ladder: what you are to your own people. Respect and Work (jobs you did for the shot-caller:
+		-- putting somebody from another table on the floor) get you up to Right hand. The last step is
+		-- fighting him for it, one on one. Saved as data.Inside.Rank and Work.
+		Ladder = {
+			{ Name = "one of them" },
+			{ Name = "a soldier", Respect = 10, Work = 1, Says = "You put in work. You're a soldier now. Somebody swings on you, we're there." },
+			{ Name = "the right hand", Respect = 25, Work = 3, Says = "You're my right hand now. Need somebody to walk with you, just say it." },
+			{ Name = "the shot-caller", Respect = 40, Work = 3 },
+		},
+		Work = { Respect = 5, Rivals = 3 }, -- respect for doing it
+		Duel = { Seconds = 60, Lost = 4 }, -- losing costs respect, and you wait till the next stay
+		Walk = { Seconds = 240, Near = 5 }, -- somebody walking with you
+		Dues = { Item = "Soup", Count = 2 }, -- what your people bring you, once a meal
 		-- Your name walks in before you do: street reputation (Config.Names steps) -> respect you
 		-- start a stay with, at least. A floor, not a gift: it never adds to what you already have.
 		Arrive = { { 0, 0 }, { 15, 4 }, { 50, 10 }, { 120, 18 }, { 250, 26 }, { 500, 40 } },
 		Rank = { { 5, 6 }, { 7, 12 } }, -- crew rank (Captain and up, Kingpin) adds this to the floor
-		Kite = 15, -- street reputation before your own shot-caller sends for you
-		-- Rent: somebody with no group and little respect gets asked to pay, once a stay, at a free hour.
-		Rent = { Pay = "Soup", Price = 2, Below = 10, Chance = 0.7, Wait = { 6, 20 }, Answer = 25 },
+		-- Rent: somebody from another table tries a new guy with little respect, once a stay, at a free hour.
+		Rent = { Pay = "Soup", Price = 2, Below = 10, Chance = 0.5, Wait = { 20, 50 }, Answer = 25 },
 		Gain = { Hoops = 2, Tables = 1, Fight = 3, Favor = 4, Job = 0.25 }, -- what each is worth
 		Lose = { Table = 2, Lost = 1 }, -- sitting at a table that isn't yours, getting knocked out
 		Carry = 0.5, -- of what you earned in a stay, how much the street hears about when you walk out
@@ -242,23 +287,43 @@ return {
 			Respected = "People talk about you in here. Good things, mostly.",
 			Boss = "Where you from? This table's %s.",
 			Brother = { "We good.", "Sit with us at chow.", "Anybody gives you trouble, you tell me." },
-			Ask = "Can I eat at your table?",
+			-- your own people, the first time you walk onto the tier
+			Know = { "I know you from %s. You're rolling with us.", "Hey. You're from %s, right? You're with us now.", "%s, right? I seen you around. You're rolling with us." },
+			Rules = { "%s runs our table. The rest of 'em don't like you already, so stay close.", "%s calls it for us. Anybody from another table steps to you, you don't step back.", "Eat with us, walk with us. %s will tell you what you gotta do." },
+			Away = "Word on the tier: you're with %s now. %s runs the table.",
+			Work = "Put me to work.",
+			Tasks = { "%s from %s been running his mouth. Put him on the floor.", "Somebody needs to see %s from %s. That's you.", "%s. He's with %s. Drop him, and don't get caught by a CO." },
+			Still = "You still owe me one. %s, from %s.",
+			WorkDone = "I heard. Good work.",
+			Task = "%s wants %s from %s on the floor. Don't let a CO see it.",
+			TaskDone = "Everybody saw that. %s will want to talk to you.",
+			Duel = "I want your seat.",
+			DuelYes = { "You? Okay. Right here. Nobody jumps in.", "I been waiting for somebody to say that. Let's go." },
+			DuelNo = "You had your shot. Maybe next time you're in here.",
+			DuelWon = "It's yours. You call it now.",
+			Crown = "You call it for %s now. Your people do what you say.",
+			DuelLost = "You lost. Everybody saw. He's still the shot-caller.",
+			WalkAsk = "Walk with me.",
+			WalkYes = { "I got you.", "Right behind you.", "Let's go." },
+			DuesAsk = "What you got for me?",
+			DuesYes = "Here. From the table.",
+			DuesNo = "Nothing till next chow, boss.",
+			Send = "Go see somebody from %s.",
+			SendYes = "Say less.",
+			Peace = "Squash it with everybody.",
+			PeaceYes = "I'll pass it down. It's quiet, for now.",
+			Boss4 = { "What you need, boss?", "You call it.", "We're waiting on you." },
 			Need = "Anything you need?",
 			Business = "Something else",
-			Welcome = "Sit with us. Anybody bothers you, they bother me.",
-			NotYet = "Nobody knows you yet. Do something first.",
-			Other = "You already eat with %s. Stay there.",
 			Have = "Here. %d %s.",
 			Missing = "Come back when you got it.",
 			Owed = "We're good. I don't forget.",
 			Wrong = { "That seat's taken. Don't sit there again.", "You lost? That's not your table.", "Get up. Now." },
 			Heard = "People in here already know your name.",
-			Kite = "A kite comes down the tier, folded small. From %s: \"Heard you landed. You eat with %s. Nobody touches you.\"",
-			Homies = "There's %s people in here. Their shot-caller is %s.",
 			Crew = "%s from your crew is in here too.",
 			War = "%s is in here, and your crews are at war. Nobody's gonna split you up. Watch your back.",
 			Rent = {
-				Ask = { "You new? Everybody pays rent in here. Two soups.", "Nobody vouched for you. That means you pay. Two soups.", "Rent's due, new guy. Two soups and nobody bothers you." },
+				Ask = { "You new? Everybody pays rent in here. Two soups.", "I don't care who you eat with. You pay. Two soups.", "Rent's due, new guy. Two soups and nobody bothers you." },
 				Pay = "Pay two soups",
 				Refuse = "\"I don't pay nobody.\"",
 				Broke = "\"I got nothing.\"",
@@ -270,6 +335,96 @@ return {
 			},
 			Level = "People inside see you as %s now.",
 			Carried = "Word from County got out before you did.",
+		},
+	},
+
+	-- Where people stand around in the dayroom: x, z.
+	Floor = {
+		{ 0, -57 }, { 0, -47 }, { 0, -37 }, { -15, -57 }, { -15, -47 }, { -15, -38 }, { 15, -47 }, { 15, -56 },
+		{ 16, -38 }, { 22, -50 }, { 30, -46 }, { 34, -53 }, { -22, -55 }, { -28, -47 }, { -30, -56 }, { 25, -40 },
+	},
+
+	-- What goes on in there all day (Server.Block). Every few seconds, near a player, something happens:
+	-- two people talking, two people arguing (and swinging), somebody doing push-ups, somebody from
+	-- another table mad-dogging you or stepping to you. War = two groups that are at it right now; it
+	-- changes every few minutes. Press / Jump = seconds between being stepped to / being jumped, per player.
+	Block = {
+		Tick = { 4, 9 },
+		Near = 75, -- only what a player could see or hear
+		War = { 420, 660 },
+		Press = { 70, 150 }, Jump = { 170, 330 }, First = 40, -- nobody touches you in the first seconds
+		JumpWar = 0.6, -- when your table's the one at war, this share of the wait
+		Scrap = 16, -- seconds two of them go at it if no CO gets there
+		Join = 0.45, -- chance one of his people jumps in when you hit somebody
+		Back = { 0.5, 0.85, 1, 1 }, -- chance one of yours backs you up, by where you are on the ladder
+		Knife = 0.12, -- somebody who's a soldier or more gets a blade instead of fists this often
+		Easy = 40, -- respect that makes most of them think twice (Press half as often, they back off more)
+		Chat = {
+			{ "You hear about the new judge?", "Yeah. Forget about it.", "Man said sixty days like it was nothing." },
+			{ "My girl ain't picked up in a week.", "Try her mom's house.", "I did. Her mom hung up." },
+			{ "Who took my soups?", "Don't look at me.", "I'm looking at everybody." },
+			{ "What they serving today?", "Same thing as yesterday.", "What was yesterday?", "Nobody knows." },
+			{ "When I get out I'm going straight to the taco truck.", "Which one?", "All of 'em." },
+			{ "Keep your eyes open today.", "Why, what happened?", "Nothing yet." },
+			{ "Two months, then I'm gone.", "You said that two months ago.", "Shut up." },
+			{ "Sarge is in a mood.", "Sarge is always in a mood.", "Today it's a bad one." },
+			{ "You see who just walked in?", "I seen him.", "Find out who he's with." },
+			{ "They tossed my whole cell.", "They find it?", "Nah. But they broke my radio." },
+		},
+		War2 = { -- between two people of a group at war
+			{ "%s been looking over here all day.", "Let 'em look.", "Nah. Something's gonna happen." },
+			{ "Stay close. %s is moving funny.", "I see it.", "Nobody walks alone today." },
+		},
+		Argue = {
+			{ "What you say?", "You heard me.", "Say it again, then." },
+			{ "You're standing in my spot.", "Your spot? I don't see your name.", "You're about to see it." },
+			{ "Where's my two soups?", "I told you Friday.", "It IS Friday." },
+			{ "You bumped me.", "So move.", "Make me move." },
+			{ "Tell your people to stay off our table.", "Or what?", "Or this." },
+			{ "Why you looking at me?", "'Cause you're ugly.", "Okay. Okay. Come here." },
+		},
+		Cool = { "You ain't worth it.", "Later. You and me. Later.", "CO's watching. You're lucky.", "Whatever, man." },
+		Dog = { "What you looking at?", "Who's that? Oh. Him.", "Keep walking, %s.", "That's one of them from %s.", "You lost, homie?", "I see you." },
+		Step = { "Where you from?", "You from %s? We don't like %s in here.", "You're in my way.", "I heard you been talking about us.", "Ey, %s. Yeah, you." },
+		Answers = { Claim = "\"%s. What's up?\"", Nothing = "\"I don't want no problems.\"", Swing = "\"Whatever you want.\"" },
+		Backs = { "Alright. I see you.", "You got heart. Today.", "Go on, then.", "Not here. Too many COs." },
+		Weak = { "That's what I thought.", "Yeah. Walk away.", "Look at the floor when you talk to me." },
+		Swings = { "Wrong answer.", "That's it. Let's go.", "Wrong table, homie." },
+		Jumps = { "This is for our table!", "Get him!", "You ain't safe in here!", "Nobody from %s walks around like that!" },
+		Help = { "I got you!", "Get off him!", "Back up! Back up!", "That's one of ours!" },
+		Bang = { "Open the door!", "Ey! CO! Ey!", "I got a headache, turn the light off!", "Lemme make a call!", "Shut up down there!", "Who's kicking?", "CO! Toilet's broke again!" },
+		Rest = { "Forty eight... forty nine...", "One more set.", "Ain't nothing else to do." },
+		WarNews = "It's tense on the tier: %s and %s are about to go at it.",
+		WarYours = "Your table's got problems with %s. Don't walk around by yourself.",
+	},
+
+	-- The officers (Server.Officers): each phase has its posts, they walk their own beat, watch, and
+	-- run to a fight. Order = seconds to put your fists down before the taser. Warn = how many
+	-- warnings before the hole. Pat = seconds between pat-downs of one player.
+	Officers = {
+		Sees = 62, Hears = 20, React = { 3, 5.5 }, Run = 15, Order = 3.5, Warn = 3,
+		Pat = { 170, 340 }, PatRange = 45, PatHold = 3.2,
+		Find = { Blade = 0.8, Phone = 0.45, Cutters = 0.55 },
+		StruckAdds = 120,
+		Lines = {
+			Break = { "Break it up! Break it up!", "Hey! HEY! On the wall, both of you!", "That's enough! Hands on your head!" },
+			Radio = { "Fight, %s. Need one more.", "Ten-ten, %s. Moving.", "Got two going at it, %s." },
+			Where = { Tier = "on the tier", Yard = "in the yard", Chow = "in the chow hall" },
+			Off = { "Aight, aight. I'm good.", "He started it!", "We're just playing, CO.", "I'm done. I'm done." },
+			Order = { "Fists down! Now!", "Put your hands down or you're getting tased!", "You! Step back! Hands down!" },
+			Warned = { "That's one. I'm writing it down.", "That's two. One more and you go to the box.", "I'm not telling you again." },
+			Tased = "Taser! Taser!",
+			Struck = { "Officer down on the tier!", "He hit a CO! Get him on the ground!" },
+			Pat = { "You. Hands up, face the wall. Pat-down.", "Random search. Hands up.", "Hold it right there. Arms out." },
+			Clean = { "You're good. Keep moving.", "Alright. Go on.", "Clean. Surprised." },
+			Found = "And what's this?",
+			Ran = "Did I say you could walk away? I'm writing that down.",
+			Took = "They took %s off you.",
+			Cell = { "%s. Let's go. Back to your cell.", "You hear that? %s. Move.", "Walk. %s. I'm not asking twice." },
+			Watch = { "%s. Hands where I can see them.", "%s. I'm watching you today.", "Move along, %s. No standing around in groups.", "%s, tuck that shirt in.", "Whatever you're planning, %s, don't." },
+			Answer = { "Yeah, yeah.", "I ain't doing nothing.", "Yes, sir.", "Man...", "You always on me." },
+			Night = { "Quiet down.", "Eyes shut.", "I hear talking." },
+			Quiet = { "Too quiet today.", "Keep an eye on the tables.", "Tier's clear.", "You seeing this, Sarge?" },
 		},
 	},
 
@@ -289,11 +444,12 @@ return {
 		},
 		Riot = {
 			Tension = 6, -- between two groups: past this, it goes off
-			Add = { Knock = 2, Hit = 4 },
+			Add = { Knock = 2, Hit = 4, Scrap = 1.5 },
+			Rest = 540, -- seconds between riots, at least
 			Seconds = 30,
 			Cool = 60, -- seconds for tension to drop by one
 		},
-		Lock = { Seconds = 150, Walk = 20, Range = 8 },
+		Lock = { Seconds = 120, Walk = 20, Range = 8 },
 		Lines = {
 			Warn = "A kite from %s, folded small: \"Word is %s put something on you. Stay where the COs can see you.\"",
 			Go = { "Now!", "Get him!", "This is for %s." },
@@ -574,6 +730,8 @@ return {
 		{ Name = "Officer Ruiz", Seed = 127 },
 		{ Name = "Officer Stark", Seed = 143 },
 		{ Name = "Sgt. Okafor", Seed = 158, Sergeant = true },
+		{ Name = "Officer Bell", Seed = 251 },
+		{ Name = "Officer Tran", Seed = 266 },
 	},
 	GuardLines = {
 		"Keep moving.", "Back to your side.", "You got somewhere to be? No? Then be here.", "Board's on the wall. Read it.",
@@ -607,7 +765,7 @@ return {
 	-- Booking and release (the wing on the east end, JailBuilder J.wing)
 	Staff = {
 		{ Key = "Pruitt", Name = "Officer Pruitt", Seed = 171, Post = "BookOfficer", Lines = { "Line's on the floor. Stand on it.", "Smile. Or don't. Nobody looks at these.", "I've booked your cousin. I'll book your kids." } },
-		{ Key = "Dunbar", Name = "Ms. Dunbar", Seed = 188, Post = "BookClerk", Her = true, Lines = { "Your things stay in the bag till you leave. Don't ask me for them before then.", "I don't make the rules, baby. I just sign the forms.", "Next." } },
+		{ Key = "Dunbar", Name = "Ms. Dunbar", Seed = 188, Post = "BookClerk", Her = true, Lines = { "Clothes and keys, you get back. What was in your pockets is gone. Don't ask me.", "I don't make the rules, baby. I just sign the forms.", "Next." } },
 		{ Key = "Lou", Name = "Big Lou", Seed = 203, Post = "Cook", Kind = "Inmate", Lines = { "Line moves when it moves.", "Six years on this spoon. I know what you want before you do.", "Extra scoop costs a soup. Don't look at me like that." } },
 		{ Key = "Reyes", Name = "Ms. Reyes", Seed = 214, Post = "Commissary", Her = true, Lines = { "Window's open. Books only, no IOUs.", "You want soups, you need money on your books.", "I count every soup. Don't test me." } },
 		{ Key = "Ochoa", Name = "Officer Ochoa", Seed = 226, Post = "VisitCO", Lines = { "ID and the name of who you're seeing.", "No touching the glass. No passing anything. Nothing.", "Sit where I tell you." } },
@@ -620,6 +778,7 @@ return {
 	-- The commissary window in the kitchen wall (part Commissary, Ms. Reyes). Paid from your books.
 	-- Soups and stamps are what people trade inside (paying for favors comes in a later step).
 	Commissary = {
+		FromBank = { 50, 200 }, -- what you can move from your bank account at the window (clean money)
 		Items = { -- Front = on the first page of the window's menu
 			{ Id = "Soup", Price = 1, Front = true },
 			{ Id = "Chips", Price = 2 },
@@ -675,7 +834,7 @@ return {
 	},
 	Release = {
 		Call = { "Pack it up, you're going home. Property window.", "You're done. Go get your stuff from the window." },
-		Collect = { "Sign here. Your stuff. Count it in front of me.", "One bag, your clothes. Don't come back." },
+		Collect = { "Sign here. Clothes and keys. The rest is evidence, and evidence doesn't come back.", "One bag, your clothes, your keys. That's all there is. Don't come back." },
 		Bus = "Bus stops out front. County 9 runs to the city.",
 		Caught = { "Where do you think you're going? Back inside.", "Nice try. That door's not for you." },
 		Off = "County 9 let you off in the city.",

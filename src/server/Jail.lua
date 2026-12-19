@@ -16,9 +16,17 @@
 	Your books (data.Jail.Books, BooksDirty, player attribute Books) are a jail account: laundry pays
 	into it, the Bank app sends to it (Remotes.Books), the commissary window (part Commissary) spends
 	it, and what's left is paid back as cash on the way out.
+	Cells (Round 159): 16 on two tiers (A1 to A8, B1 to B8 = numbers 1 to 16). Inmates have the bunks
+	downstairs and the top ones upstairs; a player gets a bottom bunk upstairs (data.Jail.Cell), with their
+	name on the door (CellCard). At a count or lockdown the doors (models CellDoor) slide shut after
+	County.Cells.Call seconds and whoever isn't in their cell gets walked there (roundUp). At lights out
+	people lie down (Person:lie), and a player can too ("Lie down" on their bunk, player attribute
+	Sleeping): their time runs faster. The officers' minds are Server.Officers, what inmates get up to
+	is Server.Block.
 	Saved as data.Jail = { Left, Of, L = level, Why, Phone, Cutters, Asked, Loads, Worked = seconds laundry took off }.
 ]]
 
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -91,6 +99,20 @@ local function books(player, amount, why, dirty)
 end
 Jail.books = books -- (player, amount, why, dirty), also a test hook
 
+-- There's no cash in here: they took it. Everything you pay for comes off your books.
+local function fromBooks(player, amount, why)
+	local jail = of(player)
+	if not jail or (jail.Books or 0) < amount then
+		return false
+	end
+	jail.Books -= amount
+	jail.BooksDirty = math.min(jail.BooksDirty or 0, jail.Books)
+	player:SetAttribute("Books", jail.Books)
+	Data.ledger(player, 0, "-$" .. amount .. " off your books: " .. why)
+	return true
+end
+Jail.fromBooks = fromBooks
+
 local function clock(seconds)
 	if seconds >= 3600 then
 		return ("%d:%02d:%02d"):format(seconds // 3600, seconds % 3600 // 60, seconds % 60)
@@ -110,7 +132,12 @@ local function show(player)
 	player:SetAttribute("Books", jail and jail.Books or nil)
 	player:SetAttribute("JailedFor", jail and jail.Why or nil)
 	player:SetAttribute("NoPhone", jail and not jail.Phone or nil)
+	player:SetAttribute("Cell", jail and jail.Cell and Jail.cellName(jail.Cell) or nil)
 	player:SetAttribute("Trustee", jail and jail.Trustee or nil)
+
+	-- the car keys are in the bag too: you get them back at the window (the car's still yours)
+	local data = Data.get(player)
+	player:SetAttribute("CarKeys", not jail and data and data.Cars and #data.Cars > 0 or nil)
 end
 
 function Jail.bail(player)
@@ -129,17 +156,97 @@ local function move(player, cf)
 	end
 end
 
--- Your bunk: the same cell the whole stay (data.Jail.Cell), so your stash is where you left it.
+-- Cells ------------------------------------------------------------------------------------------
+local cellDoors = {} -- [cell] = { model, block, card, held = open till then }
+local shutAt = nil -- when the doors shut in the count or lockdown that's on
+local rounded = false -- everybody's been put in their cell this time
+local outSince = {} -- [player] = how long they've been out of their cell with the doors shut
+
+local function cellName(index)
+	return (index > 8 and "B" or "A") .. (index - 1) % 8 + 1
+end
+Jail.cellName = cellName
+
+local function nameCards() -- who lives where, on the strip by each door
+	local names = {}
+	for _, one in crowd do
+		if one.bunk then
+			names[one.bunk.cell] = names[one.bunk.cell] or {}
+			table.insert(names[one.bunk.cell], one.who.Name)
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		local jail = of(player)
+		if jail and jail.Cell then
+			names[jail.Cell] = names[jail.Cell] or {}
+			table.insert(names[jail.Cell], 1, player.DisplayName)
+		end
+	end
+	for i, d in cellDoors do
+		local label = d.card and d.card:FindFirstChildWhichIsA("TextLabel", true)
+		if label then
+			label.Text = names[i] and table.concat(names[i], " / ") or ""
+		end
+	end
+end
+
+-- Your bunk: the bottom one in a cell upstairs, the same the whole stay (data.Jail.Cell), so your stash is
+-- where you left it. With somebody from your own neighborhood on top, if there's room.
 local function cellOf(player)
 	local jail = player and of(player)
 	local list = spots.Cell
 	if not jail or not list then
 		return nil
 	end
-	if not jail.Cell or not list[jail.Cell] then
-		jail.Cell = rng:NextInteger(1, #list)
+	local first = #list > 8 and 9 or 1
+	if not jail.Cell or not list[jail.Cell] or jail.Cell < first then
+		local mine = Jail.homeGroup and Jail.homeGroup(player)
+		local taken, with = {}, {}
+		for _, other in Players:GetPlayers() do
+			local theirs = other ~= player and of(other)
+			if theirs and theirs.Cell then
+				taken[theirs.Cell] = true
+			end
+		end
+		for _, one in crowd do
+			if one.bunk then
+				with[one.bunk.cell] = one.group
+			end
+		end
+		local best, score
+		for i = first, #list do
+			local s = rng:NextNumber() + (taken[i] and -10 or 0) + (mine and with[i] == mine and 5 or with[i] and 0 or 2)
+			if not score or s > score then
+				best, score = i, s
+			end
+		end
+		jail.Cell = best
+		task.defer(nameCards)
 	end
 	return jail.Cell
+end
+
+-- Where somebody lies on a bunk: on their back, head to the wall.
+local function bedOf(index, top)
+	local at = spots.Cell[index].Position
+	return CFrame.fromMatrix(Vector3.new(at.X - 4.1, at.Y + (top and 5.6 or 2.1) + 0.62, at.Z - 1.9), -Vector3.xAxis, -Vector3.zAxis, -Vector3.yAxis)
+end
+
+local function inCellAt(position, index)
+	local at = spots.Cell[index]
+	return math.abs(position.X - (at.X - 1.2)) < 5 and position.Z < at.Z + 5.2 and position.Z > at.Z - 6.5 and math.abs(position.Y - at.Y) < 8 and position.Y > at.Y - 1
+end
+
+-- Somebody the cells have no say over right now.
+local function exempt(player)
+	return booking[player] or leaving[player] or player:GetAttribute("Booked") or player:GetAttribute("InHole") or player:GetAttribute("Transfer")
+		or player:GetAttribute("Visiting") or player:GetAttribute("Downed") or (Jail.excused and Jail.excused(player)) or false
+end
+
+local function inOwnCell(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local index = cellOf(player)
+	return not root or not index or inCellAt(root.Position, index)
 end
 
 local function cell(player)
@@ -198,9 +305,11 @@ local function out(player, title, text, walk, here)
 	if Jail.onRelease then -- (Server.Inside: what the street hears)
 		Jail.onRelease(player, data.Jail)
 	end
+	Jail.wake(player)
 	data.Jail = nil
 	booking[player] = nil
 	Jail.quit(player)
+	nameCards()
 	player:SetAttribute("Books", nil)
 	if left - dirty > 0 then -- what's left on your books, in cash
 		Inventory.addCash(player, left - dirty, "back from your books")
@@ -344,7 +453,7 @@ local function window(part)
 				Remotes.notify(player, "You don't have it.")
 				return
 			end
-			out(player, "Out on bail.", "Your things are at the property window.", true)
+			out(player, "Out on bail.", "Your clothes and keys are at the property window.", true)
 		end)
 	end)
 end
@@ -414,7 +523,7 @@ local function bonds(player, index)
 		local price = Jail.bail(other)
 		if Orgs.payFor(player, price, "Bail for " .. other.DisplayName) then
 			Phone.text(player, "Bonds", "Done. " .. other.DisplayName .. "'s walking out right now.")
-			out(other, "Somebody paid your bail.", player.DisplayName .. " put up $" .. price .. ". Your things are at the property window.", true)
+			out(other, "Somebody paid your bail.", player.DisplayName .. " put up $" .. price .. ". Your clothes and keys are at the property window.", true)
 		else
 			Phone.text(player, "Bonds", "$" .. price .. " for " .. other.DisplayName .. ". Cash on you, or your Street Fund. Not a story.")
 		end
@@ -498,11 +607,10 @@ end
 
 -- The people ------------------------------------------------------------------------------------
 local function spend(player, price, what)
-	if Inventory.cash(player) < price then
-		Remotes.notify(player, "You're short.")
+	if not fromBooks(player, price, what) then
+		Remotes.notify(player, "You don't have that on your books.")
 		return false
 	end
-	Inventory.takeCash(player, price, what)
 	return true
 end
 
@@ -561,6 +669,13 @@ local function talk(player, one)
 	local function say(text)
 		one.person:say(text)
 	end
+	if one.person.sitting and one.person.model:GetAttribute("Lying") then
+		say(pick(County.Cells.Lines.Asleep))
+		return
+	end
+	if one.borrowed or one.busy then
+		return
+	end
 	one.person:hold(true)
 	one.until_ = os.clock() + 9
 	one.person:face(player.Character.HumanoidRootPart.Position)
@@ -591,13 +706,13 @@ local function talk(player, one)
 				if key ~= "bribe" or of(player) ~= jail or jail.Asked then
 					return
 				end
-				if Inventory.cash(player) < County.GuardPrice then
+				if (jail.Books or 0) < County.GuardPrice then
 					say("With what money?")
 					return
 				end
 				jail.Asked = true
 				if rng:NextNumber() < County.GuardOdds then
-					Inventory.takeCash(player, County.GuardPrice, "Paid off " .. one.who.Name)
+					fromBooks(player, County.GuardPrice, "paid off " .. one.who.Name)
 					knock(player, jail.Left * County.GuardOff)
 					say("Paperwork gets lost all the time around here.")
 				else
@@ -622,13 +737,6 @@ end
 
 local function where(one) -- where the schedule has them now
 	local now = phase and County.Phases[phase.Is]
-	if one.guard then
-		if now and now.Where == "Cell" and spots.Cell then -- walking the tier, counting heads
-			local cell = pick(spots.Cell)
-			return cell * CFrame.new(0, 0, -8), cell.Position
-		end
-		return pick(spots.Guard)
-	end
 	if now and now.Where == "Cell" and one.cell then
 		return one.cell
 	end
@@ -650,7 +758,7 @@ local function where(one) -- where the schedule has them now
 				table.insert(free, part)
 			end
 		end
-		if #free > 0 then
+		if #free > (mine ~= 0 and 1 or 0) then -- (they leave one stool for you)
 			local part = pick(free)
 			return part.CFrame, nil, part
 		end
@@ -660,6 +768,32 @@ local function where(one) -- where the schedule has them now
 		list = rng:NextNumber() < 0.75 and spots.Stand or spots.Yard
 	end
 	return pick(list)
+end
+
+-- The way between the two floors: Roblox can't find it in one piece, so it's walked in legs.
+local TIER, FOOT, TOP = 10.4, Vector3.new(13, 0, 2938.5), Vector3.new(35.4, 10.4, 2938.4)
+local function tier(x)
+	return Vector3.new(math.clamp(x, -42, 42), TIER, 2933.4)
+end
+local function route(from, goal)
+	local up, to = from.Y > 8, goal.Y > 6
+	if not up and not to then
+		return { goal }
+	end
+	local legs = {}
+	if up and from.Z < 2931 then -- out of a cell first
+		table.insert(legs, tier(from.X - 1.4))
+	end
+	if up ~= to then
+		for _, at in up and { tier(35.4), TOP, FOOT } or { FOOT, TOP, tier(35.4) } do
+			table.insert(legs, at)
+		end
+	end
+	if to and (goal.Z < 2931 or math.abs(goal.X - from.X) > 12) then
+		table.insert(legs, tier(goal.X))
+	end
+	table.insert(legs, goal)
+	return legs
 end
 
 local function live(one) -- walks around, stands around, goes where the schedule says
@@ -675,7 +809,58 @@ local function live(one) -- walks around, stands around, goes where the schedule
 			task.wait(2)
 			continue
 		end
-		local goal, look, seatPart = where(one)
+		if one.guard then -- (Server.Officers has their whole day)
+			if Jail.officer then
+				Jail.officer(one)
+			end
+			task.wait(1)
+			continue
+		end
+		while one.borrowed do -- in the middle of something (Server.Block, Trouble, Inside)
+			task.wait(0.5)
+		end
+		if not person:alive() then
+			return
+		end
+		if one.bunk and phase and County.Phases[phase.Is].Where == "Cell" then
+			local seen = phase
+			local bunk = one.bunk
+			local function inside()
+				return inCellAt(person.root.Position, bunk.cell)
+			end
+			if not inside() then -- home before the doors shut
+				person:go((one.cell * CFrame.new(-1.45, 0, -7)).Position, 10)
+				if phase ~= seen or one.borrowed then
+					continue
+				end
+				person:go((one.cell * CFrame.new(-0.6, 0, -2)).Position, 6)
+			end
+			if phase ~= seen or one.borrowed or not person:alive() then
+				continue
+			end
+			if not inside() then
+				Jail.put(one)
+			end
+			if seen.Is == "Lockdown" or (seen.Is == "Locked" and rng:NextNumber() < 0.5) then
+				task.wait(rng:NextNumber(1, 14)) -- nobody lies down in the same second
+				if phase == seen and not one.borrowed and person:alive() then
+					person:lie(bedOf(bunk.cell, bunk.top), one.cell * CFrame.new(bunk.top and 1 or 0, person.model:GetAttribute("StandHeight") or 3, 0))
+				end
+			else -- on the bars, where they can be counted
+				local at = one.cell * CFrame.new(bunk.top and 1.9 or -1, 0, -3.2)
+				person:go(at.Position, 5)
+				person:face((at * CFrame.new(0, 0, -6)).Position)
+				person.model:SetAttribute("Act", seen.Is ~= "Count" and "Arms" or nil)
+			end
+			while phase == seen and person:alive() and not one.borrowed do
+				task.wait(0.5)
+			end
+			person.model:SetAttribute("Act", nil)
+			person:stand()
+			task.wait(rng:NextNumber(0, 2.5)) -- they don't all walk out at once
+			continue
+		end
+		local goal, _, seatPart = where(one)
 		local seen = phase
 		if seatPart then -- walk up behind it, sit, and stay till the schedule moves on
 			local s = seats[seatPart]
@@ -686,7 +871,7 @@ local function live(one) -- walks around, stands around, goes where the schedule
 				mine.there = true
 				person:sit(CFrame.lookAlong(Vector3.new(s.seat.X, s.pos.Y + Config.SeatHeight, s.seat.Z), s.look))
 				local stay = os.clock() + rng:NextNumber(40, 90)
-				while os.clock() < stay and phase == seen and person:alive() and not mine.done and not (one.until_ and os.clock() < one.until_) do
+				while os.clock() < stay and phase == seen and person:alive() and not mine.done and not one.borrowed and not (one.until_ and os.clock() < one.until_) do
 					task.wait(0.5)
 				end
 				person:stand()
@@ -700,29 +885,22 @@ local function live(one) -- walks around, stands around, goes where the schedule
 			task.wait(rng:NextNumber(1, 3))
 			continue
 		end
-		local home = one.cell and goal == one.cell
-		if home and (person.root.Position - goal.Position).Magnitude > 9 then
-			-- a cell door is too narrow to find a way through: walk up to it, then step in
-			person:go((goal * CFrame.new(-1.45, 0, -7)).Position, 5.4)
-		end
-		person:go(goal.Position + (home and Vector3.zero or Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))), one.guard and 6 or 5.4)
+		person:go(goal.Position + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)), 5.4)
 		if not person:alive() then
 			return
 		end
-		if one.guard then
-			person:face(look or person.root.Position + Vector3.new(rng:NextNumber(-9, 9), 0, rng:NextNumber(-9, 9)))
-		elseif home then
-			person:face((goal * CFrame.new(0, 0, -6)).Position)
-			person.model:SetAttribute("Act", seen and seen.Is == "Count" and nil or rng:NextNumber() < 0.5 and "Arms" or nil)
-		else
-			person.model:SetAttribute("Act", rng:NextNumber() < 0.45 and "Arms" or nil)
+		if one.borrowed then
+			continue
 		end
-		local stay = os.clock() + (one.guard and rng:NextNumber(4, 9) or home and rng:NextNumber(20, 40) or rng:NextNumber(9, 26))
-		while os.clock() < stay and phase == seen do -- the schedule moving on moves them at once
+		person.model:SetAttribute("Act", rng:NextNumber() < 0.45 and "Arms" or nil)
+		local stay = os.clock() + rng:NextNumber(9, 26)
+		while os.clock() < stay and phase == seen and not one.borrowed do -- the schedule moving on moves them at once
 			task.wait(0.5)
 		end
-		person.model:SetAttribute("Act", nil)
-		while one.until_ and os.clock() < one.until_ do -- somebody's talking to them
+		if not one.borrowed then
+			person.model:SetAttribute("Act", nil)
+		end
+		while one.until_ and os.clock() < one.until_ and not one.borrowed do -- somebody's talking to them
 			task.wait(0.5)
 		end
 		person.held = nil
@@ -732,12 +910,25 @@ end
 local function add(who, guard, at)
 	local person = People.make(at, templates[who])
 	person.brave = true
+	person.radius = 1.4 -- the tier and the cell doors are narrow
+	person.route = route
 	local one = { person = person, who = who, guard = guard, post = who.Post and spots[who.Post] and spots[who.Post][1] }
-	if not guard and spots.Cell then -- everybody has a bunk
-		one.cell = spots.Cell[(table.find(County.Inmates, who) or 1) % #spots.Cell + 1]
+	if not guard then
+		one.group = Jail.groupOf(who.Key)
+		if spots.Cell then -- everybody has a bunk
+			one.bunk = Jail.bunks[who.Key] or { cell = #spots.Cell, top = true }
+			one.cell = spots.Cell[one.bunk.cell]
+		end
+	end
+	person.onStruck = function(player)
+		if Jail.onStruck then
+			Jail.onStruck(one, player)
+		end
 	end
 	table.insert(crowd, one)
-	local prompt = Use.prompt(person.root, "Talk", "")
+	task.defer(nameCards)
+	local group = one.group and County.Inside.Groups[one.group]
+	local prompt = Use.prompt(person.root, "Talk", who.Name .. (group and ", " .. group.Name or "")) -- who they are, and who they're with
 	prompt.MaxActivationDistance = 5
 	Use.on(prompt, person.root, function(player)
 		if of(player) then
@@ -765,7 +956,7 @@ local function fill()
 	end
 	for i, who in County.Guards do
 		if not here[who] and templates[who] then
-			add(who, true, spots.Guard[i].Position)
+			add(who, true, spots.Guard[(i - 1) % #spots.Guard + 1].Position)
 		end
 	end
 	for _, who in County.Staff do
@@ -841,7 +1032,8 @@ local function nearestGuard(position)
 	local best, far = nil, math.huge
 	for _, one in crowd do
 		if one.guard and not one.post and one.person:alive() then
-			local d = (one.person.root.Position - position).Magnitude
+			local way = one.person.root.Position - position
+			local d = way.Magnitude + (math.abs(way.Y) > 7 and 60 or 0) -- the stairs are a long way around
 			if d < far then
 				best, far = one, d
 			end
@@ -850,48 +1042,175 @@ local function nearestGuard(position)
 	return best
 end
 
-local function atCell(player)
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return true -- not standing anywhere: don't punish a respawn
+-- Shut or open. The server decides; Client.Doors slides them.
+local function setCell(d, open)
+	if (d.model:GetAttribute("Open") == true) == open then
+		return false
 	end
-	if Jail.holeAt and Jail.holeAt(player) then -- counted through the slot
-		return true
-	end
-	if Jail.excused and Jail.excused(player) then -- (Server.Visits: at the glass, a CO with them)
-		return true
-	end
-	for _, cf in spots.Cell or {} do
-		local flat = Vector3.new(root.Position.X - cf.X, 0, root.Position.Z - cf.Z)
-		if flat.Magnitude < County.CountNear and math.abs(root.Position.Y - cf.Y) < 16 then
-			return true
-		end
-	end
-	return false
+	d.model:SetAttribute("Open", open or nil)
+	d.block.CanCollide = not open
+	return true
 end
 
-local function clearCount() -- the count that just ended: who wasn't on their door
-	local missed = 0
-	for _, player in Players:GetPlayers() do
-		local jail = of(player)
-		if jail and not booking[player] and not player:GetAttribute("Booked") and not player:GetAttribute("Downed") and os.clock() - (jail.since or 0) > 25 and not atCell(player) then
-			missed += 1
-			knock(player, -County.CountAdds)
-			local line = pick(County.CountMissed)
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			local guard = root and nearestGuard(root.Position)
-			if guard then
-				guard.person:go(root.Position + (guard.person.root.Position - root.Position).Unit * 4, 9)
-				guard.person:face(root.Position)
-				guard.person:say(line)
-			end
-			Remotes.notify(player, line)
+-- Puts an inmate in their cell (they didn't make it back before the doors).
+function Jail.put(one)
+	local person = one.person
+	if one.cell and person:alive() then
+		person:stand()
+		person.trip += 1
+		person.root.CFrame = one.cell * CFrame.new(one.bunk.top and 1 or -0.5, person.model:GetAttribute("StandHeight") or 3, one.bunk.top and 1.5 or -1)
+	end
+end
+
+-- A CO walks them to their cell: a blink of dark, and they're in it.
+local function walkIn(player)
+	player:SetAttribute("Booked", true)
+	task.wait(0.7)
+	if player.Parent and of(player) then
+		move(player, cell(player))
+		Remotes.notify(player, County.Cells.Lines.Walked:format(cellName(cellOf(player))))
+	end
+	task.wait(0.4)
+	player:SetAttribute("Booked", nil)
+end
+
+local missed = 0 -- this count
+local function roundUp() -- the doors are shutting: everybody who isn't in their cell
+	for _, one in crowd do
+		if one.bunk and not one.guard and not one.borrowed and one.person:alive() and not inCellAt(one.person.root.Position, one.bunk.cell) then
+			Jail.put(one)
 		end
 	end
-	local sarge = sergeant()
-	if missed == 0 and sarge then
-		sarge.person:say(pick(County.CountClear))
+	for _, player in Players:GetPlayers() do
+		local jail = of(player)
+		if jail and not exempt(player) and not inOwnCell(player) then
+			if phase.Is == "Count" and os.clock() - (jail.since or 0) > 60 then
+				missed += 1
+				knock(player, -County.CountAdds)
+				Remotes.notify(player, County.Cells.Lines.Missed:format(math.ceil(County.CountAdds / 60)))
+			end
+			task.spawn(walkIn, player)
+		elseif jail and not exempt(player) and phase.Is == "Lockdown" then
+			Remotes.notify(player, County.Cells.Lines.Shut)
+		end
 	end
+end
+
+local function cellTick() -- several times a second while the place is open
+	local closed = phase and shutAt and County.Phases[phase.Is].Where == "Cell" and os.clock() >= shutAt
+	local moved
+	for i, d in cellDoors do
+		local open = not closed or os.clock() < (d.held or 0)
+		if not open then -- somebody who lives there, standing outside of it
+			for _, player in Players:GetPlayers() do
+				local jail = of(player)
+				local root = jail and jail.Cell == i and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root and not exempt(player) and not inCellAt(root.Position, i) and (root.Position - spots.Cell[i].Position).Magnitude < 13 then
+					open = true
+				end
+			end
+		end
+		if setCell(d, open) and (not moved or i % 5 == 0) then
+			moved = true
+			Remotes.WorldSound:FireAllClients("RollUp", d.block.Position)
+			if not open then
+				task.delay(1.4, function()
+					Remotes.WorldSound:FireAllClients("HitMetal", d.block.Position)
+				end)
+			end
+		end
+	end
+	if closed and not rounded then
+		rounded = true
+		roundUp()
+	end
+	for _, player in Players:GetPlayers() do -- out of their cell with the place shut
+		if closed and of(player) and not exempt(player) and not inOwnCell(player) then
+			outSince[player] = outSince[player] or os.clock()
+			if os.clock() - outSince[player] > County.Cells.Out then
+				outSince[player] = nil
+				task.spawn(walkIn, player)
+			end
+		else
+			outSince[player] = nil
+		end
+	end
+end
+
+function Jail.holdOpen(index, seconds) -- a CO going in (Server.Hustle)
+	if cellDoors[index] then
+		cellDoors[index].held = os.clock() + seconds
+	end
+end
+function Jail.shut() -- the doors are shut right now
+	return shutAt ~= nil and os.clock() >= shutAt
+end
+Jail.inOwnCell = inOwnCell
+Jail.exempt = exempt
+
+-- Sleeping ------------------------------------------------------------------------------------------
+local beds = {} -- [cell] = the prompt on its bottom bunk
+
+function Jail.wake(player)
+	if not player:GetAttribute("Sleeping") then
+		return
+	end
+	player:SetAttribute("Sleeping", nil)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local index = cellOf(player)
+	if character then
+		character:SetAttribute("Lying", nil)
+	end
+	if index and beds[index] then
+		beds[index].ActionText = "Lie down"
+	end
+	if root then
+		Security.allowTeleport(player, 2)
+		root.Anchored = false
+		if index then
+			character:PivotTo(spots.Cell[index] * CFrame.new(0, 3.2, 0))
+		end
+	end
+end
+
+local function bed(index)
+	local at = spots.Cell[index].Position
+	local pad = Instance.new("Part")
+	pad.Name, pad.Transparency, pad.Anchored, pad.CanCollide, pad.CanQuery, pad.CanTouch = "BunkSpot", 1, true, false, false, false
+	pad.Size, pad.Position = Vector3.one, Vector3.new(at.X - 4.1, at.Y + 2.6, at.Z + 0.4)
+	pad.Parent = workspace.City.Jail
+	local prompt = Use.prompt(pad, "Lie down", "Your bunk")
+	prompt.MaxActivationDistance = 6
+	beds[index] = prompt
+	Use.on(prompt, pad, function(player)
+		if not of(player) or exempt(player) then
+			return
+		end
+		if cellOf(player) ~= index then
+			Remotes.notify(player, County.Cells.Lines.NotYours:format(cellName(cellOf(player))))
+			return
+		end
+		if player:GetAttribute("Sleeping") then
+			Jail.wake(player)
+			return
+		end
+		local character = player.Character
+		local root, humanoid = character.HumanoidRootPart, character:FindFirstChildOfClass("Humanoid")
+		humanoid:UnequipTools()
+		humanoid.Sit = false
+		character:SetAttribute("Fists", nil)
+		Security.allowTeleport(player, 2)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.Anchored = true
+		character:PivotTo(bedOf(index, false))
+		character:SetAttribute("Lying", true)
+		player:SetAttribute("Sleeping", true)
+		prompt.ActionText = "Get up"
+		if phase and phase.Is == "Lockdown" then
+			Remotes.notify(player, County.Cells.Lines.Sleep)
+		end
+	end)
 end
 
 local function lights(dim)
@@ -916,8 +1235,28 @@ local function schedule() -- runs once a second while the place is open
 	workspace:SetAttribute("JailPhase", County.Phases[now.Is].Name)
 	markBoard()
 	lights(County.Phases[now.Is].Dim == true)
+	local cells = County.Phases[now.Is].Where == "Cell"
+	if not cells then
+		shutAt = nil
+	elseif now.Is == "Locked" then
+		shutAt = os.clock() + County.Cells.Alarm
+	elseif not before then
+		shutAt = os.clock() + 1 -- the place was already running: they've been in there a while
+	elseif not (shutAt and County.Phases[before.Is].Where == "Cell") then
+		shutAt = os.clock() + County.Cells.Call
+	end
+	rounded = cells and shutAt ~= nil and os.clock() > shutAt
 	if before and before.Is == "Count" then
-		clearCount()
+		local sarge = sergeant()
+		if missed == 0 and sarge then
+			sarge.person:say(pick(County.CountClear))
+		end
+		missed = 0
+	end
+	if not cells then -- morning
+		for _, player in Players:GetPlayers() do
+			Jail.wake(player)
+		end
 	end
 	if County.Jobs.Shut[now.Is] then -- put the mop away
 		for player in rounds do
@@ -1068,6 +1407,14 @@ local function finishBooking(player, byClerk)
 		end
 	end)
 	Remotes.notify(player, County.Name .. ": " .. sentence .. ".")
+	task.delay(4, function() -- which cell is yours
+		local index = of(player) and cellOf(player)
+		if index then
+			show(player)
+			local K = County.Cells.Lines
+			Remotes.notify(player, K.Yours:format(cellName(index), index > 8 and K.Up or K.Down))
+		end
+	end)
 	if Jail.onEnter then -- (Server.Inside: who already knows you)
 		task.delay(6, Jail.onEnter, player, jail)
 	end
@@ -1381,20 +1728,22 @@ local function commissary(part)
 			say(pick(C.Shut))
 			return
 		end
-		-- the dialog holds 5 choices: soups and stamps up front, the rest on a second page
+		-- soups and stamps up front, the rest on a second page (the dialog holds 8 choices)
 		local choices = {}
 		for i, entry in C.Items do
 			if (entry.Front == true) ~= (more == true) then
 				table.insert(choices, { "buy|" .. i, Items[entry.Id].Name .. "  $" .. entry.Price })
 			end
 		end
-		local cash = Inventory.cash(player)
+		local clean = Inventory.clean(player)
 		if more then
 			table.insert(choices, { "back", "Soups and stamps" })
 		else
 			table.insert(choices, { "more", "Snacks and coffee" })
-			if cash > 0 then
-				table.insert(choices, { "put", "Put your $" .. cash .. " cash on your books" })
+			for _, amount in C.FromBank do
+				if clean >= amount then
+					table.insert(choices, { "bank|" .. amount, "Put $" .. amount .. " on your books from the bank" })
+				end
 			end
 		end
 		if not more then -- the second page is full: "back" is the way out
@@ -1407,11 +1756,10 @@ local function commissary(part)
 			if key == "more" or key == "back" then
 				shop(player, key == "more")
 				return
-			elseif key == "put" then
-				local amount = Inventory.cash(player)
-				local ok, dirty = Inventory.takeCash(player, amount, "Put on your books")
-				if ok then
-					books(player, amount, "your cash", dirty)
+			elseif type(key) == "string" and key:sub(1, 5) == "bank|" then
+				local amount = tonumber(key:sub(6)) or 0
+				if table.find(C.FromBank, amount) and Inventory.payClean(player, amount, "Put on your jail books") then
+					books(player, amount, "your bank account")
 					say(C.Put:format(amount))
 				end
 			elseif type(key) == "string" and key:sub(1, 4) == "buy|" then
@@ -1507,7 +1855,7 @@ end
 function Jail.inCell(player, range) -- standing by their own bunk
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local bunk = cellOf(player) and spots.Cell and spots.Cell[cellOf(player)]
-	return root and bunk and ((root.Position - bunk.Position) * Vector3.new(1, 0, 1)).Magnitude < (range or 8) or false
+	return root and bunk and math.abs(root.Position.Y - bunk.Y) < 8 and ((root.Position - bunk.Position) * Vector3.new(1, 0, 1)).Magnitude < (range or 8) or false
 end
 function Jail.toCell(player)
 	move(player, cell(player))
@@ -1551,6 +1899,37 @@ Jail.hustle = {} -- [inmate key] = function(player, one, say, rest): somebody wi
 Jail.cellOf = cellOf -- (player) the index of their cell, for the stash
 function Jail.cellAt(index) -- where that cell's bunk is
 	return spots.Cell and spots.Cell[index]
+end
+-- [inmate key] = { cell, top }: most of a group downstairs, the last of each on a top bunk upstairs.
+Jail.bunks = {}
+do
+	local down, up = {}, {}
+	for _, gk in { "Flats", "Ceniza", "Harbor", "Kingsdale", "Jade" } do
+		local g = County.Inside.Groups[gk]
+		table.insert(down, g.Boss)
+		for i, key in g.Members do
+			table.insert(i == #g.Members and up or down, key)
+		end
+	end
+	while #down > 16 do
+		table.insert(up, table.remove(down))
+	end
+	for i, key in down do
+		Jail.bunks[key] = { cell = (i + 1) // 2, top = i % 2 == 1 }
+	end
+	for i, key in up do
+		Jail.bunks[key] = { cell = 8 + i, top = true }
+	end
+end
+function Jail.groupOf(key) -- the group an inmate is with, and whether they run it
+	for gk, g in County.Inside.Groups do
+		if g.Boss == key then
+			return gk, true
+		elseif table.find(g.Members, key) then
+			return gk, false
+		end
+	end
+	return nil
 end
 Jail.knock = knock -- (player, seconds) time off; negative adds
 Jail.watching = function(player) -- a guard who can see them, or nil
@@ -1768,22 +2147,6 @@ local function chair(part)
 	end)
 end
 
-local function greet(player) -- somebody says something to the new guy
-	task.delay(spots.BookIn and 45 or 9, function()
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not of(player) or not root then
-			return
-		end
-		for _, one in crowd do
-			if one.who.Key == "Deacon" and one.person:alive() then
-				one.person:go(root.Position + root.CFrame.LookVector * 5, 9)
-				one.person:face(root.Position)
-				one.person:say(pick(County.Hello))
-			end
-		end
-	end)
-end
-
 function Jail.init()
 	local place = workspace.City:WaitForChild("Jail", 10)
 	if not place then
@@ -1796,12 +2159,45 @@ function Jail.init()
 		table.insert(spots[part.Name], part.CFrame)
 		table.insert(parts[part.Name], part)
 	end
-	if parts.Cell then -- in a fixed order, west to east, so a saved cell number means the same bunk everywhere
+	if parts.Cell then -- in a fixed order, ground floor first, west to east, so a saved cell number means the same bunk everywhere
 		table.sort(parts.Cell, function(a, b)
+			if math.abs(a.Position.Y - b.Position.Y) > 3 then
+				return a.Position.Y < b.Position.Y
+			end
 			return a.Position.X < b.Position.X
 		end)
 		for i, part in parts.Cell do
 			spots.Cell[i] = part.CFrame
+		end
+		for i in parts.Cell do
+			bed(i)
+		end
+		for _, at in County.Floor do -- all over the dayroom, not in one corner of it
+			table.insert(spots.Stand, CFrame.new(at[1], 0, 3000 + at[2]))
+		end
+		-- nobody walks on the tables: a block over each one that only stops people who aren't players
+		pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Furniture")
+		for _, group in PhysicsService:GetRegisteredCollisionGroups() do
+			PhysicsService:CollisionGroupSetCollidable("Furniture", group.name, group.name == "People")
+		end
+		for _, top in place:GetDescendants() do
+			if top:IsA("BasePart") and math.abs(top.Size.X * top.Size.Z - 23.8) < 0.1 and top.Size.Y < 0.3 then
+				local block = Instance.new("Part")
+				block.Name, block.Transparency, block.Anchored, block.CanQuery, block.CanTouch = "TableBlock", 1, true, false, false
+				block.Size, block.CFrame = Vector3.new(top.Size.X, 7, top.Size.Z), top.CFrame * CFrame.new(0, 0.6, 0)
+				block.CollisionGroup = "Furniture"
+				block.Parent = top.Parent
+			end
+		end
+		for _, m in place:GetDescendants() do
+			if m.Name == "CellDoor" and m:FindFirstChild("Block") then
+				cellDoors[m:GetAttribute("Cell")] = { model = m, block = m.Block }
+			end
+		end
+		for _, card in place:GetDescendants() do
+			if card.Name == "CellCard" and cellDoors[card:GetAttribute("Cell")] then
+				cellDoors[card:GetAttribute("Cell")].card = card
+			end
 		end
 	end
 	for _, glow in place:GetDescendants() do
@@ -1871,7 +2267,7 @@ function Jail.init()
 		busStop(part)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		booking[player], leaving[player], ate[player] = nil, nil, nil
+		booking[player], leaving[player], ate[player], outSince[player] = nil, nil, nil, nil
 		Jail.quit(player)
 		Police.notes[player] = nil
 	end)
@@ -1880,6 +2276,7 @@ function Jail.init()
 			task.wait(0.3)
 			if open then
 				gate()
+				cellTick()
 			end
 		end
 	end)
@@ -1898,10 +2295,10 @@ function Jail.init()
 	Police.booked = function(player)
 		Property.release(player)
 		enter(player)
-		greet(player)
 	end
 	Death.held = function(player) -- you wake up where you were
 		if of(player) then
+			player:SetAttribute("Sleeping", nil)
 			open = true
 			show(player)
 			local cf = cell(player)
@@ -1919,9 +2316,9 @@ function Jail.init()
 				local jail = of(player)
 				if jail and not player:GetAttribute("Booked") then
 					anybody = true
-					jail.Left -= 1
+					jail.Left -= player:GetAttribute("Sleeping") and phase and phase.Is == "Lockdown" and County.Cells.Rate or 1
 					if jail.Left <= 0 then
-						task.spawn(out, player, "Time served.", "Your things are at the property window.", true)
+						task.spawn(out, player, "Time served.", "Your clothes and keys are at the property window.", true)
 					else
 						player:SetAttribute("Jailed", math.ceil(jail.Left))
 					end
@@ -1966,7 +2363,10 @@ function Jail.init()
 				schedule()
 			end
 			if not open and phase then -- nobody inside: it starts over next time
-				phase = nil
+				phase, shutAt, rounded = nil, nil, false
+				for _, d in cellDoors do
+					setCell(d, true)
+				end
 				workspace:SetAttribute("JailPhase", nil)
 			end
 		end

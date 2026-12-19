@@ -343,10 +343,13 @@ local function shakedown(player)
 	end
 	local person = guard.person
 	guard.until_ = os.clock() + S.Wait + 30
-	person:say(S.Call:format("A" .. index))
-	Remotes.notify(player, S.Call:format("A" .. index))
-	person:go((bunk * CFrame.new(-1.45, 0, -7)).Position, 7)
+	guard.busy = true
+	person:say(S.Call:format(Jail.cellName(index)))
+	Remotes.notify(player, S.Call:format(Jail.cellName(index)))
+	person:go((bunk * CFrame.new(-1.45, 0, -7)).Position, 12)
+	Jail.holdOpen(index, S.Wait + 10)
 	if not person:alive() then
+		guard.busy = nil
 		return
 	end
 	person:go(bunk.Position, 5)
@@ -360,6 +363,7 @@ local function shakedown(player)
 		person.model:SetAttribute("Act", nil)
 	end
 	guard.until_ = os.clock() + 3
+	guard.busy = nil
 	if not player.Parent or Jail.inside(player) ~= jail then
 		return
 	end

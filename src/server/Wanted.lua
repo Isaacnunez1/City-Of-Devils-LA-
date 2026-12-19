@@ -198,6 +198,27 @@ function Wanted.last(player) -- where they were last seen, and how long ago
 	return nil, math.huge
 end
 
+-- Bare hands on something (Law.Prints): the lab gets to it a while later, wherever you are by then.
+local function prints(player, kind, crime)
+	local P = Law.Prints
+	if not crime.Prints or player:GetAttribute("OnDuty") or Looks.gloved(player) or math.random() > P.Chance then
+		return
+	end
+	task.delay(math.random(P.Wait[1], P.Wait[2]), function()
+		local r = player.Parent and record(player)
+		if not r or player:GetAttribute("Jailed") or player:GetAttribute("OnDuty") then
+			return
+		end
+		r.H = math.min(r.H + crime.Heat * P.Heat, Law.Most)
+		if crime.Heat > (r.W or 0) then
+			r.Why, r.W = crime.Name, crime.Heat
+		end
+		r.F, r.S = true, nil
+		show(player)
+		Remotes.notify(player, ("They pulled your prints off %s. Gloves next time."):format(crime.Prints))
+	end)
+end
+
 local function onCrime(player, kind)
 	local root, crime = rootOf(player), Law.Crimes[kind]
 	if not root or not crime or kind == "Firing" and player:GetAttribute("OnDuty") then
@@ -210,6 +231,9 @@ local function onCrime(player, kind)
 		return
 	end
 	local camera = not inside and Wanted.camera(position + Vector3.yAxis * 2)
+	if not camera or masked then
+		prints(player, kind, crime)
+	end
 	if camera then
 		if Wanted.add(player, kind, masked and Law.Masked or 1, masked) then
 			Remotes.notify(player, masked and "The camera at " .. camera.name .. " got somebody in a mask." or "The camera at " .. camera.name .. " got your face.")

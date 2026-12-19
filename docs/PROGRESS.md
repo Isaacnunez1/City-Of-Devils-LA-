@@ -40,6 +40,27 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] 20. About 20 different cars. (Round 157: 21 styles in 20 paints, no more orange ones, a third fewer on the streets)
 - [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use.
 
+### Your notes from jail and the garage (Dec 19, evening): Round 159, before The Hills
+
+All of it is built and played through alone in Studio.
+
+- [x] Dealer: the "F, what's your real name" prompt is gone. Hold E and his guns are on the screen
+- [x] Jail takes everything you had on you: guns, bullets, cash, duffel, car keys, goods, your mask and gloves
+- [x] The mouse no longer gets stuck in the middle after shooting, going third person and putting the gun away (and you can't zoom out to the sky afterwards anymore)
+- [x] Inmates act like inmates: they talk, argue, stare, do push-ups, scrap, press you, and knock each other out
+- [x] Jail groups are the hoods: the one where you hold the most walks up to you and takes you in, the others resent you and may jump you. Four or five men each from The Flats, Barrio Ceniza, the Harbor, Kingsdale and Jade Row, with wars between them. The ladder: do work for your group, win fights, become the right hand, then fight the man on top for his seat
+- [x] The second floor of cells has stairs, and people live up there
+- [x] The notice when you come in says which cell is yours ("B1, up the stairs"), and an officer walks you there if you miss count
+- [x] Lockdown shuts and locks all 16 cells, everybody's in their own bunk asleep. You can lie down too, and time runs faster
+- [x] Guards: they have posts, walk both floors, break up fights, pat people down, warn you, then the taser, then the hole. Hit one and they all come
+- [x] Clothes: no wardrobe. You have what you have on, and buying another one replaces it. A mask, gloves and a hoodie or jacket come off; what's off can be dropped, and somebody else can pick it up
+- [x] Gloves ($8, where hats and masks are sold): without them, breaking into cars and homes can leave prints, and the cops come looking a minute or two later
+- [x] Lalo's: the tires are out of the way, one wide driveway to both bays, the job's car moved to the third bay. City cars pull into the first bay, wait, back out and drive off, only when it's empty. If it's empty you can get fixed there too
+
+My choices, change any of them: old saves keep what they had on plus one mask, the rest of the old wardrobe is gone. Prints only happen when no cop or camera saw you, less than half the time, and count for about half of the crime.
+
+Not tested: the orders a man on top can give, getting released during lockdown, being arrested by a real cop from start to finish, and anything with two players. The 3D view is blank white in Studio until you sign in again, so I checked places by measuring, not by looking.
+
 ### What you asked for while playing it (Dec 19, later): Round 157
 
 - [x] Getting in and out of cars: no jerking, you never end up flat on the floor
@@ -65,7 +86,7 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 Not tested: long car chases, the new car bodies up close (Studio has to be signed in to show them), two players, leaning out at the side of a tall SUV or van.
 
 ## Needs you
-- **Publish Round 157:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
+- **Publish Round 159:** the place is saved, but only you can put it live. In Studio: File > Publish to Roblox.
 - **Studio needs you to sign in again:** the extra Studio windows a 2-player test opens stop at a sign-in page (the login ran out). Close the empty Studio window showing that page, then close and reopen Studio and sign in. I don't sign in for you.
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.

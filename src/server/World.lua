@@ -148,7 +148,6 @@ local function setupDealer()
 	end
 
 	local LINES = { "Quick. What you need.", "You wasn't followed, right? Look.", "Cash only. Don't point it at me.", "Everything here's clean. Cleaner than you." }
-	local NAMES = { "Ramón. Ramón Arriaga. You ain't heard it from me.", "...Ramón Arriaga. Everybody else calls me Lefty. So do you." }
 	-- what's in the trunk: the guns, then magazines (the ones for what you carry come first)
 	local shop = {
 		Title = NAME, Part = dealerPart,
@@ -196,11 +195,6 @@ local function setupDealer()
 		if not cop(player) then
 			Remotes.Say:FireAllClients(dealer, LINES[math.random(#LINES)])
 			Counter.show(player, shop)
-		end
-	end)
-	onUse(Use.first(makePrompt(dealerPart, "What's your real name?", NAME, 0, Enum.KeyCode.F)), dealerPart, function(player)
-		if not cop(player) then
-			Remotes.Say:FireAllClients(dealer, NAMES[math.random(#NAMES)])
 		end
 	end)
 

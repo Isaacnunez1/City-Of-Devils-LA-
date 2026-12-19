@@ -11,7 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local SWING = math.rad(96) -- into the room, against the wall
-local SWING_TIME, ROLL_TIME = 0.75, 2.6
+local SWING_TIME, ROLL_TIME, SLIDE_TIME = 0.75, 2.6, 1.5
 
 local doors = {} -- [model] = { kind, base = { [part] = cf }, hinge, at = 0..1, goal = 0 or 1, ... }
 local moving = {}
@@ -23,7 +23,13 @@ end
 
 local function pose(model, d)
 	local a = ease(d.at)
-	if d.kind == "swing" then
+	if d.kind == "slide" then -- a cell door (Server.Jail)
+		for part, cf in d.base do
+			if part.Parent then
+				part.CFrame = cf + d.slide * a
+			end
+		end
+	elseif d.kind == "swing" then
 		local by = d.hinge * CFrame.Angles(0, SWING * a * d.way, 0) * d.hinge:Inverse()
 		for part, cf in d.base do
 			if part.Parent then
@@ -51,7 +57,7 @@ local function track(model, kind)
 	if doors[model] or waiting[model] then
 		return
 	end
-	if not model:FindFirstChild(kind == "swing" and "Slab" or "Curtain") then -- still arriving: try again when it does
+	if not model:FindFirstChild(kind == "swing" and "Slab" or kind == "slide" and "Block" or "Curtain") then -- still arriving: try again when it does
 		waiting[model] = model.DescendantAdded:Connect(function()
 			waiting[model]:Disconnect()
 			waiting[model] = nil
@@ -65,7 +71,9 @@ local function track(model, kind)
 			d.base[p] = p.CFrame
 		end
 	end
-	if kind == "swing" then
+	if kind == "slide" then
+		d.slide = model:GetAttribute("Slide") or Vector3.new(-4, 0, 0)
+	elseif kind == "swing" then
 		local slab = model:FindFirstChild("Slab")
 		if not slab then
 			return
@@ -113,7 +121,7 @@ local function forget(model)
 	end
 end
 
-for tag, kind in { SwingDoor = "swing", RollUp = "roll" } do
+for tag, kind in { SwingDoor = "swing", RollUp = "roll", CellDoor = "slide" } do
 	for _, m in CollectionService:GetTagged(tag) do
 		task.spawn(track, m, kind)
 	end
@@ -166,7 +174,7 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 			solid(d, d.goal == 0 and d.at == 0 or false)
 		end
-		local step = dt / (d.kind == "swing" and SWING_TIME or ROLL_TIME)
+		local step = dt / (d.kind == "swing" and SWING_TIME or d.kind == "slide" and SLIDE_TIME or ROLL_TIME)
 		d.at = d.goal > d.at and math.min(d.at + step, 1) or math.max(d.at - step, 0)
 		pose(model, d)
 		if d.at == d.goal then

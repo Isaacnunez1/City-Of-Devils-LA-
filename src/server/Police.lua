@@ -190,34 +190,47 @@ local function free(player)
 	end
 end
 
--- Guns and anything to do with Redline. Returns what they found, in words.
+-- Everything you had on you is gone: guns, bullets, cash, the duffel, every item (owner, Dec 19).
+-- Returns what they took, in words.
 local ILLEGAL = { Pods = true, Resin = true, Raw = true, Blend = true, Can = true, Drum = true, Seeds = true }
 Police.ILLEGAL = ILLEGAL
 local function search(player)
 	local found = {}
-	local guns = table.clone(Inventory.weapons(player))
-	for _, gun in guns do
-		Inventory.removeWeapon(player, gun.Id)
+	local function add(text)
+		table.insert(found, text)
 	end
-	if #guns > 0 then
-		table.insert(found, #guns == 1 and "your " .. Items[guns[1].Kind].Name:lower() or #guns .. " weapons")
+	local had = Inventory.clearCarried(player, "Taken at your arrest")
+	if Looks.lose(player, "Mask") then
+		add("your mask")
 	end
-	for _, entry in table.clone(Inventory.goods(player)) do
-		if ILLEGAL[entry.K] then
-			local count = entry.N
-			Inventory.takeGoods(player, Goods.key(entry), count)
-			local name = Items[entry.K].Name:lower()
-			table.insert(found, count .. " " .. name .. (count > 1 and (entry.K == "Can" or entry.K == "Drum") and "s" or ""))
+	Looks.lose(player, "Gloves")
+	if #had.Weapons > 0 then
+		add(#had.Weapons == 1 and "your " .. Items[had.Weapons[1].Kind].Name:lower() or #had.Weapons .. " weapons")
+	end
+	local cash, bullets, other, hot = had.Cash, false, 0, 0
+	for _, entry in had.Goods do
+		if entry.B then -- the duffel
+			cash += entry.C or 0
+			add("your duffel bag")
+		elseif ILLEGAL[entry.K] then
+			hot += 1
+			if hot <= 2 then
+				add(entry.N .. " " .. Items[entry.K].Name:lower() .. (entry.N > 1 and (entry.K == "Can" or entry.K == "Drum") and "s" or ""))
+			end
+		elseif Items[entry.K] and Items[entry.K].MagFor then
+			bullets = true
+		else
+			other += entry.N or 1
 		end
 	end
-	-- a duffel bag of cash: the dirty part is forfeited, the part you can show is clean goes back to your account
-	local bag = Inventory.giveBag(player, "Duffel bag taken at arrest")
-	if bag then
-		local clean = bag.C - (bag.D or 0)
-		if clean > 0 then
-			Inventory.addBank(player, clean, "Clean cash from your duffel bag, put back in your account")
-		end
-		table.insert(found, (bag.D or 0) > 0 and ("$" .. bag.D .. " in dirty cash from your duffel bag") or "your duffel bag (the cash went back to your account)")
+	if cash > 0 then
+		add("$" .. cash .. " in cash")
+	end
+	if bullets then
+		add("your bullets")
+	end
+	if hot > 2 or other > 0 then
+		add("everything else in your pockets")
 	end
 	return found
 end

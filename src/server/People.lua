@@ -160,10 +160,25 @@ function Person:sit(cf)
 	self.model:SetAttribute("Seated", true) -- Client.Bodies does the rest
 end
 
+-- Lies down at cf (the middle of their body: LookVector is where their face points, UpVector where their
+-- head is). at = where they stand when they get up.
+function Person:lie(cf, at)
+	self.trip += 1
+	if not self.sitting then
+		self.standAt = at or self.root.CFrame
+	end
+	self.sitting = true
+	self.root.Anchored = true
+	self.root.CFrame = cf
+	self.model:SetAttribute("Seated", nil)
+	self.model:SetAttribute("Lying", true)
+end
+
 function Person:stand()
 	if self.sitting then
 		self.sitting = nil
 		self.model:SetAttribute("Seated", nil)
+		self.model:SetAttribute("Lying", nil)
 		self.root.CFrame = self.standAt
 		self.root.Anchored = false
 		self.root:SetNetworkOwner(nil)
@@ -223,7 +238,16 @@ function Person:go(goal, speed)
 	self.trip += 1
 	local trip = self.trip
 	self.humanoid.WalkSpeed = People.legs(self, speed or self.pace)
-	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = false, AgentCanClimb = false, WaypointSpacing = 10 })
+	for _, leg in self.route and self.route(self.root.Position, goal) or { goal } do -- (route: Server.Jail's stairs)
+		if not self:leg(leg, trip) then
+			return false
+		end
+	end
+	return true
+end
+
+function Person:leg(goal, trip)
+	local path = PathfindingService:CreatePath({ AgentRadius = self.radius or 2, AgentHeight = 6, AgentCanJump = false, AgentCanClimb = false, WaypointSpacing = 10 })
 	local ok = pcall(path.ComputeAsync, path, self.root.Position, goal)
 	local points = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or { { Position = goal } }
 	for i, point in points do

@@ -132,6 +132,7 @@ Primer.Pages = {
 		"Hands up (H) when they tell you to and it goes easier. Run and they tase or shoot.",
 		"Caught: a fine, they take what's illegal, and you do time in County. Sal bails people out.",
 		"With three or four stars cameras give you away too. A mask keeps your face off them.",
+		"Bare hands leave prints on cars and doors. Put gloves on first: your pockets (G), Clothes. Clothes shops sell them.",
 	} },
 	{ Id = "fair", Title = "Protection", Open = "fair", Quiet = true, Text = { -- (Server.Protection already texts)
 		"When you're new, nobody can hurt or rob you. That's the small shield on the end of your health bar.",

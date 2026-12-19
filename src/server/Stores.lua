@@ -133,7 +133,10 @@ end
 
 local function buyThread(player, part, id)
 	local closet, item = Looks.closet(player), Threads.Items[id]
-	if closet.Own[id] and item.Slot ~= "Hair" or closet.Wear[item.Slot] == id then
+	if closet.Wear[item.Slot] == id then
+		return
+	elseif closet.Own[id] then -- it's in their pocket already
+		wear(player, id)
 		return
 	end
 	local price, left = tag(part, id)
@@ -148,9 +151,21 @@ local function buyThread(player, part, id)
 	sold(part, id, price)
 	coins(part)
 	if item.Slot ~= "Hair" then
+		Looks.lose(player, item.Slot) -- the old one's gone: nobody carries a wardrobe around
 		closet.Own[id] = true
 	end
 	wear(player, id)
+end
+
+-- Found on the ground (Server.Drops). false = they've already got one of those.
+function Stores.find(player, id)
+	local item = Threads.Items[id]
+	if Looks.has(player, item.Slot) then
+		return false
+	end
+	Looks.closet(player).Own[id] = true
+	wear(player, id)
+	return true
 end
 
 -- Using things ---------------------------------------------------------------------
@@ -389,17 +404,15 @@ function Stores.init()
 
 	Security.on(Remotes.ClosetWear, { rate = 1.5, burst = 5, types = { "string" } }, function(player, id)
 		local item = Threads.Items[id]
-		if not item or item.Slot == "Hair" or not Use.alive(player) then
+		if not item or not Threads.Off[item.Slot] or not Use.alive(player) or player:GetAttribute("Jailed") or player:GetAttribute("OnDuty") then
 			return
 		end
 		local closet = Looks.closet(player)
 		if closet.Wear[item.Slot] == id then
-			if item.Slot ~= "Bottom" then -- keep your pants on
-				closet.Wear[item.Slot] = nil
-				Stores.sendCloset(player)
-				Looks.change(player)
-				Wanted.changed(player)
-			end
+			closet.Wear[item.Slot] = nil
+			Stores.sendCloset(player)
+			Looks.change(player)
+			Wanted.changed(player)
 		elseif closet.Own[id] then
 			wear(player, id)
 		end

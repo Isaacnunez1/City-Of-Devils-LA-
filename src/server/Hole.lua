@@ -215,7 +215,7 @@ function Hole.init()
 			knocked(fromModel, model)
 		end
 		local player = Players:GetPlayerFromCharacter(fromModel)
-		if player and Jail.inside(player) and not holeOf(player) and Jail.watching(player) then
+		if player and Jail.inside(player) and not model:GetAttribute("Duel") and not holeOf(player) and Jail.watching(player) then -- (a fight for the top seat is between them)
 			task.delay(2.5, function() -- a CO saw it
 				if player.Parent and Jail.inside(player) then
 					send(player, "Fight")

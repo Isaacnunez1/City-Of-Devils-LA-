@@ -101,15 +101,15 @@ local function taco(f)
 	spot(f, "Taco", "Window", at(325, floor + 2.5, 34)) -- behind the counter, where the plates go out
 end
 
--- Rust St Llantas on Tire Row: a car in the north bay under the engine hoist, parts in the tool
--- chest at the back. Lalo, Ray's cousin, runs it. (The middle bay is for players' cars: Server.Mechanic. Keep it empty.)
+-- Rust St Llantas on Tire Row: a car in the south bay under the engine hoist, parts in the tool
+-- chest at the back. Lalo, Ray's cousin, runs it. (The middle bay is for players' cars, the north one for customers: Server.Mechanic. Keep both empty.)
 local function garage(f)
 	local Y = 0.6
-	local cf = at(-257, Y, -121.2) * turn(pi / 2)
+	local cf = at(-257, Y, -158.8) * turn(pi / 2)
 	local car = prop(f, "Beater2", cf, nil, true)
 	car.Name = "WorkCar"
 	spot(f, "Garage", "Car", cf * at(0, 3, 0))
-	spot(f, "Garage", "Parts", at(-270.4, Y + 2, -113.6))
+	spot(f, "Garage", "Parts", at(-266, Y + 2, -165))
 	local door = V(-250, Y, -131)
 	boss(f, "Garage", CFrame.lookAt(door, door + V(-1, 0, 0.3)))
 end

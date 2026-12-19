@@ -12,6 +12,7 @@ local V, rgb, M, pi = Vector3.new, Color3.fromRGB, Enum.Material, math.pi
 local rng = Random.new(77)
 
 local J = {}
+J.UP = 10.4 -- how high the second tier is
 J.ORIGIN = V(0, 0, 3000)
 local C = CFrame.new(J.ORIGIN)
 
@@ -79,18 +80,15 @@ local function cells(f, spots)
 		for i = 0, 7 do
 			local x = -35 + i * 10
 			wall(f, x - 5, FAR, x - 5, FAR + 11, y, y + 9.8, BLOCK, nil, 0.6)
-			if tier == 0 then
-				bars(f, x - 4.7, x + 0.6, FAR + 11, 0, 9.4) -- the other side is the open door
+			if tier == 0 then -- (the doors, the stairs and everything upstairs are J.tiers)
+				bars(f, x - 4.7, x + 0.6, FAR + 11, 0, 9.4)
 				bars(f, x + 0.6, x + 4.7, FAR + 11, 8, 1.4)
-				deco(f, V(0.2, 8, 3.9), C * at(x + 4.5, 4, FAR + 13.2), BAR, M.Metal).Transparency = 0.15
 				bunk(f, C * at(x - 2.9, 0, FAR + 4.2))
 				-- steel toilet and sink
 				solid(f, V(1.5, 1.5, 1.8), C * at(x + 3.6, 0.75, FAR + 1.6), STEEL, M.Metal)
 				solid(f, V(1.7, 2, 0.6), C * at(x + 3.6, 2.5, FAR + 0.9), STEEL, M.Metal)
 				deco(f, V(1.1, 0.06, 1.2), C * at(x + 3.6, 1.53, FAR + 1.7), rgb(34, 36, 38), M.Metal)
 				spot(spots, "Cell", C * at(x + 1.2, 0, FAR + 6) * turn(pi))
-			else
-				bars(f, x - 4.7, x + 4.7, FAR + 11, y, 9)
 			end
 			words(deco(f, V(2, 1.1, 0.1), C * at(x - 2.2, y + 9.1, FAR + 11.3) * turn(pi), rgb(60, 66, 64), M.Metal), (tier == 0 and "A" or "B") .. (i + 1), rgb(206, 204, 190), Enum.Font.SpecialElite)
 			deco(f, V(2.4, 1.3, 0.1), C * at(x, y + 7.6, FAR + 0.6), rgb(20, 24, 28), M.Glass) -- slit window
@@ -99,12 +97,6 @@ local function cells(f, spots)
 	end
 	-- second tier walkway
 	solid(f, V(90, 0.6, 16), C * at(0, 10.1, FAR + 8), rgb(112, 112, 106), M.Concrete)
-	for _, up in { 1.2, 2.4, 3.6 } do
-		deco(f, V(90, 0.14, 0.14), C * at(0, 10.4 + up, FAR + 15.8), BAR, M.Metal)
-	end
-	for x = -45, 45, 5 do
-		deco(f, V(0.18, 3.7, 0.18), C * at(x, 12.2, FAR + 15.8), BAR, M.Metal)
-	end
 	for x = -40, 40, 20 do
 		solid(f, V(1, 9.8, 1), C * at(x - 5, 4.9, FAR + 15.4), TRIM, M.Concrete)
 	end
@@ -631,7 +623,7 @@ function J.chow(f)
 	mark("Cook", C * at(-79, 0, -60) * turn(-pi / 2))
 
 	-- the tables, each with four stools bolted to it (far enough from the line that a stool's Sit doesn't take the E key from the tray)
-	-- (Table = which one, 1 to 6; County.Inside.Groups own the first three, their names scratched in the top)
+	-- (Table = which one, 1 to 6; County.Inside.Groups own the first five, their names scratched in the top)
 	local index = 0
 	for _, x in { -64, -55 } do
 		for _, z in { -70, -58, -46 } do
@@ -642,7 +634,7 @@ function J.chow(f)
 					mark("Chow", C * at(x + sx, 0, z + sz) * turn(sz > 0 and 0 or pi)):SetAttribute("Table", index)
 				end
 			end
-			local scratched = ({ "FLATS", "CENIZA", "HARBOR" })[index]
+			local scratched = ({ "FLATS", "CENIZA", "HARBOR", "KINGSDALE", "JADE ROW" })[index]
 			if scratched then
 				local p = deco(m, V(2.6, 0.02, 0.9), C * at(x + rng:NextNumber(-1.4, 1.4), 3.14, z + rng:NextNumber(-0.5, 0.5)) * turn(rng:NextNumber(-0.25, 0.25)), rgb(120, 124, 126), M.Metal)
 				p.Transparency = 1
@@ -755,7 +747,7 @@ function J.jobs(f)
 	for _, s in {
 		-- (each more than 5 studs from any stool or chair, or its Sit prompt takes the E key)
 		{ -72, -38, "the chow hall door" }, { -72, -60, "the chow line" }, { -55, -35, "the chow hall" },
-		{ -14, -44, "the TV" }, { 0, -36, "the yard door" }, { -25, -64, "the cells" }, { 15, -64, "the cells" },
+		{ -14, -44, "the TV" }, { 0, -36, "the yard door" }, { -25, -64, "the cells" }, { 5, -62, "the cells" },
 		{ 38, -58, "the phones" }, { -30, -55, "the laundry" }, { 20, -47, "the steel tables" },
 	} do
 		mark("MopSpot", C * at(s[1], 0, s[2])):SetAttribute("Near", s[3])
@@ -931,14 +923,113 @@ end
 -- stash (Server.Hustle). Cell = 1 to 8 from west to east, the same order Server.Jail gives cells.
 function J.stash(f)
 	local m = select(1, fresh(f, "Stash", "Stash"))
-	for i = 0, 7 do
-		local x = -35 + i * 10
-		local b = solid(m, V(1.3, 0.62, 0.3), C * at(x - 0.4, 0.62, FAR + 0.18), rgb(118, 115, 101), M.Concrete)
+	for i = 0, 15 do -- 1 to 8 downstairs, 9 to 16 upstairs
+		local x, y = -35 + i % 8 * 10, i > 7 and J.UP or 0
+		local b = solid(m, V(1.3, 0.62, 0.3), C * at(x - 0.4, y + 0.62, FAR + 0.18), rgb(118, 115, 101), M.Concrete)
 		b.Name = "StashBlock"
 		b:SetAttribute("Cell", i + 1)
 		b.CanCollide = false
-		deco(m, V(1.42, 0.05, 0.31), C * at(x - 0.4, 0.95, FAR + 0.18), rgb(60, 58, 52), M.Concrete) -- the crack round it
-		deco(m, V(1.42, 0.05, 0.31), C * at(x - 0.4, 0.29, FAR + 0.18), rgb(60, 58, 52), M.Concrete)
+		deco(m, V(1.42, 0.05, 0.31), C * at(x - 0.4, y + 0.95, FAR + 0.18), rgb(60, 58, 52), M.Concrete) -- the crack round it
+		deco(m, V(1.42, 0.05, 0.31), C * at(x - 0.4, y + 0.29, FAR + 0.18), rgb(60, 58, 52), M.Concrete)
+	end
+	return m
+end
+
+-- Both tiers for real (Round 159): the stairs up, the landing, rails you can't walk through, the eight
+-- cells upstairs with their bunks, and a barred door that slides on every one of the sixteen (model
+-- CellDoor: attributes Cell, Open, Slide; its part Block is what stops you). Cell 1 to 8 are A1 to A8,
+-- 9 to 16 are B1 to B8. CellCard is the strip by the door with a name on it. Safe to rerun.
+J.STAIRS = { x0 = 17, x1 = 33, z0 = -63.8, z1 = -59.2, land = 38 }
+function J.tiers(f)
+	local m, _, mark = fresh(f, "Tiers", "Tiers")
+	local front, edge, up, s = FAR + 11, FAR + 15.8, J.UP, J.STAIRS
+	for _, p in f:GetChildren() do -- what used to be there: painted-on doors, sealed cells, a rail you fell through
+		if p:IsA("BasePart") and p.Material == M.Metal then
+			local at0 = p.Position - J.ORIGIN
+			local sealed = math.abs(at0.Z - front) < 0.2 and at0.Y > up and at0.Y < TALL - 1 and p.Size.Y ~= 1.1
+			local rail = math.abs(at0.Z - edge) < 0.2 and at0.Y > up
+			local fake = math.abs(p.Size.Z - 3.9) < 0.05 and math.abs(p.Size.Y - 8) < 0.05 and math.abs(at0.Z - front - 2.2) < 0.2
+			if sealed or rail or fake then
+				p:Destroy()
+			end
+		end
+	end
+	for i = 0, 15 do
+		local x, y = -35 + i % 8 * 10, i > 7 and up or 0
+		if i > 7 then
+			bars(m, x - 4.7, x + 0.6, front, y, 9.2)
+			bars(m, x + 0.6, x + 4.7, front, y + 8, 1.2)
+			bunk(m, C * at(x - 2.9, y, FAR + 4.2))
+			solid(m, V(1.5, 1.5, 1.8), C * at(x + 3.6, y + 0.75, FAR + 1.6), STEEL, M.Metal)
+			solid(m, V(1.7, 2, 0.6), C * at(x + 3.6, y + 2.5, FAR + 0.9), STEEL, M.Metal)
+			deco(m, V(1.1, 0.06, 1.2), C * at(x + 3.6, y + 1.53, FAR + 1.7), rgb(34, 36, 38), M.Metal)
+			mark("Cell", C * at(x + 1.2, y, FAR + 6) * turn(pi))
+		end
+		local door = model(m, "CellDoor")
+		door:SetAttribute("Cell", i + 1)
+		door:SetAttribute("Slide", V(-4.2, 0, 0))
+		door:SetAttribute("Open", true)
+		T.tag(door, "CellDoor")
+		local z = front + 0.42
+		local block = solid(door, V(4.3, 7.9, 0.3), C * at(x + 2.65, y + 4, z), BAR, M.Metal)
+		block.Name, block.Transparency, block.CastShadow, block.CanQuery, block.CanCollide = "Block", 1, false, false, false
+		for k = 0, 5 do
+			deco(door, V(0.16, 7.8, 0.16), C * at(x + 0.7 + k * 0.78, y + 4, z), BAR, M.Metal)
+		end
+		for _, h in { 0.15, 3.5, 4.5, 7.85 } do
+			deco(door, V(4.3, 0.24, 0.24), C * at(x + 2.65, y + h, z), BAR, M.Metal)
+		end
+		deco(door, V(0.7, 1.1, 0.34), C * at(x + 4.3, y + 4, z), rgb(96, 92, 74), M.Metal) -- the lock box
+		deco(m, V(8.8, 0.24, 0.34), C * at(x + 0.4, y + 8.1, z), rgb(60, 64, 64), M.Metal) -- the track it hangs on
+		local card = deco(m, V(2.5, 0.7, 0.06), C * at(x - 2.2, y + 8.1, z + 0.22) * turn(pi), rgb(188, 182, 160), M.Fabric)
+		card.Name = "CellCard"
+		card:SetAttribute("Cell", i + 1)
+		words(card, "", rgb(36, 36, 40), Enum.Font.PermanentMarker)
+	end
+	-- a rail: three pipes, posts, and something solid you can lean on
+	local function rail(a, b)
+		local long = (b - a).Magnitude
+		local cf = C * CFrame.lookAt((a + b) / 2, b)
+		for _, h in { 1.2, 2.4, 3.6 } do
+			deco(m, V(0.14, 0.14, long), cf * at(0, h, 0), BAR, M.Metal)
+		end
+		local stop = solid(m, V(0.2, 4, long), cf * at(0, 2, 0), BAR, M.Metal)
+		stop.Transparency, stop.CastShadow, stop.CanQuery = 1, false, false
+		local n = math.max(1, math.floor(long / 5 + 0.5))
+		for k = 0, n do
+			local p = a:Lerp(b, k / n)
+			deco(m, V(0.18, 3.7, 0.18), C * at(p.X, p.Y + 1.85, p.Z), BAR, M.Metal)
+		end
+	end
+	rail(V(-45, up, edge), V(s.x1, up, edge))
+	rail(V(s.land, up, edge), V(45, up, edge))
+	rail(V(-44.9, up, front), V(-44.9, up, edge))
+	rail(V(44.9, up, front), V(44.9, up, edge))
+	-- the landing
+	local mid, wide = (s.z0 + s.z1) / 2, s.z1 - s.z0
+	solid(m, V(s.land - s.x1, 0.5, wide + 0.3), C * at((s.x1 + s.land) / 2, up - 0.25, mid - 0.15), rgb(92, 96, 94), M.DiamondPlate)
+	rail(V(s.x1, up, s.z1), V(s.land, up, s.z1))
+	rail(V(s.land, up, s.z0), V(s.land, up, s.z1))
+	for _, z in { s.z0 + 0.3, s.z1 - 0.3 } do
+		solid(m, V(0.5, up - 0.5, 0.5), C * at(s.land - 0.4, (up - 0.5) / 2, z), TRIM, M.Metal)
+	end
+	-- the stairs: steel treads you see, a ramp you walk on
+	local run, n = s.x1 - s.x0, 13
+	for k = 1, n do
+		deco(m, V(run / n + 0.25, 0.16, wide - 0.3), C * at(s.x0 + (k - 0.5) * run / n, k * up / n - 0.08, mid), rgb(98, 102, 100), M.DiamondPlate)
+	end
+	local slope = math.atan2(up, run)
+	local long = math.sqrt(up * up + run * run)
+	local frame = C * at((s.x0 + s.x1) / 2, up / 2, mid) * CFrame.Angles(0, 0, slope)
+	local ramp = solid(m, V(long + 0.3, 0.4, wide), frame * at(0, -0.14, 0), BAR, M.Metal)
+	ramp.Name, ramp.Transparency, ramp.CastShadow = "Ramp", 1, false
+	for _, z in { -wide / 2, wide / 2 } do
+		solid(m, V(long, 0.9, 0.2), frame * at(0, -0.3, z), TRIM, M.Metal)
+	end
+	rail(V(s.x0, 0, s.z0), V(s.x1, up, s.z0))
+	rail(V(s.x0, 0, s.z1), V(s.x1, up, s.z1))
+	for _, x in { -30, -10, 10, 30 } do
+		tube(m, x, 19.6, FAR + 13.4, 5, 18, 0.6)
 	end
 	return m
 end
@@ -1209,6 +1300,7 @@ function J.build()
 		J.games(f)
 		J.tables(f)
 		J.stash(f)
+		J.tiers(f)
 		J.hole(f)
 		J.visits(f)
 		J.laundry(f)
