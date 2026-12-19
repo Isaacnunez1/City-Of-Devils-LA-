@@ -89,7 +89,14 @@ local function showPage(page)
 		local holder = card(i, 0)
 		holder.AutomaticSize = Enum.AutomaticSize.Y
 		make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, holder)
-		label(UIKit.words(text), holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, TextYAlignment = Enum.TextYAlignment.Top })
+		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, holder)
+		local go = type(text) == "table" and text or nil
+		label((page.Steps and i .. ".  " or "") .. UIKit.words(go and go[1] or text), holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 1 })
+		if go then -- the place this step is about, on your map
+			UIKit.button(go.Say, UIKit.BLUE or Color3.fromRGB(44, 74, 110), holder, { Size = UDim2.new(1, 0, 0, 32), TextSize = 15, LayoutOrder = 2 }).Activated:Connect(function()
+				remote:FireServer("go", go.Go)
+			end)
+		end
 	end
 end
 
@@ -115,7 +122,7 @@ showList = function()
 			order += 1
 			local row = card(order, 58)
 			label(page.Title, row, { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 8), FontFace = UIKit.BOLD, TextSize = 18 })
-			label(UIKit.words(page.Text[1]), row, { Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 31), TextSize = 13, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+			label(UIKit.words(type(page.Text[1]) == "table" and page.Text[1][1] or page.Text[1]), row, { Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 31), TextSize = 13, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
 			local hit = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, row)
 			hit.Activated:Connect(function()
 				showPage(page)

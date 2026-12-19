@@ -34,8 +34,8 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] 14. Ammo: real magazines that take up room, not 1,000 rounds in one pistol. (Round 156: magazines are things in your pockets; a half-empty one goes back in when you reload)
 - [x] 15. People in Jade Row, the Industrial Belt and the other districts: they react, talk, and run from gunshots. (Round 156: every district has its own people, with names; shop owners duck from gunfire)
 - [x] 16. Every seller: pictures, descriptions and prices, and drag what you buy into your pockets. (Round 156: one counter for shop shelves, Chuy and Lefty)
-- [ ] 17. A short guide to crews, streets and the shoes (where to buy them), and one for the chop shop.
-- [ ] 18. Furniture that comes with a home: pick it up, throw it out, turn it.
+- [x] 17. A short guide to crews, streets and the shoes (where to buy them), and one for the chop shop. (Round 156: three new Guide pages in numbered steps, with buttons that lay a trail to Chuy, an open corner, a place with lockpicks and Nando)
+- [x] 18. Furniture that comes with a home: pick it up, throw it out, turn it. (Round 156: T turns, R picks up, then set it down or drag it out of your pockets to drop it; villas come furnished)
 - [ ] 19. Street meets: a crowd that feels alive.
 - [ ] 20. About 20 different cars.
 - [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use.

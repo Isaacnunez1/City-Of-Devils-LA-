@@ -250,6 +250,86 @@ local function showBoxes(place)
 	end
 end
 
+-- What was already in there (owner, Dec 19): the mattress and couch that come with a place are real
+-- furniture while you rent it. Sit on them, turn them, carry them off or throw them out. The ones nobody
+-- touched stay behind when you leave. A piece that came with the place keeps its address (record.Came)
+-- and stands where it stood, even where you can't set things down yourself. home.Furn = it's been done.
+local COMES = { Mattress = "FloorBed", Couch = "Sofa", Boxes = false } -- [what the builders call it] = item (false: just gone)
+local function fixtures(place) -- found once, and hidden while somebody rents it
+	if place.fixtures then
+		return place.fixtures
+	end
+	place.fixtures = {}
+	local box = place.real.Parent
+	local rooms = {}
+	for _, p in box:GetDescendants() do
+		if p:HasTag("HomeRoom") then
+			table.insert(rooms, p)
+		end
+	end
+	for _, p in box:GetDescendants() do
+		if p:IsA("MeshPart") and COMES[p.Name] ~= nil then
+			local best, far = nil, math.huge
+			for _, room in rooms do -- the closest room on that floor is the one it belongs to
+				local off = p.Position - room.Position
+				if off.Y > -1.5 and off.Y < 6 and off.Magnitude < far then
+					best, far = room, off.Magnitude
+				end
+			end
+			if best == place.real and far < 34 then
+				table.insert(place.fixtures, { part = p, home = p.Parent })
+			end
+		end
+	end
+	return place.fixtures
+end
+
+-- A place with nothing in it gets the basics: back corner, side wall. { item, x, z, quarter turns }
+local function basics(place)
+	local w, d = place.shape.Width / 2, place.shape.Depth / 2
+	if place.size == "Villa" then
+		return {
+			{ "Rug", -9, 1, 0 }, { "Sofa", -9, 5, 0 }, { "CoffeeTable", -9, 1, 0 }, { "TV", -9, -7, 2 }, { "Armchair", -14, 1, 3 }, { "FloorLamp", -15, 6, 0 },
+			{ "FloorBed", w - 3, d - 4, 0 }, { "FloorLamp", w - 7, d - 2, 0 },
+		}
+	end
+	return { { "FloorBed", w - 3, d - 4, 0 }, { "Armchair", 2 - w, 1, 3 }, { "CoffeeTable", 5 - w, 1, 1 }, { "FloorLamp", 2 - w, 4, 0 } }
+end
+
+local function furnish(place, home)
+	local had = fixtures(place)
+	if not home.Furn and place.size ~= "Warehouse" then
+		local beds = false
+		for _, it in had do
+			local kind, cf = COMES[it.part.Name], place.origin:ToObjectSpace(it.part.CFrame)
+			if kind then
+				beds = true
+				local look = cf.LookVector
+				local r = math.floor(math.atan2(-look.X, -look.Z) / (math.pi / 2) + 0.5) % 4
+				table.insert(home.Machines, { K = kind, X = cf.X, Z = cf.Z, R = r, S = {}, Came = place.address })
+			end
+		end
+		if not beds and #home.Machines == 0 then
+			local others = {}
+			for _, it in basics(place) do
+				local def = Items[it[1]]
+				local iw, id = Rooms.footprint(def, it[4])
+				local x, z = Rooms.snap(it[2], iw), Rooms.snap(it[3], id)
+				if Rooms.fits(place.shape, x, z, iw, id, def.Decor.Flat and {} or others) then
+					if not def.Decor.Flat then
+						table.insert(others, { X = x, Z = z, W = iw, D = id })
+					end
+					table.insert(home.Machines, { K = it[1], X = x, Z = z, R = it[4], S = {}, Came = place.address })
+				end
+			end
+		end
+	end
+	home.Furn = true
+	for _, it in had do
+		it.part.Parent = nil
+	end
+end
+
 -- Saved machines into a real room: where they stood if they fit, anywhere they fit if not,
 -- and the moving boxes if there's no room at all. Nothing is lost.
 local function fit(player, place, home)
@@ -269,7 +349,16 @@ local function fit(player, place, home)
 				end
 				return false
 			end
-			placed = try(record.X or 0, record.Z or 0)
+			if record.Came == place.address then -- it was here before they were
+				placed = true
+				power += def.Power or 0
+				if not (def.Decor and def.Decor.Flat) then
+					table.insert(others, { X = record.X, Z = record.Z, W = w, D = d })
+				end
+			else
+				record.Came = nil
+				placed = try(record.X or 0, record.Z or 0)
+			end
 			if not placed then
 				for z = -shape.Depth / 2 + d / 2, shape.Depth / 2 - d / 2, 1 do
 					for x = -shape.Width / 2 + w / 2, shape.Width / 2 - w / 2, 1 do
@@ -321,6 +410,7 @@ local function occupy(player, place, home)
 			record.X, record.Z, record.R = -(record.X or 0), -(record.Z or 0), ((record.R or 0) + 2) % 4
 		end
 	end
+	furnish(place, home)
 	fit(player, place, home)
 	place.room.Parent = roomsFolder
 	place.site = {
@@ -341,6 +431,9 @@ local function vacate(place)
 	end
 	Machines.close(place.site)
 	place.room:Destroy()
+	for _, it in place.fixtures or {} do
+		it.part.Parent = it.home
+	end
 	local list = placeOf[place.owner]
 	local index = list and table.find(list, place)
 	if index then
@@ -402,7 +495,13 @@ end
 -- Stuff the landlord is holding ---------------------------------------------------
 local function pack(player, home)
 	local data = Data.get(player)
-	Machines.pack(home.Machines, data.Impound)
+	local theirs = {}
+	for _, record in home.Machines do
+		if not record.Came then -- (what came with the place stays with it)
+			table.insert(theirs, record)
+		end
+	end
+	Machines.pack(theirs, data.Impound)
 	for _, entry in home.Boxes do
 		Goods.add(data.Impound.Items, entry.K, entry.N, entry.Q, entry)
 	end
@@ -689,6 +788,9 @@ end
 local function leftBehind(home)
 	local counts, order, loose = {}, {}, #home.Boxes > 0
 	for _, record in home.Machines do
+		if record.Came then
+			continue
+		end
 		if not counts[record.K] then
 			counts[record.K] = 0
 			table.insert(order, record.K)

@@ -260,7 +260,7 @@ function Shops.shut(part)
 	local shop = Shops.at(part)
 	if not shop then
 		return nil
-	elseif not shop.person or not shop.person:alive() then
+	elseif not shop.staffed or shop.person and not shop.person:alive() then -- (staffed with no body: they're there, nobody's close enough to see them)
 		return "Nobody's behind the counter."
 	elseif shop.wrecked then
 		return "Everything's on the floor."

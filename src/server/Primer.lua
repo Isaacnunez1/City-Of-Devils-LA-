@@ -85,8 +85,8 @@ local OPENS = {
 	fair = function(player)
 		return player:GetAttribute("Protected") == false
 	end,
-	crew = function(player)
-		return player:GetAttribute("OrgId") ~= nil
+	done = function(player, data) -- the first day's over
+		return data.Primer ~= nil and data.Primer.Done == true
 	end,
 	car = function(player, data)
 		return data.Cars ~= nil and #data.Cars > 0
@@ -378,6 +378,36 @@ local NEXT = {
 		end,
 	},
 }
+-- "Take me there" on a Guide page (Shared.Primer, Go).
+local GO = {
+	Chuy = function()
+		return chuy(), "Buy from Chuy"
+	end,
+	Wire = function(player)
+		local spots = workspace:FindFirstChild("ShoeSpots")
+		local spot = nearest(player, spots and spots:GetChildren(), function(part)
+			local owner = part:GetAttribute("OwnerId") or 0
+			return owner == 0 or owner == player.UserId
+		end)
+		return spot and spot.Position, "Open corner"
+	end,
+	Parts = function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local best, far = nil, math.huge
+		for _, kind in { "Parts", "Pawned" } do
+			local shelf = root and require(script.Parent.Stores).nearest(kind, root.Position)
+			local away = shelf and (shelf.Position - root.Position).Magnitude or math.huge
+			if away < far then
+				best, far = shelf, away
+			end
+		end
+		return wayIn(player, best), "Lockpicks"
+	end,
+	Nando = function()
+		local yard = workspace:FindFirstChild("ChopShop")
+		return yard and yard:FindFirstChild("Nando") and yard.Nando.Position, "Nando"
+	end,
+}
 local function after(player, s, data)
 	for _, goal in Primer.Next do
 		if not NEXT[goal.Id].done(player, data, s) then
@@ -590,6 +620,14 @@ function Server.init()
 		if what == "used" and s and Primer.Hints[kind] and not s.Used[kind] then
 			s.Used[kind] = true
 			publish(player, s)
+		elseif what == "go" and s and GO[kind] then
+			local where, name = GO[kind](player)
+			if where then
+				Remotes.Waypoint:FireClient(player, where, name, 600, "light")
+				Remotes.notify(player, "It's on your map. Follow the trail.")
+			else
+				Remotes.notify(player, "Nothing like that around right now.")
+			end
 		end
 	end)
 	Phone.settled = function(player)

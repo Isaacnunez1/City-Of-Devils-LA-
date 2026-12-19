@@ -43,11 +43,17 @@ end
 function Messages.popup(text, icon)
 	text = tostring(text)
 	local money = text:sub(1, 2) == "+$"
+	for _, card in not money and cards or {} do
+		if card:GetAttribute("Said") == text then -- it's still up there: once is enough
+			return
+		end
+	end
 	icon = icon or money and "note" or nil
 	table.insert(Messages.log, 1, { text = text, icon = icon or "bell", at = os.clock(), hour = Lighting.ClockTime })
 	Messages.log[13] = nil
 	count += 1
 	local card = UIKit.card(Messages.top, { Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = count, Name = "Card" })
+	card:SetAttribute("Said", text)
 	local edge = card.Edge
 	edge.Enabled = false
 	make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9) }, card)

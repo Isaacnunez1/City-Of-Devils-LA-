@@ -107,7 +107,7 @@ local function hide(prompt)
 	while model and not model:GetAttribute("OwnerId") do
 		model = model:FindFirstAncestorOfClass("Model")
 	end
-	if model and model:GetAttribute("OwnerId") ~= player.UserId and (prompt.Name == "PickUp" or model:GetAttribute("Hidden")) then
+	if model and model:GetAttribute("OwnerId") ~= player.UserId and (prompt.Name == "PickUp" or prompt.Name == "Turn" or model:GetAttribute("Hidden")) then
 		prompt.Enabled = false
 	elseif model and model:GetAttribute("OwnerId") == player.UserId and prompt.Name == "Steal" then -- (your own TV: pick it up instead)
 		prompt.Enabled = false

@@ -1014,6 +1014,61 @@ local function pickUp(player, live)
 	Machines.remove(live)
 end
 
+-- Furniture turns a quarter where it stands (or a half, when a quarter doesn't fit).
+local function turn(player, live)
+	local site, record = live.site, live.record
+	if player ~= site.owner or live.gone then
+		return
+	end
+	for _, seat in live.model:GetDescendants() do
+		if seat:IsA("Seat") and seat.Occupant then
+			Remotes.notify(player, "Somebody's on it.")
+			return
+		end
+	end
+	local others = {}
+	for _, other in site.live do
+		if other ~= live and not (other.def.Decor and other.def.Decor.Flat) then
+			local w, d = Rooms.footprint(other.def, other.record.R)
+			table.insert(others, { X = other.record.X, Z = other.record.Z, W = w, D = d })
+		end
+	end
+	if live.def.Decor.Flat then
+		others = {}
+	end
+	local function free(x, z, w, d) -- for what stands past the floor you can build on: is there a wall or a counter in the way?
+		for _, o in others do
+			if math.abs(x - o.X) < (w + o.W) / 2 - 0.01 and math.abs(z - o.Z) < (d + o.D) / 2 - 0.01 then
+				return false
+			end
+		end
+		local look = OverlapParams.new()
+		look.RespectCanCollide = true
+		local skip = { live.model }
+		for _, person in game:GetService("Players"):GetPlayers() do
+			table.insert(skip, person.Character)
+		end
+		look.FilterDescendantsInstances = skip
+		return #workspace:GetPartBoundsInBox(site.cf * CFrame.new(x, 2, z), Vector3.new(w - 0.9, 1.6, d - 0.9), look) == 0
+	end
+	for step = 1, 2 do
+		local r = (record.R + step) % 4
+		local w, d = Rooms.footprint(live.def, r)
+		local x, z = Rooms.snap(record.X, w), Rooms.snap(record.Z, d)
+		if Rooms.fits(site.size, x, z, w, d, others) then
+			record.X, record.Z, record.R, record.Came = x, z, r, record.Came
+		elseif record.Came and (step == 2 or free(record.X, record.Z, w, d)) then
+			record.R = r
+		else
+			continue
+		end
+		Machines.remove(live)
+		Machines.build(site, record)
+		return
+	end
+	Remotes.notify(player, "There's no room to turn it.")
+end
+
 -- Stands a machine up from its saved record.
 function Machines.build(site, record)
 	local def = Items[record.K]
@@ -1086,6 +1141,15 @@ function Machines.build(site, record)
 			if not live.gone then
 				pickUp(player, live)
 			end
+		end)
+	end
+	if def.Decor and site.size and not def.Decor.Cam then
+		local round = Use.prompt(body, "Turn", def.Name, 0, Enum.KeyCode.T)
+		round.Name = "Turn" -- (hidden from everyone but the owner, like picking it up)
+		round.MaxActivationDistance = 7
+		round.GamepadKeyCode, round.UIOffset = Enum.KeyCode.DPadRight, Vector2.new(0, -92)
+		Use.on(round, body, function(player)
+			turn(player, live)
 		end)
 	end
 	kind.look(live)
