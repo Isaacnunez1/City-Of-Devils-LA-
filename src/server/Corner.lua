@@ -160,7 +160,9 @@ local function sell(corner, buyer, player)
 	buyer.served = true
 	Inventory.addCash(player, money, "Sold " .. sold .. " cans at " .. corner.address, "crime")
 	Protection.crime(player, "sold Redline", "Redline")
-	require(script.Parent.Primer).did(player, "sold")
+	local Primer = require(script.Parent.Primer)
+	Primer.did(player, "sold")
+	Primer.did(player, "corner")
 	person:face(player.Character.HumanoidRootPart.Position)
 	if buyer.customer and Orders.meet(player, buyer.customer) then
 		person:say("Take my number.")

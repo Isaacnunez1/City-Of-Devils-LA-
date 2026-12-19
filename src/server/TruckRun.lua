@@ -64,7 +64,7 @@ function TruckRun.worth(octane)
 end
 
 local function showWay(player)
-	Remotes.Waypoint:FireClient(player, T.Meet + V3(0, 3, 0), "El Pozo", 1500)
+	Remotes.Waypoint:FireClient(player, T.Meet + V3(0, 3, 0), "El Pozo", 1500, "light")
 end
 
 local function done(t)

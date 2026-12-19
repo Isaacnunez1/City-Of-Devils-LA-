@@ -255,6 +255,7 @@ local winner = {} -- [key] = who has it now
 local FACING, RIGHT_AT = 0.2, 0.8 -- how squarely you have to look toward a thing (1 = dead on)
 local LOW = Vector3.new(1, 0.4, 1) -- something at your feet is hardly "off to the side"
 local SEEN = 0.75 -- or it's this close to the middle of the picture
+local BEHIND = -0.4 -- (but not if it's at your back: standing between the camera and you isn't being looked at)
 local picky = {} -- [prompt] = true: parked cars and trash
 -- Nothing works through a wall: the fridge in a store isn't for somebody out in the alley behind it.
 local wallRay = RaycastParams.new()
@@ -283,7 +284,7 @@ local function sortOut(root, camera)
 		if reach > 0 and away <= reach then
 			local key = prompt.KeyboardKeyCode
 			local side = (at - from) * Vector3.new(1, 0, 1)
-			local seen = flat and ((at - eye) * Vector3.new(1, 0, 1)).Unit:Dot(flat) > SEEN -- the camera is behind you: somebody at your elbow is in plain sight
+			local seen = flat and ((at - eye) * Vector3.new(1, 0, 1)).Unit:Dot(flat) > SEEN and (side.Magnitude < 1.5 or side.Unit:Dot(flat) > BEHIND) -- the camera is behind you: somebody at your elbow is in plain sight
 			local ahead = not flat or side.Magnitude < 1.5 or side.Unit:Dot(flat) > (picky[prompt] and RIGHT_AT or FACING) or seen and not picky[prompt]
 			if free and not ahead or walled(prompt, root.Parent, from, at) then
 				quiet[prompt] = true

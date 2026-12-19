@@ -310,6 +310,23 @@ function Police.holding(player)
 	return held[player]
 end
 
+-- Small stuff, once: a ticket, right where you're standing.
+local function cite(unit, player)
+	local why, cost = player:GetAttribute("WantedFor") or "nothing", Law.Ticket.Cost
+	unit.person.trip += 1
+	unit.person.humanoid:MoveTo(unit.person.root.Position)
+	local paid = Inventory.payBill(player, cost, "Ticket: " .. why)
+	unit.person:say(paid and pick(Law.Ticket.Pay):format(cost) or pick(Law.Ticket.Broke))
+	unit.blind[player] = os.clock() + 45
+	unit.target, unit.seeing = nil, nil
+	Wanted.drop(player)
+	Moderation.log("Police", "Ticket for " .. why .. " from " .. unit.who.Name, player)
+	if paid then
+		Remotes.notify(player, "Ticket for " .. why .. ".")
+	end
+	task.wait(2)
+end
+
 local function caught(unit, player)
 	local root = hold(player, unit)
 	if not root then
@@ -548,10 +565,22 @@ local function drive(unit)
 			if root and unit.seeing then
 				local level = Wanted.level(player)
 				local away = ((root.Position - person.root.Position) * FLAT).Magnitude
-				Combat.tag(player)
+				local small = Wanted.small(player) and not gunOut(player) and not hot[player]
+				if not small then
+					Combat.tag(player)
+				end
 				local done = surrendered(player)
-				told[player] = told[player] or os.clock()
-				if not done and (gunOut(player) or hot[player]) then
+				told[player] = not small and (told[player] or os.clock()) or nil
+				if small then
+					draw(unit, false)
+					if away < (player:GetAttribute("InCar") and 9 or 6) and math.abs(root.Position.Y - person.root.Position.Y) < 7 then
+						person:face(root.Position)
+						cite(unit, player)
+					else
+						shout(unit, Law.Ticket.Word, 6)
+						chase(unit, root.Position + (person.root.Position - root.Position).Unit * 4, true)
+					end
+				elseif not done and (gunOut(player) or hot[player]) then
 					fight(unit, player, root, humanoid, away)
 				else
 					local waited = os.clock() - told[player]

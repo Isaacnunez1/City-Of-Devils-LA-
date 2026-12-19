@@ -219,7 +219,7 @@ local function alarm(car)
 	end
 	car.alarm = os.clock() + Hot.Blare
 	Wanted.call(car.root.Position)
-	People.danger(car.root.Position, 24)
+	People.danger(car.root.Position, 24, true)
 	task.spawn(function()
 		local lights = {}
 		for _, item in car.root:GetDescendants() do
@@ -330,7 +330,7 @@ Cars.lock = function(car, jimmy, wire, part)
 			car.record.Smashed = true
 			car.model:SetAttribute("Smashed", true)
 			Remotes.WorldSound:FireAllClients("Glass", part.Position)
-			People.danger(part.Position, 14)
+			People.danger(part.Position, 14, true)
 		end
 		Protection.crime(who, "broke into a car", car.def.Police and "PoliceCar" or "CarTheft")
 		if rng:NextNumber() < (picked and Hot.PickAlarm or Hot.Alarm) then
@@ -646,7 +646,7 @@ local function open()
 			Phone.text(player, "Nando", ("I got somebody asking for a %s. Half more on top if it's still warm."):format(Motors.Kinds[wanting()].Plain))
 		else
 			Phone.text(player, "Nando", "Rust St Warehouse. By the containers. Back it in.")
-			Remotes.Waypoint:FireClient(player, pad.Position, "Nando", 240)
+			Remotes.Waypoint:FireClient(player, pad.Position, "Nando", 240, "light")
 		end
 	end)
 end
@@ -676,7 +676,7 @@ function Theft.init()
 		if player:GetAttribute("NoPhone") then
 			return
 		elseif act == "find" and car and car.record == record and (not car.holder or car.tracker) then
-			Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. plain(car), 120)
+			Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. plain(car), 120, "light")
 		elseif act == "bring" and record then
 			Cars.bring(player, record)
 		end

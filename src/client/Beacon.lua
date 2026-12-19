@@ -1,6 +1,6 @@
 --[[
 	Beacon: a faint light in the sky over where you're headed, only for you: the place you
-	pinned in Maps, or else the job you said yes to and the steps of your first day (owner, Dec 19:
+	pinned in Maps, or else the job you said yes to, whoever you asked where they are, and the steps of your first day (owner, Dec 19:
 	"no real instruction"). Never over something somebody only offered you. It's a thin column of haze-colored light,
 	brighter up high and fading into the street, so you can find it over the roofs
 	without anything drawn on your screen. Up close it fades away.

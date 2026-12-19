@@ -103,6 +103,12 @@ function Wanted.level(player)
 	return player:GetAttribute("Wanted") or 0
 end
 
+-- A ticket's worth of trouble, not a trip to County (Law.Crimes Small).
+function Wanted.small(player)
+	local r = record(player)
+	return r ~= nil and r.S == true and Wanted.level(player) == 1
+end
+
 function Wanted.knowsFace(player)
 	local r = record(player)
 	return r ~= nil and r.F == true
@@ -133,6 +139,7 @@ function Wanted.add(player, kind, scale, masked)
 		return false
 	end
 	past[kind] = os.clock()
+	r.S = crime.Small and (Law.level(r.H) == 0 or r.S) or nil -- nothing but small stuff so far
 	r.H = math.min(r.H + crime.Heat * (scale or 1) * Wanted.boost(player) * Wanted.placeBoost(player), Law.Most)
 	if crime.Heat > (r.W or 0) then
 		r.Why, r.W = crime.Name, crime.Heat

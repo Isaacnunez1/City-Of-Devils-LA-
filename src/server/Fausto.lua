@@ -65,7 +65,7 @@ local function inBusiness(player)
 end
 
 local function showWay(player)
-	Remotes.Waypoint:FireClient(player, Smuggle.Alley + V3(0, 3, 0), "Fausto", 900)
+	Remotes.Waypoint:FireClient(player, Smuggle.Alley + V3(0, 3, 0), "Fausto", 900, "light")
 end
 
 local function done(f)

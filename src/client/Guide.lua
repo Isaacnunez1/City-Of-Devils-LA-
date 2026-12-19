@@ -34,11 +34,12 @@ function Guide.goal()
 	return best and { Position = best.position, Label = bestLabel } or nil
 end
 
--- The newest mark that stays until it's done: a job you took, or your first day (Server.Primer).
+-- The newest one that gets a light in the sky: a job you took, your first day (Server.Primer), or
+-- somebody you asked "where you at?" (stay = "light").
 function Guide.headed()
 	local best
 	for _, waypoint in waypoints do
-		if waypoint.stay and (not best or waypoint.order > best.order) then
+		if (waypoint.stay or waypoint.light) and (not best or waypoint.order > best.order) then
 			best = waypoint
 		end
 	end
@@ -52,7 +53,8 @@ function Guide.clear(label)
 	end
 end
 
--- stay = it doesn't go away when you get there (the server takes it off when it's done).
+-- stay = it doesn't go away when you get there (the server takes it off when it's done). "light" = it does,
+-- but there's a light over it until then.
 function Guide.waypoint(position, label, seconds, stay)
 	label = label or "Lefty"
 	if typeof(position) ~= "Vector3" then
@@ -60,7 +62,7 @@ function Guide.waypoint(position, label, seconds, stay)
 		return
 	end
 	order += 1
-	local entry = { position = position, order = order, stay = stay == true }
+	local entry = { position = position, order = order, stay = stay == true, light = stay == "light" }
 	waypoints[label] = entry
 	if type(seconds) == "number" then
 		task.delay(seconds, function()

@@ -1081,6 +1081,8 @@ function Traffic.init()
 		task.wait(0.7)
 		if car.npc then
 			Remotes.Say:FireAllClients(car.model, pick(T.Hit))
+		end
+		if car.npc and lost > T.Report then -- (nobody calls it in over a scratch)
 			Protection.crime(by, "hit somebody's car", by:GetAttribute("OnDuty") and "Nothing" or "Crash")
 		end
 	end

@@ -63,7 +63,7 @@ function ShipRun.night()
 end
 
 local function showWay(player)
-	Remotes.Waypoint:FireClient(player, S.Meet + V3(0, 3, 0), "Pier 9", 1200)
+	Remotes.Waypoint:FireClient(player, S.Meet + V3(0, 3, 0), "Pier 9", 1200, "light")
 end
 
 local function done(t)

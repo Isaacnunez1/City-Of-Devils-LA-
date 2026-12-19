@@ -237,7 +237,7 @@ local function launch(player, pad)
 	player:SetAttribute("Flying", true)
 	if load > 0 then
 		run.drop = math.random(#Border.DROPS)
-		Remotes.Waypoint:FireClient(player, Border.DROPS[run.drop] + V3(0, 3, 0), "Drop", 240)
+		Remotes.Waypoint:FireClient(player, Border.DROPS[run.drop] + V3(0, 3, 0), "Drop", 240, "light")
 	end
 	Remotes.Drone:FireClient(player, model)
 	Moderation.log("Drone", ("Launched with %d cans from %s"):format(load, tostring(pad:GetAttribute("Address"))), player)

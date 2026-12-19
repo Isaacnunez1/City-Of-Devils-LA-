@@ -15,7 +15,6 @@ Law.Crimes = {
 	Wreck = { Name = "wrecking a shop", Heat = 30, Loud = 90 },
 	Making = { Name = "making Redline", Heat = 60 },
 	Extortion = { Name = "leaning on a shop", Heat = 24 },
-	Assault = { Name = "assault", Heat = 34 },
 	Redline = { Name = "dealing Redline", Heat = 30 },
 	Corner = { Name = "running a corner", Heat = 12, Every = 60 },
 	Robbery = { Name = "armed robbery", Heat = 46, Every = 40 },
@@ -28,23 +27,23 @@ Law.Crimes = {
 	Carjack = { Name = "pulling somebody out of their car", Heat = 46, Every = 20, Loud = 50 },
 	CarTheft = { Name = "stealing a car", Heat = 34, Every = 15 },
 	PoliceCar = { Name = "stealing a police car", Heat = 95, Every = 30, Loud = 120 },
-	Crash = { Name = "hitting somebody's car", Heat = 12, Every = 25, Loud = 45 },
+	Crash = { Name = "hitting somebody's car", Small = true, Heat = 12, Every = 25, Loud = 45 },
 	Stolen = { Name = "driving a stolen car", Heat = 26, Every = 45 },
 	Racing = { Name = "running Redline on the street", Heat = 12, Every = 40 },
 	Firing = { Name = "firing a gun", Heat = 34 },
 	Shooting = { Name = "a shooting", Heat = 58 },
 	Stabbing = { Name = "a stabbing", Heat = 46 },
-	Assault = { Name = "an assault", Heat = 14 }, -- starting a fist fight (Server.Brawl)
+	Assault = { Name = "fighting in the street", Small = true, Heat = 14 }, -- starting a fist fight (Server.Brawl)
 	Cop = { Name = "attacking the police", Heat = 90 },
 	Escape = { Name = "breaking out of County", Heat = 120 },
 	Smuggling = { Name = "smuggling over the border", Heat = 40, Every = 60 },
 	Docks = { Name = "smuggling through the port", Heat = 40, Every = 60 },
-	Fence = { Name = "hanging around the border fence", Heat = 14, Every = 90 },
+	Fence = { Name = "hanging around the border fence", Small = true, Heat = 14, Every = 90 },
 	Arson = { Name = "setting a car on fire", Heat = 52, Every = 20, Loud = 90 },
 	Crossing = { Name = "climbing the border fence", Heat = 48, Every = 30 },
-	Picking = { Name = "picking wild Diablo Thorn", Heat = 20, Every = 30 },
+	Picking = { Name = "picking wild Diablo Thorn", Small = true, Heat = 20, Every = 30 },
 	StreetRace = { Name = "street racing", Heat = 30, Every = 60 },
-	Tagging = { Name = "tagging a wall", Heat = 8, Every = 60 },
+	Tagging = { Name = "tagging a wall", Small = true, Heat = 8, Every = 60 },
 	Heist = { Name = "a heist", Heat = 110, Every = 120 },
 	GunSale = { Name = "selling guns", Heat = 45, Every = 60 },
 	Takeover = { Name = "a street takeover", Heat = 22, Every = 120 },
@@ -68,6 +67,13 @@ Law.Masked = 0.6 -- heat for something a camera saw somebody in a mask do
 Law.CameraReach = 75
 Law.CameraDays = 2 -- until a broken one is replaced
 
+-- Small = once isn't a trip to County: they walk up, write you a ticket and that's it (unless you run, pull a gun, or keep doing it).
+Law.Ticket = {
+	Cost = 60,
+	Word = { "Hey. Come here a second.", "You. Hold up.", "Stay right there. I just wanna talk." },
+	Pay = { "That's a $%d ticket. Don't let me see it twice.", "$%d. Next time it's cuffs.", "Ticket's $%d. Go home." },
+	Broke = { "You can't even pay a ticket? Get out of here.", "Forget the ticket. Just go. Don't do it again." },
+}
 Law.Fine = { 120, 350, 900, 2200 } -- by level, from your bank and your pockets
 Law.Bribe = { 1500, 4000, 10000, 25000 } -- by level: it should hurt
 

@@ -193,7 +193,7 @@ local function order(player, forced)
 		return false
 	end
 	active[player] = made
-	Remotes.Waypoint:FireClient(player, door.Position, Config.Contacts[who].Name, Config.OrderSeconds)
+	Remotes.Waypoint:FireClient(player, door.Position, Config.Contacts[who].Name, Config.OrderSeconds, "light")
 	return true
 end
 
@@ -222,7 +222,7 @@ function Orders.init()
 			local current = active[player]
 			if current and current.who == who then
 				Phone.text(player, who, ("Still waiting. %s, %d cans."):format(current.address, current.want))
-				Remotes.Waypoint:FireClient(player, current.door.Position, Config.Contacts[who].Name, math.max(current.deadline - os.clock(), 10))
+				Remotes.Waypoint:FireClient(player, current.door.Position, Config.Contacts[who].Name, math.max(current.deadline - os.clock(), 10), "light")
 			elseif current then
 				Phone.text(player, who, "Nah, I'm good.")
 			elseif rng:NextNumber() < 0.5 then

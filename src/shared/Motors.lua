@@ -116,6 +116,7 @@ return {
 	},
 	Traffic = { -- the people driving around (Server.Traffic)
 		Drivers = 20, -- how many are out at once
+		Report = 24, -- losing this many studs a second against their car is worth calling the police over
 		Cruise = { 23, 31 }, Turn = 12.5, Rush = 52, -- studs a second: normal, around a corner, when somebody's shooting
 		Jack = { -- grabbing the door of a car somebody's driving (Server.Traffic, Server.Cars). Odds add up to 1.
 			Armed = { { "Comply", 0.78 }, { "Floor", 0.14 }, { "Fight", 0.08 } }, -- a gun on them
@@ -165,6 +166,7 @@ return {
 	Ray = {
 		Hello = { "Everything on this lot runs. Today.", "No test drives. Last guy's still test driving.", "You want a warranty? Drive slower." },
 		Sold = { "She's yours. Keys are in it.", "No refunds. I mean that.", "Title's clean. Cleaner than the seats." },
+		How = "Price is on the board by each one. Cheapest is $%d. Pay right there, clean money, and it's on the street.",
 		Short = "Come back when you got the money. All of it.",
 		Dirty = "Title goes on paper, so the money's gotta be clean. Bank it first. I don't wanna know.",
 		Full = "How many cars you need, man? Sell me one first.",

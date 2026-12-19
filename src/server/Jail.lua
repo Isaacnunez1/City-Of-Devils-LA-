@@ -155,7 +155,8 @@ end
 function Jail.mark(player, level, why)
 	local data = Data.get(player)
 	if data and not data.Jail then
-		local seconds = County.Sentence[level]
+		local seconds = County.Sentence[level] * (data.Stays and 1 or County.First)
+		data.Stays = (data.Stays or 0) + 1
 		data.Jail = { Left = seconds, Of = seconds, L = level, Why = why, Loads = 0 }
 		Moderation.log("Police", "County, " .. math.floor(seconds / 60) .. " minutes, for " .. why, player)
 	end

@@ -291,7 +291,7 @@ local function createBody(player, character, carried, lastPosition, life)
 	end)
 
 	if player.Parent and (body.cash > 0 or #body.weapons > 0 or #body.goods > 0) then
-		Remotes.Waypoint:FireClient(player, part.Position, "Your body", Config.BodySeconds)
+		Remotes.Waypoint:FireClient(player, part.Position, "Your body", Config.BodySeconds, "light")
 	end
 	task.delay(Config.BodySeconds, removeBody, id)
 end

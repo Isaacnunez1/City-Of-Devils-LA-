@@ -451,6 +451,7 @@ function Person:flee(position)
 end
 
 local SCARED = { "Oh my God!", "They shooting!", "Nah, I'm out.", "Run!", "Get down!" }
+local SHAKEN = { "Yo, watch out!", "Oh my God!", "Nah, I'm out.", "You see that?", "Somebody call somebody!" }
 
 -- Something bad happened here: everybody close runs the other way.
 local listeners = {}
@@ -458,7 +459,9 @@ function People.onDanger(fn)
 	table.insert(listeners, fn)
 end
 
-function People.danger(position, range)
+-- minor = a car hit somebody, an alarm, a window: the people right there scatter, but nobody was shot at,
+-- so it doesn't clear a corner or scare off buyers.
+function People.danger(position, range, minor)
 	if position.Y < -60 then
 		return -- inside somebody's home
 	end
@@ -466,10 +469,14 @@ function People.danger(position, range)
 		local offset = self:alive() and (self.root.Position - position) * Vector3.new(1, 0, 1)
 		if offset and offset.Magnitude < range and not self.brave and not self.leaving then
 			if rng:NextNumber() < 0.35 then
-				self:say(SCARED[rng:NextInteger(1, #SCARED)])
+				local lines = minor and SHAKEN or SCARED
+				self:say(lines[rng:NextInteger(1, #lines)])
 			end
 			self:flee(position)
 		end
+	end
+	if minor then
+		return
 	end
 	for _, fn in listeners do
 		task.spawn(fn, position, range)

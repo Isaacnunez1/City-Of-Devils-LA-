@@ -116,7 +116,7 @@ function Supplier.init()
 	Phone.onAsk("Supplier", function(player, index)
 		if index == 1 then
 			Phone.text(player, "Supplier", "Behind the gas station on 7th. Where I always am.")
-			Remotes.Waypoint:FireClient(player, stand.Position, "Chuy")
+			Remotes.Waypoint:FireClient(player, stand.Position, "Chuy", nil, "light")
 		else
 			Phone.text(player, "Supplier", ("$%d a can if it's 90 octane. More if it's better. You want real money, sell it on the street."):format(Config.WholesalePrice))
 		end

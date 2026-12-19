@@ -15,6 +15,7 @@
 	Pages = { [id] = true }, Used = { [kind] = true } }.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -287,9 +288,113 @@ local function mark(player, data, step)
 	end
 end
 
+-- After the story: is this one behind them, and where would they go for it?
+local function armed(player)
+	for _, place in { player:FindFirstChild("Backpack") or false, player.Character or false } do
+		for _, tool in place and place:GetChildren() or {} do
+			if tool:GetAttribute("IsWeapon") then
+				return true
+			end
+		end
+	end
+	return false
+end
+local function shod(player) -- in their pockets, or already up on a wire
+	local spots = workspace:FindFirstChild("ShoeSpots")
+	for _, spot in spots and spots:GetChildren() or {} do
+		if spot:GetAttribute("OwnerId") == player.UserId then
+			return true
+		end
+	end
+	for _, kind in Config.Shoes do
+		if holding(player, kind) > 0 then
+			return true
+		end
+	end
+	return false
+end
+local NEXT = {
+	bank = {
+		done = function(player)
+			return Inventory.cash(player) < 500 or Inventory.weekLeft(player) <= 0 and Inventory.clean(player) - Inventory.bank(player) < 200
+		end,
+		at = function(player)
+			local atm = nearest(player, CollectionService:GetTagged("ATM"), function()
+				return true
+			end)
+			return atm and atm.Position, "ATM"
+		end,
+	},
+	bed = {
+		done = function(player, data)
+			return machine(player, data, function(kind)
+				return grows(kind) and kind ~= "Pot"
+			end, true)
+		end,
+		at = function()
+			return chuy(), "Buy from Chuy"
+		end,
+	},
+	corner = {
+		done = function(_, _, s)
+			return s.Did.corner == true
+		end,
+		at = function(player)
+			if not shod(player) then
+				return chuy(), "Buy from Chuy"
+			end
+			local spots = workspace:FindFirstChild("ShoeSpots")
+			local spot = nearest(player, spots and spots:GetChildren(), function(part)
+				return (part:GetAttribute("OwnerId") or player.UserId) == player.UserId
+			end)
+			return spot and spot.Position, "Open corner"
+		end,
+	},
+	gun = {
+		done = function(player)
+			return armed(player) or not Phone.has(player, "BlackMarket") -- (Nene gives them his number first)
+		end,
+	},
+	still = {
+		done = function(player, data)
+			return machine(player, data, function(kind)
+				return kind == "BoilerStill" or kind == "ColumnRefinery" or kind == "Cracker"
+			end, true)
+		end,
+		at = function()
+			return chuy(), "Buy from Chuy"
+		end,
+	},
+	car = {
+		done = function(_, data)
+			return #(data.Cars or {}) > 0
+		end,
+	},
+	crew = {
+		done = function(player)
+			return player:GetAttribute("OrgId") ~= nil
+		end,
+	},
+}
+local function after(player, s, data)
+	for _, goal in Primer.Next do
+		if not NEXT[goal.Id].done(player, data, s) then
+			if goal.Got and shod(player) then
+				return { Id = goal.Id, Title = goal.Title, Says = goal.Got[1], Now = goal.Got[2] }
+			end
+			return goal
+		end
+	end
+	return nil
+end
+
 local function now(player, s, data)
 	local step = not s.Done and Primer.Story[s.Step]
 	if not step then
+		local goal = after(player, s, data)
+		if goal then
+			return goal.Title, goal.Now
+		end
 		return "You're on your own", Primer.After
 	end
 	if step.Rich and money(player) >= short(player, data) then
@@ -299,7 +404,12 @@ local function now(player, s, data)
 end
 
 local function advance(player, s, data)
+	local function guide()
+		local title, text = now(player, s, data)
+		player:SetAttribute("GuideNow", title .. "|" .. text)
+	end
 	if s.Done then
+		guide()
 		return
 	end
 	local step = s.Step or 1
@@ -331,8 +441,7 @@ local function advance(player, s, data)
 	end
 	mark(player, data, at or nil)
 	player:SetAttribute("Story", at and at.Id or nil)
-	local title, text = now(player, s, data)
-	player:SetAttribute("GuideNow", title .. "|" .. text)
+	guide()
 end
 
 -- The rest of the city, one thing at a time ---------------------------------------------------------
@@ -373,7 +482,7 @@ local function putOn(player, s, data)
 	end
 end
 
-function Server.did(player, what) -- "ate", "sold"
+function Server.did(player, what) -- "ate", "sold", "corner"
 	local s = stateOf(player)
 	if s then
 		s.Did[what] = true
@@ -426,6 +535,15 @@ function Server.state(player)
 	local at = s and marks[player]
 	return s and ("step %s done %s mark %s pages %s used %s"):format(s.Step and Primer.Story[s.Step].Id or "-", tostring(s.Done), tostring(at and at.at), player:GetAttribute("GuidePages") or "", player:GetAttribute("PrimerUsed") or "") or "no data"
 end
+function Server.finish(player) -- as if their first hour was behind them
+	local s = stateOf(player)
+	if s then
+		s.Done, s.Step, s.Did.ate, s.Did.sold = true, nil, true, true
+		laterAt[player] = os.clock() + Primer.Gap / 2
+		mark(player, Data.get(player), nil)
+		player:SetAttribute("Story", nil)
+	end
+end
 function Server.reset(player) -- as if they'd never played
 	local _, data = stateOf(player)
 	if data then
@@ -443,12 +561,20 @@ function Server.init()
 		end
 		if index == 2 then
 			Phone.text(player, CONTACT, "by the plaza on 7th. i put it on your map")
-			Remotes.Waypoint:FireClient(player, BETO, "Beto", 240)
+			Remotes.Waypoint:FireClient(player, BETO, "Beto", 240, "light")
 			return
 		end
 		local s = data.Primer
 		local _, text = now(player, s, data)
-		Phone.text(player, CONTACT, s.Done and "you know more than me now lol. check the Guide" or text)
+		local goal = s.Done and after(player, s, data)
+		Phone.text(player, CONTACT, goal and goal.Says or s.Done and "you know more than me now lol. check the Guide" or text)
+		local where, name
+		if goal and NEXT[goal.Id].at then
+			where, name = NEXT[goal.Id].at(player)
+		end
+		if where then
+			Remotes.Waypoint:FireClient(player, where, name, 240, "light")
+		end
 	end)
 	require(script.Parent.Death).first = function(player) -- day one: down the sidewalk from Beto, looking at him
 		local s, data = stateOf(player)

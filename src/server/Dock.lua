@@ -57,7 +57,7 @@ function Dock.worth(octane)
 end
 
 local function showWay(player)
-	Remotes.Waypoint:FireClient(player, P.Buyer + V3(0, 3, 0), "Ozzie", 1200)
+	Remotes.Waypoint:FireClient(player, P.Buyer + V3(0, 3, 0), "Ozzie", 1200, "light")
 end
 
 -- Their box truck, backed up close enough to his door.

@@ -5,6 +5,7 @@
 
 return {
 	Name = "County Jail",
+	First = 1 / 3, -- of it, the first time anybody ever sends you here
 	Sentence = { 15 * 60, 30 * 60, 60 * 60, 120 * 60 }, -- seconds, by how badly they wanted you
 	Bail = { 600, 1800, 5000, 12000 }, -- goes down as you do your time
 	LeastBail = 0.25, -- but never under this share of it

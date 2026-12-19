@@ -743,7 +743,7 @@ function Deliveries.init()
 	Phone.onAsk("Beto", function(player, index)
 		if index == 1 then
 			Phone.text(player, "Beto", "Same spot. Plaza, 7th St side.")
-			Remotes.Waypoint:FireClient(player, SPOT, "Beto", 240)
+			Remotes.Waypoint:FireClient(player, SPOT, "Beto", 240, "light")
 		elseif carrying(player) < 1 then
 			Phone.text(player, "Beto", "You're empty. Come get some more first.")
 		elseif active[player] or offers[player] then

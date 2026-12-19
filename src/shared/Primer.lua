@@ -43,6 +43,25 @@ Primer.Story = {
 		Now = "Carry the cans to Chuy behind the gas station and sell them. Selling Redline is a crime: once you do, people can come for you. Keep away from cops and cameras." },
 }
 Primer.End = "thats it, thats the game. grow, press, can, sell, then get better gear. you dont need me holding your hand no more. ill hit you up when i hear about something"
+-- What to do once the story's over: the first of these you haven't done. The Guide app shows it (Title, Now),
+-- and Nene says it (Says) and puts it on your map when you ask. Server.Primer checks them (NEXT).
+Primer.Next = {
+	{ Id = "bank", Title = "Put your money away", Says = "you walking around with way too much cash. put it in the bank, theres an ATM in the store. i marked it",
+		Now = "If you die you lose all the cash on you. There's an ATM inside the stores. It only takes a little dirty money a week, so do this often." },
+	{ Id = "bed", Title = "Grow three at once", Says = "get the raised bed off Chuy, its $110. three plants instead of one, same work. and get some more cans",
+		Now = "Chuy sells a raised bed for $110: three plants at once. Buy three seeds, soil, and an empty can for every can you want to make. Run boxes for Beto while they grow." },
+	{ Id = "corner", Title = "Sell on a corner", Says = "stop giving it all to Chuy. get the beat up high tops off him, $40, and hang them on the wire at a corner. stand there with your cans and people line up",
+		Now = "Corners pay more than Chuy. Buy beat-up high-tops from him ($40), go to a spot where the wire crosses the street and hang them. Stay close with cans in your pockets: people walk up and buy. It's a crime, so leave when cops come by.",
+		Got = { "you got the shoes, now hang them on the wire at a corner. i marked one. stay close with cans on you", "Go to the corner on your map and hang the shoes. Stay close with cans in your pockets: people walk up and buy. It's a crime, so leave when cops come by." } }, -- (once you have the shoes)
+	{ Id = "gun", Title = "Get something to protect yourself", Says = "you selling now, so somebody gonna try you. text Lefty and ask where he at",
+		Now = "Text Lefty and ask where he is. He moves around. What he sells isn't legal: keep it put away near cops." },
+	{ Id = "still", Title = "Make better fuel", Says = "better octane, better money. save up for the boiler still, Chuy got it for $750. it goes between the press and the bench",
+		Now = "A boiler still ($750 from Chuy) turns resin into raw Redline with more octane, and better octane sells for more. Resin goes in, raw comes out and goes in the canning bench." },
+	{ Id = "car", Title = "Get a car", Says = "you need a car. go see Ray, or just take one lol",
+		Now = "Ray's Autos by the plaza sells cars for clean money. With a trunk you can carry a lot more." },
+	{ Id = "crew", Title = "Get with a crew", Says = "you did all this by yourself?? get some people. its all in your phone, the Crew app",
+		Now = "Start a crew or join one in the Crew app. Crews hold blocks, and the shops on them pay." },
+}
 Primer.After = "Grow more, make better fuel, sell it for more. Open the pages below when you want to know how something works."
 
 -- After that the rest of the city opens up, one thing at a time: the first one that fits, at most one

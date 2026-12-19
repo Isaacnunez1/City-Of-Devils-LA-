@@ -102,7 +102,7 @@ end
 local function showHollis(player)
 	local s = spot()
 	if s then
-		Remotes.Waypoint:FireClient(player, s.Position + Vector3.new(0, 3, 0), "Hollis", 900)
+		Remotes.Waypoint:FireClient(player, s.Position + Vector3.new(0, 3, 0), "Hollis", 900, "light")
 	end
 end
 
@@ -336,7 +336,7 @@ function GunRun.order(player)
 	if not Phone.offer(player, "Iron", words) then
 		Phone.text(player, "Iron", words) -- (only a test gets here: think() asks Phone.ready first)
 	end
-	Remotes.Waypoint:FireClient(player, door.Position, Config.Contacts.Iron.Name, Iron.Within)
+	Remotes.Waypoint:FireClient(player, door.Position, Config.Contacts.Iron.Name, Iron.Within, "light")
 	return true
 end
 
@@ -440,7 +440,7 @@ function GunRun.init()
 		local order = active[player]
 		if order then
 			Phone.text(player, "Iron", L.Still:format(order.address, Items[order.case.Gun].Name))
-			Remotes.Waypoint:FireClient(player, order.door.Position, Config.Contacts.Iron.Name, math.max(order.deadline - os.clock(), 10))
+			Remotes.Waypoint:FireClient(player, order.door.Position, Config.Contacts.Iron.Name, math.max(order.deadline - os.clock(), 10), "light")
 		else
 			Phone.text(player, "Iron", L.Busy)
 		end

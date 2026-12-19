@@ -357,7 +357,7 @@ local function setupDealer()
 		else
 			dealerText(player, "Same spot as always.")
 		end
-		Remotes.Waypoint:FireClient(player, dealerPart.Position, NAME)
+		Remotes.Waypoint:FireClient(player, dealerPart.Position, NAME, nil, "light")
 	end)
 end
 

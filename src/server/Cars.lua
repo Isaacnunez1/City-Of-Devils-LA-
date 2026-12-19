@@ -603,7 +603,7 @@ local function spawnCar(player, record, cf)
 		p.Enabled = false -- each device turns on the ones that are for you (Client.Drive)
 		return p
 	end
-	Use.on(prompt(left, "Drive", "Drive", 0.2, 6), left, function(who)
+	Use.on(prompt(left, "Drive", "Drive", 0, 6), left, function(who)
 		if not mine(who, car) then
 			return
 		elseif car.seats[1].who or car.npc then
@@ -634,7 +634,7 @@ local function spawnCar(player, record, cf)
 		end
 		task.spawn(Cars.jack, who, car, driver, tool ~= nil and tool:GetAttribute("IsGun") == true)
 	end)
-	Use.on(prompt(right, "Ride", "Get in", 0.2, 6), right, function(who)
+	Use.on(prompt(right, "Ride", "Get in", 0, 6), right, function(who)
 		if Cars.onRide(who, car) then -- dragging somebody who's down: they go in the back (Server.Down)
 			return
 		elseif car.npc or not car.seats[1].who and not mine(who, car) or speedOf(car) > 9 then
@@ -1152,7 +1152,7 @@ local function buy(player, kind, tint)
 	local car = spawnCar(player, record, curb(lot, kind))
 	Remotes.Say:FireAllClients(ray, pick(Motors.Ray.Sold))
 	Remotes.WorldSound:FireAllClients("Coins", ray:GetPivot().Position)
-	Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. def.Plain, 120)
+	Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. def.Plain, 120, "light")
 	Moderation.log("Cars", "Bought a " .. def.Name .. " for $" .. price, player)
 	if Phone.add(player, "Ray") then
 		task.delay(6, say, player, Motors.Ray.First .. (old and " Your other one's in my back lot." or ""))
@@ -1172,10 +1172,15 @@ local function talk(player)
 			table.insert(choices, 1, { "fix", "Fix it, $" .. Cars.price(record) })
 		end
 	end
+	if #choices == 0 then
+		table.insert(choices, { "how", "How do I buy one?" })
+	end
 	table.insert(choices, { "leave", "Just looking" })
 	local torso = ray:FindFirstChild("HumanoidRootPart")
 	Dialog.open(player, torso, "Ray", pick(Motors.Ray.Hello), choices, function(id)
-		if id == "fix" then
+		if id == "how" then
+			Remotes.Say:FireAllClients(ray, Motors.Ray.How:format(Motors.Kinds[Motors.Order[1]].Price))
+		elseif id == "fix" then
 			local car = out[player]
 			local price = car and Cars.price(car.record)
 			if not price or (car.root.Position - lot).Magnitude > 90 or busy(car) then
@@ -1263,7 +1268,7 @@ local function bring(player, record)
 		end
 		car = spawnCar(player, record, curb(near, record.Kind))
 		say(player, "It's on the street. Keys are in it.")
-		Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 90)
+		Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 90, "light")
 	end
 end
 
@@ -1275,13 +1280,13 @@ local function answers(player, index)
 			table.insert(list, ("%s, $%d"):format(Motors.Kinds[kind].Plain, Motors.Kinds[kind].Price))
 		end
 		say(player, table.concat(list, ". ") .. ". Lot's on the corner across from the taco place.")
-		Remotes.Waypoint:FireClient(player, lot, "Ray's Autos", 120)
+		Remotes.Waypoint:FireClient(player, lot, "Ray's Autos", 120, "light")
 	elseif #data.Cars == 0 then
 		say(player, "You don't have a car. I can fix that.")
 	elseif index == 1 then
 		if car then
 			say(player, "Found it.")
-			Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 120)
+			Remotes.Waypoint:FireClient(player, car.root.Position, "Your " .. car.def.Plain, 120, "light")
 		else
 			local record = recordOf(data, data.CarOut) or data.Cars[1]
 			say(player, record.Wrecked and "What's left of it is in my back lot. $" .. Cars.fee(record) .. " and it drives again." or "It's in my back lot. Want it?")
@@ -1353,7 +1358,9 @@ local function runOver(car, driver) -- no driver = one of the people who live he
 			if hurts and driver and People.hit(model, damage, driver) then
 				Protection.crime(driver, "ran somebody over", People.isCop(model) and "Cop" or "HitRun")
 			end
-			People.danger(person.root.Position, 45)
+			if hurts then -- (a nudge is just a nudge)
+				People.danger(person.root.Position, 24, true)
+			end
 		end
 	end
 end
