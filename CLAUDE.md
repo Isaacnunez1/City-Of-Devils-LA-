@@ -35,6 +35,7 @@ Read this first, every session. The full design is in `docs/DESIGN.md`, the buil
 - Keep the repo and the Studio place in sync: whatever you build in Studio, export it back into `src/` (and the map builder, or a saved place) and commit it, so nothing exists only in Studio.
 
 ## Where we are
+- **FEATURE FREEZE (owner, 2026-12-19), above everything below and in MAP.md:** no new systems, districts or content until the first hour is fun, clear and bug-free. The plan is at the top of `docs/PROGRESS.md`. Don't ask the owner; use judgment.
 - Phase 0 (test loop) and Phase 1 (foundations: saving, inventory, death and looting, new-player protection, anti-cheat, admin panel, feedback button) are written. The owner tried the place on 2026-12-17 and found it **ugly and confusing**.
 - The Flats is built as a gritty LA neighborhood, with the no-tutorial opening, our own interface and city sound. Tested solo and with 2 players (`StudioTestService`).
 - Phase 2 (Redline v1) is built: rentable homes, landlord, supplier, machine placing, planter → press → canning bench, storage, break-ins.

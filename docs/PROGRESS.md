@@ -2,6 +2,16 @@
 
 Newest round first. Each round says what was built, how to test it, and the choices I made without you, so you can change any of them.
 
+## FEATURE FREEZE (owner, Dec 19, 2026): above everything else here and in MAP.md
+
+The owner played the published game: "incredibly buggy, almost unplayable, no real instruction on how to play, a million messages even when I wasn't working, nothing makes sense, not enjoyable." **No new systems, districts or content until the first hour is fun, clear and bug-free.**
+
+1. Play the first hour as a new player (fresh data, also on an emulated phone, also with 2 players), write down and fix every problem, repeat until a run is clean.
+2. Quiet the phone: one shared gate for every unsolicited text (only unlocked systems, one offer every few minutes, nothing while busy; replies always pass).
+3. One clear first hour: Nene's texts, Beto's deliveries, food and water, rent a room, first Diablo Thorn, first cans sold. The Guide app answers "what now?". Everything bigger stays silent until it unlocks.
+4. Smooth the core actions of that hour.
+5. After each round: commit, push, update this file, publish if the place is in a good state. Then the next hour, the same way.
+
 ## Needs you
 - **Turn on saving in Studio:** Game Settings > Security > "Enable Studio Access to API Services". Until then nothing you do in a Studio test is remembered, and I can't test that goods and homes are still there after you rejoin.
 - **Approve the weapon numbers** (the table in Round 23, also in DESIGN.md section 3), or tell me which to change.
