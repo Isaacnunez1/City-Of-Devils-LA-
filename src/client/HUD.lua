@@ -136,7 +136,7 @@ UIKit.onInput(function(touch) -- under the bars when they sit at the top of the 
 end)
 local shown, since = 0, 0
 RunService.Heartbeat:Connect(function(dt)
-	local on = player:GetAttribute("OnCamera") ~= nil
+	local on = player:GetAttribute("OnCamera") ~= nil and not player:GetAttribute("Protected") -- (nobody is looking at you for anything yet)
 	if on and shown == 0 then
 		since = os.clock()
 	end

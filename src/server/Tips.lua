@@ -25,6 +25,7 @@ local Moderation = require(script.Parent.Moderation)
 local Orgs = require(script.Parent.Orgs)
 local Property = require(script.Parent.Property)
 local Protection = require(script.Parent.Protection)
+local Phone = require(script.Parent.Phone)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Street = require(script.Parent.Street)
@@ -113,7 +114,7 @@ function Tips.learn(player, org, kind, text, where)
 		heard[player] = true
 		task.delay(2.5, function()
 			if player.Parent then
-				Remotes.notify(player, L.First)
+				Phone.news(player, L.First)
 			end
 		end)
 	end
@@ -273,7 +274,7 @@ local function sniff(dt)
 					nose[place.address] = (nose[place.address] or 0) + dt * 1.5
 					if nose[place.address] >= T.Sniff and nose[place.address] < T.Sniff + 2 then
 						nose[place.address] = T.Sniff + 60 -- sure now, and not again for a while
-						Remotes.notify(player, L.Smelled:format(place.address))
+						Phone.news(player, L.Smelled:format(place.address))
 						Tips.learn(player, org, "Grow", "They're growing at " .. place.address .. ".", place.door.Position)
 					end
 				end

@@ -248,10 +248,7 @@ local function tick(place, minutes)
 	local stage, was = stageOf(score), home.Stage or 0
 	if stage > was then
 		home.Stage = stage
-		Phone.text(place.owner, "Landlord", Raid.Warn[stage])
-		if stage == 1 and Phone.has(place.owner, "Supplier") then
-			task.delay(25, Phone.text, place.owner, "Supplier", Raid.Chuy)
-		end
+		Phone.later(place.owner, "Landlord", Raid.Warn[stage] .. (stage == 1 and " " .. Raid.Chuy or ""), "Warn" .. place.address)
 	elseif stage < was and score < Raid.Stages[was] - 12 then
 		home.Stage = was - 1
 	end

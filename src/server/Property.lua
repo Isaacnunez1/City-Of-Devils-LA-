@@ -152,7 +152,8 @@ local function showDoor(place)
 	tape(place.door, sealed)
 	local sign = place.door:FindFirstChild("ForRent")
 	if sign then
-		sign.Transparency = place.owner and 1 or 0
+		local away = place.owner or place.door:GetAttribute("Expecting") -- (somebody is at the door waiting for a box: they live here)
+		sign.Transparency = away and 1 or 0
 		for _, post in sign:GetChildren() do
 			if post:IsA("BasePart") then
 				post.Transparency = sign.Transparency
@@ -160,7 +161,7 @@ local function showDoor(place)
 		end
 		local gui = sign:FindFirstChildOfClass("SurfaceGui")
 		if gui then
-			gui.Enabled = place.owner == nil
+			gui.Enabled = not away
 		end
 	end
 end
@@ -314,6 +315,12 @@ local function occupy(player, place, home)
 	place.room:SetAttribute("Depth", shape.Depth)
 	place.room:SetAttribute("Power", shape.Power)
 	place.room:SetAttribute("Blocks", HttpService:JSONEncode(shape.Blocks))
+	if not home.Faced then -- saved when rooms were measured from the wrong wall: turn it around, so everything stays where it stood
+		home.Faced = true
+		for _, record in home.Machines do
+			record.X, record.Z, record.R = -(record.X or 0), -(record.Z or 0), ((record.R or 0) + 2) % 4
+		end
+	end
 	fit(player, place, home)
 	place.room.Parent = roomsFolder
 	place.site = {
@@ -447,17 +454,13 @@ local function rent(player, place)
 		return
 	end
 
-	local home = { Address = place.address, Size = place.size, Left = DAY, Late = false, Machines = {}, Boxes = {} }
+	local home = { Address = place.address, Size = place.size, Left = DAY, Late = false, Machines = {}, Boxes = {}, Faced = true }
 	table.insert(homes, home)
 	occupy(player, place, home)
 	local new = Phone.add(player, "Landlord")
 	goIn(player, place)
 	if new then
-		task.delay(6, function()
-			say(player, "It's Lenny, your landlord. $" .. price .. " a day, from your bank. I don't care what you do in there.")
-			task.wait(9)
-			say(player, "Last guy was making race fuel in there. Got his gear off Chuy, behind the gas station on 7th.")
-		end)
+		task.delay(4, say, player, "It's Lenny, your landlord. $" .. price .. " a day, out of your bank or your pocket. I don't care what you do in there.")
 	elseif holding(data) then
 		task.delay(4, say, player, "I still got your stuff in storage. $" .. Config.StorageFee .. " and it's yours.")
 	end
@@ -948,7 +951,7 @@ function measure(place, part)
 	local best, turn
 	for k = 0, 3 do
 		local cf = part.CFrame * CFrame.Angles(0, k * math.pi / 2, 0)
-		local dot = -cf.LookVector:Dot(toDoor.Unit)
+		local dot = cf.LookVector:Dot(toDoor.Unit)
 		if not best or dot > best then
 			best, turn = dot, k
 		end
@@ -1053,6 +1056,9 @@ function Property.init()
 		place.shape = Rooms.Sizes[place.size]
 		measure(place, real[place.address])
 		place.door:SetAttribute("Real", true)
+		place.door:GetAttributeChangedSignal("Expecting"):Connect(function()
+			showDoor(place)
+		end)
 		place.door:SetAttribute("Rent", Rooms.Sizes[place.size].Rent)
 		showDoor(place)
 		-- The words on the prompt are different for everyone, so each device writes

@@ -71,10 +71,12 @@ local function done(t)
 	t.Next = os.time() + rng:NextInteger(S.Every[1], S.Every[2])
 end
 
-local function newOrder(player, t)
+local function newOrder(player, t, forced)
 	local want = rng:NextInteger(S.Want[1], S.Want[2])
+	if not (forced or Phone.offer(player, "Teo", pick(L.Order):format(want))) then
+		return
+	end
 	t.Order = { N = want, Left = want, Until = os.time() + S.Within }
-	Phone.text(player, "Teo", pick(L.Order):format(want))
 	showWay(player)
 end
 
@@ -86,31 +88,32 @@ local function think(player)
 	local now = os.time()
 	if t.Order then
 		if now > t.Order.Until then
-			Phone.text(player, "Teo", L.Late)
+			if t.Order.Left < t.Order.N then
+				Phone.later(player, "Teo", L.Late, "Teo")
+			end
 			done(t)
 		end
 		return
 	end
-	if Protection.isProtected(player) or not Phone.has(player, "Ozzie") then -- not in the drum business yet
+	if not Phone.has(player, "Teo") then -- he only writes people he's met
 		return
 	end
 	if not t.Next then
 		t.Next = now + S.First
 	elseif now >= t.Next then
-		Phone.add(player, "Teo")
-		if not t.Met then
-			t.Met = true
-			Phone.text(player, "Teo", L.Hello)
-			task.delay(15, function()
-				if player.Parent and t.Order == nil then
-					newOrder(player, t)
-				end
-			end)
-			t.Next = now + 60
-		else
-			newOrder(player, t)
-		end
+		newOrder(player, t)
 	end
+end
+
+-- You found him at Pier 9, or somebody sent you (Server.Primer). Only people who fill drums.
+function ShipRun.meet(player)
+	local t = recordOf(player)
+	if t and not Protection.isProtected(player) and Phone.has(player, "Ozzie") and Phone.add(player, "Teo") then
+		t.Met = true
+		Phone.later(player, "Teo", L.Hello, "Teo")
+		return true
+	end
+	return false
 end
 
 function ShipRun.order(player) -- for tests: an order right now
@@ -118,7 +121,7 @@ function ShipRun.order(player) -- for tests: an order right now
 	if t then
 		t.Met = true
 		Phone.add(player, "Teo")
-		newOrder(player, t)
+		newOrder(player, t, true)
 		return t.Order
 	end
 end
@@ -141,7 +144,7 @@ end
 local function sell(player, made)
 	local t = recordOf(player)
 	if not t or not t.Order then
-		made:say(pick(C.Idle))
+		made:say(ShipRun.meet(player) and C.Met or pick(C.Idle))
 		return
 	end
 	if selling[player] then

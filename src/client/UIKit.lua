@@ -185,9 +185,22 @@ end
 
 -- Only one of these screens is open at a time: opening one closes the others.
 local screens = {}
+-- The server keeps people from texting you while one is open (Server.Phone). The phone itself doesn't count.
+local told = false
+local function tell()
+	local open = false
+	for _, frame in screens do
+		open = open or frame.Visible and frame.Name ~= "PhoneOut"
+	end
+	if open ~= told then
+		told = open
+		game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Screen"):FireServer(open)
+	end
+end
 function UIKit.screen(frame)
 	table.insert(screens, frame)
 	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		task.defer(tell)
 		if frame.Visible then
 			for _, other in screens do
 				if other ~= frame then

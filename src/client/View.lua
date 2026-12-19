@@ -4,6 +4,7 @@
 	you. First person is in Guns.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,10 +16,13 @@ local player = Players.LocalPlayer
 local stance = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Stance")
 local CF, ANG, rad, V3 = CFrame.new, CFrame.Angles, math.rad, Vector3.new
 
+local turn = nil -- just spawned: look where you're facing
 local clean = nil -- the camera without our movement on it
 local trail = nil -- where the camera thinks you are
 local shoulder, stride, pace, wide = 0, 0, 0, 0
 local dip, dipSpeed, falling = 0, 0, 0
+local ROOM, OPEN = 6.5, 40 -- how far back it may sit inside a home: rooms are small, and it would end up out on the street
+local leash = OPEN
 local told, toldAt = V3(), 0
 local params = RaycastParams.new()
 params.RespectCanCollide = true
@@ -32,7 +36,83 @@ RunService:BindToRenderStep("ViewClean", Enum.RenderPriority.Camera.Value - 2, f
 		workspace.CurrentCamera.CFrame = clean -- or it would pile up
 		clean = nil
 	end
+	local root = turn and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		local focus = root.Position + V3(0, 1.5, 0)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(focus - turn * 11 + V3(0, 2.5, 0), focus)
+		turn = nil
+	end
 end)
+local function spawned(character)
+	local function face()
+		turn = character:GetAttribute("FaceTo") or turn
+	end
+	character:GetAttributeChangedSignal("FaceTo"):Connect(face)
+	face()
+end
+player.CharacterAdded:Connect(spawned)
+if player.Character then
+	spawned(player.Character)
+end
+
+-- Windows: rays go through them (people have to see and shoot through glass), so the camera used to slip
+-- into shops and look back out at you through the pane: a white, milky screen. Server.Weather tags them.
+local CELL = 16
+local panes = {} -- ["x,z"] = { [pane] = true }
+local function cells(pane, fn)
+	local at, reach = pane.Position, math.max(pane.Size.X, pane.Size.Z) / 2
+	for x = (at.X - reach) // CELL, (at.X + reach) // CELL do
+		for z = (at.Z - reach) // CELL, (at.Z + reach) // CELL do
+			fn(x .. "," .. z)
+		end
+	end
+end
+local function add(pane)
+	cells(pane, function(key)
+		panes[key] = panes[key] or {}
+		panes[key][pane] = true
+	end)
+end
+CollectionService:GetInstanceAddedSignal("Pane"):Connect(add)
+CollectionService:GetInstanceRemovedSignal("Pane"):Connect(function(pane)
+	cells(pane, function(key)
+		if panes[key] then
+			panes[key][pane] = nil
+		end
+	end)
+end)
+for _, pane in CollectionService:GetTagged("Pane") do
+	add(pane)
+end
+
+-- How far along from -> from + out the first pane is (1 = nothing in the way).
+local function glassAt(from, out)
+	local first = 1
+	local to = from + out
+	for x = math.min(from.X, to.X) // CELL, math.max(from.X, to.X) // CELL do
+		for z = math.min(from.Z, to.Z) // CELL, math.max(from.Z, to.Z) // CELL do
+			for pane in panes[x .. "," .. z] or {} do
+				local a, d, half = pane.CFrame:PointToObjectSpace(from), pane.CFrame:VectorToObjectSpace(out), pane.Size / 2
+				local enter, leave = 0, 1
+				for _, axis in { "X", "Y", "Z" } do
+					local h = half[axis] + 0.3
+					if math.abs(d[axis]) < 1e-5 then
+						if math.abs(a[axis]) > h then
+							leave = -1
+						end
+					else
+						local t1, t2 = (-h - a[axis]) / d[axis], (h - a[axis]) / d[axis]
+						enter, leave = math.max(enter, math.min(t1, t2)), math.min(leave, math.max(t1, t2))
+					end
+				end
+				if enter <= leave and enter > 0 then
+					first = math.min(first, enter)
+				end
+			end
+		end
+	end
+	return first
+end
 
 -- Other people see your head turn to what you're looking at.
 local function tell(camera, root)
@@ -105,6 +185,15 @@ RunService:BindToRenderStep("View", Enum.RenderPriority.Camera.Value + 1, functi
 	local hit = workspace:Spherecast(focus, 0.35, out, params)
 	if hit and not (hit.Instance:FindFirstAncestorOfClass("Model") and hit.Instance:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid")) then
 		goal = goal.Rotation + focus + out.Unit * hit.Distance
+	end
+	leash = player:GetAttribute("Inside") and ease(math.min(leash, math.max(away, ROOM)), ROOM, 7, dt) or ease(leash, OPEN, 2, dt)
+	if (goal.Position - focus).Magnitude > leash then
+		goal = goal.Rotation + focus + (goal.Position - focus).Unit * leash
+	end
+	local there = goal.Position - focus
+	local glass = glassAt(focus, there)
+	if glass < 1 then
+		goal = goal.Rotation + focus + there * glass
 	end
 	camera.CFrame = goal
 	wide = ease(wide, character:GetAttribute("Sprinting") and speed > 12 and 7 or 0, 4, dt)

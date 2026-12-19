@@ -33,6 +33,7 @@ function Needs.feed(player, food, water)
 		data.Food = math.clamp(data.Food + (food or 0), 0, 100)
 		data.Water = math.clamp(data.Water + (water or 0), 0, 100)
 		show(player, data)
+		require(script.Parent.Primer).did(player, "ate")
 	end
 end
 

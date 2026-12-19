@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Items = require(Shared.Items)
 local Stock = require(Shared.Stock)
 local Threads = require(Shared.Threads)
@@ -21,8 +22,16 @@ module.changed = changed.Event
 
 local frame, body, _, title = UIKit.window("", 330, 360)
 frame.AnchorPoint, frame.Position = Vector2.new(1, 0.5), UDim2.new(1, -24, 0.5, 0) -- off to the side, so you can see yourself
-local list = UIKit.list(body)
-local grid = UIKit.grid(body, { Size = UDim2.fromScale(1, 1), Visible = false }) -- clothes and haircuts
+local purse = UIKit.label("", body, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
+local list = UIKit.list(body, { Size = UDim2.new(1, 0, 1, -22), Position = UDim2.fromOffset(0, 22) })
+local grid = UIKit.grid(body, { Size = UDim2.new(1, 0, 1, -22), Position = UDim2.fromOffset(0, 22), Visible = false }) -- clothes and haircuts
+local function count() -- what you can spend, and how much more you can carry
+	local me = Players.LocalPlayer
+	purse.Text = ("You have %s  ·  carrying %.0f of %d lb"):format(UIKit.money((me:GetAttribute("Pocket") or 0) + (me:GetAttribute("BagCash") or 0)), me:GetAttribute("Load") or 0, Config.CarryLimit)
+end
+for _, name in { "Pocket", "BagCash", "Load" } do
+	Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(count)
+end
 local open, from, tags = nil, nil, {} -- tags[id] = { price today, how many are left }
 
 -- The catalog already has a photo of everything you can wear.
@@ -127,7 +136,8 @@ Remotes:WaitForChild("StockOpen").OnClientEvent:Connect(function(name, position,
 	local stock = Stock[name]
 	title.Text = stock.Name
 	grid.CanvasPosition = Vector2.zero
-	frame.Size = stock.Wear and UDim2.fromOffset(372, math.min(60 + math.ceil(#stock.Wear / 3) * 134, 450)) or UDim2.fromOffset(330, math.min(60 + #stock.Items * 54, 380))
+	frame.Size = stock.Wear and UDim2.fromOffset(372, math.min(82 + math.ceil(#stock.Wear / 3) * 134, 450)) or UDim2.fromOffset(330, math.min(82 + #stock.Items * 54, 400))
+	count()
 	frame.Visible = true
 	draw()
 	if stock.Wear then

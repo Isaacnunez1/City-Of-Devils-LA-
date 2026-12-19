@@ -34,6 +34,17 @@ function Guide.goal()
 	return best and { Position = best.position, Label = bestLabel } or nil
 end
 
+-- The newest mark that stays until it's done: a job you took, or your first day (Server.Primer).
+function Guide.headed()
+	local best
+	for _, waypoint in waypoints do
+		if waypoint.stay and (not best or waypoint.order > best.order) then
+			best = waypoint
+		end
+	end
+	return best
+end
+
 function Guide.clear(label)
 	if waypoints[label] then
 		waypoints[label] = nil

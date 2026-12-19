@@ -63,6 +63,9 @@ local function findOutside()
 	params.FilterDescendantsInstances = { workspace.City, workspace.Shops }
 	local count = 0
 	for _, part in workspace.City:GetDescendants() do
+		if part:IsA("BasePart") and part.Material == Enum.Material.Glass and part.CanCollide and not part.CanQuery and math.max(part.Size.X, part.Size.Z) > 2 and part.Size.Y > 2 then
+			CollectionService:AddTag(part, "Pane") -- rays go through windows, so the camera has to be told (Client.View)
+		end
 		if part:IsA("Part") and (part.Material == Enum.Material.Asphalt or part.Material == Enum.Material.Concrete) and part.MaterialVariant == "" and part.Transparency < 0.5 then
 			local s = part.Size
 			local tall = math.abs(part.CFrame.UpVector.Y) > 0.9 and s.Y or math.abs(part.CFrame.RightVector.Y) > 0.9 and s.X or s.Z

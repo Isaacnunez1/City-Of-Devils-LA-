@@ -42,7 +42,7 @@ end
 
 local function text(owner, who, line)
 	Phone.add(owner, "Help")
-	Phone.text(owner, "Help", who.Name .. ": " .. line)
+	Phone.later(owner, "Help", who.Name .. ": " .. line, "Help" .. who.Name)
 end
 
 local function tell(hand, what)

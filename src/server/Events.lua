@@ -82,7 +82,7 @@ local function crackdown()
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
 		if root and Hoods.district(root.Position) == district then
-			Remotes.notify(player, def.Heard:format(district))
+			Phone.news(player, def.Heard:format(district))
 		end
 	end
 	Moderation.log("Events", "Crackdown in " .. district)
@@ -114,12 +114,6 @@ local function crackdown()
 	end
 	workspace:SetAttribute("Crackdown", nil)
 	Radio.news(pick(def.End):format(district))
-	for _, player in Players:GetPlayers() do
-		local root = rootOf(player)
-		if root and Hoods.district(root.Position) == district then
-			Remotes.notify(player, def.Gone:format(district))
-		end
-	end
 	sweep = nil
 	return true
 end
@@ -192,9 +186,7 @@ local function shipment()
 	Radio.news(pick(def.Start))
 	Remotes.WorldSound:FireAllClients("TruckHorn", def.Pallet + V3(-60, 30, 0))
 	for _, player in Players:GetPlayers() do
-		if Phone.has(player, "Ozzie") then
-			Phone.text(player, "Ozzie", def.Ozzie:format(money(Dock.worth(90) * def.Pay)))
-		end
+		Phone.offer(player, "Ozzie", def.Ozzie:format(money(Dock.worth(90) * def.Pay))) -- (only if they know him)
 	end
 	Moderation.log("Events", "Ship in at Terminal 4")
 	while os.clock() < ship.ends do
@@ -203,11 +195,6 @@ local function shipment()
 	Dock.boost = 1
 	workspace:SetAttribute("Shipment", nil)
 	Radio.news(def.End)
-	for _, player in Players:GetPlayers() do
-		if Phone.has(player, "Ozzie") then
-			Phone.text(player, "Ozzie", def.OzzieEnd)
-		end
-	end
 	model:Destroy()
 	ship = nil
 	return true

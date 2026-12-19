@@ -1,8 +1,19 @@
 --[[
 	Phone: who's in your contacts, texts from them, and the ready-made texts you
 	can send back. Other systems add what a contact answers with Phone.onAsk.
+
+	The gate (feature freeze, Dec 19): a phone that never shuts up is a phone nobody reads.
+	  * Phone.text: an answer, or something about a job you already took. Always goes through.
+	  * Phone.offer: somebody wants something from you out of nowhere. Only people you've met,
+	    only once the first day's story is over (Server.Primer), never while you're busy, and
+	    at most one every Config.Quiet.OfferEvery seconds, from everybody together. Returns
+	    whether it went, so nobody starts an order you never heard about (Phone.ready asks first).
+	  * Phone.later: worth knowing, not worth interrupting. Waits until your hands are free.
+	  * Phone.news: a line at the top of the screen about something around you. Dropped when busy.
+	A system that gives the player a job adds a check to Phone.working: fn(player) -> true while on it.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -11,6 +22,14 @@ local Data = require(script.Parent.Data)
 local Security = require(script.Parent.Security)
 
 local Phone = {}
+
+local Q = Config.Quiet
+local last = {} -- [player] = when the last text of any kind came
+local offered = {} -- [player] = when the last offer came
+local newsAt = {} -- [player] = when the last bit of news came
+local taken = {} -- [player] = the last time they were in the middle of something
+local busyAt = {} -- [player] = the last time they were in the middle of something, or on a job
+local waiting = {} -- [player] = { { contact, text, key, till, story } } texts for when their hands are free
 
 local handlers = {} -- [contact] = function(player, index)
 local lastText = {} -- [player] = { [contact] = time }
@@ -34,7 +53,130 @@ end
 
 function Phone.text(player, contact, text)
 	if player.Parent then
+		last[player] = os.clock()
 		Remotes.PhoneMessage:FireClient(player, contact, text)
+	end
+end
+
+-- The gate ------------------------------------------------------------------------------------
+Phone.working = {} -- fn(player) -> true while they're on a job somebody gave them
+Phone.settled = function() -- is their first day's story over? (Server.Primer)
+	return true
+end
+
+local TAKEN = { -- attributes that mean: not now
+	"Jailed", "NoPhone", "Booked", "OnDuty", "Downed", "KnockedOut", "Stunned", "HandsUp", "HeldUp", "InCar", "Boarding",
+	"Flying", "Hauling", "Transfer", "OnLine", "Visiting", "InMenu",
+}
+
+-- In the middle of something: a fight, a screen, a car, cops. The word for it, or nil. except = one that doesn't count.
+function Phone.occupied(player, except)
+	for _, name in TAKEN do
+		if name ~= except and player:GetAttribute(name) then
+			return name
+		end
+	end
+	if (player:GetAttribute("Wanted") or 0) > 0 then
+		return "Wanted"
+	end
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return "Dead"
+	end
+	return require(script.Parent.Combat).inCombat(player) and "Fight" or nil
+end
+
+-- That, or on a job.
+function Phone.busy(player)
+	local why = Phone.occupied(player)
+	if why then
+		return why
+	elseif player:GetAttribute("Job") or player:GetAttribute("Heist") then
+		return "Job"
+	end
+	for _, check in Phone.working do
+		if check(player) then
+			return "Work"
+		end
+	end
+	return nil
+end
+
+-- Could somebody they know ask them for something right now?
+function Phone.ready(player, contact)
+	local now = os.clock()
+	return Data.get(player) ~= nil and Phone.has(player, contact) and Phone.settled(player)
+		and now - (offered[player] or now) >= Q.OfferEvery
+		and now - (last[player] or 0) >= Q.Between
+		and #(waiting[player] or {}) == 0
+		and Phone.busy(player) == nil and now - (busyAt[player] or 0) >= Q.Settle
+end
+
+function Phone.offer(player, contact, text)
+	if not Phone.ready(player, contact) then
+		return false
+	end
+	offered[player] = os.clock()
+	Phone.text(player, contact, text)
+	return true
+end
+
+-- key: a newer one with the same key takes its place. story = part of the first day: it can come while
+-- they're on a job (that's usually what it's about), just not in the middle of a fight or a screen.
+function Phone.later(player, contact, text, key, story)
+	local list = waiting[player]
+	if not list then
+		return
+	end
+	for i = #list, 1, -1 do
+		if key and list[i].key == key then
+			table.remove(list, i)
+		end
+	end
+	table.insert(list, story and 1 or #list + 1, { contact = contact, text = text, key = key, till = os.clock() + Q.Stale, story = story })
+end
+
+function Phone.forget(player, key) -- it doesn't matter anymore
+	local list = waiting[player] or {}
+	for i = #list, 1, -1 do
+		if list[i].key == key then
+			table.remove(list, i)
+		end
+	end
+end
+
+function Phone.news(player, text)
+	local now = os.clock()
+	if Phone.settled(player) and Phone.occupied(player) == nil and now - (newsAt[player] or 0) >= Q.NewsEvery then
+		newsAt[player] = now
+		Remotes.notify(player, text)
+		return true
+	end
+	return false
+end
+
+local function watch(player, now)
+	local list = waiting[player]
+	if not list then
+		return
+	end
+	if Phone.occupied(player) then
+		taken[player], busyAt[player] = now, now
+		return
+	elseif Phone.busy(player) then
+		busyAt[player] = now
+	end
+	for i, note in list do
+		if now > note.till and not note.story then
+			table.remove(list, i)
+			return
+		end
+		local since = math.max(taken[player] or 0, last[player] or 0)
+		if now - since >= (note.story and Q.Story or Q.Between) and (note.story or Phone.settled(player)) then
+			table.remove(list, i)
+			Phone.text(player, note.contact, note.text)
+			return
+		end
 	end
 end
 
@@ -45,8 +187,7 @@ function Phone.add(player, contact)
 		return false
 	end
 	data.Contacts[contact] = true
-	publish(player)
-	Remotes.notify(player, "New contact: " .. Config.Contacts[contact].Name)
+	publish(player) -- (no notice: whoever it is texts you right after)
 	return true
 end
 
@@ -68,13 +209,40 @@ end
 
 function Phone.setup(player)
 	publish(player)
+	waiting[player] = {}
+	offered[player] = os.clock() - Q.OfferEvery + Q.FirstOffer -- a moment to look around first
+	newsAt[player] = os.clock()
 end
 
 function Phone.cleanup(player)
-	lastText[player] = nil
+	for _, list in { lastText, last, offered, newsAt, taken, busyAt, waiting } do
+		list[player] = nil
+	end
+end
+
+function Phone.state(player) -- test hook
+	local now = os.clock()
+	return ("busy %s, settled %s, last text %.0fs ago, last offer %.0fs ago, %d waiting"):format(tostring(Phone.busy(player)), tostring(Phone.settled(player)),
+		now - (last[player] or 0), now - (offered[player] or 0), #(waiting[player] or {}))
 end
 
 function Phone.init()
+	-- Which screen is open is only known on their device. The worst a lie does is keep their own phone quiet.
+	Security.on(Remotes.Screen, { rate = 6, burst = 20, types = { "boolean" } }, function(player, open)
+		player:SetAttribute("InMenu", open or nil)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local now = os.clock()
+			for _, player in Players:GetPlayers() do
+				local ok, problem = pcall(watch, player, now)
+				if not ok then
+					warn("Phone: " .. tostring(problem))
+				end
+			end
+		end
+	end)
 	Security.on(Remotes.PhoneAsk, { rate = 1, burst = 4, types = { "string", "number" } }, function(player, contact, index)
 		local info = Config.Contacts[contact]
 		if player:GetAttribute("NoPhone") or not info or not info.Asks[index] or not handlers[contact] or not Phone.has(player, contact) then

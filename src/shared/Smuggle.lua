@@ -77,6 +77,7 @@ Smuggle.Lines = {
 	Short = "That's it? Bring the rest.",
 	Nothing = "You came all this way with nothing? Don't waste my time.",
 	Idle = { "Not now.", "I'll text you.", "Keep walking." },
+	Met = "So you make the fuel. Good. I pay better than anybody on that side. Go home, I'll text you.",
 	Drone = "Got the drop. That counts. Thank you.",
 	-- Truck runs
 	TruckHello = "Ozzie says you fill drums now. I'll take whole drums, more than anybody pays. Bring them in a truck to El Pozo, the old well out east on my side. My cousin Chato waits there.",
@@ -133,6 +134,7 @@ Smuggle.Ship = {
 		None = "Nothing right now. The hold's full. I'll text you.",
 		Gate = "A port cop at the truck gate wrote down your plate.",
 		Teo = {
+			Met = "Ozzie's friend. Good. When there's room on the ship, I'll text you.",
 			Idle = { "I don't know you.", "Keep walking, this is a working ship.", "You lost, friend?" },
 			Day = { "Not in daylight. Come back after dark.", "Customs is all over the quay. Tonight." },
 			NoTruck = { "Where's the truck?", "Back the truck up to the bow first." },

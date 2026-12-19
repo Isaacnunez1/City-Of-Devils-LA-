@@ -75,8 +75,10 @@ end
 
 local function newOrder(player, f)
 	local want = rng:NextInteger(Smuggle.Want[1], Smuggle.Want[2])
+	if not Phone.offer(player, "Fausto", pick(L.Order):format(want)) then
+		return -- not now: think() tries again
+	end
 	f.Order = { N = want, Left = want, Until = os.time() + Smuggle.Within }
-	Phone.text(player, "Fausto", pick(L.Order):format(want))
 	showWay(player)
 end
 
@@ -89,36 +91,37 @@ local function think(player)
 	local now = os.time()
 	if f.Order then
 		if now > f.Order.Until then
-			Phone.text(player, "Fausto", L.Late)
+			if f.Order.Left < f.Order.N then
+				Phone.later(player, "Fausto", L.Late, "Fausto")
+			end
 			done(f)
 		end
 		return
 	end
-	if not inBusiness(player) then
+	if not inBusiness(player) or not Phone.has(player, "Fausto") then -- he only writes people he's met
 		return
 	end
 	if not f.Next then
 		f.Next = now + Smuggle.First
 	elseif now >= f.Next then
-		if Phone.add(player, "Fausto") then
-			Phone.text(player, "Fausto", L.Hello)
-			task.delay(10, function()
-				if player.Parent and f.Order == nil then
-					newOrder(player, f)
-				end
-			end)
-			f.Next = now + 60
-		else
-			newOrder(player, f)
-		end
+		newOrder(player, f)
 	end
+end
+
+-- You walked into his alley, or somebody sent you (Server.Primer).
+function Fausto.meet(player)
+	if inBusiness(player) and Phone.add(player, "Fausto") then
+		Phone.later(player, "Fausto", L.Hello, "Fausto")
+		return true
+	end
+	return false
 end
 
 -- The hand-off ------------------------------------------------------------------------------------
 local function handOver(player)
 	local f = recordOf(player)
 	if not f or not f.Order then
-		person:say(pick(L.Idle))
+		person:say(Fausto.meet(player) and L.Met or pick(L.Idle))
 		return
 	end
 	local cans = {}
@@ -161,10 +164,9 @@ end
 
 local function needed()
 	for _, player in Players:GetPlayers() do
-		local f = recordOf(player)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if f and f.Order and root and ((root.Position - Smuggle.Alley) * FLAT).Magnitude < NEAR then
+		if root and ((root.Position - Smuggle.Alley) * FLAT).Magnitude < NEAR then
 			return true
 		end
 	end

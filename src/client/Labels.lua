@@ -66,15 +66,10 @@ local function tag(player)
 		tags[player] = nil
 	end
 	local head = player.Character and player.Character:FindFirstChild("Head")
-	if head and player:GetAttribute("Protected") then
+	if head and player ~= me and player:GetAttribute("Protected") then -- (yours is the shield on your health bar)
 		local gui = sign(head, "New player · protected", 1.1, 45, BLUE, "shield")
 		gui.AlwaysOnTop = false
 		tags[player] = gui
-		if player == me then -- you only need to read it once
-			task.delay(12, function()
-				gui:Destroy()
-			end)
-		end
 	end
 end
 local function watch(player)

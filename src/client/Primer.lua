@@ -98,6 +98,17 @@ showList = function()
 	UIKit.clear(list)
 	app.title("Guide")
 	local open = set("GuidePages")
+	local title, words = (player:GetAttribute("GuideNow") or ""):match("^(.-)|(.*)$")
+	if title then -- the step you're on, in plain words
+		local holder = card(0, 0)
+		holder.AutomaticSize = Enum.AutomaticSize.Y
+		holder.BackgroundColor3 = Color3.fromRGB(58, 44, 24)
+		make("UIPadding", { PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 11), PaddingLeft = UDim.new(0, 13), PaddingRight = UDim.new(0, 12) }, holder)
+		make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, holder)
+		label("Right now", holder, { Size = UDim2.new(1, 0, 0, 16), TextSize = 13, TextColor3 = Color3.fromRGB(214, 170, 100), LayoutOrder = 1 })
+		label(title, holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = UIKit.BOLD, TextSize = 19, LayoutOrder = 2 })
+		label(words, holder, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, LayoutOrder = 3 })
+	end
 	local order, locked = 0, 0
 	for _, page in Primer.Pages do
 		if open[page.Id] then
@@ -120,10 +131,31 @@ showList = function()
 	end
 end
 
-app = Phone.app("Guide", { "note", Color3.fromRGB(150, 112, 52), 2 }, showList)
+local seen -- the pages that were open last time they looked
+local function count()
+	local n = 0
+	for _ in set("GuidePages") do
+		n += 1
+	end
+	return n
+end
+app = Phone.app("Guide", { "note", Color3.fromRGB(150, 112, 52), 0 }, function()
+	seen = count()
+	app.badge(0)
+	showList()
+end)
 list = UIKit.list(app.page, { ScrollBarThickness = 3 })
 make("UIPadding", { PaddingTop = UDim.new(0, 4) }, list)
 player:GetAttributeChangedSignal("GuidePages"):Connect(function()
+	if app.page.Visible and onList then
+		seen = count()
+		showList()
+	else
+		seen = seen or count()
+		app.badge(math.max(count() - seen, 0))
+	end
+end)
+player:GetAttributeChangedSignal("GuideNow"):Connect(function()
 	if app.page.Visible and onList then
 		showList()
 	end

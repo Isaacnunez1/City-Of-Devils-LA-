@@ -208,10 +208,12 @@ for _, prompt in CollectionService:GetTagged("Private") do
 	private(prompt)
 end
 
--- Somebody you deal with face to face (tag FirstPrompt, Use.first on the server) wins their key:
--- while you're in reach of them and looking their way, prompts on the same key around you (a parked
--- car's window, a door, the shoes on the wire) go quiet, or the nearest one would take the key off
--- them. Turn to the car and it's the car again.
+-- One key, one thing: when more than one prompt on the same key is in reach, the one you're looking
+-- at gets it, not just the nearest (a press behind the bench, a door next to a trash can). Somebody
+-- you deal with face to face (tag FirstPrompt, Use.first on the server) always wins while you're in
+-- reach of them and looking their way. The others go quiet until you turn to them.
+-- And nothing speaks up behind your back: walking down a sidewalk full of parked cars isn't a row of
+-- "Smash the window" (for those you have to be looking right at it).
 local all, quieted = {}, {} -- quieted[prompt] = its real reach
 local function track(object)
 	if object:IsA("ProximityPrompt") then
@@ -220,6 +222,9 @@ local function track(object)
 end
 workspace.DescendantAdded:Connect(track)
 workspace.DescendantRemoving:Connect(function(object)
+	if quieted[object] then
+		object.MaxActivationDistance = quieted[object]
+	end
 	all[object], quieted[object] = nil, nil
 end)
 for _, object in workspace:GetDescendants() do
@@ -229,40 +234,98 @@ local function spotOf(prompt)
 	local parent = prompt.Parent
 	return parent and (parent:IsA("Attachment") and parent.WorldPosition or parent:IsA("BasePart") and parent.Position) or nil
 end
+local NEARBY, LOOK = 30, 20 -- studs around you that are worth checking; degrees off your aim that count like a whole reach away
+local near, nearAt = {}, 0
+local held = 0 -- until when one is being held down: nothing changes under your finger
+ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt)
+	held = os.clock() + prompt.HoldDuration + 0.5
+end)
+ProximityPromptService.PromptButtonHoldEnded:Connect(function()
+	held = 0
+end)
+local function restore(prompt)
+	local reach = quieted[prompt]
+	if reach then
+		quieted[prompt] = nil
+		prompt.MaxActivationDistance = reach
+	end
+end
+local winner = {} -- [key] = who has it now
+local FACING, RIGHT_AT = 0.2, 0.8 -- how squarely you have to look toward a thing (1 = dead on)
+local picky = {} -- [prompt] = true: parked cars and trash
+local function sortOut(root, camera)
+	local from, eye, look = root.Position, camera.CFrame.Position, camera.CFrame.LookVector
+	local flat = look * Vector3.new(1, 0, 1)
+	flat = flat.Magnitude > 0.05 and flat.Unit or nil
+	local best, score, rivals, quiet = {}, {}, {}, {}
+	local humanoid = root.Parent:FindFirstChildOfClass("Humanoid")
+	local free = flat and humanoid and not humanoid.Sit and not humanoid.SeatPart -- (sitting down you look all over)
+	for _, prompt in near do
+		local at = prompt.Parent and prompt.Enabled and not prompt.RequiresLineOfSight and spotOf(prompt)
+		local reach = quieted[prompt] or prompt.MaxActivationDistance
+		local away = at and (at - from).Magnitude or math.huge
+		if reach > 0 and away <= reach then
+			local key = prompt.KeyboardKeyCode
+			local side = (at - from) * Vector3.new(1, 0, 1)
+			if free and side.Magnitude > 1.5 and side.Unit:Dot(flat) < (picky[prompt] and RIGHT_AT or FACING) then
+				quiet[prompt] = true
+				continue
+			end
+			local off = math.deg(look:Angle(at - eye))
+			local s = away / reach * 0.8 + math.min(off / LOOK, 3)
+			if prompt:HasTag("FirstPrompt") then
+				if flat and (side.Magnitude < 1.5 or side.Unit:Dot(flat) > 0.5) then
+					s -= 100
+				end
+			elseif winner[key] == prompt then
+				s -= 0.15 -- (so it doesn't flicker between two)
+			end
+			rivals[key] = rivals[key] or {}
+			table.insert(rivals[key], prompt)
+			if not best[key] or s < score[key] then
+				best[key], score[key] = prompt, s
+			end
+		end
+	end
+	winner = best
+	for key, list in rivals do
+		for _, prompt in list do
+			if prompt ~= best[key] then
+				quiet[prompt] = true
+			end
+		end
+	end
+	for prompt in quieted do
+		if not quiet[prompt] then
+			restore(prompt)
+		end
+	end
+	for prompt in quiet do
+		if not quieted[prompt] then
+			quieted[prompt] = prompt.MaxActivationDistance
+			prompt.MaxActivationDistance = 0
+		end
+	end
+end
 task.spawn(function()
 	while true do
-		task.wait(0.2)
+		task.wait(0.12)
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local keys = {}
 		local camera = workspace.CurrentCamera
-		local look = camera and camera.CFrame.LookVector * Vector3.new(1, 0, 1)
-		if root and look and look.Magnitude > 0.05 then
-			look = look.Unit
-			for _, first in CollectionService:GetTagged("FirstPrompt") do
-				local at = first.Enabled and spotOf(first)
-				local toward = at and (at - root.Position) * Vector3.new(1, 0, 1)
-				if at and (at - root.Position).Magnitude <= first.MaxActivationDistance + 1 and (toward.Magnitude < 1.5 or toward.Unit:Dot(look) > 0.5) then
-					keys[first.KeyboardKeyCode] = true
-				end
-			end
-		end
-		for prompt, reach in quieted do
-			if not keys[prompt.KeyboardKeyCode] then
-				quieted[prompt] = nil
-				prompt.MaxActivationDistance = reach
-			end
-		end
-		if root and next(keys) then
-			for prompt in all do
-				if keys[prompt.KeyboardKeyCode] and not quieted[prompt] and prompt.MaxActivationDistance > 0 and not prompt:HasTag("FirstPrompt") then
+		if root and camera and os.clock() > held then
+			if os.clock() > nearAt then
+				nearAt = os.clock() + 0.5
+				table.clear(near)
+				for prompt in all do
 					local at = spotOf(prompt)
-					if at and (at - root.Position).Magnitude < 16 then
-						quieted[prompt] = prompt.MaxActivationDistance
-						prompt.MaxActivationDistance = 0
+					if at and (at - root.Position).Magnitude < NEARBY then
+						picky[prompt] = prompt.ActionText:find("^Smash") or prompt.ActionText:find("^Pry") or prompt.Parent.Name == "TrashCan" or nil
+						table.insert(near, prompt)
 					end
 				end
 			end
+			sortOut(root, camera)
 		end
 	end
 end)

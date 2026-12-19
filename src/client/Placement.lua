@@ -41,6 +41,49 @@ UIKit.make("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, bar)
 
+local why = UIKit.round(UIKit.label("", UIKit.gui, { -- why it's red
+	Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -128),
+	BackgroundColor3 = UIKit.DARK, BackgroundTransparency = 0.3, TextSize = 15, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, Visible = false,
+}), 6)
+UIKit.make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, why)
+local function because(words)
+	why.Visible = words ~= nil
+	why.Text = words or ""
+end
+
+-- The closest spot to where you're aiming that it fits in, so you never have to hunt for the exact stud.
+-- If it only fits turned the other way it turns by itself, and it only says no when the room is really full.
+local SLIDE = 5 -- how far it slides over before it tries turning
+local function closest(size, at, def, turns, others)
+	local function try(turned, reach)
+		local w, d = Rooms.footprint(def, turned)
+		local x = math.clamp(Rooms.snap(at.X, w), -size.Width / 2 + w / 2, size.Width / 2 - w / 2)
+		local z = math.clamp(Rooms.snap(at.Z, d), -size.Depth / 2 + d / 2, size.Depth / 2 - d / 2)
+		x, z = Rooms.snap(x, w), Rooms.snap(z, d)
+		if Rooms.fits(size, x, z, w, d, others) then
+			return x, z, turned, true
+		end
+		local best, bx, bz = math.huge, x, z
+		for dx = -reach, reach do
+			for dz = -reach, reach do
+				local away = dx * dx + dz * dz
+				if away < best and Rooms.fits(size, x + dx, z + dz, w, d, others) then
+					best, bx, bz = away, x + dx, z + dz
+				end
+			end
+		end
+		return bx, bz, turned, best < math.huge
+	end
+	local x, z, turned, fits = try(turns, SLIDE)
+	for _, other in { { turns + 1, SLIDE }, { turns, 20 }, { turns + 1, 20 } } do
+		if fits then
+			break
+		end
+		x, z, turned, fits = try(other[1] % 4, other[2])
+	end
+	return x, z, turned, fits
+end
+
 local context = UIKit.make("InputContext", { Name = "PlacingKeys", Enabled = false, Priority = 2000, Sink = true }, ReplicatedStorage)
 local function control(order, words, keys, pad)
 	local button = UIKit.button(words, UIKit.DARK, bar, { Size = UDim2.fromOffset(104, 34), LayoutOrder = order, BackgroundTransparency = 0.3 })
@@ -115,8 +158,6 @@ local function update()
 		local flat = ray.Direction.Y < -0.02 and ray.Origin + ray.Direction * (height / -ray.Direction.Y)
 			or root.Position + ray.Direction * 10
 		local spot = origin:PointToObjectSpace(near(root, Vector3.new(flat.X, origin.Y, flat.Z)))
-		local x = math.clamp(Rooms.snap(spot.X, w), -size.Width / 2 + w / 2, size.Width / 2 - w / 2)
-		local z = math.clamp(Rooms.snap(spot.Z, d), -size.Depth / 2 + d / 2, size.Depth / 2 - d / 2)
 		local others, power = {}, def.Power
 		for _, machine in room:GetChildren() do
 			if machine:GetAttribute("W") then
@@ -126,9 +167,13 @@ local function update()
 				power += machine:GetAttribute("Power") or 0
 			end
 		end
+		local x, z, fits
+		x, z, turns, fits = closest(size, spot, def, turns, others)
 		base = origin * CFrame.new(x, 0, z)
-		current.ok = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
-			and power <= size.Power and Rooms.fits(size, x, z, w, d, others)
+		local mine = player:GetAttribute("Inside") ~= nil and ("|" .. (player:GetAttribute("Homes") or "") .. "|"):find("|" .. player:GetAttribute("Inside") .. "|", 1, true) ~= nil
+		current.ok = mine and power <= size.Power and fits
+		because(not mine and "This isn't your place." or power > size.Power and "The wiring in here can't take any more."
+			or not fits and "No room left in here. Pick something up first." or nil)
 	else
 		local params = RaycastParams.new()
 		params.FilterDescendantsInstances = { player.Character, ghost }
@@ -137,6 +182,7 @@ local function update()
 		local ground = workspace:Raycast(Vector3.new(spot.X, root.Position.Y + 4, spot.Z), Vector3.new(0, -14, 0), params)
 		if not ground then
 			current.ok = false
+			because("It needs flat ground.")
 			return
 		end
 		base = CFrame.new(ground.Position)
@@ -145,8 +191,9 @@ local function update()
 		overlap.RespectCanCollide = true
 		current.ok = not def.Hidden and ground.Normal.Y > 0.95
 			and #workspace:GetPartBoundsInBox(base * CFrame.new(0, 2.2, 0), Vector3.new(w, 3, d), overlap) == 0
+		because(def.Hidden and "That goes under a floor." or not current.ok and "No room for it there." or (player:GetAttribute("Homes") or "") ~= "" and "Out here anybody can take from it. Your place is safer." or nil)
 	end
-	current.spot = base.Position
+	current.spot, current.turned = base.Position, turns
 	ghost.CFrame = base * CFrame.Angles(0, turns * math.pi / 2, 0) * CFrame.new(0, ghost.Size.Y / 2, 0)
 	ghost.Color = current.ok and FITS or BLOCKED
 end
@@ -157,6 +204,7 @@ function Placement.stop()
 		current = nil
 	end
 	bar.Visible = false
+	because(nil)
 	context.Enabled = false
 end
 
@@ -179,7 +227,7 @@ function Placement.start(kind)
 	if humanoid then
 		humanoid:UnequipTools() -- so a click never fires your gun
 	end
-	current = { kind = kind, def = def, ghost = ghost, turns = 0, ok = false }
+	current = { kind = kind, def = def, ghost = ghost, turns = 0, turned = 0, ok = false }
 	update()
 	ghost.Parent = workspace
 	bar.Visible = true
@@ -199,11 +247,11 @@ placeAction.Pressed:Connect(function()
 			return
 		end
 	end
-	PlaceRemote:FireServer(current.kind, current.spot, current.turns)
+	PlaceRemote:FireServer(current.kind, current.spot, current.turned)
 end)
 turnAction.Pressed:Connect(function()
 	if current then
-		current.turns = (current.turns + 1) % 4
+		current.turns = ((current.turned or current.turns) + 1) % 4
 	end
 end)
 stopAction.Pressed:Connect(Placement.stop)

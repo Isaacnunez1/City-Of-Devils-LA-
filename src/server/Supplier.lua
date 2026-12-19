@@ -60,7 +60,9 @@ function Supplier.init()
 	end
 	stand = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart or npc:FindFirstChildWhichIsA("BasePart", true)
 	Use.idle(npc)
-	Use.on(Use.prompt(stand, "See what he's got", "Chuy"), stand, function(player)
+	local shop, help = Use.first(Use.prompt(stand, "See what he's got", "Chuy")), Use.first(Use.prompt(stand, "I need some help", "Chuy", 0, Enum.KeyCode.R))
+	shop.MaxActivationDistance, help.MaxActivationDistance = 7.5, 7.5 -- (not through the wall into Diablo Mart)
+	Use.on(shop, stand, function(player)
 		if player:GetAttribute("OnDuty") then
 			Remotes.Say:FireAllClients(npc, "I sell plants, officer. Regular plants.")
 			return
@@ -71,7 +73,7 @@ function Supplier.init()
 		open(player)
 	end)
 
-	Use.on(Use.prompt(stand, "I need some help", "Chuy", 0, Enum.KeyCode.R), stand, function(player)
+	Use.on(help, stand, function(player)
 		local function say(line)
 			Remotes.Say:FireAllClients(npc, line)
 		end
@@ -95,10 +97,7 @@ function Supplier.init()
 			Remotes.notify(player, "$" .. def.Price .. ", cash. You're short.")
 			return
 		end
-		Inventory.addGoods(player, kind, 1)
-		if def.Kind == "Machine" then
-			Protection.crime(player, "bought gear from the supplier")
-		end
+		Inventory.addGoods(player, kind, 1) -- (no crime in that: being new ends when you sell what it makes)
 	end)
 
 	Security.on(Remotes.ShopSell, { rate = 2, burst = 4, types = {} }, function(player)
@@ -112,6 +111,7 @@ function Supplier.init()
 		Inventory.takeGoods(player, "Can", count)
 		Inventory.addCash(player, total, "Sold " .. count .. " cans to the supplier", "crime")
 		Protection.crime(player, "sold Redline", "Redline")
+		require(script.Parent.Primer).did(player, "sold")
 		open(player)
 	end)
 

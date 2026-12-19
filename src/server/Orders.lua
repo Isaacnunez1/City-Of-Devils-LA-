@@ -139,10 +139,29 @@ local function comeOut(player, order)
 	end
 end
 
-local function order(player)
+-- Anything to sell? Nobody asks somebody who's got nothing.
+local function stocked(player)
+	if Goods.count(Inventory.goods(player), "Can") > 0 then
+		return true
+	end
+	local data = Data.get(player)
+	for _, home in data and data.Homes or {} do
+		for _, record in home.Machines or {} do
+			local s = record.S or {}
+			if record.K == "CanningBench" and ((s.Out or 0) > 0 or (s.In or 0) > 0) or s.Items and Goods.count(s.Items, "Can") > 0 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function order(player, forced)
 	local choices = {}
 	for who in known(player) do
-		table.insert(choices, who)
+		if forced or Phone.ready(player, who) then
+			table.insert(choices, who)
+		end
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if #choices == 0 or not root or active[player] then
@@ -167,8 +186,13 @@ local function order(player)
 		want = rng:NextInteger(2, 4 + math.floor(loyal / 3)), least = info.Octane,
 		pay = math.floor(info.Pay * (1 + loyal * 0.02) + 0.5), deadline = os.clock() + Config.OrderSeconds,
 	}
+	local words = ("Need %d cans%s. $%d each. I'm at %s."):format(made.want, made.least > 0 and (", " .. made.least .. " or better") or "", made.pay, made.address)
+	if forced then
+		Phone.text(player, who, words)
+	elseif not Phone.offer(player, who, words) then
+		return false
+	end
 	active[player] = made
-	Phone.text(player, who, ("Need %d cans%s. $%d each. I'm at %s."):format(made.want, made.least > 0 and (", " .. made.least .. " or better") or "", made.pay, made.address))
 	Remotes.Waypoint:FireClient(player, door.Position, Config.Contacts[who].Name, Config.OrderSeconds)
 	return true
 end
@@ -189,6 +213,10 @@ function Orders.cleanup(player)
 end
 
 function Orders.init()
+	table.insert(Phone.working, function(player)
+		local current = active[player]
+		return current ~= nil and current.person ~= nil -- they're outside waiting for you
+	end)
 	for who in Config.Customers do
 		Phone.onAsk(who, function(player)
 			local current = active[player]
@@ -198,8 +226,12 @@ function Orders.init()
 			elseif current then
 				Phone.text(player, who, "Nah, I'm good.")
 			elseif rng:NextNumber() < 0.5 then
-				nextAt[player] = math.min(nextAt[player] or math.huge, os.clock() + rng:NextNumber(4, 12))
 				Phone.text(player, who, "Let me see.")
+				task.delay(rng:NextNumber(4, 10), function()
+					if player.Parent and not active[player] then
+						order(player, true)
+					end
+				end)
 			else
 				Phone.text(player, who, "I'm good for now. I'll hit you.")
 			end
@@ -213,7 +245,9 @@ function Orders.init()
 				local current = active[player]
 				if current and not current.done then
 					if now > current.deadline then
-						Phone.text(player, current.who, "Too slow. I got it somewhere else.")
+						if current.person then -- (you never showed up at all: they just stop waiting)
+							Phone.text(player, current.who, "Too slow. I got it somewhere else.")
+						end
 						local record = known(player)[current.who]
 						if record then
 							record.N = math.max(record.N - 1, 0)
@@ -228,8 +262,8 @@ function Orders.init()
 					end
 				elseif nextAt[player] and now > nextAt[player] then
 					nextAt[player] = now + wait()
-					if Use.alive(player) then
-						order(player)
+					if not stocked(player) or not order(player) then
+						nextAt[player] = now + 10 -- not a good time: try again soon
 					end
 				end
 			end
@@ -238,6 +272,8 @@ function Orders.init()
 end
 
 -- For testing from Studio.
-Orders.force = order
+Orders.force = function(player)
+	return order(player, true)
+end
 
 return Orders

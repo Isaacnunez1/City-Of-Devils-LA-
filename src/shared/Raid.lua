@@ -34,7 +34,7 @@ return {
 		"Some guy's been parked down from your place all day. Leather jacket. Doesn't live there. Just telling you.",
 		"A cop came by asking for a copy of your lease. I gave it to him. I got kids.",
 	},
-	Chuy = "Friend of mine says your street's hot. Get a carbon filter for the smell and hang a blanket by the press. I got both.",
+	Chuy = "Chuy sells carbon filters for the smell. I'm just saying.", -- added to the first warning
 
 	-- The man in the parked car
 	Detective = { Name = "Det. Moss", Seed = 5, Price = 40, -- times a day's rent

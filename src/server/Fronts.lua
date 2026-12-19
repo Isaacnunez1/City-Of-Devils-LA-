@@ -23,7 +23,7 @@ local Data = require(script.Parent.Data)
 local OrgStore = require(script.Parent.OrgStore)
 local Orgs = require(script.Parent.Orgs)
 local Inventory = require(script.Parent.Inventory)
-local Phone = require(script.Parent.Phone)
+local Remotes = require(script.Parent.Remotes)
 local Shops = require(script.Parent.Shops)
 local War = require(script.Parent.War)
 
@@ -203,7 +203,6 @@ local function tick()
 			if (f.N or 0) <= 0 then
 				continue
 			end
-			local who = (Shops.ownerOf and Shops.ownerOf(name) or "The owner") .. " (" .. name .. ")"
 			if f.Own then
 				local step = math.min(f.N, C.Own.PerMinute * TICK / 60)
 				f.N -= step
@@ -216,7 +215,7 @@ local function tick()
 				end
 				if f.N <= 0 then
 					f.N, f.P = 0, nil
-					Phone.text(player, who, "Books are square. All of it went through.")
+					Remotes.notify(player, name .. ": books are square. All of it went through.")
 				end
 			else
 				f.T = (f.T or 0) - TICK
@@ -225,7 +224,7 @@ local function tick()
 					Inventory.addBank(player, pay, "Deposit from " .. name)
 					crewTake(Shops.all()[name], f.N)
 					f.N, f.T, f.C = 0, nil, nil
-					Phone.text(player, who, "It's done. " .. money(pay) .. ", clean, in your account. Don't make it a habit.")
+					Remotes.notify(player, name .. ": it's done. " .. money(pay) .. ", clean, in your account.")
 				end
 			end
 		end

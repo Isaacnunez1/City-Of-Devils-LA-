@@ -246,7 +246,7 @@ return {
 
 	-- From the shops. Use: Heal = health back over Seconds, Breath = wind back,
 	-- Wired = seconds of running without getting tired as fast. Look = what's in your hand
-	Water = { Kind = "Good", Name = "Water", Price = 1, Weight = 0.5, Note = "Catch your breath", Use = { Verb = "Drink", Water = 45, Heal = 4, Seconds = 4, Breath = 0.6 }, Look = { "Bottle", Color3.fromRGB(150, 180, 196) } },
+	Water = { Kind = "Good", Name = "Water", Price = 1, Weight = 0.5, Note = "For the thirst", Use = { Verb = "Drink", Water = 45, Heal = 4, Seconds = 4, Breath = 0.6 }, Look = { "Bottle", Color3.fromRGB(150, 180, 196) } },
 	Soda = { Kind = "Good", Name = "Soda", Price = 2, Weight = 0.5, Note = "Cold", Use = { Verb = "Drink", Water = 28, Heal = 6, Seconds = 5, Breath = 0.4 }, Look = { "Can", Color3.fromRGB(52, 92, 120) } },
 	EnergyDrink = { Kind = "Good", Name = "Energy drink", Price = 5, Weight = 0.5, Note = "Run longer for two minutes", Use = { Verb = "Drink", Water = 20, Heal = 2, Seconds = 2, Breath = 1, Wired = 120 }, Look = { "Can", Color3.fromRGB(60, 110, 62) } },
 	Coffee = { Kind = "Good", Name = "Coffee", Price = 2, Weight = 0.4, Note = "Run longer for a minute", Use = { Verb = "Drink", Water = 18, Heal = 4, Seconds = 4, Breath = 0.5, Wired = 60 }, Look = { "Cup", Color3.fromRGB(214, 206, 190) } },
@@ -311,15 +311,15 @@ return {
 
 	-- Machines
 	Pot = { Kind = "Machine", Name = "Clay pot", Price = 40, Weight = 5, W = 2, D = 2, Power = 0, Grow = { Plants = 1, Speed = 1, Octane = 0, Scale = 0.5 }, Note = "One Diablo Thorn" },
-	Planter = { Kind = "Machine", Name = "Raised bed", Price = 160, Weight = 12, W = 6, D = 3, Power = 1, Grow = { Plants = 3, Speed = 1, Octane = 1, Scale = 0.56 }, Note = "Three Diablo Thorn" },
+	Planter = { Kind = "Machine", Name = "Raised bed", Price = 110, Weight = 12, W = 6, D = 3, Power = 1, Grow = { Plants = 3, Speed = 1, Octane = 1, Scale = 0.56 }, Note = "Three Diablo Thorn" },
 	HydroRack = { Kind = "Machine", Name = "Hydro rack", Price = 1450, Weight = 26, W = 8, D = 3, Power = 4, Grow = { Plants = 4, Speed = 1.5, Octane = 4, Auto = true, Scale = 0.52 }, Note = "Four plants. No soil, waters itself, faster" },
 	BoilerStill = { Kind = "Machine", Name = "Boiler Still", Price = 750, Weight = 22, W = 4, D = 2, Power = 2, Work = { Seconds = 10, Holds = 12, Octane = 5 }, Note = "Resin in, raw Redline out. +5 octane" },
 	ColumnRefinery = { Kind = "Machine", Name = "Column Refinery", Price = 2800, Weight = 26, W = 4, D = 3, Power = 5, Work = { Seconds = 5, Holds = 24, Octane = 10 }, Note = "Twice as fast. +10 octane" },
 	Cracker = { Kind = "Machine", Name = "Industrial Cracker", Price = 12500, Weight = 27, W = 12, D = 7, Power = 18, Work = { Seconds = 2, Holds = 60, Octane = 16 }, Only = "Warehouse", Note = "Warehouse only. Fast. +16 octane" },
 	MixingDrum = { Kind = "Machine", Name = "Mixing drum", Price = 900, Weight = 24, W = 6, D = 4, Power = 2, Work = { Seconds = 4, Holds = 24, Octane = 1 }, Note = "Raw and jugs in, a blend out" },
-	Press = { Kind = "Machine", Name = "Resin press", Price = 400, Weight = 20, W = 4, D = 3, Power = 2, Note = "Pods in, resin out" },
+	Press = { Kind = "Machine", Name = "Resin press", Price = 100, Weight = 12, W = 4, D = 3, Power = 2, Note = "Pods in, resin out" },
 	DrumFiller = { Kind = "Machine", Name = "Drum filler", Price = 1100, Weight = 22, W = 4, D = 4, Power = 2, Work = { Seconds = 30, Holds = 110 }, Note = "Pumps a blend, raw or cans into 55-gallon drums" },
-	CanningBench = { Kind = "Machine", Name = "Canning bench", Price = 350, Weight = 20, W = 6, D = 3, Power = 1, Note = "Fills empty cans with blend, raw or resin" },
+	CanningBench = { Kind = "Machine", Name = "Canning bench", Price = 80, Weight = 12, W = 6, D = 3, Power = 1, Note = "Fills empty cans with blend, raw or resin" },
 	Shelf = { Kind = "Machine", Name = "Metal shelf", Price = 90, Weight = 12, W = 4, D = 2, Power = 0, Holds = 60, Note = "Storage anybody can see" },
 	Stash = { Kind = "Machine", Name = "Floor stash", Price = 600, Weight = 10, W = 3, D = 3, Power = 0, Holds = 40, Hidden = true, Note = "Hidden under the boards. Holds cash too" },
 	FloorSafe = { Kind = "Machine", Name = "Floor safe", Price = 2400, Weight = 18, W = 3, D = 3, Power = 0, Holds = 120, Hidden = true, Note = "A steel box set in the floor under a rug. Holds cash too" },

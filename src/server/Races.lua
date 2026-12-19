@@ -103,13 +103,8 @@ end
 -- The meet ---------------------------------------------------------------------------------------------
 local function invite(def)
 	for _, player in Players:GetPlayers() do
-		local data = Data.get(player)
-		if data and (#data.Cars > 0 or Phone.has(player, "Chuy")) and not player:GetAttribute("Jailed") and not player:GetAttribute("OnDuty") then
-			local new = Phone.add(player, "Chuy")
-			task.delay(new and 3 or 0, function()
-				Phone.text(player, "Chuy", pick(L.Invite):format(def.Where))
-				Remotes.Waypoint:FireClient(player, meet and meet.center or nil, "Meet", 240)
-			end)
+		if Phone.offer(player, "Chuy", pick(L.Invite):format(def.Where)) then -- only people who've been to one
+			Remotes.Waypoint:FireClient(player, meet and meet.center or nil, "Meet", 240)
 		end
 	end
 end
@@ -157,12 +152,12 @@ local function start(def)
 		person.model:SetAttribute("Act", pick({ "Arms", "Watch", "Burner", "Arms" }))
 		table.insert(meet.people, person)
 	end
-	-- Chuy, by the line
+	-- Memo, by the line (contact key "Chuy"; not Chuy with the gear, Server.Supplier)
 	local spot = center + first * (Street.LINE - 8) + side * 14
 	local chuy = People.make(spot, 4417, "him")
 	chuy.brave, chuy.corners = true, away
 	chuy:face(center + first * Street.LINE)
-	local prompt = Use.prompt(chuy.root, "Talk", "Chuy")
+	local prompt = Use.prompt(chuy.root, "Talk", "Memo")
 	prompt.MaxActivationDistance = 9
 	Use.on(prompt, chuy.root, function(player)
 		talk(player)
@@ -364,7 +359,7 @@ function talk(player)
 			table.insert(choices, { "what", "What is this?" })
 		end
 		table.insert(choices, { "leave", "Just watching." })
-		Dialog.open(player, m.chuy.root, "Chuy", text, choices, function(index)
+		Dialog.open(player, m.chuy.root, "Memo", text, choices, function(index)
 			if meet ~= m then
 				return
 			elseif index == "race" then

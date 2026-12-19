@@ -307,6 +307,19 @@ function Stores.shelf(part, name)
 	end)
 end
 
+-- The closest shelf of this kind that's open right now (nil = none). toward = somewhere they're going next:
+-- then it's the one that's least out of the way.
+function Stores.nearest(name, position, toward)
+	local best, at = nil, math.huge
+	for _, part in shelves[name] or {} do
+		local far = (part.Position - position).Magnitude + (toward and (part.Position - toward).Magnitude or 0)
+		if far < at and not Shops.shut(part) then
+			best, at = part, far
+		end
+	end
+	return best
+end
+
 function Stores.init()
 	local shops = workspace:FindFirstChild("Shops")
 	for _, part in shops and shops:GetDescendants() or {} do

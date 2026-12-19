@@ -56,6 +56,7 @@ end
 Death.ILLEGAL = {} -- Server.Badge fills these two in
 Death.seized = function() end -- (cop, guns, goods)
 Death.pockets = function() end -- (looter, id, what) somebody who's still standing (Server.Holdup)
+Death.first = function() end -- (player) -> CFrame: where somebody brand new starts (Server.Primer)
 Death.held = function() end -- (player) -> CFrame: Server.Jail says where they have to be
 
 function Death.spawn(player)
@@ -453,7 +454,9 @@ local function onCharacterAdded(player, character)
 		Security.allowTeleport(player, 2)
 		task.defer(function()
 			if character.Parent then
-				character:PivotTo(held or point.CFrame + Vector3.new(0, 4, 0))
+				local at = held or Death.first(player) or point.CFrame + Vector3.new(0, 4, 0)
+				character:PivotTo(at)
+				character:SetAttribute("FaceTo", at.LookVector) -- their camera looks where they do (Client.View)
 			end
 		end)
 	end

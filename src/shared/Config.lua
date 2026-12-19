@@ -15,6 +15,7 @@ return {
 
 	-- Deliveries (the first job)
 	ParcelHand = 3, -- how many Beto gives you at a time
+	ParcelNew = 6, -- the first boxes you ever move: close by, to somebody at their front door
 	ParcelPay = { 34, 0.11 }, -- for one, and more for every stud it's away
 	ParcelSeconds = 330, -- how long they wait for you
 	OfferSeconds = 75, -- how long you have to accept
@@ -75,6 +76,17 @@ return {
 	DrySeconds = 240,
 	BoltEvery = { 14, 45 }, -- seconds between lightning in a storm
 
+	-- The gate on your phone (Server.Phone): how often people may text you out of nowhere
+	Quiet = {
+		OfferEvery = 270, -- seconds between two offers, from everybody together
+		FirstOffer = 120, -- seconds after you join before the first one
+		Settle = 25, -- seconds after you finish something before anybody asks for more
+		Between = 20, -- seconds between any text and the next one you didn't ask for
+		Story = 4, -- the same for the first day's story (Server.Primer)
+		Stale = 420, -- a text that's waited this long doesn't matter anymore
+		NewsEvery = 120, -- seconds between lines about things happening around you
+	},
+
 	-- Texting
 	TextReplySeconds = 2,
 	TextCooldown = 8,
@@ -90,7 +102,7 @@ return {
 	MaxWeapons = 3, -- carry limit
 
 	-- Moving
-	WalkSpeed = 9,
+	WalkSpeed = 13, -- (was 9: every errand felt like wading)
 	SprintSpeed = 20,
 	AimWalkSpeed = 6,
 	CrouchSpeed = 5,
@@ -149,7 +161,7 @@ return {
 
 	-- Making Redline
 	GrowSeconds = 240, -- seed to harvest, with enough water
-	WaterSeconds = 130, -- a full watering lasts this long
+	WaterSeconds = 260, -- a full watering lasts this long (one is enough from seed to harvest)
 	PodsPerPlant = 4,
 	SoilHarvests = 3,
 	PressSeconds = 12, -- per resin
@@ -164,6 +176,7 @@ return {
 
 	-- The supplier
 	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "FloorSafe", "Vault", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone", "EmptyDrum", "DrumFiller" },
+	StarterGear = { "Seeds", "Soil", "Pot", "Planter", "Press", "CanningBench", "EmptyCan" }, -- all he shows somebody in their first hour, in the order they need it
 	WholesalePrice = 30, -- per can at 90 octane
 	-- Bulk: 55-gallon drums on a hand truck (Server.Haul), in the back of a box truck (Server.Cars),
 	-- sold to Ozzie at the Terminal 4 workshop (Server.Dock)
@@ -202,11 +215,11 @@ return {
 	Contacts = {
 		BlackMarket = { Name = "Lefty", Asks = { "Where you stay at?" } }, -- the Flats dealer (Ramón Arriaga); people call it the Black Market
 		Beto = { Name = "Beto", Asks = { "Where you at?", "Anybody need something?" } },
-		Chuy = { Name = "Chuy", Asks = { "Anything tonight?" } }, -- street meets (Server.Races)
+		Chuy = { Name = "Memo (street meets)", Asks = { "Anything tonight?" } }, -- Server.Races. (Chuy is the one with the gear: Supplier)
 		Landlord = { Name = "Lenny (landlord)", Asks = { "What do I owe?", "Where's my stuff?", "I'm moving out.", "What are people saying about my place?", "What else you got for rent?" } },
 		Friend = { Name = "Somebody Downtown", Asks = { "Anybody looking at me?" } },
 		Help = { Name = "Your people", Asks = { "What's on the shelf?", "When do I owe you?" } },
-		Supplier = { Name = "Chuy", Asks = { "Where you at?", "What you paying for cans?" } },
+		Supplier = { Name = "Chuy (gear)", Asks = { "Where you at?", "What you paying for cans?" } },
 		Ray = { Name = "Ray's Autos", Asks = { "Where's my car?", "Bring me my car.", "Bring me my other one.", "What you got on the lot?" } },
 		Nando = { Name = "Nando", Asks = { "What you looking for?", "Where you at?", "Get my people out of County." } },
 		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },

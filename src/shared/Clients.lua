@@ -25,7 +25,6 @@ Clients.Spots = {
 Clients.Like = { Least = -6, Most = 10, Fast = 1, Slow = 0, Late = -3, Tip = 0.03 } -- how much each kind of delivery moves it, and pay per point
 Clients.Fast = 0.5 -- delivered with this share of the time still left counts as fast
 Clients.Neighbor = 0.1 -- now and then somebody else takes it in
-Clients.Again = 0.25 -- after a good one, they ask for another later
 Clients.CopRange = 80 -- a cop this close to their door and they wave you off for a bit
 Clients.CopWait = 30
 Clients.Evening = { 17.5, 23.9 } -- the night-shift nurse only answers then

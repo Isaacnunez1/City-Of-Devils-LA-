@@ -93,7 +93,8 @@ end
 
 -- Somebody's picture: a dark circle with their sign in it.
 local SIGNS = {
-	BlackMarket = { "horns", UIKit.HOT, "rbxassetid://95206337175533" }, -- Lefty: his own face (tools/art/ui/lefty.html) Landlord = { "house", Color3.fromRGB(196, 160, 110) }, Supplier = { "box", Color3.fromRGB(196, 160, 110) },
+	BlackMarket = { "horns", UIKit.HOT, "rbxassetid://95206337175533" }, -- Lefty: his own face (tools/art/ui/lefty.html)
+	Landlord = { "house", Color3.fromRGB(196, 160, 110) }, Supplier = { "box", Color3.fromRGB(196, 160, 110) },
 	Beto = { "box", Color3.fromRGB(206, 170, 112) }, Ray = { "car", Color3.fromRGB(150, 176, 200) }, Nando = { "car", Color3.fromRGB(196, 110, 84) }, Bonds = { "lock", Color3.fromRGB(190, 186, 120) }, County = { "lock", Color3.fromRGB(150, 160, 150) }, Friend = { "eye", Color3.fromRGB(150, 176, 200) },
 }
 local function portrait(holder, contact)
@@ -179,6 +180,10 @@ local function unlock()
 end
 lock.Activated:Connect(unlock)
 
+-- In your first hour (player attribute Story, Server.Primer) these stay off the home screen, unless
+-- there's something in them for you (a badge, or you're already in a crew).
+local LATER = { Underground = true, Crew = true, Wallet = true, Garage = true, Jobs = true }
+
 -- Puts an app on the phone. onShow runs each time it's opened. Returns { page, title(text), show(), badge(n) }.
 -- look = { icon, colour }, or nil for a page that isn't on the home screen.
 function App.app(name, look, onShow)
@@ -211,9 +216,16 @@ function App.app(name, look, onShow)
 		local dot = round(label("", button, {
 			Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), BackgroundTransparency = 0, BackgroundColor3 = UIKit.HOT, TextXAlignment = CENTER, FontFace = UIKit.BOLD, TextSize = 14, Visible = false, ZIndex = 3,
 		}), 11)
+		local function offer()
+			tile.Visible = not LATER[name] or not player:GetAttribute("Story") or dot.Visible or name == "Crew" and player:GetAttribute("OrgId") ~= nil
+		end
 		function app.badge(count)
 			dot.Text, dot.Visible = tostring(count), count > 0
+			offer()
 		end
+		offer()
+		player:GetAttributeChangedSignal("Story"):Connect(offer)
+		player:GetAttributeChangedSignal("OrgId"):Connect(offer)
 		button.Activated:Connect(app.show)
 	end
 	return app
@@ -257,6 +269,12 @@ player:GetAttributeChangedSignal("Booked"):Connect(function()
 	settle()
 end)
 
+local key = round(label("P", phone, {
+	Name = "Key", Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -8), BackgroundTransparency = 0.25, BackgroundColor3 = Color3.fromRGB(16, 16, 18),
+	TextXAlignment = CENTER, FontFace = UIKit.BOLD, TextSize = 16, Visible = false,
+}), 6)
+make("UIStroke", { Color = Color3.fromRGB(120, 120, 124), Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, key)
+
 local function cover() -- a text coming in covers the clock while it's still in your pocket
 	lockDay.Visible = out.Visible or not banner.Visible
 	lockTime.Visible = lockDay.Visible
@@ -292,16 +310,19 @@ function App.notify(title, text, look, id, onOpen)
 		refresh()
 	end
 	banner:ClearAllChildren()
-	noteCard(note, banner, 1, 14).Activated:Connect(function()
+	local card = noteCard(note, banner, 1, 14)
+	card.BackgroundTransparency = 0 -- (whatever is under it on the phone never shows through)
+	card.Activated:Connect(function()
 		banner.Visible = false
 		if onOpen then
 			onOpen()
 		end
 	end)
 	banner.Visible = not (locked and out.Visible)
-	nudged = os.clock() + 5.5
+	local stay = out.Visible and 3.5 or 5.5
+	nudged = os.clock() + stay
 	settle()
-	task.delay(5.6, function()
+	task.delay(stay + 0.1, function()
 		if os.clock() >= nudged then
 			banner.Visible = false
 			settle()
@@ -371,9 +392,11 @@ local function unreadTotal()
 end
 
 local contactsApp, messagesApp
+local fresh = false -- something came in since you last had it out
 local function badges()
 	local unread = unreadTotal()
 	messagesApp.badge(unread)
+	key.Visible = fresh and unread > 0 and not out.Visible and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 end
 
 local function hour()
@@ -389,7 +412,7 @@ end
 
 local function addMessage(thread, fromMe, text)
 	thread.count += 1
-	thread.last = (fromMe and "You: " or "") .. text
+	thread.last, thread.at = (fromMe and "You: " or "") .. text, os.clock()
 	local row = make("Frame", { Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = thread.count }, thread.list)
 	make("UIListLayout", { Padding = UDim.new(0, 3), HorizontalAlignment = fromMe and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left, SortOrder = Enum.SortOrder.LayoutOrder }, row)
 	local bubble = round(label(text, row, {
@@ -516,15 +539,26 @@ Remotes:WaitForChild("Offer").OnClientEvent:Connect(function(what, id, info)
 			end)
 		end
 		down(thread)
+	elseif offer and what == "over" then -- the job's done, or it isn't happening
+		offers[id] = nil
+		offer.words.Text = info or "Delivered"
+		if offer.place and offer.place == offer.thread.place then
+			offer.place:Destroy()
+			offer.thread.place, offer.thread.measure = nil, nil
+		end
 	elseif offer then
 		for _, button in offer.buttons do
 			button:Destroy()
 		end
-		offers[id] = nil
+		offer.buttons = {}
+		if what ~= "taken" then
+			offers[id] = nil
+		end
 		offer.card.Size = UDim2.new(1, -10, 0, 60)
 		offer.words.Text = what == "taken" and "Accepted. It's in Maps." or info or "Gone"
 		if what == "taken" then
 			addPlace(offer.thread, offer.info.Position)
+			offer.place = offer.thread.place
 		end
 	end
 end)
@@ -538,7 +572,7 @@ local function roster(app, all)
 		local info, thread = Config.Contacts[contact], threads[contact]
 		if info and (all and (app.looking or "") ~= "" and info.Name:lower():find(app.looking, 1, true) or all and (app.looking or "") == "" or not all and thread and thread.count > 0) then
 			shown += 1
-			local row = round(make("TextButton", { Text = "", Size = UDim2.new(1, -6, 0, 62), BackgroundColor3 = Color3.fromRGB(32, 33, 36), LayoutOrder = i }, list), 10)
+			local row = round(make("TextButton", { Text = "", Size = UDim2.new(1, -6, 0, 62), BackgroundColor3 = Color3.fromRGB(32, 33, 36), LayoutOrder = all and i or -math.floor((thread.at or 0) * 10) }, list), 10)
 			UIKit.edge(row)
 			local picture = round(make("Frame", { Size = UDim2.fromOffset(44, 44), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 9) }, row), 22)
 			portrait(picture, contact)
@@ -588,6 +622,12 @@ local function toggle()
 		return
 	end
 	if not out.Visible then
+		local newest = notices[1]
+		if newest and newest.open and os.clock() - newest.at < 120 then -- it just buzzed: straight to what it says
+			out.Visible = true
+			newest.open()
+			return
+		end
 		if os.clock() - putAway > LOCK_AFTER then
 			locked, open = true, nil
 		end
@@ -606,6 +646,7 @@ out:GetPropertyChangedSignal("Visible"):Connect(function()
 	end
 	banner.Visible = false
 	nudged = 0
+	fresh = false
 	badges()
 	settle()
 end)
@@ -668,6 +709,7 @@ Remotes:WaitForChild("PhoneMessage").OnClientEvent:Connect(function(contact, tex
 	addMessage(thread, false, text)
 	if not (out.Visible and open == chat and talking == contact) then
 		thread.unread += 1
+		fresh = not out.Visible
 		badges()
 		App.notify(info.Name, text, { "chat", Color3.fromRGB(52, 168, 83) }, contact, function()
 			if not out.Visible then

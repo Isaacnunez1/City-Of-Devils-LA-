@@ -33,6 +33,9 @@ Pockets.changed = changed.Event -- other modules listen for new contents
 local CARD = Color3.fromRGB(27, 28, 30)
 local WELL = Color3.fromRGB(15, 15, 17)
 
+function Pockets.cash() -- pockets and the duffel
+	return (player:GetAttribute("Pocket") or 0) + (player:GetAttribute("BagCash") or 0)
+end
 function Pockets.load() -- everything on you: goods, guns and cash
 	return player:GetAttribute("Load") or Goods.weight(Pockets.goods)
 end
@@ -267,8 +270,8 @@ local detailName = UIKit.label("", detail, { Size = UDim2.new(1, -20, 0, 40), Po
 local detailNote = UIKit.label("", detail, { Size = UDim2.new(1, -20, 0, 66), Position = UDim2.fromOffset(10, 170), TextSize = 13, TextColor3 = UIKit.GREY, TextYAlignment = Enum.TextYAlignment.Top })
 local buttons = make("Frame", { Size = UDim2.new(1, -16, 0, 96), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), BackgroundTransparency = 1 }, detail)
 make("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 30), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom }, buttons)
-local hintText = UIKit.label("Drag something out of this window to drop it.", detail, {
-	Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 130), TextSize = 13, TextColor3 = UIKit.GREY, Visible = false,
+local hintText = UIKit.label("Tap something to use it or set it up. Drag it out of this window to drop it.", detail, {
+	Size = UDim2.new(1, -20, 0, 54), Position = UDim2.fromOffset(10, 130), TextSize = 13, TextColor3 = UIKit.GREY, Visible = false,
 })
 
 local picked = nil -- key of the picked tile

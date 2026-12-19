@@ -275,6 +275,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Gigs.cleanup(player)
 	Tips.cleanup(player)
 	Phone.cleanup(player)
+	Primer.cleanup(player)
 	Machines.cleanup(player)
 end)
 

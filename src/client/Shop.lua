@@ -26,6 +26,7 @@ sell.Activated:Connect(function()
 	Remotes.ShopSell:FireServer()
 end)
 
+local lines = {}
 for i, kind in Config.SupplierStock do
 	local def = Items[kind]
 	local line = UIKit.round(UIKit.make("Frame", {
@@ -33,6 +34,7 @@ for i, kind in Config.SupplierStock do
 		BackgroundColor3 = UIKit.PANEL,
 		LayoutOrder = i,
 	}, list))
+	lines[kind] = { row = line, order = i }
 	UIKit.label(def.Name, line, {
 		Size = UDim2.new(1, -110, 0, 20), Position = UDim2.fromOffset(10, 5),
 		FontFace = UIKit.BOLD, TextSize = 15,
@@ -49,12 +51,23 @@ for i, kind in Config.SupplierStock do
 end
 
 local function weigh()
-	carrying.Text = ("You're carrying %.0f of %d lb"):format(Pockets.load(), Config.CarryLimit)
+	carrying.Text = ("You have %s  ·  carrying %.0f of %d lb"):format(UIKit.money(Pockets.cash()), Pockets.load(), Config.CarryLimit)
+end
+for _, name in { "Pocket", "BagCash" } do
+	Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(weigh)
 end
 Pockets.changed:Connect(weigh)
 
 Remotes:WaitForChild("ShopOpen").OnClientEvent:Connect(function(total, count)
+	local new = Players.LocalPlayer:GetAttribute("Story") ~= nil -- their first hour (Server.Primer): just the starter gear
+	for kind, line in lines do
+		local at = table.find(Config.StarterGear, kind)
+		line.row.Visible = not new or at ~= nil
+		line.row.LayoutOrder = new and at or line.order
+	end
+	list.CanvasPosition = Vector2.zero
 	sell.Visible = count > 0
+	list.Size = UDim2.new(1, 0, 1, count > 0 and -70 or -22)
 	sell.Text = ("Sell %d %s for $%d"):format(count, count == 1 and "can" or "cans", total)
 	weigh()
 	frame.Visible = true

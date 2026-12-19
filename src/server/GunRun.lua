@@ -137,6 +137,9 @@ local function buy(player, case)
 end
 
 local function talk(player, torso)
+	if not Protection.isProtected(player) and carriesGun(player) then
+		GunRun.meet(player) -- you came all the way out here, and not empty-handed
+	end
 	if not Phone.has(player, "Hollis") or Protection.isProtected(player) then
 		hollis:say(pick(L.Stranger))
 		return
@@ -329,7 +332,10 @@ function GunRun.order(player)
 	}
 	active[player] = order
 	Phone.add(player, "Iron")
-	Phone.text(player, "Iron", pick(L.Want):format(Items[case.Gun].Name, order.pay, order.address))
+	local words = pick(L.Want):format(Items[case.Gun].Name, order.pay, order.address)
+	if not Phone.offer(player, "Iron", words) then
+		Phone.text(player, "Iron", words) -- (only a test gets here: think() asks Phone.ready first)
+	end
 	Remotes.Waypoint:FireClient(player, door.Position, Config.Contacts.Iron.Name, Iron.Within)
 	return true
 end
@@ -340,21 +346,13 @@ local function think(player)
 	if not r then
 		return
 	end
-	local now = os.time()
-	if not Phone.has(player, "Hollis") then
-		if Protection.isProtected(player) or not carriesGun(player) then
-			r.Seen = nil
-		elseif not r.Seen then
-			r.Seen = now
-		elseif now - r.Seen >= Iron.First then
-			GunRun.meet(player)
-		end
-	end
 	local order = active[player]
 	if order then
 		local root = rootOf(player)
 		if os.clock() > order.deadline then
-			Phone.text(player, "Iron", L.Gave)
+			if order.person then
+				Phone.text(player, "Iron", L.Gave)
+			end
 			finish(player, order)
 			if order.person and order.person:alive() then
 				order.person:leave()
@@ -364,9 +362,9 @@ local function think(player)
 			task.spawn(comeOut, player, order)
 		end
 	elseif os.clock() >= (nextAt[player] or math.huge) then
-		nextAt[player] = os.clock() + rng:NextNumber(Iron.Every[1], Iron.Every[2])
-		if not Protection.isProtected(player) and not player:GetAttribute("Jailed") then
-			GunRun.order(player)
+		nextAt[player] = os.clock() + 10
+		if not Protection.isProtected(player) and Phone.ready(player, "Hollis") and GunRun.order(player) then
+			nextAt[player] = os.clock() + rng:NextNumber(Iron.Every[1], Iron.Every[2])
 		end
 	end
 end
@@ -393,7 +391,7 @@ function GunRun.meet(player)
 	local r = recordOf(player)
 	if r and Phone.add(player, "Hollis") then
 		r.Met = os.time()
-		Phone.text(player, "Hollis", L.Hello)
+		Phone.later(player, "Hollis", L.Hello, "Hollis")
 		return true
 	end
 	return false
@@ -426,6 +424,10 @@ end
 
 function GunRun.init()
 	Stores.uses.Gun = unbox
+	table.insert(Phone.working, function(player)
+		local order = active[player]
+		return order ~= nil and order.person ~= nil
+	end)
 	Phone.onAsk("Hollis", function(player, index)
 		if index == 1 then
 			Phone.text(player, "Hollis", L.Where)

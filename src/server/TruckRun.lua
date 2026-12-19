@@ -74,8 +74,10 @@ end
 
 local function newOrder(player, t)
 	local want = rng:NextInteger(T.Want[1], T.Want[2])
+	if not Phone.offer(player, "Fausto", pick(L.TruckOrder):format(want)) then
+		return
+	end
 	t.Order = { N = want, Left = want, Until = os.time() + T.Within }
-	Phone.text(player, "Fausto", pick(L.TruckOrder):format(want))
 	showWay(player)
 end
 
@@ -87,27 +89,24 @@ local function think(player)
 	local now = os.time()
 	if t.Order then
 		if now > t.Order.Until then
-			Phone.text(player, "Fausto", L.TruckLate)
+			if t.Order.Left < t.Order.N then
+				Phone.later(player, "Fausto", L.TruckLate, "Truck")
+			end
 			done(t)
 		end
 		return
 	end
-	if Protection.isProtected(player) or not Phone.has(player, "Ozzie") then -- not in the drum business yet
+	if Protection.isProtected(player) or not Phone.has(player, "Ozzie") or not Phone.has(player, "Fausto") then -- not in the drum business yet
 		return
 	end
 	if not t.Next then
 		t.Next = now + T.First
 	elseif now >= t.Next then
-		Phone.add(player, "Fausto")
-		if not t.Met then
-			t.Met = true
-			Phone.text(player, "Fausto", L.TruckHello)
-			task.delay(12, function()
-				if player.Parent and t.Order == nil then
-					newOrder(player, t)
-				end
-			end)
-			t.Next = now + 60
+		if not t.Met then -- he tells you about it first; the order itself comes another time
+			if Phone.offer(player, "Fausto", L.TruckHello) then
+				t.Met = true
+				t.Next = now + 300
+			end
 		else
 			newOrder(player, t)
 		end

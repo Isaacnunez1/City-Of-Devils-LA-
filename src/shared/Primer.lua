@@ -1,10 +1,10 @@
 --[[
 	Primer: how a new player learns the game without a tutorial (owner's playtest, Dec 18).
-	  * Your cousin Nene texts you on your first day (First), and answers "What should I do?"
-	    with the next thing for where you are (Next, worked out in Server.Primer).
+	  * Your cousin Nene walks you through your first day (Story), and answers "What should I do?"
+	    with the step you're on. Later she puts you on to the rest, one thing at a time (Later).
 	  * The Guide app on your phone: short plain pages (Pages). Some are there from the start,
 	    the rest open when you reach that part of the game (Open, checked by Server.Primer),
-	    and Nene texts you when one does.
+	    and the app's icon shows how many are new.
 	  * One plain line under the prompt of something you've never used (Hints), until you use it.
 	    Kinds: by tag on the prompt's part (Tag), by the prompt's object text (Text), or a door for rent.
 	Data only. No pop-ups, no arrows, no tracker.
@@ -14,41 +14,71 @@ local Primer = {}
 
 Primer.Contact = "Cousin" -- Config.Contacts key
 
--- First day: { seconds after joining, text, mark Beto on the map }
-Primer.First = {
-	{ 8, "you out?? its Nene. you in the Flats now, by the plaza" },
-	{ 18, "first thing, you broke. go see Beto by the plaza on 7th. he pays cash to run packages", true },
-	{ 34, "your phone got everything. Maps if you lost, Bank for your money. I put a Guide in there too" },
-	{ 52, "eat and drink something. corner stores everywhere. you go empty you get weak" },
-	{ 70, "and watch the cops. do dirt where they or a camera can see and they come for you. a mask helps" },
+-- The first hour is one story (owner, Dec 19). One step at a time: Nene texts when a step starts
+-- (Text), the place it's about has a light over it (Mark, worked out in Server.Primer), and the Guide
+-- app and "What should I do?" say the same thing in plain words (Title, Now). Nobody else texts you
+-- out of nowhere until it's over (Phone.settled).
+-- Rich = { Text, Now }: once you can pay for what's still missing (Server.Primer), the step changes what it says.
+Primer.Story = {
+	{ Id = "beto", Title = "Find Beto", Text = "yo its Nene. you finally in the Flats lol. first thing, money. thats Beto right in front of you, blue jacket. talk to him, he pays cash to drop off boxes",
+		Now = "Beto is on the sidewalk by the plaza on 7th, in a blue jacket. If you walked off, go to the light in the sky. Talk to him and take his boxes." },
+	{ Id = "boxes", Title = "Drop off the boxes", -- (Beto writes this one himself)
+		Now = "Somebody texts you an address. Take out your phone (P), open the text and tap Accept. Then go to the light (hold Shift to run) and hand the box over." },
+	{ Id = "eat", Title = "Eat and drink", Text = "you got paid?? ok. get some water and something to eat before you drop. put a light over the closest store",
+		Now = "Go in the store with the light over it. Buy a water and something to eat. They land in the bar at the bottom: press their number to use them. The two bars next to your health are food and water." },
+	{ Id = "save", Title = "Save up for a place", Text = "now stack some money. Beto got more boxes. get to $150 and you can get your own room",
+		Now = "Go back to Beto and run more boxes. You need $150 to get a room and have a little left over." },
+	{ Id = "rent", Title = "Rent a room", Text = "thats enough for your own room. look for a door that says FOR RENT, theres one under the light. first day is $60",
+		Now = "Walk up to the door with the light over it and rent it. The first day comes out of your pocket now, then it's every day." },
+	{ Id = "gear", Title = "Get a planter from Chuy", Text = "ok now real money. everybody racing out here needs fuel, and you can make it at home. Chuy behind the gas station on 7th got the gear. get a clay pot, soil and a seed. like $60",
+		Now = "Go see Chuy behind the gas station on 7th. Buy a clay pot (or the raised bed: three plants), potting soil, and a seed for every plant." },
+	{ Id = "plant", Title = "Plant your first Diablo Thorn", Text = "take it home. open your pockets, tap the planter and hit Set up. soil first, then the seeds, then water it",
+		Now = "At your place, open your pockets (G), tap the planter and press Set up. Then use it three times: soil, seeds, water." },
+	{ Id = "press", Title = "Get a press and a canning bench", Text = "it takes like 4 minutes to grow. run boxes while you wait. you need a resin press and a canning bench next, both from Chuy, plus a few empty cans",
+		Now = "While it grows, run boxes for Beto. You need about $200 in all: a resin press ($100), a canning bench ($80) and a few empty cans ($3 each) from Chuy.",
+		Rich = { "you got enough for the rest of the gear. go see Chuy. press, bench, and some empty cans, whatever you dont have yet", "You have the money. Go to Chuy and buy what you're still missing: a resin press, a canning bench, and an empty can for every can you want to make." } },
+	{ Id = "cans", Title = "Make your first cans", Text = "almost. cut the pods when the plant's ready, put them in the press, take the resin to the bench. it needs an empty can for each one",
+		Now = "Set both machines down at your place. Harvest the plant when it's grown. Pods go in the press, the resin goes in the canning bench with empty cans. Then take the cans out." },
+	{ Id = "sell", Title = "Sell your first cans", Text = "look at you. take those cans to Chuy, he pays on the spot. not much, but its yours",
+		Now = "Carry the cans to Chuy behind the gas station and sell them. Selling Redline is a crime: once you do, people can come for you. Keep away from cops and cameras." },
 }
+Primer.End = "thats it, thats the game. grow, press, can, sell, then get better gear. you dont need me holding your hand no more. ill hit you up when i hear about something"
+Primer.After = "Grow more, make better fuel, sell it for more. Open the pages below when you want to know how something works."
 
--- "What should I do?": the first of these that fits (Server.Primer checks each Need)
-Primer.Next = {
-	{ Need = "noBeto", Text = "go see Beto by the plaza on 7th. packages. easy money", Beto = true },
-	{ Need = "broke", Text = "run some packages for Beto. when you got $300 or so, get you a place" },
-	{ Need = "noHome", Text = "get a place. walk up to any door that says FOR RENT. Lenny takes it out your bank every day" },
-	{ Need = "noGear", Text = "Chuy behind the gas station on 7th got the gear for race fuel. a planter to start" },
-	{ Need = "noCrew", Text = "you doing good. a crew gets you blocks and backup. check the Crew app, or do gigs on Night Shift" },
-	{ Text = "you know more than me now lol. check the Guide" },
+-- After that the rest of the city opens up, one thing at a time: the first one that fits, at most one
+-- every Gap seconds of playing, through the gate (Phone.offer). Contact = whose number she gives you.
+-- Nobody she hasn't told you about, and you haven't met, ever texts you.
+Primer.Gap = 480
+Primer.Later = {
+	{ Id = "bank", Text = "dont walk around with all that cash. you die, its gone. theres ATMs inside the stores, put it in the bank" },
+	{ Id = "corner", Text = "Chuys cheap. get some shoes off him and throw them on the wire at a corner. people line up and pay way more than he does" },
+	{ Id = "gear", Text = "you still on the clay pot? get the raised bed. three plants at once, same work", Need = "smallPot" },
+	{ Id = "gun", Text = "you should have something on you, forreal. ask for Lefty. he moves around, i gave you his number", Contact = "BlackMarket" },
+	{ Id = "car", Text = "you walking everywhere?? Rays Autos by the plaza. its cheap because its stolen. dont say i said that", Need = "noCar" },
+	{ Id = "meets", Text = "they take over streets at night out here and race for money. Memo runs it, i gave him your number", Contact = "Chuy", Need = "hasCar" },
+	{ Id = "crew", Text = "you need people behind you. start a crew or get in one, its in your phone. crews hold blocks and the shops pay them", Need = "noCrew" },
+	{ Id = "port", Text = "when you making a LOT, theres a guy Ozzie at Terminal 4. he takes whole drums. you need a truck", Contact = "Ozzie", Need = "big" },
+	{ Id = "border", Text = "somebody i know on the other side pays double for cans. Fausto. you gotta get them through the checkpoint tho. careful", Contact = "Fausto", Need = "big" },
+	{ Id = "iron", Text = "theres a guy Hollis way out in Sol Seco. sells iron by the case. dont go out there broke", Contact = "Hollis", Need = "big" },
+	{ Id = "coins", Text = "theres a guy Silvio at the check cashing place, he sells coins. like internet money. sounds fake but people getting paid", Need = "big" },
 }
-
-Primer.Unlocked = "put something in your Guide about %s. read it" -- %s = the page title, lowercase
 
 -- The Guide app. Open = nil: there from the start. Otherwise the thing that opens it (Server.Primer).
 Primer.Pages = {
 	{ Id = "start", Title = "Getting started", Text = {
 		"You start broke in The Flats, by the plaza. Nobody tells you what to do. Your phone and the people around you do.",
 		"Beto, by the plaza on 7th St, pays cash to run packages. That's your first money.",
-		"Your cousin Nene texts you. Text back \"What should I do?\" any time you're lost.",
+		"Your cousin Nene texts you what to do first. Text back \"What should I do?\" any time you're lost, or look at the top of this app.",
+		"A light in the sky stands over the place you're headed. Maps shows the way.",
 	} },
 	{ Id = "phone", Title = "Your phone", Text = {
 		"P (or the phone in the corner) takes it out.",
 		"Messages: people text you work. Tap one of the ready-made answers to text back.",
-		"Maps: where you are and anything marked for you. Tap a place to pin it: a faint light shows in the sky over it until you get there. Tap the pin again to take it off.",
+		"Maps: where you are and anything marked for you. The place you're headed has a light in the sky over it. Tap a place to pin it and the light moves there. Tap the pin again to take it off.",
 		"Bank: what's in the bank. Cash in hand is in your pockets (G).",
 	} },
 	{ Id = "alive", Title = "Staying alive", Text = {
+		"Hold Shift to run. On a touch screen there's a run button.",
 		"The bars bottom left are health, stamina, water and food. Corner stores and food trucks sell food and water.",
 		"If you die you lose everything you carry, and anybody can go through your pockets. Money in the bank stays yours.",
 		"At zero health you go down first. Somebody can help you up, or you can crawl to help.",

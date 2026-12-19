@@ -25,6 +25,7 @@ local Clients = {}
 local rng = Random.new()
 local cast = {} -- { key, name, kind, def, life, door }
 local byKey = {}
+local lastOf = setmetatable({}, { __mode = "k" }) -- [player] = the last two who texted: somebody else's turn
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -55,7 +56,7 @@ local function evening()
 end
 
 -- Who texts next: somebody home, not too close, more often the ones who like you.
-function Clients.pick(player, root)
+function Clients.pick(player, root, new)
 	local data = Data.get(player)
 	local mine = data and data.Clients or {}
 	local list, total = {}, 0
@@ -63,8 +64,11 @@ function Clients.pick(player, root)
 		local door = c.door
 		local life = c.life
 		local far = door.Parent and (door.Position - root.Position).Magnitude or 0
-		if far > 100 and (door:GetAttribute("OwnerId") or 0) == 0 and os.clock() >= (life.away or 0) and not life.body and not c.busy
+		if far > 100 and (door:GetAttribute("OwnerId") or 0) == 0 and os.clock() >= (life.away or 0) and not life.body and not c.busy and not (lastOf[player] and table.find(lastOf[player], c))
 			and (not c.def.Evening or evening()) then
+			if new and (far > 300 or door.Position.Y > 6.5 or c.def.Wait or c.def.Cop or c.def.Offer or c.def.Evening or c.def.Where ~= "Door" and c.def.Where ~= "Porch") then
+				continue -- the first few are simple: somebody at their front door
+			end
 			local record = mine[c.key]
 			local weight = math.max(0.2, 1 + (record and record.Like or 0) * 0.25)
 			if record and record.Like <= Shared.Like.Least then
@@ -77,6 +81,7 @@ function Clients.pick(player, root)
 	local roll = rng:NextNumber() * total
 	for _, entry in list do
 		if roll <= entry[2] then
+			lastOf[player] = { entry[1], lastOf[player] and lastOf[player][1] }
 			return entry[1]
 		end
 	end
@@ -119,15 +124,18 @@ end
 -- They stay home while you're on your way.
 function Clients.hold(c, seconds)
 	c.busy = os.clock() + seconds
+	c.door:SetAttribute("Expecting", true) -- (takes the FOR RENT sign down: Server.Property)
 	c.life.called = { till = os.clock() + seconds, spot = c.life.home }
 	task.delay(seconds, function()
 		if c.busy and os.clock() >= c.busy - 0.1 then
+			c.door:SetAttribute("Expecting", nil)
 			c.busy = nil
 		end
 	end)
 end
 
 function Clients.free(c)
+	c.door:SetAttribute("Expecting", nil)
 	c.busy = nil
 	c.life.called = nil
 end

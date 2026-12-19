@@ -1,6 +1,6 @@
 --[[
 	Deliveries: the first money anybody makes here. Beto has boxes that need to be
-	somewhere else. New in town, he walks up to you. He hands you a few and his number
+	somewhere else. New in town, he calls you over when you walk by. He hands you a few and his number
 	goes in your phone. Then people text: accept one and the door's marked on your
 	Maps app. Get there before they give up, hand it over, get paid.
 	What's in the boxes: stereos, sneakers, car parts. Fell off a truck.
@@ -36,10 +36,11 @@ local rng = Random.new()
 local offers = {} -- [player] = { id, from, door, pay, ends }
 local active = {} -- [player] = { from, door, pay, ends, person, prompt, done }
 local nextAt = {} -- [player] = when the next text comes
-local approached = {} -- [player] = when Beto last walked up to them
+local called = {} -- [player] = when Beto last called them over
+local ignored = {} -- [player] = offers in a row they never answered (a couple of those and people stop asking)
 local runs = {} -- [player] = a van run: { car, own, stops, at, earned, ends }
 local pingAt = {} -- [player] = when Beto texts a regular he has work
-local beto, busy -- him, and who he's on his way to
+local beto -- him
 local LOOKS = 1187 -- always the same face
 local SPOT = Vector3.new(24, 0.6, 47)
 Deliveries.SPOT = SPOT -- the admin panel's "Go to"
@@ -87,9 +88,9 @@ local function trust(player, change)
 	local now = level(player)
 	player:SetAttribute("Trust", mine.Trust)
 	if now > was and UP[now] then
-		task.delay(6, Phone.text, player, "Beto", UP[now])
+		Phone.later(player, "Beto", UP[now], "Trust")
 	elseif now < was then
-		task.delay(4, Phone.text, player, "Beto", now == 1 and "I can't keep covering for you. Back to walking." or "You been slipping. No more van for now.")
+		Phone.later(player, "Beto", now == 1 and "I can't keep covering for you. Back to walking." or "You been slipping. No more van for now.", "Trust")
 	end
 end
 Deliveries.trust = trust
@@ -109,9 +110,12 @@ local function drop(player, why) -- the offer's gone
 	end
 end
 
-local function finish(player)
+local function finish(player, how) -- how = what the job's card on the phone says from now on
 	local job = active[player]
 	if job then
+		if job.id and player.Parent then
+			Remotes.Offer:FireClient(player, "over", job.id, how or "Called off")
+		end
 		job.done = true
 		active[player] = nil
 		if job.client then
@@ -136,13 +140,18 @@ local function ask(player)
 	if not data or not root then
 		return false
 	end
-	local doors = {}
+	local new = data.Courier.N < Config.ParcelNew -- the first few are close by, with nothing tricky about them
+	local doors, close = {}, {}
 	for _, door in workspace.Homes:GetChildren() do
 		local far = (door.Position - root.Position).Magnitude
+		if far > 100 and far < 260 and new and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" and not door:GetAttribute("Out") and (door:GetAttribute("OwnerId") or 0) == 0 then
+			table.insert(close, door)
+		end
 		if far > 100 and door.Position.Y < 6.5 and door:GetAttribute("Size") ~= "Warehouse" and not door:GetAttribute("Out") and (door:GetAttribute("OwnerId") or 0) == 0 then
 			table.insert(doors, door)
 		end
 	end
+	doors = #close > 0 and close or doors
 	if #doors == 0 then
 		return false
 	end
@@ -154,7 +163,7 @@ local function ask(player)
 		end
 		from = known[1] and pick(known) or from
 	end
-	local client = Clients.pick(player, root) -- somebody who lives here, if anybody's home
+	local client = Clients.pick(player, root, new) -- somebody who lives here, if anybody's home
 	local door = client and client.door or pick(doors)
 	local far = math.min((door.Position - root.Position).Magnitude, 420)
 	local pay = math.floor((Config.ParcelPay[1] + far * Config.ParcelPay[2]) * (1 + math.min(data.Courier.N, 20) * 0.015) * C.Pay[level(player)] / 5 + 0.5) * 5
@@ -184,8 +193,8 @@ local function accept(player)
 		Remotes.notify(player, "You don't have a package on you.")
 		return
 	end
-	offers[player] = nil
-	active[player] = { from = offer.from, door = offer.door, pay = offer.pay, ends = os.clock() + Config.ParcelSeconds, at = os.clock(), client = offer.client }
+	offers[player], ignored[player] = nil, nil
+	active[player] = { id = offer.id, from = offer.from, door = offer.door, pay = offer.pay, ends = os.clock() + Config.ParcelSeconds, at = os.clock(), client = offer.client }
 	Remotes.Offer:FireClient(player, "taken", offer.id)
 	Remotes.Waypoint:FireClient(player, offer.door.Position, "Delivery", nil, true)
 	if offer.client then
@@ -267,9 +276,6 @@ local function handOver(player, job)
 		Inventory.addCash(player, pay, "Delivery", "job", true)
 		local left = (job.ends - os.clock()) / Config.ParcelSeconds
 		Clients.went(player, client, left > ClientData.Fast and "fast" or "slow")
-		if left > ClientData.Fast and rng:NextNumber() < ClientData.Again then
-			task.delay(rng:NextNumber(12, 25), Phone.text, player, client.key, pick(ClientData.AgainLines))
-		end
 	else
 		job.person:say(pick(THANKS))
 		if run and not run.own then
@@ -278,13 +284,13 @@ local function handOver(player, job)
 			Inventory.addCash(player, job.pay, "Delivery", "job", true) -- Beto pays cash and asks nothing: it's dirty
 		end
 	end
-	finish(player)
+	finish(player, "Delivered")
 	if run then
 		nextStop(player, run)
 	elseif carrying(player) > 0 then
-		soon(player, 10, 28)
-	else
-		task.delay(4, Phone.text, player, "Beto", mine.N <= Config.ParcelHand and "That's all of them? Alright. Come see me, I got more." or pick({ "You're out. Come get more.", "I got another stack here. Come through." }))
+		soon(player, 5, 10)
+	elseif Phone.settled(player) or mine.N > Config.ParcelHand then -- (after the very first ones it's Nene who writes: Server.Primer)
+		task.delay(4, Phone.text, player, "Beto", pick({ "You're out. Come get more.", "I got another stack here. Come through." }))
 	end
 end
 
@@ -539,12 +545,13 @@ local function give(player)
 	Remotes.notify(player, got .. (got == 1 and " package" or " packages") .. " to move.")
 	if Phone.add(player, "Beto") then
 		beto:say("People text you, you bring it. Don't open nothing.")
-		task.delay(5, Phone.text, player, "Beto", "It's Beto. I gave your number to some people. They'll text you where.")
-		soon(player, 14, 20)
+		task.delay(2.5, Phone.text, player, "Beto", "It's Beto. Somebody's gonna text you where to bring it. Hit Accept, then follow the light. Hold Shift to run.")
+		soon(player, 9, 11)
 	else
 		beto:say(pick({ "Same deal. Go.", "Keep them dry.", "You're making me look good." }))
-		soon(player, 8, 22)
+		soon(player, 5, 10)
 	end
+	ignored[player] = nil
 end
 
 local function talk(player)
@@ -605,60 +612,29 @@ local function arrive(position) -- him, standing there
 	prompt.MaxActivationDistance = 8
 	Use.on(prompt, me.root, talk)
 	me.onFall = function()
-		busy, beto = nil, nil
+		beto = nil
 		task.delay(90, arrive, SPOT)
 	end
 	me:face(position + Vector3.new(0, 0, 10))
 	while me:alive() do
 		task.wait(rng:NextNumber(6, 14))
-		if not busy then
-			me.model:SetAttribute("Act", pick({ "Burner", "Watch", "Arms" }))
-		end
+		me.model:SetAttribute("Act", pick({ "Burner", "Watch", "Arms" }))
 	end
 end
 
--- He walks up to somebody new, says his piece, and goes back to his corner.
-local function approach(player)
-	local function rootOf()
-		return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	end
-	local root = rootOf()
-	if busy or not beto or not beto:alive() or not root then
+-- He stays on his corner (your map says he's there), and calls over anybody new who walks by.
+local function call(player, now)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not beto or not beto:alive() or not root or now - (called[player] or -999) < 45 then
 		return
 	end
-	busy = player
-	approached[player] = os.clock()
-	if (beto.root.Position - root.Position).Magnitude > 110 then -- around the nearest corner they can't see
-		local corner = People.hiddenCorner(root.Position, 32, 100)
-		beto.trip += 1
-		beto.model:PivotTo(CFrame.new(corner + Vector3.new(0, (beto.model:GetAttribute("StandHeight") or 3) + 0.1, 0)))
-	end
-	beto.model:SetAttribute("Act", nil)
-	for _ = 1, 4 do -- they might be walking too
-		root = rootOf()
-		if not root or player:GetAttribute("Inside") or not beto or not beto:alive() then
-			break
-		end
-		local way = (beto.root.Position - root.Position) * Vector3.new(1, 0, 1)
-		if way.Magnitude < 11 then
-			break
-		end
-		beto:go(root.Position + way.Unit * 6 - Vector3.new(0, 2.6, 0), 9)
-	end
-	root = rootOf()
-	if root and beto and beto:alive() and (beto.root.Position - root.Position).Magnitude < 16 then
+	local away = (beto.root.Position - root.Position).Magnitude
+	if away < 48 and away > 9 then
+		called[player] = now
+		beto.model:SetAttribute("Act", nil)
 		beto:face(root.Position)
-		beto:say("Ay. You new around here? Come here a second.")
-		local since = os.clock()
-		while os.clock() - since < 24 and player.Parent and beto and beto:alive() and not Phone.has(player, "Beto") do
-			task.wait(0.5)
-		end
-		task.wait(5)
+		beto:say(pick({ "Ay. You new around here? Come here a second.", "You. Yeah, you. You want to make some money?" }))
 	end
-	if beto and beto:alive() then
-		beto:go(SPOT)
-	end
-	busy = nil
 end
 
 -- Keeping up with it -----------------------------------------------------------------------------------
@@ -700,12 +676,11 @@ local function follow(player, now)
 			if job.client then -- they remember, and they tell Beto
 				Clients.text(player, job.client, "Late")
 				Clients.went(player, job.client, "late")
-				task.delay(8, Phone.text, player, "Beto", ClientData.Complain:format(job.client.name))
 			else
 				Phone.text(player, job.from, "I'm not standing out here all night. Forget it.")
 			end
 			trust(player, -C.Late)
-			finish(player)
+			finish(player, "Too late")
 			soon(player, 25, 50)
 		elseif job.client and job.client.def.Nag and not job.nagged and not job.person and now - job.at > 75 then
 			job.nagged = true
@@ -717,32 +692,34 @@ local function follow(player, now)
 	elseif offer then
 		if now > offer.ends then
 			drop(player, "Somebody else took it.")
+			ignored[player] = (ignored[player] or 0) + 1
 			soon(player, 12, 30)
+			if ignored[player] == 2 then
+				Phone.later(player, "Beto", "You busy? I'll tell people to stop texting. Hit me up when you want to move those.", "Beto", true)
+			end
 		end
 	elseif run then
 		return
 	elseif now > nextAt[player] then
-		soon(player, 20, 45)
-		if free and carrying(player) > 0 then
-			ask(player)
+		soon(player, 4, 8)
+		if (ignored[player] or 0) >= 2 then
+			return -- they'll text when they're ready ("Anybody need something?")
+		elseif free and carrying(player) > 0 then
+			if Phone.occupied(player, "InCar") == nil and not player:GetAttribute("Job") and not player:GetAttribute("Heist") and ask(player) then
+				soon(player, 20, 45)
+			end
 		elseif free and carrying(player) == 0 and level(player) >= 2 and Phone.has(player, "Beto") and now > (pingAt[player] or 0) then
-			pingAt[player] = now + rng:NextNumber(C.Ping[1], C.Ping[2])
-			Phone.text(player, "Beto", level(player) >= 3 and pick({ "Van's free if you want it. Come through.", "I got a load going out of town. You around?" }) or pick({ "Got a stack for you. Come through.", "You working today? I got boxes." }))
+			if Phone.offer(player, "Beto", level(player) >= 3 and pick({ "Van's free if you want it. Come through.", "I got a load going out of town. You around?" }) or pick({ "Got a stack for you. Come through.", "You working today? I got boxes." })) then
+				pingAt[player] = now + rng:NextNumber(C.Ping[1], C.Ping[2])
+			end
 		end
 	end
-	if not busy and free and not Phone.has(player, "Beto") and not player:GetAttribute("Inside") and not player:GetAttribute("InCar") and now - (approached[player] or -999) > 200 then
-		task.spawn(function()
-			local ok, problem = pcall(approach, player)
-			if not ok then
-				busy = nil
-				warn("Beto: " .. tostring(problem))
-			end
-		end)
+	if free and not Phone.has(player, "Beto") and not player:GetAttribute("Inside") and not player:GetAttribute("InCar") then
+		call(player, now)
 	end
 end
 
 function Deliveries.setup(player)
-	approached[player] = os.clock() - 190 -- ten seconds to look around first
 	pingAt[player] = os.clock() + rng:NextNumber(C.Ping[1], C.Ping[2]) / 2
 	soon(player, 20, 40)
 	local mine = courier(player)
@@ -754,14 +731,14 @@ end
 function Deliveries.cleanup(player)
 	endRun(player, "left")
 	finish(player)
-	offers[player], nextAt[player], approached[player], pingAt[player] = nil, nil, nil, nil
-	if busy == player then
-		busy = nil
-	end
+	offers[player], nextAt[player], called[player], pingAt[player], ignored[player] = nil, nil, nil, nil, nil
 end
 
 function Deliveries.init()
 	task.spawn(arrive, SPOT)
+	table.insert(Phone.working, function(player)
+		return active[player] ~= nil or runs[player] ~= nil or offers[player] ~= nil or (ignored[player] or 0) < 2 and carrying(player) > 0
+	end)
 	Phone.onAsk("Beto", function(player, index)
 		if index == 1 then
 			Phone.text(player, "Beto", "Same spot. Plaza, 7th St side.")
@@ -772,6 +749,7 @@ function Deliveries.init()
 			Phone.text(player, "Beto", "One at a time.")
 		else
 			Phone.text(player, "Beto", "Let me ask around.")
+			ignored[player] = nil
 			soon(player, 4, 9)
 		end
 	end)

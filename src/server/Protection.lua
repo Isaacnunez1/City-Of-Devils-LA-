@@ -61,7 +61,7 @@ function Protection.crime(player, what, kind)
 			local who = Phone.has(player, "Beto") and "Beto" or Phone.has(player, "Cousin") and "Cousin"
 			local lines = who and HEARD[who]
 			if lines then
-				Phone.text(player, who, lines[math.random(#lines)])
+				Phone.later(player, who, lines[math.random(#lines)], "Heard", true)
 			end
 		end
 	end)
