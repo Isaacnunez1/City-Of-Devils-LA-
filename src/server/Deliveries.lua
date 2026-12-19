@@ -601,7 +601,7 @@ local function arrive(position) -- him, standing there
 	beto = People.make(position, LOOKS, "him")
 	local me = beto
 	me.brave = true
-	local prompt = Use.prompt(me.root, "Talk", "Beto")
+	local prompt = Use.first(Use.prompt(me.root, "Talk", "Beto"))
 	prompt.MaxActivationDistance = 8
 	Use.on(prompt, me.root, talk)
 	me.onFall = function()

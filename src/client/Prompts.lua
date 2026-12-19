@@ -209,8 +209,9 @@ for _, prompt in CollectionService:GetTagged("Private") do
 end
 
 -- Somebody you deal with face to face (tag FirstPrompt, Use.first on the server) wins their key:
--- while you're in reach of them, prompts on the same key around you (a parked car's window, a
--- door, the shoes on the wire) go quiet, or the nearest one would take the key off them.
+-- while you're in reach of them and looking their way, prompts on the same key around you (a parked
+-- car's window, a door, the shoes on the wire) go quiet, or the nearest one would take the key off
+-- them. Turn to the car and it's the car again.
 local all, quieted = {}, {} -- quieted[prompt] = its real reach
 local function track(object)
 	if object:IsA("ProximityPrompt") then
@@ -234,10 +235,14 @@ task.spawn(function()
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local keys = {}
-		if root then
+		local camera = workspace.CurrentCamera
+		local look = camera and camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+		if root and look and look.Magnitude > 0.05 then
+			look = look.Unit
 			for _, first in CollectionService:GetTagged("FirstPrompt") do
 				local at = first.Enabled and spotOf(first)
-				if at and (at - root.Position).Magnitude <= first.MaxActivationDistance + 1 then
+				local toward = at and (at - root.Position) * Vector3.new(1, 0, 1)
+				if at and (at - root.Position).Magnitude <= first.MaxActivationDistance + 1 and (toward.Magnitude < 1.5 or toward.Unit:Dot(look) > 0.5) then
 					keys[first.KeyboardKeyCode] = true
 				end
 			end

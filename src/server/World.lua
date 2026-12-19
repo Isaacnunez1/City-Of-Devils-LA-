@@ -183,7 +183,7 @@ local function setupDealer()
 		end
 		return false
 	end
-	onUse(makePrompt(dealerPart, "See what he's got", NAME, 0.4, Enum.KeyCode.E), dealerPart, function(player)
+	onUse(Use.first(makePrompt(dealerPart, "See what he's got", NAME, 0.4, Enum.KeyCode.E)), dealerPart, function(player) -- (wins E over his sedan, parked right there)
 		if cop(player) then
 			return
 		end
@@ -231,7 +231,7 @@ local function setupDealer()
 		saveContact(player)
 	end
 	-- your hands are empty when you talk to him, so he asks which gun it's for
-	onUse(makePrompt(dealerPart, "Buy rounds", NAME, 0.5, Enum.KeyCode.R), dealerPart, function(player)
+	onUse(Use.first(makePrompt(dealerPart, "Buy rounds", NAME, 0.5, Enum.KeyCode.R)), dealerPart, function(player)
 		if cop(player) then
 			return
 		end

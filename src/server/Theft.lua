@@ -640,7 +640,7 @@ local function open()
 	nando.Parent = workspace
 	CollectionService:AddTag(nando, "Person")
 	Use.idle(nando)
-	Use.on(Use.prompt(nando.HumanoidRootPart, "Talk", "Nando"), nando.HumanoidRootPart, talk)
+	Use.on(Use.first(Use.prompt(nando.HumanoidRootPart, "Talk", "Nando")), nando.HumanoidRootPart, talk)
 	Phone.onAsk("Nando", function(player, index)
 		if index == 1 then
 			Phone.text(player, "Nando", ("I got somebody asking for a %s. Half more on top if it's still warm."):format(Motors.Kinds[wanting()].Plain))
