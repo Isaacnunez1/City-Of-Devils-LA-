@@ -101,6 +101,7 @@ return {
 	Shutter = { Ids = { 9113678227 }, Vol = 0.8, Reach = 30 }, -- the booking camera (Server.Jail)
 	Pound = { Ids = { 9113481220, 9113481028 }, Vol = 1.6, Reach = 110, Speed = { 1.15, 1.3 }, Region = { 0, 0.5 } },
 	Knock = { Ids = { 9113481220, 9113481028 }, Vol = 0.8, Reach = 35, Speed = { 1.45, 1.6 }, Region = { 0, 0.5 } }, -- knuckles on steel (Server.Supplier)
+	Buzzer = { Ids = { 9113087540 }, Vol = 0.7, Reach = 45, Region = { 0, 0.8 } }, -- the bell at Chuy's back gate (Server.Supplier)
 	Ram = { Ids = { 9113431334 }, Vol = 1.6, Reach = 200, Speed = { 0.82, 0.9 } },
 	DoorBreak = { Ids = { 9113647302 }, Vol = 1.8, Reach = 220 },
 	-- Doors and gates (Server.Doors)

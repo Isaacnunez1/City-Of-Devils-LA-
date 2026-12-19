@@ -2891,4 +2891,7 @@ function Kit.towers()
 	return #done > 0 and table.concat(done, ", ") or "nothing left to hollow"
 end
 
+-- The pieces other builders use too (CityBuilder B.supplier)
+Kit.T = { shopGlass = shopGlass, glassDoor = glassDoor, rollGate = rollGate, rack = rack, pallet = pallet, hang = hang }
+
 return Kit

@@ -25,7 +25,7 @@ local SKIP = { World_Roads = true, D_Ground = true, J_Ground = true, P_Ground = 
 -- lots that aren't asphalt: { name, x, z, wide, deep }
 W.EXTRA = { { "S_GasAndCourt", 0, 140, 84, 84 } }
 W.NOT = { ["C_FlatsPlaza south"] = true } -- Ray's cars stand there
-W.MORE = { { "Lalo's garage", -227.8, -133, 1, 0, 11, 29 } } -- by hand: { name, x, z at the curb, which way out (x, z), how deep, how wide }
+W.MORE = { { "Lalo's garage", -227.8, -133, 1, 0, 11, 29 }, { "Chuy's warehouse", 159, 192.2, 0, 1, 11, 14 } } -- by hand: { name, x, z at the curb, which way out (x, z), how deep, how wide }
 W.MOST = 8 -- a place that would need more cleared than this isn't worth it
 -- what may be cleared out of the way, and how much we'd rather not
 local LOOSE = { CurbCar = 1, TrashPile = 1, Cart = 1, Bush = 1, Couch = 2, Mattress = 2, Boxes = 1, Tire = 1, Tires = 1, Tree = 3, Palm = 3, TrashCan = 2, ParkedCar = 3, StreetLamp = 4, Litter = 0 }

@@ -30,8 +30,8 @@ Primer.Story = {
 		Now = "Go back to Beto and run more boxes. You need $150 to get a room and have a little left over." },
 	{ Id = "rent", Title = "Rent a room", Text = "thats enough for your own room. look for a door that says FOR RENT, theres one under the light. first day is $60",
 		Now = "Walk up to the door with the light over it and rent it. It comes out of your pocket now. Lenny won't ask for more until you've sold your first cans. After that it's every day." },
-	{ Id = "gear", Title = "Get a pot from Chuy", Text = "ok now real money. everybody racing out here needs fuel, and you can make it at home. Chuy got the gear, hes in the back of the Diablo Mart on 7th. knock on the steel door, they know Beto so they let you in. get a clay pot, soil and a seed. like $60",
-		Now = "Go in the Diablo Mart, by the gas pumps on 7th, and knock on the steel door in the back. Chuy is in there. Buy a clay pot (or the raised bed: three plants), potting soil, and a seed for every plant." },
+	{ Id = "gear", Title = "Get a pot from Chuy", Text = "ok now real money. everybody racing out here needs fuel, and you can make it at home. Chuy got the gear, hes in the back of Diablo Freight on 7th, the big warehouse across from the gas station. go thru the shop, knock on the steel door, they know Beto so they let you in. get a clay pot, soil and a seed. like $60",
+		Now = "Go up the steps into the shop at Diablo Freight, the warehouse across from the gas station on 7th, and knock on the steel door in the back. Chuy is in there. Buy a clay pot (or the raised bed: three plants), potting soil, and a seed for every plant." },
 	{ Id = "plant", Title = "Plant your first Diablo Thorn", Text = "take it home. open your pockets, tap the pot and hit Set up. soil first, then the seeds, then water it",
 		Now = "At your place, open your pockets (G), tap the pot and press Set up. Then use it three times: soil, seeds, water." },
 	{ Id = "press", Title = "Get a press and a canning bench", Text = "it takes like 4 minutes to grow. run boxes while you wait. you need a resin press and a canning bench next, both from Chuy, plus a few empty cans",
@@ -40,7 +40,7 @@ Primer.Story = {
 	{ Id = "cans", Title = "Make your first cans", Text = "almost. cut the pods when the plant's ready, put them in the press, take the resin to the bench. it needs an empty can for each one",
 		Now = "Set both machines down at your place. Harvest the plant when it's grown. Pods go in the press, the resin goes in the canning bench with empty cans. Then take the cans out." },
 	{ Id = "sell", Title = "Sell your first cans", Text = "look at you. take those cans to Chuy, he pays on the spot. not much, but its yours",
-		Now = "Carry the cans to Chuy, in the back of the Diablo Mart, and sell them. Selling Redline is a crime: once you do, people can come for you. Keep away from cops and cameras." },
+		Now = "Carry the cans to Chuy, in the warehouse behind Diablo Freight, and sell them. Selling Redline is a crime: once you do, people can come for you. Keep away from cops and cameras." },
 }
 Primer.End = "thats it, thats the game. grow, press, can, sell, then get better gear. you dont need me holding your hand no more. ill hit you up when i hear about something"
 -- What to do once the story's over: the first of these you haven't done. The Guide app shows it (Title, Now),
@@ -115,7 +115,7 @@ Primer.Pages = {
 	} },
 	{ Id = "redline", Title = "Redline", Open = "home", Text = {
 		"Redline is race fuel made from Diablo Thorn, a desert plant. Racers, chop shops and the border pay for it.",
-		"Chuy sells the gear, in the back room of the Diablo Mart on 7th. Knock on the steel door. They open for people Beto vouches for, people with a name, or real money, never with cops after you. A pot or a raised bed grows the pods, a press turns pods into resin, a canning bench fills cans.",
+		"Chuy sells the gear, in the warehouse behind Diablo Freight on 7th. Knock on the steel door in the shop, or pull your car up to the gate round the back, on Mission, and load your trunk inside. They open for people Beto vouches for, people with a name, or real money, never with cops after you. A pot or a raised bed grows the pods, a press turns pods into resin, a canning bench fills cans.",
 		"Higher octane sells for more. A refinery and a mixing drum make more of it, and better.",
 		"Sell cans to people who text you, or hang shoes on the wire on a corner and buyers line up.",
 	} },
@@ -151,7 +151,7 @@ Primer.Pages = {
 		"Now take a street. See \"Take over a street\".",
 	} },
 	{ Id = "streets", Title = "Take over a street", Open = "done", Steps = true, Text = {
-		{ "Buy shoes from Chuy, in the back of the Diablo Mart. Beat-up high-tops are $40.", Go = "Chuy", Say = "Take me to Chuy" },
+		{ "Buy shoes from Chuy, in the back of Diablo Freight. Beat-up high-tops are $40.", Go = "Chuy", Say = "Take me to Chuy" },
 		{ "Go to a corner where a wire crosses the street and hang them.", Go = "Wire", Say = "Show me a corner" },
 		"Stay on the block about a minute with your crew's name on you. Anybody from another crew standing there stops the clock.",
 		"It's yours. Buyers line up at the shoes: keep cans in your pockets.",

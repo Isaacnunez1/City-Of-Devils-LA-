@@ -2421,58 +2421,151 @@ SHOPS = { -- name, middle of the front, which way it faces (degrees), width, cha
 	{ "Diablo Mart", V(18, CURB, 115), 90, 34, true, 0.07, room(rgb(172, 170, 160), rgb(112, 46, 40), rgb(148, 146, 138), TILE), mart },
 }
 
--- Chuy's back room (owner, Dec 19): the Diablo Mart is a plain shop, and behind the steel door at the
--- back of it is the room he sells from, with one of every machine on show. Server.Supplier is the knock,
--- the eyes at the slot and who gets in. Run after B.shops("Diablo Mart"); safe to run again.
+-- Chuy's place (owner, Dec 19, third list): all of Diablo Freight, across the street from the gas station.
+-- Up front, on the dock: a shop that sells tools and cold drinks like any other. Behind the steel door at the
+-- back of it, down the steps: his warehouse, with one of every machine on show and room for a car or a box
+-- truck, which comes in round the back through the roll-up door on Mission Rd. Server.Supplier is the knock, the
+-- eyes at the slot, the bell at the gate and who gets in. Safe to run again; afterwards
+-- DrivewayBuilder W.byHand() and B.streaming().
+B.CHUY = { X = 150, Z = 129, Up = 4.1, Low = 0.8, Wall = 146.4, Door = 137, Gate = 159, GateW = 13, GateH = 13 } -- the front's middle, the two floors, the wall between
 function B.supplier()
 	local assets = game:GetService("ServerStorage").CityAssets
-	local spot = workspace.Shops["Diablo Mart"]
+	local T = require(script.Parent.KitBuilder).T
+	local K = B.CHUY
 	for _, name in { "Supplier", "SupplierSpot" } do
 		local old = workspace:FindFirstChild(name)
 		if old then
 			old:Destroy()
 		end
 	end
-	if spot:FindFirstChild("BackRoom") then
-		spot.BackRoom:Destroy()
+	if workspace.Shops["Diablo Mart"]:FindFirstChild("BackRoom") then
+		B.shops("Diablo Mart") -- his old room goes back to being the shop
 	end
-	local inside = spot.Inside
-	local c = spot.CFrame * at(0, spot:GetAttribute("Floor") or 0, 0)
-	for _, p in inside:GetChildren() do -- the shop moves up into the part by the door
-		local x = c:PointToObjectSpace(p.Position).X
-		if p:IsA("MeshPart") or p.Name == "Stock" or (p:FindFirstChildOfClass("SurfaceLight") or p.Size.Y == 0.25) and x < -5 then
-			p:Destroy()
+	local old = workspace.Shops:FindFirstChild("Diablo Freight")
+	if old then
+		old:Destroy()
+	end
+	local folder = workspace.City.SE_DiabloFreight
+	local shell = folder.DiabloFreight
+	local w = at(K.X, 0, K.Z) -- the building: x across the front, z into it, y = the world's
+	local function clear(d) -- what stood inside, the back wall, the middle dock gate
+		local p = d:IsA("Model") and d:GetPivot().Position or d:IsA("BasePart") and d.Position
+		local l = p and w:PointToObjectSpace(p)
+		if not l then
+			return false
+		end
+		local roof = d:IsA("BasePart") and l.Y > 20 and d.Size.Magnitude > 4 -- (not the chains the old lights hung on)
+		return not roof and math.abs(l.X) < 29.1 and l.Z > 0.95 and l.Z < 50 and not (d:IsA("BasePart") and l.Z < 2 and d.Size.Y < 2.4 and l.Y > 15 and math.abs(l.X) > 9)
+			or math.abs(l.X) < 6.5 and l.Z < 1.6 and l.Y > 4 and l.Y < 17
+	end
+	for _, d in shell:GetChildren() do
+		if clear(d) then
+			d:Destroy()
 		end
 	end
-	mart(inside, c * at(6.5, 0, 0), 21, spot, 6.4)
-	spot:SetAttribute("Home", spot:GetAttribute("Home") + V(6.5, 0, 0))
+	for _, d in folder:GetDescendants() do -- what's painted on the back wall where the gate goes
+		local l = d:IsA("BasePart") and not d:IsDescendantOf(shell) and w:PointToObjectSpace(d.Position)
+		if l and math.abs(l.X - (K.Gate - K.X)) < K.GateW / 2 + (l.Y > 9.5 and l.X < K.Gate - K.X and 8 or 3.5) and l.Z > 48.5 and l.Z < 53 and l.Y < K.GateH + 3 and l.Y > 0.7 and d.Size.X < 30 then
+			d:Destroy()
+		end
+	end
+	for _, d in workspace.City:FindFirstChild("Murals") and workspace.City.Murals:GetChildren() or {} do
+		local l = d:IsA("BasePart") and w:PointToObjectSpace(d.Position)
+		if l and math.abs(l.Z - 50) < 2 and math.abs(l.X - (K.Gate - K.X)) < (K.GateW + math.max(d.Size.X, d.Size.Z)) / 2 then
+			d:Destroy()
+		end
+	end
 
+	local spot = deco(workspace.Shops, V(1, 1, 1), at(K.X, 0.6, K.Z), DARK)
+	spot.Name, spot.Transparency = "Diablo Freight", 1
+	for key, value in { Name = "Diablo Freight", Width = 60, Chain = false, Floor = K.Up - 0.6, Glass = -2, GlassWide = 6.6, Door = 3.4, Small = true, Home = V(13, 0, 12.6) } do
+		spot:SetAttribute(key, value)
+	end
 	local f = model(spot, "BackRoom")
-	local PLASTER, STEEL = rgb(120, 112, 96), rgb(74, 80, 78)
-	local H, WALL = 10.4, -3.15 -- the wall between the shop and the room
-	local DOOR, WIDE, TALL = 14.3, 3.6, 7.8 -- where the door is along that wall
-	local function wall(size, cf, faces)
-		local p = solid(f, size, cf, PLASTER, M.Plaster)
+	local shop = model(spot, "Inside")
+	local PLASTER, STEEL, STONE = rgb(126, 118, 102), rgb(74, 80, 78), rgb(150, 144, 134)
+	local wallColor = rgb(178, 158, 132)
+	local c = at(K.X, K.Up, K.Z) -- the shop's floor
+	local b = at(K.X, K.Low, K.Z) -- the warehouse floor
+	local DEEP = K.Wall - K.Z -- how far back the wall between them is
+	local r = Random.new(812)
+
+	-- the shell again: the back wall with its hole, two floors, the wall between
+	local function wall(size, cf, color, faces)
+		local p = solid(f, size, cf, color, M.Concrete)
 		for _, face in faces do
-			picture(p, "WallGrime", face, 20, H, 0.15)
+			picture(p, "WallGrime", face, 34, size.Y, 0.1)
 		end
 		return p
 	end
-	local sides = { Enum.NormalId.Left, Enum.NormalId.Right }
-	local a, b = DOOR - WIDE / 2, DOOR + WIDE / 2
-	wall(V(0.3, H, a - 0.35), c * at(WALL, H / 2, (a + 0.35) / 2), sides)
-	wall(V(0.3, H, 20 - b), c * at(WALL, H / 2, (20 + b) / 2), sides)
-	wall(V(0.3, H - TALL, WIDE), c * at(WALL, (H + TALL) / 2, DOOR), sides)
-	-- the windows on his side: bricked off, with old paper up against the glass
-	wall(V(12.7, H, 0.3), c * at(-9.6, H / 2, 0.55), { Enum.NormalId.Back })
-	for k = 0, 4 do
-		local p = deco(f, V(2.5, 7.2, 0.05), c * at(-14.6 + k * 2.5, 5.3, 0.36), k % 2 == 0 and rgb(150, 126, 92) or rgb(136, 116, 88), M.Cardboard)
-		picture(p, "WallGrime", Enum.NormalId.Front, 12, 8, 0.3)
+	local FB, LR = { Enum.NormalId.Front, Enum.NormalId.Back }, { Enum.NormalId.Left, Enum.NormalId.Right }
+	local g0, g1, top = K.Gate - K.GateW / 2, K.Gate + K.GateW / 2, 22.6
+	local z = K.Z + 50 - 0.4
+	wall(V(g0 - 120, 22, 0.8), at((120 + g0) / 2, 11.6, z), wallColor, FB)
+	wall(V(180 - g1, 22, 0.8), at((180 + g1) / 2, 11.6, z), wallColor, FB)
+	wall(V(K.GateW, top - 0.6 - K.GateH, 0.8), at(K.Gate, (top + 0.6 + K.GateH) / 2, z), wallColor, FB)
+	picture(solid(f, V(58.4, 3.5, DEEP - 0.8), at(150, K.Up - 1.75, K.Z + 0.8 + (DEEP - 0.8) / 2), rgb(120, 116, 108), M.Concrete), "GroundGrime", Enum.NormalId.Top, 26, 26, 0.25)
+	picture(solid(f, V(58.4, 0.5, 50 - DEEP - 0.8), at(150, K.Low - 0.25, (K.Wall + K.Z + 49.2) / 2), rgb(128, 125, 118), M.Concrete), "GroundGrime", Enum.NormalId.Top, 30, 30, 0.15)
+	local lip = solid(f, V(K.GateW, 0.24, 1.6), at(K.Gate, 0.68, K.Z + 50.7) * turn(pi), rgb(128, 125, 118), M.Concrete, "WedgePart") -- the little ramp in
+	lip.CastShadow = false
+	local WIDE, TALL = 3.6, 7.8
+	local d0, d1, roof = K.Door - WIDE / 2, K.Door + WIDE / 2, 21.8
+	wall(V(d0 - 120.8, roof - 0.6, 0.6), at((120.8 + d0) / 2, (roof + 0.6) / 2, K.Wall), PLASTER, FB)
+	wall(V(179.2 - d1, roof - 0.6, 0.6), at((179.2 + d1) / 2, (roof + 0.6) / 2, K.Wall), PLASTER, FB)
+	wall(V(WIDE, roof - K.Up - TALL, 0.6), at(K.Door, (roof + K.Up + TALL) / 2, K.Wall), PLASTER, FB)
+
+	-- the front: the middle dock door is the shop's window and its way in
+	local front = at(K.X, K.Up - 0.1, K.Z + 0.4)
+	T.shopGlass(shop, front * at(-2, 5.5, -0.35), 6.9, 11, rgb(60, 62, 64))
+	T.shopGlass(shop, front * at(3.45, 9.5, -0.35), 4, 3, rgb(60, 62, 64))
+	for _, p in shop:GetChildren() do
+		if p.Material == M.Glass and p.Size.X > 6 then
+			p.Name = "ShopGlass"
+		end
 	end
+	local leaf = T.glassDoor(shop, front * at(3.45, 0, -0.35), 3.6, 8)
+	leaf.Name = "OpenDoor" -- propped open against the wall, like every shop's
+	local hinge = leaf.Slab.CFrame * leaf.Slab.PivotOffset
+	local by = hinge * turn(math.rad(96)) * hinge:Inverse()
+	for _, p in leaf:GetChildren() do
+		p.CanCollide, p.CanQuery, p.CFrame = false, false, by * p.CFrame
+	end
+	words(deco(shop, V(10, 1.7, 0.2), at(K.X, K.Up + 11.9, K.Z - 0.55), rgb(40, 44, 52), M.Metal), "NEW & USED  ·  OPEN", rgb(240, 190, 70), nil, nil, true)
+
+	-- the shop
+	local function shelf(name, x, zz) -- where you stand to buy it
+		local p = deco(shop, V(0.6, 0.6, 0.6), c * at(x, 3, zz), DARK)
+		p.Transparency, p.Name = 1, "Stock"
+		p:SetAttribute("Stock", name)
+	end
+	put(shop, c, "Counter", 13, 10.4, 0, V(8, 3.4, 2.2))
+	put(shop, c, "Register", 15.6, 10.4, 180, V(1.35, 1.3, 1.6), 3.4)
+	put(shop, c, "PawnShelf", 10.5, 16.1, 0, V(5, 6.6, 1.8), 0, true)
+	put(shop, c, "PawnShelf", 15.7, 16.1, 0, V(5, 6.6, 1.8), 0, true)
+	for k = 0, 1 do -- two double rows of shelves
+		local x = -8.6 - k * 8.4
+		put(shop, c, "PawnShelf", x - 1, 6.6, 90, V(6.4, 5.4, 1.9), 0, true)
+		put(shop, c, "PawnShelf", x + 1, 6.6, -90, V(6.4, 5.4, 1.9), 0, true)
+		shelf("Parts", x + 2.6, 6.6)
+	end
+	put(shop, c, "Fridge", 23, 15.9, 0, V(3, 6.6, 2.7))
+	put(shop, c, "Fridge", 26.2, 15.9, 0, V(3, 6.6, 2.7))
+	shelf("Fridge", 24.6, 13.2)
+	put(shop, c, "ClothesRack", 24.5, 5, 90, V(5.4, 5.4, 2.1), 0, true)
+	shelf("LostFound", 22.4, 5)
+	T.pallet(shop, c * at(-26, 0, 13.6), r)
+	T.pallet(shop, c * at(-21.6, 0, 14.2) * turn(0.12), r)
+	put(shop, c, "Boxes", -26.4, 8.6, 70)
+	put(shop, c, "JerryCan", 7.6, 10.5, 24)
+	put(shop, c, "JerryCan", 6.2, 10.9, -40)
+	for _, x in { -18, 0, 18 } do
+		T.hang(shop, c * at(x, 12, 8.4) * turn(pi / 2))
+	end
+	words(deco(shop, V(9, 1.6, 0.1), c * at(13, 9.4, DEEP - 0.4), rgb(224, 214, 190), M.Cardboard), "NO REFUNDS. DON'T ASK.", rgb(120, 34, 28), Enum.Font.PermanentMarker)
 
 	-- the door: steel, no handle on the shop's side, a slot at eye height
 	local d = model(f, "Door")
-	local dc = c * at(WALL, 0, DOOR) * turn(-pi / 2) -- its front (-Z) looks into the shop
+	local dc = at(K.Door, K.Up, K.Wall) -- its front (-Z) looks into the shop
 	for _, x in { -1, 1 } do
 		deco(f, V(0.3, TALL + 0.2, 0.55), dc * at(x * (WIDE / 2 + 0.05), TALL / 2, 0), DARK, M.Metal)
 	end
@@ -2521,55 +2614,131 @@ function B.supplier()
 	eye.Name, eye.Transparency = "Eye", 1
 	words(deco(f, V(2.2, 0.8, 0.05), dc * at(0, TALL + 1, -0.2), rgb(170, 158, 128), M.Cardboard), "EMPLOYEES ONLY", rgb(90, 30, 26), Enum.Font.Oswald)
 	-- where somebody stands on the other side of it
-	local guard = deco(f, V(1, 1, 1), c * at(-5.6, 0.5, 17.9) * turn(-pi / 2), DARK)
+	local guard = deco(f, V(1, 1, 1), c * at(K.Door - K.X + 3.2, 0.5, DEEP + 2.6), DARK)
 	guard.Name, guard.Transparency = "Doorman", 1
 
-	-- Chuy and his desk
-	put(f, c, "Counter", -9.4, 4.4, 180, V(6.4, 3, 2.2))
-	put(f, c, "JerryCan", -7.1, 4.5, 24, nil, 3)
-	put(f, c, "Can", -7.9, 4.2, 0, nil, 3)
-	put(f, c, "Can", -8.15, 4.5, 40, nil, 3)
+	-- the landing behind it and the steps down
+	local LAND, RUN = 5, 7.2
+	local lx, rise = K.Door + 1, K.Up - K.Low
+	solid(f, V(8, rise, LAND), at(lx, K.Low + rise / 2, K.Wall + 0.3 + LAND / 2), STONE, M.Concrete)
+	local foot = K.Wall + 0.3 + LAND
+	for i = 1, 5 do
+		deco(f, V(5, rise * (1 - i / 6), RUN / 6 + 0.1), at(lx - 1.5, K.Low + rise * (1 - i / 6) / 2, foot + (i - 0.5) * RUN / 6), STONE, M.Concrete)
+	end
+	local ramp = solid(f, V(5, rise, RUN), at(lx - 1.5, K.Low + rise / 2, foot + RUN / 2) * turn(pi), STONE, M.Concrete, "WedgePart")
+	ramp.Transparency, ramp.Name = 1, "Stairs"
+	local function rail(p0, p1)
+		local mid, len = (p0 + p1) / 2, (p1 - p0).Magnitude
+		deco(f, V(0.16, 0.16, len), CFrame.lookAt(mid + V(0, 3, 0), p1 + V(0, 3, 0)), rgb(206, 166, 40), M.Metal)
+		deco(f, V(0.12, 0.12, len), CFrame.lookAt(mid + V(0, 1.6, 0), p1 + V(0, 1.6, 0)), rgb(206, 166, 40), M.Metal)
+		for _, p in { p0, p1 } do
+			deco(f, V(0.2, 3, 0.2), CFrame.new(p + V(0, 1.5, 0)), rgb(206, 166, 40), M.Metal)
+		end
+		local block = solid(f, V(0.2, 3, len), CFrame.lookAt(mid + V(0, 1.5, 0), p1 + V(0, 1.5, 0)), DARK)
+		block.Transparency, block.CanQuery, block.CastShadow = 1, false, false
+	end
+	local e0, e1 = K.Wall + 0.5, foot
+	rail(V(lx - 3.9, K.Up, e0), V(lx - 3.9, K.Up, e1))
+	rail(V(lx + 3.9, K.Up, e0), V(lx + 3.9, K.Up, e1))
+	rail(V(lx + 3.9, K.Up, e1 - 0.1), V(lx + 1.1, K.Up, e1 - 0.1))
+	rail(V(lx - 3.9, K.Up, e1), V(lx - 3.9, K.Low, e1 + RUN))
+	rail(V(lx + 1, K.Up, e1), V(lx + 1, K.Low, e1 + RUN))
+
+	-- Chuy and his counter, next to where the car stands
+	local CX, CZ = -5, 41.5
+	put(f, b, "Counter", CX, CZ, 180, V(9, 3, 2.2))
+	put(f, b, "JerryCan", CX + 3.2, CZ, 24, nil, 3)
+	put(f, b, "Can", CX - 2.6, CZ - 0.2, 0, nil, 3)
+	put(f, b, "Can", CX - 2.9, CZ + 0.3, 40, nil, 3)
 	local npc = (assets:FindFirstChild("Supplier") or assets.Dealer):Clone()
 	npc.Name = "Supplier"
-	npc:PivotTo(c * at(-9.4, npc:GetAttribute("StandHeight"), 2.2) * turn(pi))
+	npc:PivotTo(b * at(CX, npc:GetAttribute("StandHeight"), CZ + 2.5))
 	npc.Parent = workspace
-	put(f, c, "AgCrate", -14.2, 3.2, LEFT_WALL)
-	put(f, c, "AgCrate", -14.25, 3.35, LEFT_WALL - 7, nil, 1.9)
-	put(f, c, "AgCrate", -5, 2, 4)
 
 	-- one of everything he sells, with the price on it (Server.Supplier writes it from Items)
-	local function show(name, kind, x, z, degrees, high)
-		local p = put(f, c, name, x, z, degrees)
-		local face2 = c * at(x, 0, z) * turn(math.rad(degrees)) * at(0, high, -p.Size.Z / 2 - 0.06)
+	local function show(name, kind, x, zz, degrees, high)
+		local p = put(f, b, name, x, zz, degrees)
+		local face2 = b * at(x, 0, zz) * turn(math.rad(degrees)) * at(0, high, -p.Size.Z / 2 - 0.06)
 		local card = deco(f, V(1.25, 0.8, 0.04), face2 * CFrame.Angles(0, 0, 0.05), rgb(196, 184, 150), M.Cardboard)
 		card.Name = "PriceCard"
 		card:SetAttribute("Kind", kind)
 		words(card, "", rgb(34, 28, 26), Enum.Font.PermanentMarker)
 	end
-	show("HydroRack", "HydroRack", -14.6, 9, LEFT_WALL, 2.9)
-	show("ColumnRefinery", "ColumnRefinery", -14.7, 14.3, LEFT_WALL, 2)
-	show("BoilerStill", "BoilerStill", -13.6, 18.8, 0, 2)
-	show("CanningBench", "CanningBench", -8.6, 18.6, 0, 2.2)
-	show("Press", "Press", -4.7, 5.2, RIGHT_WALL, 1.6)
-	show("Planter", "Planter", -4.8, 9.7, RIGHT_WALL, 0.75)
-	put(f, c, "Thorn2", -4.8, 8.8, 30, nil, 1.1)
-	put(f, c, "Thorn2", -4.8, 10.7, 110, nil, 1.1)
+	show("HydroRack", "HydroRack", -22.4, 22, LEFT_WALL, 2.9)
+	show("ColumnRefinery", "ColumnRefinery", -22.4, 27.6, LEFT_WALL, 2)
+	show("BoilerStill", "BoilerStill", -22.4, 33, LEFT_WALL, 2)
+	show("MixingDrum", "MixingDrum", -22.4, 38, LEFT_WALL, 2)
+	show("CanningBench", "CanningBench", -22, 46.6, 0, 2.2)
+	show("DrumFiller", "DrumFiller", -15.4, 46.8, 0, 2)
+	show("Press", "Press", -10.8, 46.8, 0, 1.6)
+	show("Planter", "Planter", -15.6, 38.6, RIGHT_WALL, 0.75)
+	put(f, b, "Thorn2", -15.6, 37.7, 30, nil, 1.1)
+	put(f, b, "Thorn2", -15.6, 39.6, 110, nil, 1.1)
 	for k = 0, 2 do
-		put(f, c, "Pot", -11.2, 18.9, k * 50, nil, 0.28 * k)
+		put(f, b, "Pot", -6.4, 21, k * 50, nil, 0.28 * k)
 	end
-	-- light: a bulb over the desk and one tired tube over the machines
-	deco(f, V(0.06, 3, 0.06), c * at(-9.4, 8.9, 4.4), DARK, M.Metal)
-	deco(f, V(1.5, 0.35, 1.5), c * at(-9.4, 7.4, 4.4), rgb(62, 74, 60), M.Metal)
-	local bulb = deco(f, V(0.6, 0.3, 0.6), c * at(-9.4, 7.15, 4.4), rgb(255, 214, 150), M.Neon)
+	put(f, b, "AgCrate", -6.4, 47.4, 4)
+	put(f, b, "AgCrate", -6.3, 47.3, -5, nil, 1.9)
+	-- the car's lane: yellow lines, tire marks; racks of crates on the far side
+	local lane = K.Gate - K.X
+	for _, s in { -1, 1 } do
+		local line = deco(f, V(0.35, 0.03, 29), b * at(lane + s * 6.3, 0.02, 34), rgb(206, 166, 40), M.Concrete)
+		line.Transparency = 0.25
+		local mark = deco(f, V(1.3, 0.02, 27), b * at(lane + s * 2.9, 0.015, 35.5), rgb(52, 50, 48), M.Concrete)
+		mark.Transparency = 0.72
+		solid(f, V(0.9, 3.2, 0.9), at(K.Gate + s * (K.GateW / 2 + 1), 2.1, K.Z + 51), rgb(206, 166, 40), M.Metal)
+	end
+	solid(f, V(9, 0.5, 0.8), b * at(lane, 0.25, DEEP + 1.4), rgb(206, 166, 40), M.Concrete) -- where the wheels stop
+	T.rack(f, b * at(26.6, 0, 34) * turn(pi / 2), 26, r)
+	T.rack(f, b * at(-27.1, 0, 34.4) * turn(pi / 2), 28, r) -- behind the machines
+	T.pallet(f, b * at(19, 0, 47), r)
+	T.pallet(f, b * at(19.6, 0, 20.6) * turn(0.1), r)
+	T.pallet(f, b * at(-2.4, 0, 20.4) * turn(-0.14), r)
+	T.pallet(f, b * at(-2, 0, 25) * turn(0.2), r)
+
+	-- the gate, the bell outside it (a driver can reach it) and the button inside
+	local gc = at(K.Gate, K.Low - 0.1, K.Z + 49.6) * turn(pi) -- its front looks out at Mission Rd
+	T.rollGate(f, gc, K.GateW, K.GateH, rgb(96, 104, 100), "Ring the bell.")
+	local function bell(name, cf, color)
+		deco(f, V(1, 1.5, 0.3), cf, rgb(60, 62, 60), M.Metal)
+		local button = deco(f, V(0.34, 0.34, 0.14), cf * at(0, -0.3, -0.18), color, M.SmoothPlastic)
+		button.Name = name
+		return button
+	end
+	local outX = -K.GateW / 2 - 2.3
+	bell("GateBell", gc * at(-outX, 4.2, -0.6), rgb(150, 40, 32))
+	deco(f, V(0.5, 0.36, 0.1), gc * at(-outX, 4.5, -0.8), rgb(12, 14, 16), M.Glass) -- the little camera in it
+	local lamp = deco(f, V(0.22, 0.22, 0.1), gc * at(-outX + 0.3, 4.75, -0.78), rgb(190, 40, 30), M.Neon)
+	lamp.Name = "GateLight"
+	local eye = deco(f.GateBell, V(0.2, 0.2, 0.2), f.GateBell.CFrame * at(0, 1, -0.5), DARK) -- where his words come out (Client.Talk)
+	eye.Name, eye.Transparency = "Eye", 1
+	bell("GateButton", gc * at(-outX, 4.2, 0.6) * turn(pi), rgb(52, 120, 62))
+	words(deco(f, V(7, 1.5, 0.15), gc * at(0, K.GateH + 1.6, -0.55), rgb(206, 196, 168), M.Metal), "RECEIVING. RING BELL", rgb(60, 44, 36), Enum.Font.Oswald)
+	wallLamp(f, gc * at(-outX, K.GateH - 2, -0.8))
+	wallLamp(f, gc * at(outX, K.GateH - 2, -0.8))
+	local man = deco(f, V(1, 1, 1), at(K.Gate - K.GateW / 2 - 2.4, K.Low + 0.5, K.Z + 46.4), DARK)
+	man.Name, man.Transparency = "Gateman", 1
+
+	-- light: a warm one over his counter, tubes over the floor
+	deco(f, V(0.06, 10, 0.06), b * at(CX, 15, CZ), DARK, M.Metal)
+	deco(f, V(2, 0.4, 2), b * at(CX, 9.9, CZ), rgb(62, 74, 60), M.Metal)
+	local bulb = deco(f, V(0.7, 0.3, 0.7), b * at(CX, 9.6, CZ), rgb(255, 214, 150), M.Neon)
 	local warm = Instance.new("SpotLight")
-	warm.Face, warm.Angle, warm.Range, warm.Brightness, warm.Color, warm.Shadows, warm.Parent = Enum.NormalId.Bottom, 130, 17, 3.2, rgb(255, 196, 128), true, bulb
-	deco(f, V(0.9, 0.25, 4.6), c * at(-9.6, H - 0.25, 12.6), rgb(150, 148, 140), M.Metal)
-	local tube = deco(f, V(0.4, 0.12, 4.2), c * at(-9.6, H - 0.42, 12.6), rgb(206, 220, 190), M.Neon)
-	local low = Instance.new("Attachment")
-	low.Position, low.Parent = V(0, -3, 0), tube
-	local glow = Instance.new("PointLight")
-	glow.Range, glow.Brightness, glow.Color, glow.Parent = 18, 1.5, rgb(206, 224, 190), low
-	return "back room"
+	warm.Face, warm.Angle, warm.Range, warm.Brightness, warm.Color, warm.Shadows, warm.Parent = Enum.NormalId.Bottom, 120, 20, 3, rgb(255, 196, 128), true, bulb
+	for _, x in { -22, -8, lane, 22 } do
+		for _, zz in { 24.5, 39.5 } do
+			T.hang(f, b * at(x, 15.4, zz))
+		end
+	end
+	-- what stood on the sidewalk in front of the gate
+	for _, place in { workspace.City:FindFirstChild("Curbs"), workspace.City:FindFirstChild("Street") } do
+		for _, p in place:GetDescendants() do
+			if p:IsA("BasePart") and p.Parent and (p.Name == "TrashCan" or p.Parent.Name == "CurbCar") and math.abs(p.Position.X - K.Gate) < 12 and p.Position.Z > 180 and p.Position.Z < 200 then
+				(p.Parent.Name == "CurbCar" and p.Parent or p):Destroy()
+			end
+		end
+	end
+	return "Chuy's warehouse"
 end
 
 function B.lighting()

@@ -1,7 +1,8 @@
 --[[
-	Supplier: Chuy, in the back room of the Diablo Mart on 7th. He sells machine crates, seeds,
+	Supplier: Chuy, in the warehouse behind Diablo Freight on 7th. He sells machine crates, seeds,
 	soil and empty cans, and takes finished Redline off your hands at a bad price.
-	You knock on the steel door at the back of the shop, and they let you in or they don't.
+	You knock on the steel door at the back of the shop, or pull up to the roll-up gate round the back,
+	on Mission, and they let you in or they don't. Inside you load your trunk and let yourself out.
 ]]
 
 local Players = game:GetService("Players")
@@ -77,11 +78,13 @@ local function ready(player)
 	return Use.alive(player) and not player:GetAttribute("OnDuty") and stand ~= nil and Use.near(player, stand)
 end
 
--- The door (CityBuilder B.supplier, owner, Dec 19): he's in the room behind the Diablo Mart. You knock, a
+-- The door (CityBuilder B.supplier, owner, Dec 19): he's in the warehouse behind Diablo Freight. You knock, a
 -- slot slides open, a pair of eyes looks you over, and it's yes or no. Once he knows you it's always yes,
 -- unless you bring the cops with you.
 local D = Config.BackRoom
 local room, door, guard, busy
+local gate, outside, gateman, ringing -- the roll-up gate, the spot in front of it, who works it
+local refused = {} -- [player] = when the gate said no
 local shown = {} -- the eyes, and the shutter's way
 
 local function pick(list)
@@ -111,9 +114,10 @@ end
 local function inside(player) -- on his side of the door?
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local p = root and room.Parent.CFrame:PointToObjectSpace(root.Position)
-	return p ~= nil and p.X < room.KnockSpot:GetAttribute("Wall") and p.X > -17 and p.Z > 0 and p.Z < 21
+	return p ~= nil and p.Z > room.KnockSpot:GetAttribute("Wall") and p.Z < 49.4 and math.abs(p.X) < 30
 end
--- Where to send somebody who's looking for him: the shop's way in, then the steel door, then him.
+-- Where to send somebody who's looking for him: the shop's way in (the gate round the back if they're
+-- driving), then the steel door, then him.
 function Supplier.where(player)
 	if not room then
 		return stand and stand.Position
@@ -121,11 +125,14 @@ function Supplier.where(player)
 	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local spot = room.Parent
 	local p = root and spot.CFrame:PointToObjectSpace(root.Position)
-	local wide = spot:GetAttribute("Width") / 2
-	if p and p.Z > 0 and p.Z < 22 and math.abs(p.X) < wide then
-		return inside(player) and stand.Position or room.KnockSpot.Position
+	if p and inside(player) then
+		return stand.Position
+	elseif p and p.Z > 0 and p.Z < 18 and math.abs(p.X) < spot:GetAttribute("Width") / 2 then
+		return room.KnockSpot.Position
+	elseif player and player:GetAttribute("InCar") then
+		return outside.Position
 	end
-	return spot.CFrame * Vector3.new(wide - 3.6, 3, 0)
+	return spot.CFrame * Vector3.new(spot:GetAttribute("Door"), spot:GetAttribute("Floor") + 3, 0)
 end
 local function slot(open)
 	for _, p in shown.Eyes do
@@ -183,8 +190,143 @@ local function knock(player)
 	end
 	busy = false
 end
+-- The gate round the back. Pull up to it (or ring the bell) and whoever's on it looks at who you are on the
+-- little camera; the lamp goes green and he rolls it up. It comes down by itself once the way is clear.
+local function rolling(list) -- is anybody, or any car, in the gateway?
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local p = root and gate.Curtain.CFrame:PointToObjectSpace(root.Position)
+		if p and math.abs(p.X) < 8 and math.abs(p.Z) < 6 then
+			return true
+		end
+	end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("Cars") }
+	return #workspace:GetPartBoundsInBox(CFrame.new(outside.Position.X, 6, list.Z), Vector3.new(D.Gate.Wide, 11, 9), params) > 0
+end
+local function roll()
+	if Doors.isOpen(gate) then
+		return
+	end
+	room.GateLight.Color = Color3.fromRGB(70, 200, 90)
+	Doors.set(gate, true)
+	task.spawn(function()
+		local wall, clear = outside:GetAttribute("Wall"), 0
+		task.wait(D.Gate.Open)
+		while clear < D.Gate.Clear do
+			task.wait(0.5)
+			clear = rolling({ Z = wall }) and 0 or clear + 0.5
+		end
+		Doors.set(gate, false)
+		task.wait(1)
+		room.GateLight.Color = Color3.fromRGB(190, 40, 30)
+	end)
+end
+local function ring(player)
+	if ringing or Doors.isOpen(gate) or inside(player) then
+		return
+	end
+	ringing = true
+	Remotes.WorldSound:FireAllClients("Buzzer", room.GateBell.Position)
+	task.wait(1)
+	local ok, line = Supplier.lets(player)
+	if ok then
+		line = pick(D.Lines.Gate)
+	end
+	if player.Parent and Use.near(player, outside, 16) then
+		Remotes.Say:FireAllClients(room.GateBell, line) -- (out of the little speaker)
+		if ok then
+			if gateman and gateman:alive() then
+				gateman:face(room.GateButton.Position)
+			end
+			task.wait(0.9)
+			roll()
+		else
+			refused[player] = os.clock()
+		end
+	end
+	task.wait(1)
+	ringing = false
+end
+-- Somebody at the wheel: no need to get out and ring, coming in or going out.
+local function watchGate()
+	while true do
+		task.wait(0.4)
+		if not Doors.isOpen(gate) and not ringing then
+			for _, player in Players:GetPlayers() do
+				local root = player:GetAttribute("InCar") and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local p = root and outside.CFrame:PointToObjectSpace(root.Position) -- -Z = out to the street
+				if p and math.abs(p.X) < D.Gate.Wide / 2 + 1 and math.abs(p.Y) < 12 then
+					local speed = root.AssemblyLinearVelocity
+					if p.Z > -D.Gate.Out and p.Z < 5.5 and speed.Magnitude < 5 then
+						if os.clock() - (refused[player] or -99) > D.Gate.Again then
+							task.spawn(ring, player)
+							break
+						end
+					elseif p.Z >= 5.5 and p.Z < 38 and outside.CFrame.LookVector:Dot(speed) > 1.5 then -- inside, rolling at it
+						roll()
+						break
+					end
+				end
+			end
+		end
+	end
+end
+local function worker(spot, seed, look, act) -- somebody who works for him, there for good
+	task.spawn(function()
+		while true do
+			local ok, made = pcall(People.make, spot.Position, seed, "him")
+			if ok and made then
+				made.brave = true
+				made.model:SetAttribute("Act", act)
+				task.wait(1)
+				made:face(look)
+				if act then
+					guard = made
+				else
+					gateman = made
+				end
+				while made:alive() do
+					task.wait(5)
+				end
+				task.wait(D.Gone)
+				if made.model.Parent then
+					made:remove()
+				end
+			end
+			task.wait(5)
+		end
+	end)
+end
+local function setUpGate()
+	gate = room.Gate
+	while not gate:HasTag("RollUp") do
+		task.wait(0.2)
+	end
+	Doors.manage(gate)
+	local curtain = gate.Curtain
+	outside = Instance.new("Part")
+	outside.Name, outside.Size, outside.Transparency = "GateSpot", Vector3.one, 1
+	outside.Anchored, outside.CanCollide, outside.CanQuery, outside.CanTouch = true, false, false, false
+	outside.CFrame = curtain.CFrame * CFrame.new(0, 3.5 - curtain.Size.Y / 2, -6)
+	outside:SetAttribute("Wall", curtain.Position.Z)
+	outside.Parent = room
+	local bell = Use.prompt(room.GateBell, "Ring", "Back gate")
+	bell.MaxActivationDistance = 6
+	Use.on(bell, room.GateBell, ring)
+	local button = Use.prompt(room.GateButton, "Open the gate", "Back gate")
+	button.MaxActivationDistance = 5.5
+	Use.on(button, room.GateButton, function(player)
+		if inside(player) then
+			roll()
+		end
+	end)
+	worker(room.Gateman, D.Gate.Seed, curtain.Position)
+	task.spawn(watchGate)
+end
 local function setUpDoor()
-	local shop = workspace:WaitForChild("Shops"):FindFirstChild("Diablo Mart")
+	local shop = workspace:WaitForChild("Shops"):FindFirstChild("Diablo Freight")
 	room = shop and shop:FindFirstChild("BackRoom")
 	if not room then
 		return
@@ -208,7 +350,7 @@ local function setUpDoor()
 		p.Name, p.Size, p.Transparency = name, Vector3.one * 0.4, 1
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 		p.Position = slab.Position + out * way * 0.8 - Vector3.yAxis * 0.4
-		p:SetAttribute("Wall", shop.CFrame:PointToObjectSpace(slab.Position).X)
+		p:SetAttribute("Wall", shop.CFrame:PointToObjectSpace(slab.Position).Z)
 		p.Parent = room
 		local prompt = Use.prompt(p, way == 1 and "Knock" or "Open", way == 1 and "Steel door" or "Door")
 		prompt.Name = way == 1 and "Knock" or "Open"
@@ -231,29 +373,8 @@ local function setUpDoor()
 			label.Text = ("%s\n$%d"):format(item.Name or card:GetAttribute("Kind"), item.Price)
 		end
 	end
-	-- the one behind the door
-	task.spawn(function()
-		while true do
-			if not (guard and guard:alive()) then
-				local old = guard
-				guard = nil
-				if old and old.model.Parent then
-					task.wait(D.Gone)
-					old:remove()
-				end
-				local spot = room.Doorman
-				local ok, made = pcall(People.make, spot.Position, D.Seed, "him")
-				if ok and made then
-					guard = made
-					made.brave = true
-					made.model:SetAttribute("Act", "Arms")
-					task.wait(1)
-					made:face(slab.Position)
-				end
-			end
-			task.wait(10)
-		end
-	end)
+	worker(room.Doorman, D.Seed, slab.Position, "Arms") -- the one behind the door
+	setUpGate()
 end
 
 function Supplier.init()
@@ -300,7 +421,7 @@ function Supplier.init()
 
 	Phone.onAsk("Supplier", function(player, index)
 		if index == 1 then
-			Phone.text(player, "Supplier", "Diablo Mart on 7th, by the gas pumps. Steel door in the back. Knock.")
+			Phone.text(player, "Supplier", "Diablo Freight on 7th, across from the gas station. Steel door in the back of the shop, knock. Got a car? Pull up to the gate round the back, on Mission.")
 			Remotes.Waypoint:FireClient(player, Supplier.where(player), "Chuy", nil, "light")
 		else
 			Phone.text(player, "Supplier", ("$%d a can if it's 90 octane. More if it's better. You want real money, sell it on the street."):format(Config.WholesalePrice))

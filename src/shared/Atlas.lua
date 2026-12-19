@@ -73,7 +73,7 @@ Atlas.Places = {
 	{ "Nando's Tires", "gear", -107, -118, "Chop shop out back. He buys hot cars" },
 	{ "Lalo's Garage", "gear", -240, -140, "Car repair. Drive into the open bay. He's hiring too" },
 	{ "Rust St Warehouse", "lock", -181, -95, "Warehouse units for rent" },
-	{ "Chuy", "gear", 28, 125, "Back of the Diablo Mart. Knock on the steel door" },
+	{ "Chuy", "gear", 150, 150, "Gear, in the warehouse behind Diablo Freight. Knock on the steel door, or drive up to the gate on Mission Rd" },
 	{ "Police substation", "badge", -153, -175, "Flats substation" },
 	{ "First Diablo Bank", "bank", -75, -952, "The bank" },
 	{ "County General ER", "heart", 140, -1156, "Emergency room" },

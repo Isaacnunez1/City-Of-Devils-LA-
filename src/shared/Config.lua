@@ -203,16 +203,18 @@ return {
 
 	-- The supplier
 	SupplierStock = { "Seeds", "Soil", "RichSoil", "EmptyCan", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Additive", "Booster", "Stabilizer", "Shelf", "Stash", "FloorSafe", "Vault", "Filter", "Foam", "Shoes1", "Shoes2", "Shoes3", "Drone", "EmptyDrum", "DrumFiller" },
-	BackRoom = { -- who gets through the steel door at the back of the Diablo Mart (Server.Supplier)
+	BackRoom = { -- who gets into Chuy's warehouse behind Diablo Freight (Server.Supplier)
 		Boxes = 1, -- boxes moved for Beto
 		Rep = 15, -- or a name on the street ("Heard of")
 		Cash = 1000, -- or this much on you
 		Seed = 7731, Gone = 60, -- the one behind the door; how long until somebody takes over for them
+		Gate = { Seed = 4417, Wide = 13, Out = 13, Open = 6, Clear = 3, Again = 15 }, -- the roll-up gate: who works it, how wide, how far out it notices a car, seconds it stays up at least, seconds of nobody in it before it comes down, seconds before it looks at you again
 		Lines = {
 			Known = { "It's you. Come in.", "Yeah, I know you. Hurry up.", "Back already? Come on." },
 			Beto = { "You're the one running Beto's boxes. Alright, come in.", "Beto said somebody might come by. In. Quick." },
 			Name = { "I heard about you. Come in. Hands where I see them.", "Yeah, I know the name. Come in." },
 			Money = { "That's real money you're holding. Come in.", "You came to spend? Then come in." },
+			Gate = { "I see you. Pull it in.", "Yeah, that's you. Come on, quick.", "Hold up, I'm rolling it. Nice and slow." },
 			No = { "Don't know you. Go run some boxes for Beto, then we'll talk.", "Who sent you? Nobody? Then nobody's here.", "Bathroom's broken. Come back when somebody knows your name, or with real money." },
 			Hot = { "You got cops on you and you come HERE? Walk.", "Lose them first. I never saw you." },
 			Cop = { "It's a storage room, officer. Mops.", "Employees only. Have a nice day." },
