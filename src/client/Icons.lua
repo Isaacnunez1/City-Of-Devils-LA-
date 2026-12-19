@@ -52,6 +52,12 @@ local function build(kind, world)
 		thing:Clone().Parent = world
 		return CORNER
 	end
+	local magazine = Shapes.magazine(kind)
+	if magazine then
+		magazine.Anchored, magazine.CFrame = true, CF()
+		magazine.Parent = world
+		return SIDE * CFrame.Angles(0, R(-25), 0)
+	end
 	local shape = Shapes.build(kind, world)
 	if shape then
 		return shape == "Packet" and SIDE or CORNER

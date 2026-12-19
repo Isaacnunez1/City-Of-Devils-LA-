@@ -11,6 +11,7 @@ local Goods = require(ReplicatedStorage.Shared.Goods)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Stock = require(ReplicatedStorage.Shared.Stock)
 local Threads = require(ReplicatedStorage.Shared.Threads)
+local Counter = require(script.Parent.Counter)
 local Data = require(script.Parent.Data)
 local Inventory = require(script.Parent.Inventory)
 local Looks = require(script.Parent.Looks)
@@ -85,24 +86,26 @@ local function sold(part, id, price)
 	end
 end
 
-local function buyGood(player, part, kind)
-	local def = Items[kind]
-	local price, left = tag(part, kind)
-	if left and left < 1 then
-		Remotes.notify(player, "They're out of that. Try tomorrow.")
-		return
-	end
-	if Inventory.room(player, kind) < 1 then
-		Remotes.notify(player, "You can't carry any more.")
-		return
-	end
-	if not Inventory.takeCash(player, price, "Bought " .. def.Name) then
-		Remotes.notify(player, "$" .. price .. ", cash. You're short.")
-		return
-	end
-	sold(part, kind, price)
-	Inventory.addGoods(player, kind, 1)
-	coins(part)
+-- Things for your pockets: the same window everywhere (Server.Counter).
+local function counter(part, stock)
+	return {
+		Title = stock.Name, Part = part,
+		List = function()
+			local list = {}
+			for _, id in stock.Items do
+				local price, left = tag(part, id)
+				table.insert(list, { K = id, Price = price, Left = left })
+			end
+			return list
+		end,
+		Pay = Inventory.takeCash,
+		Sold = function(_, kind, price, n)
+			for _ = 1, n do
+				sold(part, kind, price / n)
+			end
+			coins(part)
+		end,
+	}
 end
 
 local function wear(player, id)
@@ -304,8 +307,13 @@ function Stores.shelf(part, name)
 	end)
 	local prompt = Use.prompt(part, stock.Verb, stock.Name)
 	prompt.MaxActivationDistance = 6.5
+	local items = stock.Items and counter(part, stock)
 	Use.on(prompt, part, function(player)
-		if standing(player, name) then
+		if not standing(player, name) then
+			return
+		elseif items then
+			Counter.show(player, items)
+		else
 			Remotes.StockOpen:FireClient(player, name, part.Position, tags(part, stock))
 		end
 	end)
@@ -346,9 +354,7 @@ function Stores.init()
 		if not part then
 			return
 		end
-		if sells(stock.Items, what) then
-			buyGood(player, part, what)
-		elseif sells(stock.Wear, what) then
+		if sells(stock.Wear, what) then
 			buyThread(player, part, what)
 		end
 		Remotes.StockOpen:FireClient(player, name, nil, tags(part, stock)) -- what's left

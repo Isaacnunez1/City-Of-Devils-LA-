@@ -15,11 +15,11 @@ folder.Parent = ReplicatedStorage
 local EVENTS = {
 	"Say", "Shoot", "Reload", "ShotFx", "Notify", "BigMessage",
 	"PhoneAsk", "PhoneMessage", "OrgNews", "Waypoint", "Offer", "Primer",
-	"Goods", "Place", "StoreOpen", "StoreMove", "StoreClose", "ShopOpen", "ShopBuy", "ShopSell",
+	"Goods", "Place", "StoreOpen", "StoreMove", "StoreClose", "Counter", "CounterBuy", "CounterSell",
 	"Org", "OrgDo", "Dialog", "DialogPick", "WorldSound",
 	"StockOpen", "StockBuy", "Closet", "ClosetWear", "Mirror", "UseItem",
 	"LootOpen", "LootTake", "LootClose",
-	"Hands", "Fists", "Punch", "Block", "Brace", "ATM", "Wallet", "CarOut", "Horn", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings", "Drone", "Radio", "Gigs", "Tips", "Jack", "Books", "Yard", "Laptop", "Drop", "Screen",
+	"Hands", "Fists", "Punch", "Block", "Brace", "ATM", "Wallet", "CarOut", "Horn", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings", "Drone", "Radio", "Gigs", "Tips", "Jack", "Books", "Yard", "Laptop", "Drop", "Screen", "Bar", "Keys",
 }
 for _, name in EVENTS do
 	local remote = Instance.new("RemoteEvent")

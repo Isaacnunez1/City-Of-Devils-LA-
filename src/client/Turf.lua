@@ -157,10 +157,9 @@ end)
 
 -- the way to where you're going, drawn along the streets, and what it is
 local legs = {}
-for i = 1, 12 do
+for i = 1, 70 do
 	legs[i] = round(make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(74, 136, 226), BorderSizePixel = 0, Visible = false }, pins), 3)
 end
-local route, routeAt = nil, 0
 local trip = UIKit.card(view, { Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 56), ZIndex = 6, Visible = false })
 UIKit.onSmall(function(small) -- on a phone screen the map is short: where you're going sits at the bottom, out of its way
 	trip.AnchorPoint = Vector2.new(0, small and 1 or 0)
@@ -171,8 +170,7 @@ icon("pin", trip, { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0
 local tripName = label("", trip, { Size = UDim2.new(1, -110, 1, 0), Position = UDim2.fromOffset(38, 0), FontFace = UIKit.BOLD, TextSize = 16, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 })
 local tripFar = label("", trip, { Size = UDim2.fromOffset(70, 40), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 16, ZIndex = 6 })
 -- your own pin: tap the map (or a place, then Pin) to drop it, tap it again (or the x) to take it off
-local PINNED = "Pinned"
-local pinnedName -- the place you pinned, if it was one
+local PINNED = Guide.PINNED
 local unpin = round(make("TextButton", { Text = "", Size = UDim2.fromOffset(28, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), BackgroundColor3 = UIKit.PANEL, AutoButtonColor = true, Visible = false, ZIndex = 7 }, trip), 14)
 icon("x", unpin, { Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 7 })
 unpin.Activated:Connect(function()
@@ -193,8 +191,7 @@ cardShut.Activated:Connect(function()
 end)
 cardPin.Activated:Connect(function()
 	if chosen then
-		Guide.waypoint(Vector3.new(chosen.X, Guide.position.Y, chosen.Z), PINNED)
-		pinnedName = chosen.N
+		Guide.pin(Vector3.new(chosen.X, Guide.position.Y, chosen.Z), chosen.N)
 		chosen = nil
 	end
 end)
@@ -300,14 +297,8 @@ local function draw()
 	local you = place(Vector2.new(Guide.position.X, Guide.position.Z))
 	me.Position = you
 	pin(1, you, "nav", UIKit.WHITE, math.deg(math.atan2(look.X, -look.Z)), 22)
-	local goal = Guide.goal()
-	if not Guide.waypoints[PINNED] then
-		pinnedName = nil
-	end
-	if os.clock() - routeAt > 0.4 then
-		routeAt = os.clock()
-		route = goal and Guide.route(Guide.position, goal.Position) or nil
-	end
+	local goal, goalName = Guide.target()
+	local route = Guide.way
 	local pixels = view.AbsoluteSize.X / UIKit.phoneScale() / wide
 	for i, leg in legs do
 		local a, b = route and route[i], route and route[i + 1]
@@ -320,16 +311,16 @@ local function draw()
 	end
 	trip.Visible = goal ~= nil
 	if goal then
-		local own = goal.Label == PINNED
-		tripName.Text = own and (pinnedName or "Your pin") or goal.Label
-		tripFar.Text = ("%d m"):format((Guide.position - goal.Position).Magnitude / 3.5)
+		local own = goalName == PINNED
+		tripName.Text = own and (goal.name or "Your pin") or goalName
+		tripFar.Text = ("%d m"):format(math.max(Guide.left, 1) / 3.5)
 		tripFar.Position = UDim2.new(1, own and -42 or -12, 0, 0)
 		unpin.Visible = own
 		count += 1
-		pin(count, place(Vector2.new(goal.Position.X, goal.Position.Z)), "pin", UIKit.HOT, 0, 34)
+		pin(count, place(Vector2.new(goal.position.X, goal.position.Z)), "pin", UIKit.HOT, 0, 34)
 	end
 	for _, waypoint in Guide.waypoints do
-		if not goal or waypoint.position ~= goal.Position then
+		if waypoint ~= goal then
 			count += 1
 			pin(count, place(Vector2.new(waypoint.position.X, waypoint.position.Z)), "pin", Color3.fromRGB(255, 172, 44), 0, 28)
 		end
@@ -423,8 +414,7 @@ UserInputService.InputEnded:Connect(function(input)
 			if old and (Vector2.new(old.position.X, old.position.Z) - spot).Magnitude * pixels < 18 then
 				Guide.clear(PINNED)
 			else
-				Guide.waypoint(Vector3.new(spot.X, Guide.position.Y, spot.Y), PINNED)
-				pinnedName = nil
+				Guide.pin(Vector3.new(spot.X, Guide.position.Y, spot.Y))
 			end
 		end
 	end

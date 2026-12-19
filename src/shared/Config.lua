@@ -133,7 +133,7 @@ return {
 	-- Your pockets hold Pocket; anything past that goes in the bag. You can still draw a gun and
 	-- shoot, one-handed (Ballistics OneHand). The bag can go in any trunk, stash, safe or compartment.
 	Duffel = {
-		Pocket = 2500, -- cash that fits in your pockets
+		Pocket = 30000, -- cash that fits in your pockets: past this you need the bag (owner, Dec 19)
 		Empty = 3, -- pounds, the bag itself
 		Slow = 0.007, -- walking speed lost per pound in the bag
 		Slowest = 0.62, -- however full it is, you still move at least this fast

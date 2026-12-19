@@ -31,6 +31,9 @@ function Goods.name(entry)
 	if entry.B then
 		return name .. ", " .. Goods.money(entry.C or 0)
 	end
+	if def and def.MagFor then
+		return name .. ", " .. (entry.Q or def.Rounds) .. " rounds"
+	end
 	if entry.Q and (entry.K == "Can" or entry.K == "Blend") then
 		for _, blend in Config.Blends do
 			if entry.Q >= blend[1] then

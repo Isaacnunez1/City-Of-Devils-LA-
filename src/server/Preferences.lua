@@ -15,10 +15,20 @@ function Preferences.setup(player)
 	local data = Data.get(player)
 	if data then
 		Remotes.Settings:FireClient(player, data.Settings)
+		if data.Bar then
+			Remotes.Bar:FireClient(player, data.Bar)
+		end
 	end
 end
 
 function Preferences.init()
+	-- which item goes in which slot (Client.Hotbar): only words about what it draws, so any short text is fine
+	Security.on(Remotes.Bar, { rate = 4, burst = 10, types = { "string" } }, function(player, text)
+		local data = Data.get(player)
+		if data and #text <= 400 and utf8.len(text) and select(2, text:gsub("|", "")) == 5 then
+			data.Bar = text
+		end
+	end)
 	Security.on(Remotes.Settings, { rate = 3, burst = 10, types = { "string", "number" } }, function(player, name, value)
 		local limit, data = LIMITS[name], Data.get(player)
 		if limit and data then

@@ -1,8 +1,9 @@
 --[[
-	Hotbar: six slots at the bottom, and your pockets at the end. 1 is your fists, always
-	(Client.Fists: not an item). 2 to 4 are weapons (that's all you can carry), 5 and 6 the
-	things you can eat, drink or use. Press the number to take something out, put it away,
-	or use it.
+	Hotbar: six slots at the bottom, and your pockets at the end. You decide what goes where (owner,
+	Dec 19): drag something from your pockets onto a slot, or one slot onto another. A slot holds
+	  "Fists" (Client.Fists, not an item), "Keys" (your car's), "Gun:<id>" or "Good:<kind>".
+	New things find a free slot by themselves: weapons in 2 to 4, things you use in 5 and 6.
+	Saved by Server.Preferences. Press the number to take it out, put it away, or use it.
 ]]
 
 local Players = game:GetService("Players")
@@ -19,9 +20,10 @@ local UIKit = require(script.Parent.UIKit)
 
 local player = Players.LocalPlayer
 local make = UIKit.make
-local useItem = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UseItem")
-local WEAPONS, SLOTS, SIZE, BIG = 3, 6, 72, 82
-local FIRST = 2 -- the first weapon slot: 1 is your fists
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local useItem = Remotes:WaitForChild("UseItem")
+local SLOTS, SIZE, BIG = 6, 72, 82
+local HOME = { Fists = { 1 }, Gun = { 2, 3, 4, 6, 5 }, Good = { 5, 6 }, Keys = { 4, 6, 5 } } -- where a new thing looks for room
 
 task.spawn(function()
 	for _ = 1, 20 do
@@ -71,9 +73,12 @@ local name = UIKit.label("", UIKit.stage, {
 local nameEdge = make("UIStroke", { Color = Color3.new(), Transparency = 1 }, name)
 
 local context = make("InputContext", { Name = "Hotbar", Enabled = true }, ReplicatedStorage)
-local order = {} -- the tools, in the order you got them
-local handy = {} -- the two things you can use
+local layout = {} -- [slot] = what's in it (a key, see above)
+local have = {} -- [key] = { sort, tool or entry }: everything on you that could be in a slot
+local off = {} -- [key] = true: you took it off the bar yourself
 local slots = {}
+local started = os.clock()
+local Hotbar = {}
 
 local function humanoid()
 	local character = player.Character
@@ -93,39 +98,111 @@ local function driving()
 end
 
 -- Can this slot be used where you are? In a car: no fists, and only the guns that fit your seat.
-local function usable(index, tool)
-	if not player:GetAttribute("InCar") then
+local function usable(index)
+	local thing = have[layout[index]]
+	if not thing or not player:GetAttribute("InCar") then
 		return true
-	elseif index == 1 then
-		return false
-	elseif index < FIRST + WEAPONS then
-		return tool ~= nil and Weapons.inCar(tool:GetAttribute("Kind") or "", driving())
+	elseif thing.sort == "Gun" then
+		return Weapons.inCar(thing.tool:GetAttribute("Kind") or "", driving())
 	end
-	return true
+	return thing.sort ~= "Fists"
 end
 
 local function use(index)
-	local body = humanoid()
-	if not body or not usable(index, order[index - FIRST + 1]) then
+	local body, thing = humanoid(), have[layout[index]]
+	if not body or not thing or not usable(index) then
 		return
 	end
-	if index == 1 then
+	if thing.sort == "Fists" then
 		Fists.toggle()
-		return
-	end
-	if index >= FIRST + WEAPONS then
-		local entry = handy[index - FIRST - WEAPONS + 1]
-		if entry then
-			useItem:FireServer(entry.K)
+	elseif thing.sort == "Keys" then
+		Remotes.Keys:FireServer()
+	elseif thing.sort == "Good" then
+		if Items[thing.entry.K].Kind == "Machine" then
+			require(script.Parent.Placement).start(thing.entry.K)
+		else
+			useItem:FireServer(thing.entry.K)
 		end
+	elseif thing.tool.Parent == player.Character then
+		body:UnequipTools()
+	else
+		body:EquipTool(thing.tool)
+	end
+end
+
+local function save()
+	local list = {}
+	for i = 1, SLOTS do
+		list[i] = layout[i] or ""
+	end
+	Remotes.Bar:FireServer(table.concat(list, "|"))
+end
+Remotes:WaitForChild("Bar").OnClientEvent:Connect(function(text)
+	for i, key in text:split("|") do
+		if i <= SLOTS then
+			layout[i] = key ~= "" and key or nil
+		end
+	end
+end)
+
+local function find(key)
+	for i = 1, SLOTS do
+		if layout[i] == key then
+			return i
+		end
+	end
+	return nil
+end
+
+-- Somewhere for a new thing: a slot that's free, or one kept for something you don't have anymore.
+local function settle(key, sort, taken) -- taken = a slot that was just filled
+	for pass = 1, 2 do
+		for _, i in HOME[sort] do
+			if i ~= taken and (not layout[i] or pass == 2 and not have[layout[i]] and os.clock() - started > 12) then -- (your saved things are still arriving)
+				layout[i] = key
+				return
+			end
+		end
+	end
+end
+
+-- The slot under the pointer, or nil (Client.Pockets asks too).
+function Hotbar.slotAt(at)
+	for i, slot in slots do
+		local p, s = slot.button.AbsolutePosition, slot.button.AbsoluteSize
+		if bar.Visible and at.X >= p.X and at.X <= p.X + s.X and at.Y >= p.Y and at.Y <= p.Y + s.Y then
+			return i
+		end
+	end
+	return nil
+end
+
+-- What something in your pockets is called on the bar, or nil if it can't go there.
+function Hotbar.keyOf(info)
+	local def = Items[info.kind]
+	if info.what == "gun" or info.what == "keys" then
+		return info.key
+	elseif info.what == "goods" and def and (def.Use or def.Kind == "Machine") then
+		return "Good:" .. info.kind
+	end
+	return nil
+end
+
+-- Puts it in that slot. What was there goes where it came from, or finds another place.
+function Hotbar.put(key, index)
+	local from, was = find(key), layout[index]
+	if from == index then
 		return
 	end
-	local tool = order[index - FIRST + 1]
-	if tool and tool.Parent == player.Character then
-		body:UnequipTools()
-	elseif tool then
-		body:EquipTool(tool)
+	off[key] = nil
+	layout[index] = key
+	if from then
+		layout[from] = was
+	elseif was and have[was] then
+		settle(was, have[was].sort, index)
+		off[was] = find(was) == nil or nil
 	end
+	save()
 end
 
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six }
@@ -165,12 +242,48 @@ end)
 local cycle = make("InputAction", { Name = "Next", Type = Enum.InputActionType.Bool }, context)
 make("InputBinding", { KeyCode = Enum.KeyCode.ButtonR1 }, cycle)
 cycle.Pressed:Connect(function()
-	local held = player.Character and player.Character:FindFirstChildOfClass("Tool")
-	local at = held and table.find(order, held) or 0
-	if order[at + 1] then
-		use(at + FIRST)
-	elseif at > 0 then
-		use(at + FIRST - 1)
+	local held
+	for i = 1, SLOTS do
+		local thing = have[layout[i]]
+		if thing and thing.sort == "Gun" then
+			if thing.tool.Parent == player.Character then
+				held = i
+			elseif held then
+				use(i)
+				return
+			end
+		end
+	end
+	for i = 1, SLOTS do
+		local thing = have[layout[i]]
+		if thing and thing.sort == "Gun" then
+			use(held or i)
+			return
+		end
+	end
+end)
+
+-- dragging a slot: onto another one to swap them, into your open pockets to take it off the bar
+task.defer(function()
+	local Pockets = require(script.Parent.Pockets)
+	for index, slot in slots do
+		local info = { kind = nil }
+		Pockets.kit.drag(slot.button, info, function(at)
+			local key, to = info.held, Hotbar.slotAt(at)
+			if to and key then
+				Hotbar.put(key, to)
+			elseif key and key ~= "Fists" and Pockets.over(at) and find(key) then
+				layout[find(key)] = nil
+				off[key] = true
+				save()
+			end
+		end, function(at)
+			return Hotbar.slotAt(at) and "Put it here" or info.held ~= "Fists" and Pockets.over(at) and "Off the bar" or ""
+		end, function() -- when you press it: what's in it now
+			info.held = have[layout[index]] and layout[index]
+			info.kind = slot.kind
+			return info.held ~= nil
+		end)
 	end
 end)
 
@@ -187,55 +300,61 @@ end
 
 local lastHeld, shownAt = nil, 0
 local function refresh()
-	local found = {}
-	for _, container in { player:FindFirstChildOfClass("Backpack"), player.Character } do
-		for _, item in container:GetChildren() do
-			if item:IsA("Tool") then
-				found[item] = true
-				if not table.find(order, item) then
-					table.insert(order, item)
-				end
+	if not script.Parent then return end -- the player left: PlayerScripts are gone
+	table.clear(have)
+	local new = {} -- in order, so the first gun you got takes the first slot
+	local function add(key, sort, what)
+		if not have[key] then
+			have[key] = { sort = sort, tool = sort == "Gun" and what or nil, entry = sort == "Good" and what or nil }
+			if not off[key] and not find(key) then
+				table.insert(new, key)
 			end
 		end
 	end
-	for i = #order, 1, -1 do
-		if not found[order[i]] then
-			table.remove(order, i)
+	add("Fists", "Fists")
+	for _, container in { player:FindFirstChildOfClass("Backpack"), player.Character } do
+		for _, item in container:GetChildren() do
+			if item:IsA("Tool") and item:GetAttribute("WeaponId") then
+				add("Gun:" .. item:GetAttribute("WeaponId"), "Gun", item)
+			end
 		end
 	end
+	if player:GetAttribute("CarKeys") then
+		add("Keys", "Keys")
+	end
+	for _, entry in require(script.Parent.Pockets).goods do
+		local def = Items[entry.K]
+		local key = "Good:" .. entry.K
+		if def and (def.Use and not def.Use.Pockets or find(key)) then
+			add(key, "Good", entry)
+		end
+	end
+	for _, key in new do
+		settle(key, have[key].sort)
+	end
+
 	local inHand, mag, total = Guns.current()
 	local holding
-	do -- your fists
-		local slot, up = slots[1], Fists.up()
-		show(slot, "Fists")
-		slot.button.Size = up and UDim2.fromOffset(BIG, BIG) or UDim2.fromOffset(SIZE, SIZE)
-		slot.edge.Color, slot.edge.Thickness, slot.edge.Transparency = up and UIKit.HOT or UIKit.LINE, up and 2 or 1, up and 0 or 0.3
-		slot.number.TextColor3 = up and UIKit.HOT or UIKit.WHITE
-		slot.count.Text = ""
-		if up then
-			holding = "Fists"
-		end
-	end
-	for index = FIRST, FIRST + WEAPONS - 1 do
-		local slot, tool = slots[index], order[index - FIRST + 1]
-		local held = tool ~= nil and tool.Parent == player.Character
-		show(slot, tool and tool:GetAttribute("Kind"))
+	for index, slot in slots do
+		local thing = have[layout[index]]
+		local tool = thing and thing.tool
+		local held = tool ~= nil and tool.Parent == player.Character or thing ~= nil and thing.sort == "Fists" and Fists.up()
+		show(slot, thing and (tool and tool:GetAttribute("Kind") or thing.entry and thing.entry.K or thing.sort))
 		slot.button.Size = held and UDim2.fromOffset(BIG, BIG) or UDim2.fromOffset(SIZE, SIZE)
 		slot.edge.Color, slot.edge.Thickness, slot.edge.Transparency = held and UIKit.HOT or UIKit.LINE, held and 2 or 1, held and 0 or 0.3
 		slot.number.TextColor3 = held and UIKit.HOT or UIKit.WHITE
-		slot.count.Text = ""
+		slot.count.Text = thing and thing.entry and thing.entry.N > 1 and "x" .. thing.entry.N or ""
+		slot.count.TextColor3 = UIKit.WHITE
+		slot.dim.Visible = not usable(index) -- greyed out: can't use it from this seat
 		if held then
-			holding = tool
-			if tool:GetAttribute("IsGun") then
+			holding = tool or "Fists"
+			if tool and tool:GetAttribute("IsGun") then
 				local now = tool == inHand and mag or tool:GetAttribute("Mag") or 0
 				local spare = math.max((tool == inHand and total or tool:GetAttribute("Ammo") or 0) - now, 0)
 				slot.count.Text = ("Ammo: %d / %d"):format(now, spare)
 				slot.count.TextColor3 = now == 0 and UIKit.HOT or UIKit.WHITE
 			end
 		end
-	end
-	for index, slot in slots do -- greyed out: can't use it from this seat
-		slot.dim.Visible = not usable(index, order[index - FIRST + 1])
 	end
 	if holding ~= lastHeld then
 		lastHeld, shownAt = holding, os.clock()
@@ -245,20 +364,6 @@ local function refresh()
 	end
 	local gone = holding and math.clamp((os.clock() - shownAt - 1.6) / 0.5, 0, 1) or 1
 	name.TextTransparency, nameEdge.Transparency = gone, 0.5 + gone / 2
-
-	if not script.Parent then return end -- the player left: PlayerScripts are gone
-	table.clear(handy)
-	for _, entry in require(script.Parent.Pockets).goods do
-		local def = Items[entry.K]
-		if def and def.Use and not def.Use.Pockets and #handy < SLOTS - WEAPONS - 1 then
-			table.insert(handy, entry)
-		end
-	end
-	for i = 1, SLOTS - WEAPONS - 1 do
-		local slot, entry = slots[FIRST + WEAPONS - 1 + i], handy[i]
-		show(slot, entry and entry.K)
-		slot.count.Text = entry and entry.N > 1 and "x" .. entry.N or ""
-	end
 end
 
 local since = 0
@@ -272,4 +377,4 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
-return {}
+return Hotbar

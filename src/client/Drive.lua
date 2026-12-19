@@ -588,8 +588,8 @@ RunService.PreAnimation:Connect(function(dt)
 			if glow then
 				local night = root:FindFirstChild("Lamp") and root.Lamp.SpotLight.Enabled
 				glow.Enabled = running and (night or car.braking) or false
-				glow.Brightness = car.braking and 3.2 or 0.7
-				glow.Range = car.braking and 11 or 7
+				glow.Brightness = car.braking and (night and 0.9 or 0.5) or 0.35 -- (a glow on the bumper, not a red street: owner, Dec 19)
+				glow.Range = car.braking and 6 or 5
 			end
 		end
 	end

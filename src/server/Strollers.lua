@@ -1,17 +1,20 @@
 --[[
-	Strollers: people out on the sidewalks of the districts that have no residents of their own yet
-	(Barrio Ceniza, the Industrial Belt: Hoods.DISTRICTS). Nobody here remembers you, the way The Flats' residents do
-	(Server.Residents): they walk corner to corner, stop for a while, go into the shops on their
-	streets, and run from gunfire like everybody else (People.danger). They only have bodies while
-	a player is in or near the district, so an empty barrio costs nothing.
+	Strollers: people out on the sidewalks of the districts outside The Flats (Hoods.DISTRICTS, the port).
+	Each is somebody (Residents.visitor, Lives.Districts): a name, a voice, things to say about where they
+	live. You can talk to them, they react to you, and they remember you until you leave the city. They walk
+	corner to corner, stop on their phone or to talk to each other, go into the shops on their streets, and
+	run from gunfire like everybody else (People.danger). They only have bodies while a player is in or
+	near the district, so an empty barrio costs nothing.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Hoods = require(ReplicatedStorage.Shared.Hoods)
+local Lives = require(script.Parent.Lives)
 local Looks = require(script.Parent.Looks)
 local People = require(script.Parent.People)
+local Residents = require(script.Parent.Residents)
 
 local Strollers = {}
 
@@ -136,27 +139,68 @@ local function onward(d, from) -- a corner a short walk away
 	return corner + Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
 end
 
+-- Standing around for a bit: on their phone, arms crossed, or talking to whoever's next to them.
+local STAND = { "Phone", "Phone", "Arms", "Watch" }
+local function stand(d, person, seconds)
+	local act = rng:NextNumber() < 0.75 and STAND[rng:NextInteger(1, #STAND)] or nil
+	person.idle = true
+	person.model:SetAttribute("Act", act)
+	local ends = os.clock() + seconds
+	while person:alive() and not person.leaving and (os.clock() < ends or person.held) do
+		if person.life and not person.held then
+			for _, other in d.walking do
+				if other ~= person and other.life and other:alive() and (other.root.Position - person.root.Position).Magnitude < 8 and (other.idle or rng:NextNumber() < 0.3) and Residents.small(person.life, other.life) then
+					person.model:SetAttribute("Act", nil)
+					other.pause = os.clock() + 7 -- the other one stops for it
+					ends = math.max(ends, os.clock() + 7)
+					break
+				end
+			end
+		end
+		task.wait(0.5)
+	end
+	person.idle = nil
+	if person:alive() then
+		person.model:SetAttribute("Act", nil)
+	end
+end
+
 local function live(d, person)
 	person.corners = d.corners -- where they run to (Person:flee)
 	while person:alive() and not person.leaving do
+		if person.held or (person.pause or 0) > os.clock() then -- somebody's talking to them
+			task.wait(0.4)
+			continue
+		end
 		if rng:NextNumber() < 0.22 then -- a stop at one of the shops on their streets
 			local inside, counter = People.places(person.root.Position)
 			if inside and ((inside - person.root.Position) * FLAT).Magnitude < 260 then
 				if person:go(inside) and not person.leaving then
 					person:face(counter)
-					task.wait(rng:NextNumber(10, 26))
+					stand(d, person, rng:NextNumber(10, 26))
 				end
 			end
 		end
 		if person.leaving or not person:alive() then
 			break
 		end
-		if person:go(onward(d, person.root.Position)) and rng:NextNumber() < 0.5 then
-			task.wait(rng:NextNumber(2, 10)) -- stands there a moment
+		if person:go(onward(d, person.root.Position)) and rng:NextNumber() < 0.6 then
+			stand(d, person, rng:NextNumber(5, 18))
 		else
 			task.wait(0.5)
 		end
 	end
+end
+
+-- Somebody from here who isn't out already, or nil.
+local function somebody(d)
+	local free = {}
+	for _, life in d.lives do
+		if not life.body and os.clock() > life.away then
+			table.insert(free, life)
+		end
+	end
+	return free[rng:NextInteger(1, math.max(#free, 1))]
 end
 
 local function tick(d)
@@ -175,7 +219,16 @@ local function tick(d)
 	if #d.walking < (d.many or HOW_MANY) and #d.corners > 0 then
 		-- somewhere nobody's looking, so they don't pop out of the air
 		local at = People.hiddenCorner(d.corners[rng:NextInteger(1, #d.corners)], 0, 400, d.corners)
-		local person = People.make(at + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)), d.who and bodyFor(d.who))
+		local life = somebody(d)
+		if life and not d.who and not life.template then -- made once, so they always look the same
+			local ok, model = pcall(Looks.npc, nil, life.seed, false, life.looks)
+			life.template = ok and model or nil
+		end
+		local person = People.make(at + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)), d.who and bodyFor(d.who) or life and life.template)
+		if life then
+			person.pace = life.pace
+			Residents.arrive(life, person)
+		end
 		table.insert(d.walking, person)
 		task.spawn(live, d, person)
 	end
@@ -199,15 +252,39 @@ function Strollers.count(name) -- for tests
 	return 0
 end
 
+local function livesOf(name, men) -- men = their bodies are all the same kind of man (a Looks kind)
+	local list = {}
+	local d = Lives.Districts[name]
+	for n = 1, d and #d.him + (men and 0 or #d.her) or 0 do
+		table.insert(list, Residents.visitor(name, n))
+	end
+	return list
+end
+
 function Strollers.init()
 	for _, district in Hoods.DISTRICTS do
 		local b = district.Box
 		-- a district whose streets curve gives its own spots (Cresta Heights)
-		table.insert(districts, { name = district.Name, box = b, corners = district.Corners or cornersOf(district.Name), walking = {}, who = district.Who, many = district.Many })
+		table.insert(districts, { name = district.Name, box = b, corners = district.Corners or cornersOf(district.Name), walking = {}, who = district.Who, many = district.Many, lives = livesOf(district.Name, district.Who) })
 	end
 	for _, place in Strollers.PLACES do
-		table.insert(districts, { name = place.name, box = place.box, corners = place.corners, walking = {}, who = place.who, many = place.many })
+		table.insert(districts, { name = place.name, box = place.box, corners = place.corners, walking = {}, who = place.who, many = place.many, lives = livesOf(place.name, place.who) })
 	end
+	task.spawn(function() -- what they do about the players around them
+		while true do
+			task.wait(0.5)
+			for _, d in districts do
+				for _, person in d.walking do
+					if person.life and person:alive() and not person.leaving then
+						local ok, err = pcall(Residents.notice, person.life, person)
+						if not ok then
+							warn("Strollers:", err)
+						end
+					end
+				end
+			end
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(1.5)

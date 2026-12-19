@@ -542,6 +542,29 @@ local function add(model)
 				engine(car)
 			end)
 		end
+		model:GetAttributeChangedSignal("Chirp"):Connect(function() -- the owner's keys: the corners blink orange twice
+			local lights = {}
+			for _, x in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					local spot = Instance.new("Attachment")
+					spot.Position = Vector3.new(x * def.Low[1] * 0.42, def.Low[2] * 0.1, z * (def.Low[3] / 2 + 0.3))
+					spot.Parent = root
+					local glow = Instance.new("PointLight")
+					glow.Color, glow.Range, glow.Brightness = Color3.fromRGB(255, 150, 40), 7, 2.2
+					glow.Parent = spot
+					table.insert(lights, glow)
+				end
+			end
+			for i = 1, 4 do
+				for _, glow in lights do
+					glow.Enabled = i % 2 == 1
+				end
+				task.wait(0.16)
+			end
+			for _, glow in lights do
+				glow.Parent:Destroy()
+			end
+		end)
 		model:GetAttributeChangedSignal("Siren"):Connect(function()
 			bar(car)
 		end)

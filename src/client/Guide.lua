@@ -9,42 +9,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
-local REACH = require(ReplicatedStorage.Shared:WaitForChild("Hoods")).REACH
+local Ways = require(ReplicatedStorage.Shared:WaitForChild("Ways"))
 
 local player = Players.LocalPlayer
-local ROADS = { -210, -70, 70, 210 } -- the middle of every street, both ways
-local EDGE = 400 -- further out than this there's no street to follow
-local EAST = 380 -- the streets that cross Palmera go on to the freeway
 
-local Guide = { waypoints = {}, position = Vector3.zero }
+local Guide = { waypoints = {}, position = Vector3.zero, PINNED = "Pinned" }
 local changed = Instance.new("BindableEvent")
 Guide.changed = changed.Event
 
+local LONG = 900
 local order = 0 -- whatever was set last is where you're going
 local waypoints = Guide.waypoints -- [label] = { position, order, stay }
-
--- Where you're going right now: { Position, Label } or nil.
-function Guide.goal()
-	local best, bestLabel
-	for label, waypoint in waypoints do
-		if not best or waypoint.order > best.order then
-			best, bestLabel = waypoint, label
-		end
-	end
-	return best and { Position = best.position, Label = bestLabel } or nil
-end
-
--- The newest one that gets a light in the sky: a job you took, your first day (Server.Primer), or
--- somebody you asked "where you at?" (stay = "light").
-function Guide.headed()
-	local best
-	for _, waypoint in waypoints do
-		if (waypoint.stay or waypoint.light) and (not best or waypoint.order > best.order) then
-			best = waypoint
-		end
-	end
-	return best
-end
 
 function Guide.clear(label)
 	if waypoints[label] then
@@ -64,6 +39,9 @@ function Guide.waypoint(position, label, seconds, stay)
 	order += 1
 	local entry = { position = position, order = order, stay = stay == true, light = stay == "light" }
 	waypoints[label] = entry
+	if entry.light and type(seconds) == "number" then
+		seconds = math.max(seconds, LONG) -- (a place you're walking to doesn't vanish on the way; the server takes it off if it's over)
+	end
 	if type(seconds) == "number" then
 		task.delay(seconds, function()
 			if waypoints[label] == entry then
@@ -75,86 +53,80 @@ function Guide.waypoint(position, label, seconds, stay)
 end
 ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Waypoint").OnClientEvent:Connect(Guide.waypoint)
 
--- The way there: along the streets -----------------------------------------------------------
-local function flat(v)
-	return Vector2.new(v.X, v.Z)
+-- The way there ------------------------------------------------------------------------------
+-- The place you pinned wins, then what you said yes to, then whatever was marked last.
+-- Returns its mark ({ position, order, name }) and its label, or nil.
+function Guide.target()
+	local pin = waypoints[Guide.PINNED]
+	if pin then
+		return pin, Guide.PINNED
+	end
+	local best, bestLabel
+	for label, waypoint in waypoints do
+		local strong, bestStrong = waypoint.stay or waypoint.light, best and (best.stay or best.light)
+		if not best or strong and not bestStrong or (not strong) == (not bestStrong) and waypoint.order > best.order then
+			best, bestLabel = waypoint, label
+		end
+	end
+	return best, bestLabel
 end
 
-local function near(p) -- the two closest places you could step onto a street
-	local found = {}
-	for _, road in ROADS do
-		table.insert(found, { at = Vector2.new(road, math.clamp(p.Y, REACH.North, REACH.South)) })
-		table.insert(found, { at = Vector2.new(math.clamp(p.X, REACH.West, EAST), road) })
-	end
-	table.sort(found, function(a, b)
-		return (a.at - p).Magnitude < (b.at - p).Magnitude
-	end)
-	return { found[1], found[2] }
+function Guide.driving()
+	return player:GetAttribute("InCar") and true or false
 end
 
-local nodes = {}
-for _, x in ROADS do
-	for _, z in ROADS do
-		table.insert(nodes, { at = Vector2.new(x, z) })
+-- Guide.way is the way there right now, as points (x, z), starting where you are. It's worked out again
+-- when the target changes, when you get in or out of a car and when you leave it; until then the part
+-- you already did just falls away. Guide.left = how many studs of road are left.
+Guide.way, Guide.left = nil, 0
+local full, fullFor, fullDriving, leg -- the whole route, what it goes to, and which piece of it you're on
+local lastTry = 0
+local function follow()
+	local target = Guide.target()
+	if not target then
+		Guide.way, Guide.full, full, fullFor = nil, nil, nil, nil
+		return
 	end
-end
-
--- Returns a list of Vector2 (x, z), or nil when there are no streets between here and there.
-function Guide.route(from, to)
-	local a, b = flat(from), flat(to)
-	if math.max(math.abs(a.X), math.abs(a.Y), math.abs(b.X), math.abs(b.Y)) > EDGE then
-		return nil
-	end
-	if (a - b).Magnitude < 45 then
-		return { a, b }
-	end
-	local points = { { at = a }, { at = b } }
-	local ons, offs = near(a), near(b)
-	for _, set in { ons, offs, nodes } do
-		for _, point in set do
-			table.insert(points, point)
-		end
-	end
-	local function joined(i, j)
-		if i == 1 or j == 1 then
-			return table.find(ons, points[i == 1 and j or i]) and 1.35
-		elseif i == 2 or j == 2 then
-			return table.find(offs, points[i == 2 and j or i]) and 1.35
-		end
-		local p, q = points[i].at, points[j].at -- both on the same street
-		return (math.abs(p.X - q.X) < 0.1 and table.find(ROADS, math.round(p.X)) or math.abs(p.Y - q.Y) < 0.1 and table.find(ROADS, math.round(p.Y))) and 1
-	end
-	local cost, before, done = { [1] = 0 }, {}, {}
-	while true do
-		local i
-		for index, value in cost do
-			if not done[index] and (not i or value < cost[i]) then
-				i = index
-			end
-		end
-		if not i or i == 2 then
-			break
-		end
-		done[i] = true
-		for j = 1, #points do
-			local by = not done[j] and joined(i, j)
-			if by then
-				local total = cost[i] + (points[i].at - points[j].at).Magnitude * by
-				if not cost[j] or total < cost[j] then
-					cost[j], before[j] = total, i
-				end
+	local me = Vector2.new(Guide.position.X, Guide.position.Z)
+	local driving = Guide.driving()
+	local off, at, best = math.huge, nil, nil
+	if full and fullFor == target and fullDriving == driving then
+		for i = math.max(leg - 1, 1), math.min(leg + 3, #full - 1) do
+			local a, b = full[i], full[i + 1]
+			local d = b - a
+			local t = d.Magnitude > 0.1 and math.clamp((me - a):Dot(d) / d:Dot(d), 0, 1) or 1
+			local far = (a + d * t - me).Magnitude
+			if far < off - 0.5 then
+				off, at, best = far, a + d * t, i
 			end
 		end
 	end
-	if not cost[2] then
-		return { a, b }
+	if off > (driving and 45 or 34) and os.clock() - lastTry > (off < 1e6 and 1 or 0) then
+		lastTry = os.clock()
+		full, fullFor, fullDriving, leg = Ways.route(Guide.position, target.position, driving), target, driving, 1
+		at, best = me, 1
 	end
-	local path, i = {}, 2
-	while i do
-		table.insert(path, 1, points[i].at)
-		i = before[i]
+	if not best then
+		return
 	end
-	return path
+	leg = best
+	Guide.full, Guide.leg = full, leg
+	local way = { me }
+	if (at - me).Magnitude > 2 then
+		table.insert(way, at)
+	end
+	for i = best + 1, #full do
+		table.insert(way, full[i])
+	end
+	Guide.way, Guide.left = way, Ways.length(way)
+end
+
+-- Your own pin: somewhere on the map, with the name of the place if it was one. nil takes it off.
+function Guide.pin(position, name)
+	Guide.waypoint(position, Guide.PINNED)
+	if waypoints[Guide.PINNED] then
+		waypoints[Guide.PINNED].name = name
+	end
 end
 
 -- Where you are on the map (it stays at the door while you're inside somewhere).
@@ -171,6 +143,16 @@ RunService.Heartbeat:Connect(function()
 			Guide.clear(label)
 		end
 	end
+end)
+
+task.spawn(function()
+	while true do
+		follow()
+		task.wait(0.15)
+	end
+end)
+changed.Event:Connect(function()
+	follow()
 end)
 
 return Guide

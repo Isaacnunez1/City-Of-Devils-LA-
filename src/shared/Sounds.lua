@@ -113,6 +113,7 @@ return {
 	TrunkOpen = { Ids = { 9112981962, 9112982080 }, Vol = 0.8, Reach = 70, Region = { 0, 2.2 } },
 	Pry = { Ids = { 9113634065, 9113634061 }, Vol = 0.5, Reach = 70, Speed = { 0.6, 0.75 } },
 	Horn = { Ids = { 9113018513, 9113018507 }, Vol = 0.9, Reach = 260 },
+	Chirp = { Ids = { 9113018513 }, Vol = 0.35, Reach = 130, Speed = { 1.3, 1.32 }, Region = { 0.02, 0.14 } }, -- your keys (Server.Cars)
 	TruckHorn = { Ids = { 9114075424 }, Vol = 0.8, Reach = 360, Region = { 0, 1.6 } },
 	CarHit = { Ids = { 9113481220 }, Vol = 1.8, Reach = 140, Speed = { 0.8, 0.95 }, Region = { 0, 0.6 } },
 	Crunch = { Ids = { 9116546326, 9116546593, 9116547037 }, Vol = 0.9, Reach = 240, Speed = { 1.05, 1.25 }, Region = { 0, 2.4 } },

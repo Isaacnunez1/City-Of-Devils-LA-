@@ -288,11 +288,15 @@ local function enter(step, name)
 	gun.step, gun.stepName, gun.stepAt, gun.seen = step, name, os.clock(), -1
 end
 
+local function after() -- how many rounds the next magazine has (Server.Inventory says)
+	return math.min(gun.tool:GetAttribute("Next") or gun.total, gun.item.Mag)
+end
+
 local function reload()
 	if not gun or gun.look.Melee or gun.step or gun.leaving or up < 0.95 or os.clock() - gun.firedAt < gun.look.Cycle.Seconds * 0.8 then
 		return
 	end
-	if gun.mag >= gun.item.Mag or gun.total <= gun.mag then
+	if gun.mag >= gun.item.Mag or gun.total <= gun.mag or not gun.look.Reload.Each and after() <= gun.mag then
 		return
 	end
 	gun.wasEmpty = gun.mag == 0
@@ -317,7 +321,7 @@ local function advance(now)
 		Motion.events(step.WhenEmpty, gun.seen, t, act)
 	end
 	if step.LoadAt and gun.stepName == "Only" and gun.seen < step.LoadAt and t >= step.LoadAt then
-		gun.loaded = math.min(gun.total, gun.item.Mag)
+		gun.loaded = after()
 	end
 	if step.Release and t >= step.Release then
 		gun.open = false
@@ -326,7 +330,7 @@ local function advance(now)
 	if t >= step.Seconds then
 		local steps = gun.look.Reload
 		if gun.stepName == "Only" then
-			gun.mag, gun.step, gun.open = math.min(gun.total, gun.item.Mag), nil, false
+			gun.mag, gun.step, gun.open = gun.loaded or after(), nil, false
 		elseif gun.stepName == "Finish" then
 			gun.step, gun.open = nil, false
 		elseif gun.mag < gun.item.Mag and gun.total > gun.mag then

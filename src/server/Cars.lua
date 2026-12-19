@@ -850,6 +850,7 @@ local function spawnCar(player, record, cf)
 	CollectionService:AddTag(model, "Car")
 	if player then
 		out[player] = car
+		player:SetAttribute("CarKeys", true)
 		Data.get(player).CarOut = record.Id
 	end
 	Cars.gauge(car)
@@ -1205,6 +1206,7 @@ local function buy(player, kind, tint)
 	end
 	local record = { Id = HttpService:GenerateGUID(false), Kind = kind, Tint = tint, Trunk = { Items = {}, Cash = 0, Guns = {} } }
 	table.insert(data.Cars, record)
+	player:SetAttribute("CarKeys", true)
 	if old then
 		remove(old)
 	end
@@ -1278,6 +1280,7 @@ local function talk(player)
 			remove(car)
 		end
 		table.remove(data.Cars, index)
+		player:SetAttribute("CarKeys", #data.Cars > 0 or nil)
 		if data.CarOut == record.Id then
 			data.CarOut = nil
 		end
@@ -1814,6 +1817,23 @@ function Cars.init()
 		end
 	end)
 
+	-- the car keys (Client.Hotbar): close by it chirps and flashes; from further off you get the way there
+	Security.on(Remotes.Keys, { rate = 2, burst = 4, types = {} }, function(player)
+		local car, root = out[player], player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root or riding[player] then
+			return
+		elseif not car or not car.root.Parent then
+			Remotes.notify(player, "Your car isn't out on the street. Open Garage on your phone.")
+			return
+		end
+		if (car.root.Position - root.Position).Magnitude < 130 then
+			car.model:SetAttribute("Chirp", (car.model:GetAttribute("Chirp") or 0) + 1)
+			Remotes.WorldSound:FireAllClients("Chirp", car.root.Position)
+		else
+			Remotes.Waypoint:FireClient(player, car.root.Position, "Pinned")
+			Remotes.notify(player, "Too far to hear it. Follow the blue line to your car.")
+		end
+	end)
 	Security.on(Remotes.Radio, { rate = 4, burst = 6, types = { "number" } }, function(player, station) -- Client.Radio
 		local ride = riding[player]
 		local count = #require(ReplicatedStorage.Shared.Radio).Stations

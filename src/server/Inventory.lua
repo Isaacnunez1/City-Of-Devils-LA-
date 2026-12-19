@@ -64,6 +64,9 @@ local function settle(data)
 	end
 	if data.Bag then
 		data.Bag.D = math.clamp(data.Bag.D or 0, 0, data.Bag.C)
+		if data.Cash + data.Bag.C <= POCKET then -- it all fits in your pockets: no need for the bag
+			data.Cash, data.Dirty, data.Bag = data.Cash + data.Bag.C, data.Dirty + data.Bag.D, nil
+		end
 	end
 	return not had and bagOf(data) ~= nil
 end
@@ -178,6 +181,7 @@ function Inventory.holdBag(player, entry, reason)
 	end
 	data.Bag = { C = math.floor(entry.C), D = math.min(math.floor(entry.D or 0), math.floor(entry.C)) }
 	Data.ledger(player, data.Bag.C, reason)
+	settle(data)
 	Inventory.refresh(player)
 	return true
 end
@@ -475,6 +479,7 @@ function Inventory.sendGoods(player)
 		for _, fn in goodsHooks do
 			task.spawn(fn, player, data.Goods)
 		end
+		Inventory.showRounds(player)
 		Remotes.Goods:FireClient(player, data.Goods)
 		weigh(player)
 		Inventory.showCrate(player)
@@ -540,14 +545,72 @@ local function loaded(record)
 	return record.Mag
 end
 
-local function show(tool, record)
-	tool:SetAttribute("Ammo", record.Ammo)
+-- Magazines (Items, MagFor): what's in your pockets for this gun. A duty gun has no magazines of its own:
+-- its spare rounds are just counted (record.Ammo). Everybody else's record.Ammo is what's in the gun.
+local function fullest(data, record) -- the magazine with the most in it
+	local best
+	for _, entry in data and data.Goods or {} do
+		if entry.K == "Mag" .. record.Kind and (entry.Q or 0) > 0 and (not best or entry.Q > best.Q) then
+			best = entry
+		end
+	end
+	return best
+end
+
+local function rounds(data, record) -- in the gun and in your pockets
+	local total = record.Ammo
+	if not Inventory.isDuty(record) then
+		for _, entry in data and data.Goods or {} do
+			if entry.K == "Mag" .. record.Kind then
+				total += (entry.Q or 0) * entry.N
+			end
+		end
+	end
+	return total
+end
+function Inventory.rounds(player, record)
+	return rounds(Data.get(player), record)
+end
+
+local function show(tool, record, data)
 	tool:SetAttribute("Mag", loaded(record))
+	tool:SetAttribute("Ammo", rounds(data, record)) -- all you have for it
+	local best = fullest(data, record)
+	tool:SetAttribute("Next", Inventory.isDuty(record) and math.min(record.Ammo, Items[record.Kind].Mag) or best and best.Q or 0) -- what a reload puts in
+end
+
+-- Rounds that aren't in the gun (a save from before magazines, the spare one it was sold with) go in magazines.
+local function unpack(data)
+	local moved = false
+	for _, record in data.Weapons do
+		local def = Items["Mag" .. record.Kind]
+		local extra = record.Ammo - loaded(record)
+		if def and extra > 0 and not Inventory.isDuty(record) then
+			record.Ammo = record.Mag
+			Goods.add(data.Goods, "Mag" .. record.Kind, extra // def.Rounds, def.Rounds)
+			if extra % def.Rounds > 0 then
+				Goods.add(data.Goods, "Mag" .. record.Kind, 1, extra % def.Rounds)
+			end
+			moved = true
+		end
+	end
+	return moved
+end
+
+-- The counts on the guns, after something in your pockets changed.
+function Inventory.showRounds(player)
+	local data = Data.get(player)
+	for _, record in data and data.Weapons or {} do
+		local tool = findTool(player, record.Id)
+		if tool then
+			show(tool, record, data)
+		end
+	end
 end
 
 local TOOL_SCALE = Weapons.TOOL_SCALE -- the first-person models are drawn about twice life size
 
-local function makeTool(record)
+local function makeTool(record, data)
 	local def = Items[record.Kind]
 	local tool = Instance.new("Tool")
 	tool.Name = Inventory.isDuty(record) and def.Duty or def.Name
@@ -556,7 +619,7 @@ local function makeTool(record)
 	tool:SetAttribute("IsWeapon", true)
 	tool:SetAttribute("IsGun", not def.Melee) -- what the police mean by a gun
 	tool:SetAttribute("Kind", record.Kind)
-	show(tool, record)
+	show(tool, record, data)
 
 	local look = Weapons[record.Kind]
 	local models = ReplicatedStorage:WaitForChild("GunModels"):WaitForChild(record.Kind)
@@ -598,15 +661,18 @@ function Inventory.syncTools(player)
 	if not data or not backpack then
 		return
 	end
+	if unpack(data) then
+		Inventory.sendGoods(player)
+	end
 	Inventory.weigh(player)
 	local wanted = {}
 	for _, record in data.Weapons do
 		wanted[record.Id] = true
 		local tool = findTool(player, record.Id)
 		if tool then
-			show(tool, record)
+			show(tool, record, data)
 		else
-			makeTool(record).Parent = backpack
+			makeTool(record, data).Parent = backpack
 		end
 	end
 	for _, container in containers(player) do
@@ -680,34 +746,52 @@ function Inventory.useRound(player, id)
 	record.Ammo -= 1
 	local tool = findTool(player, id)
 	if tool then
-		show(tool, record)
+		show(tool, record, Data.get(player))
 	end
 	return true
 end
 
--- A full magazine, if you have the rounds. count = only that many (one shell at a time).
-function Inventory.reload(player, id, count)
-	local record = Inventory.findWeapon(player, id)
-	if not record then
-		return
+-- Is there anything to put in it? (a magazine with more in it than the one in the gun, or one more shell)
+function Inventory.canReload(player, record)
+	local def, now = Items[record.Kind], loaded(record)
+	if now >= def.Mag then
+		return false
+	elseif Inventory.isDuty(record) then
+		return record.Ammo > now
 	end
-	record.Mag = math.min(record.Ammo, Items[record.Kind].Mag, count and loaded(record) + count or math.huge)
-	local tool = findTool(player, id)
-	if tool then
-		show(tool, record)
-	end
+	local best = fullest(Data.get(player), record)
+	return best ~= nil and (Weapons[record.Kind].Reload.Each ~= nil or best.Q > now)
 end
 
-function Inventory.setAmmo(player, id, ammo)
+-- Swaps the magazine for the fullest one you have; the old one goes back in your pockets if there's
+-- anything left in it. count = only that many rounds (a shell at a time, out of the box).
+function Inventory.reload(player, id, count)
 	local record = Inventory.findWeapon(player, id)
-	if not record then
+	local data = Data.get(player)
+	if not record or not Inventory.canReload(player, record) then
 		return
 	end
-	record.Ammo = math.clamp(math.floor(ammo), 0, Items[record.Kind].MaxAmmo)
-	local tool = findTool(player, id)
-	if tool then
-		show(tool, record)
+	local kind, now = "Mag" .. record.Kind, loaded(record)
+	if Inventory.isDuty(record) then
+		record.Mag = math.min(record.Ammo, Items[record.Kind].Mag, count and now + count or math.huge)
+	elseif count then
+		local box = fullest(data, record)
+		local n = math.min(count, box.Q, Items[record.Kind].Mag - now)
+		local left = box.Q - n
+		Goods.take(data.Goods, Goods.key(box), 1)
+		if left > 0 then
+			Goods.add(data.Goods, kind, 1, left)
+		end
+		record.Mag, record.Ammo = now + n, now + n
+	else
+		local best = fullest(data, record).Q
+		Goods.take(data.Goods, kind .. "|" .. best, 1)
+		if now > 0 then
+			Goods.add(data.Goods, kind, 1, now)
+		end
+		record.Mag, record.Ammo = best, best
 	end
+	Inventory.sendGoods(player) -- (the counts on the gun too)
 end
 
 -- A duty pistol belongs to the police: it never ends up on a body or in a save for long.

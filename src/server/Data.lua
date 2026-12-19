@@ -48,6 +48,7 @@ local function defaults()
 		-- Homes = { { Address, Size, Left, Late, Machines, Boxes }, ... } every place you rent (old saves had one data.Home: Property moves it in)
 		Ledger = {},
 		Settings = {}, -- { Graphics, Shake, Bob, Fov, Volume }: how they like the game to look
+		-- Bar = "Fists|Gun:...|Good:Water|...": what's in each slot of the item bar (Preferences)
 		Known = {}, -- { [neighbor] = { L, F, M } }: what people think of you (Residents)
 		-- Closet = { Own = { [thread] = true }, Wear = { [slot] = thread } }, filled in by Looks
 	}

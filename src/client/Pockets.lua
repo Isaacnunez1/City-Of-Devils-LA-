@@ -98,13 +98,14 @@ local function mine()
 				local def = Items[kind]
 				local melee = def and def.Melee
 				table.insert(list, { key = "Gun:" .. id, kind = kind, name = def and def.Name or kind, what = "gun", duty = tostring(id):find("^duty%-") ~= nil,
-					tag = not melee and tostring(tool:GetAttribute("Ammo") or 0) .. " rds" or nil, pounds = def and def.Weight, note = def and def.Note })
+					tag = not melee and tostring(tool:GetAttribute("Mag") or 0) .. " rds" or nil, pounds = def and def.Weight, note = def and def.Note })
 			end
 		end
 	end
 	for _, entry in Pockets.goods do
 		local def = Items[entry.K]
-		table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = entry.Q,
+		local mag = def and def.MagFor ~= nil
+		table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = not mag and entry.Q or nil, badge = mag and entry.Q .. " rds" or nil,
 			what = "goods", entry = entry, pounds = def and def.Weight, note = def and def.Note })
 	end
 	return list
@@ -124,10 +125,13 @@ local function tile(grid, order, info, selected)
 			FontFace = UIKit.BOLD, TextSize = 15, TextWrapped = false,
 		})
 	end
+	if info.badge then
+		UIKit.label(info.badge, well, { Size = UDim2.new(1, -8, 0, 14), Position = UDim2.fromOffset(5, 2), TextSize = 11, FontFace = UIKit.BOLD, TextColor3 = UIKit.HOT, TextWrapped = false })
+	end
 	if info.tag then
 		UIKit.label(info.tag, well, {
 			Size = UDim2.fromOffset(70, 18), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -2), TextXAlignment = Enum.TextXAlignment.Right,
-			FontFace = UIKit.BOLD, TextSize = 14, TextWrapped = false, TextColor3 = (info.what == "cash" or info.what == "bag") and UIKit.MONEY or UIKit.WHITE,
+			FontFace = UIKit.BOLD, TextSize = 14, TextWrapped = false, TextColor3 = info.tagColor or (info.what == "cash" or info.what == "bag") and UIKit.MONEY or UIKit.WHITE,
 		})
 	end
 	if info.octane then
@@ -172,14 +176,14 @@ local ghost = UIKit.round(make("Frame", {
 }, UIKit.gui), 8)
 make("UIStroke", { Color = UIKit.HOT, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ghost)
 local ghostHint = UIKit.label("", ghost, {
-	Size = UDim2.fromOffset(160, 18), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), TextXAlignment = Enum.TextXAlignment.Center,
+	Size = UDim2.fromOffset(160, 18), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -5), TextXAlignment = Enum.TextXAlignment.Center,
 	FontFace = UIKit.BOLD, TextSize = 14, TextWrapped = false, ZIndex = 51,
 })
 make("UIStroke", { Color = WELL, Thickness = 1.5 }, ghostHint)
 
-local function startDrag(button, info, onDrop, hint)
+local function startDrag(button, info, onDrop, hint, ready) -- ready() -> false: nothing there to drag (Client.Hotbar)
 	button.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch or ready and not ready() then
 			return
 		end
 		drag = { info = info, start = input.Position, button = button, onDrop = onDrop, hint = hint, moving = false, input = input }
@@ -236,6 +240,9 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
+-- For the window where you buy things (Client.Counter).
+Pockets.kit = { tile = tile, grid = grid, drag = startDrag, inside = inside, mine = mine, bar = bar, setWeight = setWeight, empty = empty }
+
 -- Pockets window ----------------------------------------------------------------------
 local WIDE, TALL = 660, 450
 local frame = UIKit.round(make("Frame", {
@@ -245,6 +252,21 @@ local frame = UIKit.round(make("Frame", {
 make("UIStroke", { Color = Color3.fromRGB(58, 59, 62), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
 UIKit.fitted(frame, WIDE, TALL, 330)
 UIKit.screen(frame)
+function Pockets.over(at) -- is that on the open pockets window?
+	return frame.Visible and inside(frame, at)
+end
+-- a small screen: move up as far as it goes, so the item bar under it can be dragged to
+local function lift()
+	local hotbar = UIKit.stage:FindFirstChild("Hotbar")
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	if hotbar then
+		local under = frame.AbsolutePosition.Y + frame.AbsoluteSize.Y + 8 - hotbar.AbsolutePosition.Y
+		local room = frame.AbsolutePosition.Y - UIKit.gui.AbsolutePosition.Y - 4
+		if under > 0 and room > 0 then
+			frame.Position = UDim2.new(0.5, 0, 0.5, -math.min(under, room))
+		end
+	end
+end
 
 UIKit.icon("pockets", frame, { Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(16, 12), ImageColor3 = UIKit.HOT })
 UIKit.label("POCKETS", frame, { Size = UDim2.fromOffset(160, 30), Position = UDim2.fromOffset(54, 12), FontFace = UIKit.BOLD, TextSize = 22, TextWrapped = false })
@@ -283,7 +305,7 @@ local detailName = UIKit.label("", detail, { Size = UDim2.new(1, -20, 0, 40), Po
 local detailNote = UIKit.label("", detail, { Size = UDim2.new(1, -20, 0, 66), Position = UDim2.fromOffset(10, 170), TextSize = 13, TextColor3 = UIKit.GREY, TextYAlignment = Enum.TextYAlignment.Top })
 local buttons = make("Frame", { Size = UDim2.new(1, -16, 0, 96), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), BackgroundTransparency = 1 }, detail)
 make("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 30), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom }, buttons)
-local hintText = UIKit.label("Tap something to use it or set it up. Drag it out of this window to drop it.", detail, {
+local hintText = UIKit.label("Drag something onto the bar below to pick its number. Drag it out of this window to drop it.", detail, {
 	Size = UDim2.new(1, -20, 0, 54), Position = UDim2.fromOffset(10, 130), TextSize = 13, TextColor3 = UIKit.GREY, Visible = false,
 })
 UIKit.onSmall(function(small) -- on a phone the words take the picture's place (it's on the tile already)
@@ -367,6 +389,10 @@ local function showDetail(info)
 				dropIt(info, info.count)
 			end)
 		end
+	elseif info.what == "keys" then
+		act("Press it", UIKit.BLUE, 1, function()
+			Remotes.Keys:FireServer()
+		end)
 	elseif info.what == "cash" then
 		for i, n in { 100, 1000 } do
 			if info.amount > n then
@@ -397,6 +423,10 @@ local function drawItems()
 	end
 	UIKit.clear(itemGrid)
 	local list = mine()
+	if player:GetAttribute("CarKeys") then
+		table.insert(list, { key = "Keys", kind = "Keys", name = "Car keys", what = "keys", note = "Press it near your car and it chirps. From far off, it marks the way there." })
+	end
+	local Hotbar = require(script.Parent.Hotbar)
 	local found = nil
 	for i, info in list do
 		if info.key == picked then
@@ -407,12 +437,18 @@ local function drawItems()
 			picked = info.key
 			Pockets.draw()
 		end)
+		local key = Hotbar.keyOf(info)
 		startDrag(button, info, function(at)
-			if not inside(frame, at) then
+			local slot = Hotbar.slotAt(at)
+			if slot then
+				if key then
+					Hotbar.put(key, slot)
+				end
+			elseif not inside(frame, at) and info.what ~= "keys" then
 				dropIt(info, info.count or info.amount or 1)
 			end
 		end, function(at)
-			return inside(frame, at) and "" or "Drop it"
+			return Hotbar.slotAt(at) and (key and "Put it here" or "Can't go here") or inside(frame, at) and "" or info.what ~= "keys" and "Drop it" or ""
 		end)
 	end
 	if #list == 0 then
@@ -533,7 +569,7 @@ local function theirs()
 		if entry.B then
 			table.insert(list, { key = Goods.key(entry), kind = "Duffel", name = "Duffel bag", amount = entry.C or 0, tag = short(entry.C or 0), what = "bag" })
 		else
-			table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = entry.Q, what = "goods" })
+			table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = not Items[entry.K].MagFor and entry.Q or nil, badge = Items[entry.K].MagFor and entry.Q .. " rds" or nil, what = "goods" })
 		end
 	end
 	return list
@@ -751,6 +787,9 @@ for _, key in { Enum.KeyCode.G, Enum.KeyCode.DPadUp } do
 end
 local function toggle()
 	frame.Visible = not frame.Visible
+	if frame.Visible then
+		lift()
+	end
 	if frame.Visible then
 		Pockets.draw()
 	end

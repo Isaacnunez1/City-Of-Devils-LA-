@@ -30,6 +30,7 @@ local rng = Random.new()
 local all = {} -- everybody
 local spots = {} -- [what] = { { pos, look, seat, middle, roam, indoors, user }, ... }
 local news, newsId = {}, 0
+local visiting = {} -- [life] = true: people of the other districts who are out right now (Residents.visitor)
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -163,7 +164,11 @@ end
 
 -- Memory --------------------------------------------------------------------------------
 -- What they think of you is saved with you: L = likes you, F = scared of you, M = told you their name.
+-- People from other districts only remember you while you're in the city (life.brief), not in your save.
 local function memory(life, player)
+	if life.brief then
+		return life.brief[player] or { L = 0, F = 0 }
+	end
 	local data = Data.get(player)
 	local known = data and data.Known
 	return known and known[life.id] or { L = 0, F = 0 }
@@ -176,6 +181,10 @@ function Residents.feel(life, player, like, fear)
 	end
 	local m = memory(life, player)
 	m.L, m.F = math.clamp(math.round(m.L + like), -100, 100), math.clamp(math.round(m.F + fear), 0, 100)
+	if life.brief then
+		life.brief[player] = m
+		return
+	end
 	data.Known = data.Known or {}
 	data.Known[life.id] = m
 end
@@ -194,6 +203,14 @@ local function happened(key, text, position, by, range)
 	end
 	for _, life in all do
 		if not life.inside and ((life.pos - position) * FLAT).Magnitude < range then
+			life.knows[newsId] = true
+			if by then
+				Residents.feel(life, by, -12, 30)
+			end
+		end
+	end
+	for life in visiting do
+		if life.body and life.body:alive() and ((life.body.root.Position - position) * FLAT).Magnitude < range then
 			life.knows[newsId] = true
 			if by then
 				Residents.feel(life, by, -12, 30)
@@ -524,7 +541,9 @@ local function reactTo(life, body, player, root, humanoid)
 		if once(life, "gun" .. key, 25) then
 			body:say(pick(voice.gun))
 			Residents.feel(life, player, -2, 4)
-			if life.bold < 0.5 then
+			if life.brief and life.bold < 0.5 and not body.held then
+				body:flee(root.Position)
+			elseif life.bold < 0.5 then
 				life.shaken = os.clock() + HOUR * 2 -- going inside
 			end
 		end
@@ -538,7 +557,11 @@ local function reactTo(life, body, player, root, humanoid)
 		if once(life, "fear" .. key, 60) then
 			body:say(pick(voice.scared))
 			if life.bold < 0.7 and not body.held then
-				setGoal(life, "walk") -- anywhere you aren't
+				if life.brief then
+					body:flee(root.Position)
+				else
+					setGoal(life, "walk") -- anywhere you aren't
+				end
 			end
 		end
 	elseif humanoid.Health < humanoid.MaxHealth * 0.4 then
@@ -609,6 +632,62 @@ local function chat(life)
 			return
 		end
 	end
+end
+
+-- The people of the other districts (Server.Strollers) -----------------------------------------------
+-- Somebody who talks, reacts and remembers like a resident, but has no home or day plan here.
+function Residents.visitor(district, n)
+	local d = Lives.Districts[district]
+	if not d then
+		return nil
+	end
+	local roll = Random.new(#district * 7919 + n * 104729) -- the same people in every server
+	local her = n > #d.him
+	local voices = sorted(Lives.Voices)
+	local voice = Lives.Voices[voices[roll:NextInteger(1, #voices)]]
+	return {
+		id = district .. n, name = her and d.her[n - #d.him] or d.him[n], sex = her and "her" or "him", job = { about = d.about }, voice = voice, chats = d.chat,
+		seed = 20000 + #district * 1000 + n * 41, looks = her and 0 or n % 8 + 1,
+		bold = math.clamp(voice.Bold + roll:NextNumber(-0.15, 0.15), 0, 1), warm = math.clamp(voice.Warm + roll:NextNumber(-0.15, 0.15), 0, 1), nosy = voice.Nosy,
+		pace = roll:NextNumber(5.8, 7.8), friends = {}, knows = {}, quiet = {}, talked = 0, shaken = 0, away = 0, brief = setmetatable({}, { __mode = "k" }),
+	}
+end
+
+function Residents.arrive(life, body) -- they're out on the street now
+	body.life, life.body, visiting[life] = life, body, true
+	body.onFall = function()
+		life.away = os.clock() + 600 -- the hospital
+	end
+	body.model.Destroying:Once(function()
+		if life.body == body then
+			life.body, visiting[life] = nil, nil
+		end
+	end)
+	People.onStroller(body)
+end
+Residents.notice = react -- what they do about the players around them
+
+-- Two of them standing close: one says something, the other answers. True if they did.
+function Residents.small(a, b)
+	local one, two = a.body, b.body
+	if os.clock() < (a.nextChat or 0) or os.clock() < (b.nextChat or 0) or not one or not two or one.held or two.held or one.leaving or two.leaving then
+		return false
+	end
+	a.nextChat = os.clock() + rng:NextNumber(18, 40)
+	b.nextChat = a.nextChat
+	local item = tell(a, b)
+	local line = rng:NextNumber() < 0.6 and pick(a.chats) or pick(Lives.Chat)
+	two.trip += 1 -- stops walking for it
+	two.humanoid:MoveTo(two.root.Position)
+	one:face(two.root.Position)
+	two:face(one.root.Position)
+	one:say(item and lead(item) or line[1])
+	task.delay(item and 3.8 or 2.8, function()
+		if b.body == two and two:alive() and not two.held and not two.leaving then
+			two:say(item and pick(Lives.Agree) or line[2])
+		end
+	end)
+	return true
 end
 
 -- Talking to them (Server.Street asks) ---------------------------------------------------------------

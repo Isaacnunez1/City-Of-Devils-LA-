@@ -300,7 +300,7 @@ local function shoot(player, target)
 		end
 		return
 	end
-	local seed = record.Ammo -- both sides know this, so both draw the same pattern
+	local seed = Inventory.rounds(player, record) -- both sides know this, so both draw the same pattern
 	if not Inventory.useRound(player, record.Id) then
 		return
 	end
@@ -382,7 +382,7 @@ local function reload(player)
 		return
 	end
 	local def, steps = Items[record.Kind], Weapons[record.Kind].Reload
-	if (record.Mag or def.Mag) >= def.Mag or record.Ammo <= (record.Mag or def.Mag) then
+	if not Inventory.canReload(player, record) then
 		return
 	end
 	local turn, id = { id = record.Id }, record.Id
@@ -399,7 +399,7 @@ local function reload(player)
 			show("Start")
 			task.wait(steps.Start.Seconds)
 			local n = 0
-			while still() and record.Mag < def.Mag and record.Ammo > record.Mag do
+			while still() and Inventory.canReload(player, record) do
 				n += 1
 				show("Each" .. n)
 				task.wait(steps.Each.LoadAt)

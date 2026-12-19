@@ -123,7 +123,8 @@ end
 -- told = what they've already said to you this time
 local function talk(person, player, line, told)
 	local hood = Hoods.at(person.root.Position)
-	local org = Territory.owner(hood)
+	local place = Hoods.isBlock(person.root.Position) -- (the port is nobody's block)
+	local org = place and Territory.owner(hood) or nil
 	local mine = Orgs.of(player)
 	local life = person.life -- nil = not from around here
 	if player:GetAttribute("OnDuty") and Street.police(person, player) then
@@ -149,7 +150,7 @@ local function talk(person, player, line, told)
 	if not org or org == mine then
 		if not life then
 			line = aboutBlock(hood, org)
-		elseif not told.block then
+		elseif place and not told.block then
 			table.insert(choices, { "block", org and "How people feel about us?" or "Who runs this block?" })
 		end
 		if #choices == 0 then

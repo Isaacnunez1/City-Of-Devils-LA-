@@ -117,7 +117,7 @@ local function shape(what, kind)
 		source = models and models:FindFirstChild(kind)
 	elseif what == "goods" then
 		local models = ReplicatedStorage:FindFirstChild("ItemModels")
-		source = models and models:FindFirstChild(kind)
+		source = models and models:FindFirstChild(kind) or Shapes.magazine(kind)
 		if not source and Items[kind] and Items[kind].Kind == "Machine" then
 			local assets = ServerStorage:FindFirstChild("CityAssets")
 			source = assets and assets:FindFirstChild("AgCrate")
@@ -367,6 +367,21 @@ local function drop(player, key, count)
 			Inventory.addGoods(player, kind, taken, octane)
 		end
 	end
+end
+
+-- Something they just bought, set down in front of them (Server.Counter).
+function Drops.canLay(player)
+	return not busy(player) and groundAt(player) ~= nil
+end
+function Drops.lay(player, kind, count, octane)
+	local list = byPlayer[player.UserId]
+	if list and #list >= D.Most then
+		remove(list[1])
+	end
+	if Items[kind].Kind == "Weapon" then
+		return place(player, { what = "gun", record = { Id = game:GetService("HttpService"):GenerateGUID(false), Kind = kind, Ammo = Items[kind].StartAmmo } }, kind)
+	end
+	return place(player, { what = "goods", entry = { K = kind, N = count, Q = octane } }, kind)
 end
 
 function Drops.init()

@@ -12,7 +12,6 @@ local RunService = game:GetService("RunService")
 local Guide = require(script.Parent.Guide)
 
 local player = Players.LocalPlayer
-local PINNED = "Pinned"
 local TALL = 420 -- how high the light goes
 local NEAR, FAR = 16, 50 -- gone inside NEAR, full past FAR
 
@@ -59,9 +58,9 @@ ground.FilterType = Enum.RaycastFilterType.Exclude
 local footY, footAt -- where the ground is under it, once that part of the city is loaded
 
 RunService.Heartbeat:Connect(function()
-	local pin = Guide.waypoints[PINNED] or Guide.headed()
+	local pin = Guide.target()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not pin or not root then
+	if not pin or not root or player:GetAttribute("Jailed") then
 		holder.Parent = nil
 		return
 	end

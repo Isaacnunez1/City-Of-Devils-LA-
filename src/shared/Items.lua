@@ -6,7 +6,7 @@
 	Things with an octane rating (pods, resin, cans) only stack with the same octane.
 ]]
 
-return {
+local Items = {
 	Pistol = {
 		Kind = "Weapon",
 		Name = "Block 9",
@@ -341,3 +341,25 @@ return {
 	Laptop = { Kind = "Machine", Name = "Laptop", Price = 380, Weight = 6, W = 3, D = 3, Power = 1, Decor = { Laptop = true, Take = true }, Note = "Somebody's old laptop on a card table. Your crew and your cameras, from home" },
 	HomeCam = { Kind = "Machine", Name = "Home camera", Price = 140, Weight = 3, W = 2, D = 2, Power = 1, Decor = { Cam = true, Take = true }, Note = "Points the way you set it. Watch it from your laptop, from anywhere" },
 }
+
+-- Magazines (owner, Dec 19): every gun takes its own, loaded, as things in your pockets. They're stacks with
+-- Q = the rounds in each one, so full ones stack and a half-empty one is its own. A shotgun loads shell by
+-- shell out of a box, the revolver from a speedloader. Swapping is Inventory.reload.
+local WORDS = { Shotgun = { "shells", "A box of shells for the Pump 12. They go in one at a time" }, Revolver = { "loader", "A speedloader: six at once for the Six-Shot" } }
+local magazines = {}
+for kind, def in Items do
+	if def.Kind == "Weapon" and not def.Melee and def.AmmoPrice > 0 then
+		local words = WORDS[kind]
+		local rounds = kind == "Shotgun" and def.AmmoPerBuy or def.Mag
+		magazines["Mag" .. kind] = {
+			Kind = "Good", Name = def.Name .. " " .. (words and words[1] or "mag"), Price = math.ceil(def.AmmoPrice * rounds / def.AmmoPerBuy),
+			Weight = math.floor((0.25 + rounds * 0.035) * 10 + 0.5) / 10, MagFor = kind, Rounds = rounds,
+			Note = words and words[2] or "Loaded, " .. rounds .. " rounds. Only fits the " .. def.Name,
+		}
+	end
+end
+for id, def in magazines do
+	Items[id] = def
+end
+
+return Items

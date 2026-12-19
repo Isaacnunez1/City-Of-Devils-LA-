@@ -41,6 +41,8 @@ Shapes.SHAPES = {
 	Safe = { { V(1.6, 1.5, 1.4), "Block", CF() }, { V(0.06, 0.5, 0.5), "Cylinder", CF(0, 0.1, -0.72) * CFrame.Angles(0, R(90), 0), STEEL }, { V(0.5, 0.1, 0.1), "Block", CF(0.45, -0.3, -0.74), STEEL } },
 	-- a crate (machines still in the box)
 	Crate = { { V(1.8, 1.3, 1.3), "Block", CF() }, { V(1.84, 0.16, 1.34), "Block", CF(0, 0.45, 0), Color3.fromRGB(110, 84, 56) }, { V(1.84, 0.16, 1.34), "Block", CF(0, -0.45, 0), Color3.fromRGB(110, 84, 56) } },
+	-- a key and its remote on a ring
+	Keys = { { V(0.62, 1.1, 0.3), "Block", CF(-0.45, -0.1, 0) }, { V(0.2, 0.2, 0.34), "Block", CF(-0.45, 0.16, 0), Color3.fromRGB(150, 46, 38) }, { V(0.2, 0.2, 0.34), "Block", CF(-0.45, -0.16, 0), STEEL }, { V(0.09, 0.8, 0.8), "Cylinder", CF(0, 0.72, 0) * CFrame.Angles(0, R(90), 0), STEEL }, { V(0.5, 0.45, 0.22), "Block", CF(0.4, 0.1, 0) }, { V(0.2, 1.05, 0.09), "Block", CF(0.4, -0.55, 0), STEEL } },
 	-- a stack of bills with a paper band
 	Bills = { { V(1.55, 0.5, 0.72), "Block", CF() }, { V(0.34, 0.52, 0.74), "Block", CF(), PAPER } },
 }
@@ -55,7 +57,8 @@ Shapes.PICTURE = {
 	Record4 = { "Disc", Color3.fromRGB(100, 120, 80) }, Record5 = { "Disc", Color3.fromRGB(120, 90, 130) },
 	Rug = { "Mat", Color3.fromRGB(130, 52, 44) }, Stash = { "Hatch", Color3.fromRGB(110, 86, 60) },
 	FloorSafe = { "Safe", Color3.fromRGB(70, 74, 78) }, Vault = { "Safe", Color3.fromRGB(56, 60, 62) },
-	Pods = { "Round", THORN },
+	Pods = { "Round", THORN }, MagShotgun = { "Parcel", Color3.fromRGB(150, 40, 34) },
+	Keys = { "Keys", Color3.fromRGB(34, 35, 38) },
 	Cash = { "Bills", Color3.fromRGB(104, 122, 88) },
 }
 -- Things that look like another thing
@@ -67,6 +70,14 @@ Shapes.WORLD = {
 	Jug = 0.6, Sack = 1, Jar = 0.45, Torch = 0.45, Disc = 0.6, Mat = 1, Hatch = 1, Safe = 1, Crate = 1.1, Bills = 0.42,
 }
 Shapes.LIE = { Packet = CFrame.Angles(0, 0, R(90)), Disc = CFrame.Angles(R(90), 0, 0), Bottle = CFrame.Angles(0, 0, R(90)), Brush = CFrame.Angles(0, 0, R(55)) }
+
+-- A magazine looks like the one in its gun: a copy of that part, or nil.
+function Shapes.magazine(kind)
+	local gun = Items[kind] and Items[kind].MagFor
+	local folder = gun and ReplicatedStorage:WaitForChild("GunModels"):FindFirstChild(gun)
+	local part = folder and (folder:FindFirstChild("Magazine") or folder:FindFirstChild("Loader"))
+	return part and part:Clone() or nil
+end
 
 -- Which shape and colour a kind of thing is drawn with, or nil.
 function Shapes.lookOf(kind)

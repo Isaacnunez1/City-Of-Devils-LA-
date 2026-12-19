@@ -110,6 +110,16 @@ function Hoods.district(position)
 	return "The Flats"
 end
 
+-- Is it on a block somebody can run, or out past them (the port, the desert, La Línea)?
+function Hoods.isBlock(position)
+	if Hoods.district(position) ~= "The Flats" then
+		return true
+	end
+	local half = Hoods.SIZE / 2
+	return position.X > Hoods.WEST * Hoods.SIZE - half - 15 and position.X < (Hoods.WEST + #Hoods.GRID[1]) * Hoods.SIZE + 100
+		and position.Z > Hoods.NORTH * Hoods.SIZE - half - 15 and position.Z < (Hoods.NORTH + #Hoods.GRID) * Hoods.SIZE
+end
+
 -- Every block you can take, with its middle (x, z): The Flats first, then each district.
 function Hoods.all()
 	local list = {}

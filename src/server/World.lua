@@ -21,7 +21,7 @@ local Orgs = require(script.Parent.Orgs)
 local Protection = require(script.Parent.Protection)
 local Phone = require(script.Parent.Phone)
 
-local Dialog = require(script.Parent.Dialog)
+local Counter = require(script.Parent.Counter)
 local Use = require(script.Parent.Use)
 
 local makePrompt, onUse = Use.prompt, Use.on
@@ -147,35 +147,44 @@ local function setupDealer()
 		end)
 	end
 
-	local function pay(player, price, what)
-		if Orgs.payFor(player, price, what) then
-			return true
-		end
-		Remotes.notify(player, "$" .. price .. ", cash. You're short.")
-		return false
-	end
-
-	local function sell(player, kind)
-		local gun = Items[kind]
-		if Inventory.weaponCount(player) >= Config.MaxWeapons then
-			Remotes.notify(player, "You can't carry more than " .. Config.MaxWeapons .. " weapons.")
-			return
-		end
-		if not pay(player, gun.Price, "Bought " .. gun.Name) then
-			return
-		end
-		Inventory.addWeapon(player, kind, gun.StartAmmo)
-		Protection.crime(player, "bought from the Black Market")
-		saveContact(player)
-		Remotes.notify(player, "No serial, no questions.")
-	end
-
 	local LINES = { "Quick. What you need.", "You wasn't followed, right? Look.", "Cash only. Don't point it at me.", "Everything here's clean. Cleaner than you." }
 	local NAMES = { "Ramón. Ramón Arriaga. You ain't heard it from me.", "...Ramón Arriaga. Everybody else calls me Lefty. So do you." }
-	local SHOW = { "This is what I got. Pick.", "No serials on none of it.", "You touch it, you bought it." }
-	local function commas(n)
-		return (tostring(n):gsub("^(%d+)(%d%d%d)$", "%1,%2"))
-	end
+	-- what's in the trunk: the guns, then magazines (the ones for what you carry come first)
+	local shop = {
+		Title = NAME, Part = dealerPart,
+		List = function(player)
+			local list, mags, seen = {}, {}, {}
+			local function magazine(kind)
+				local id = "Mag" .. kind
+				if Items[id] and not seen[id] then
+					seen[id] = true
+					table.insert(mags, { K = id, Price = Items[id].Price })
+				end
+			end
+			for _, record in Inventory.weapons(player) do
+				magazine(record.Kind)
+			end
+			for _, shelf in Config.GunsForSale do
+				for i = 2, #shelf do
+					table.insert(list, { K = shelf[i], Price = Items[shelf[i]].Price })
+				end
+			end
+			for _, shelf in Config.GunsForSale do
+				for i = 2, #shelf do
+					magazine(shelf[i])
+				end
+			end
+			table.move(mags, 1, #mags, #list + 1, list)
+			return list
+		end,
+		Pay = function(player, price, what)
+			return Orgs.payFor(player, price, what)
+		end,
+		Sold = function(player)
+			Protection.crime(player, "bought from the Black Market")
+			saveContact(player)
+		end,
+	}
 	local function cop(player)
 		if player:GetAttribute("OnDuty") then
 			Remotes.Say:FireAllClients(dealer, "I'm waiting on a bus, officer.")
@@ -184,77 +193,15 @@ local function setupDealer()
 		return false
 	end
 	onUse(Use.first(makePrompt(dealerPart, "See what he's got", NAME, 0.4, Enum.KeyCode.E)), dealerPart, function(player) -- (wins E over his sedan, parked right there)
-		if cop(player) then
-			return
+		if not cop(player) then
+			Remotes.Say:FireAllClients(dealer, LINES[math.random(#LINES)])
+			Counter.show(player, shop)
 		end
-		local asks = {}
-		for i, shelf in Config.GunsForSale do
-			table.insert(asks, { tostring(i), shelf[1] .. "." })
-		end
-		table.insert(asks, { "name", "What's your real name?" })
-		table.insert(asks, { "leave", "I'm good." })
-		Dialog.open(player, dealerPart, NAME, LINES[math.random(#LINES)], asks, function(index)
-			if index == "name" then
-				Dialog.open(player, dealerPart, NAME, NAMES[math.random(#NAMES)], { { "leave", "Alright." } }, function() end)
-				return
-			end
-			local shelf = Config.GunsForSale[tonumber(index)]
-			local choices = {}
-			for i = 2, #shelf do
-				local kind = shelf[i]
-				local gun = Items[kind]
-				table.insert(choices, { kind, gun.Name .. ", $" .. commas(gun.Price) .. "   (" .. gun.Note .. ")" })
-			end
-			table.insert(choices, { "leave", "Not today." })
-			Dialog.open(player, dealerPart, NAME, SHOW[math.random(#SHOW)], choices, function(kind)
-				sell(player, kind)
-			end)
-		end)
 	end)
-
-	local function rounds(player, id)
-		local record = Inventory.findWeapon(player, id)
-		if not record then
-			return
+	onUse(Use.first(makePrompt(dealerPart, "What's your real name?", NAME, 0, Enum.KeyCode.F)), dealerPart, function(player)
+		if not cop(player) then
+			Remotes.Say:FireAllClients(dealer, NAMES[math.random(#NAMES)])
 		end
-		local gun = Items[record.Kind]
-		if record.Ammo >= gun.MaxAmmo then
-			Remotes.notify(player, "You can't carry more rounds for that one.")
-			return
-		end
-		if not pay(player, gun.AmmoPrice, "Bought ammo") then
-			return
-		end
-		Inventory.setAmmo(player, record.Id, math.min(record.Ammo + gun.AmmoPerBuy, gun.MaxAmmo))
-		Remotes.notify(player, gun.Name .. ": " .. record.Ammo .. " rounds.")
-		Protection.crime(player, "bought from the Black Market")
-		saveContact(player)
-	end
-	-- your hands are empty when you talk to him, so he asks which gun it's for
-	onUse(Use.first(makePrompt(dealerPart, "Buy rounds", NAME, 0.5, Enum.KeyCode.R)), dealerPart, function(player)
-		if cop(player) then
-			return
-		end
-		local choices = {}
-		for _, record in Inventory.weapons(player) do
-			local gun = Items[record.Kind]
-			if gun.Melee or gun.AmmoPrice <= 0 then
-				continue
-			end
-			table.insert(choices, { tostring(record.Id), ("%s: %d rounds, $%d"):format(gun.Name, gun.AmmoPerBuy, gun.AmmoPrice) })
-		end
-		if #choices == 0 then
-			Remotes.notify(player, "You need a gun first.")
-			return
-		end
-		table.insert(choices, { "leave", "I'm good." })
-		Dialog.open(player, dealerPart, NAME, "Rounds for what?", choices, function(id)
-			for _, record in Inventory.weapons(player) do
-				if tostring(record.Id) == id then
-					rounds(player, record.Id)
-				end
-			end
-		end)
 	end)
 
 	-- Moving between spots --------------------------------------------------

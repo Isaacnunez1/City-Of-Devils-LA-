@@ -96,6 +96,45 @@ Lives.Chat = {
 	{ "It's hot.", "It's the smog. It holds it in." }, { "You eat today?", "Coffee counts." },
 	{ "My nephew got a car.", "Got it, or got it?" }, { "They fixed the light on the corner.", "Give it a week." },
 }
+-- The people of the other districts (Server.Strollers): names, and what they say about where they live.
+-- They use the same voices as everybody else. Nobody has the name of somebody from The Flats.
+Lives.Districts = {
+	["Barrio Ceniza"] = {
+		him = { "Chava", "Don Beto", "Güero", "Nando Jr.", "Tavo", "Primo", "Chepe", "Abel", "Rigo" }, her = { "Doña Lety", "Yoli", "Carmen", "Araceli" },
+		about = { "Three generations in this barrio. The freeway came through and took half of it.", "San Miguel's doors are open all night. Go in if you need to.", "The towers got no elevator since spring. Sixth floor. With groceries.", "Best bread in the city is on Panadería Row. Don't argue with me.", "I send half of it home every Friday. The other half goes to rent." },
+		chat = { { "You going to Mass Sunday?", "If my knees go, I go." }, { "The panadería raise the price again?", "Fifty cents. For a concha." }, { "My cousin crossed last week.", "He calling you for money yet?" } },
+	},
+	["Industrial Belt"] = {
+		him = { "Dutch", "Big Sal", "Rusty", "Kowalski", "Ignacio", "Stitch", "Earl", "Pelón", "Gus", "Manny" }, her = { "Jo", "Big Trish" },
+		about = { "I been at Steel & Iron nineteen years. Nine fingers. Do the math.", "They cut the second shift. Now the first shift does both.", "Trains stop rolling, this whole place stops eating.", "You want work? Stand by a gate at five in the morning with boots on.", "Half these sheds are empty. The other half, don't ask." },
+		chat = { { "Crane's down again.", "Crane's been down since it went up." }, { "You get your check?", "I got a check. It bounced." }, { "Smell that?", "I stopped smelling that in the nineties." } },
+	},
+	Kingsdale = {
+		him = { "Reggie", "Deacon Price", "Tone", "Malik", "Uncle Clyde", "Jamal", "Coach Wes", "Quincy", "Cornell" }, her = { "Ms. Odessa", "Monique", "Sister Faye", "Brianna" },
+		about = { "Kings Plaza used to have a movie house. Now it's got a guard.", "New Hope feeds people Wednesdays. Nobody asks your name.", "I coach at the Courts. Keeps the young ones busy till dark.", "You come across the avenue? Be polite over here.", "The river floods every time it rains hard. City knows. City don't care." },
+		chat = { { "You coming to the cookout?", "Who's on the grill? Then no." }, { "Coach got them kids running again.", "Better running laps than running from something." }, { "The Plaza guard follow you too?", "Brother, I've been shopping there since I was six." } },
+	},
+	["Jade Row"] = {
+		him = { "Uncle Wen", "Kenny", "Old Lau", "Danny Cho", "Mr. Park", "Vinh", "Jae", "Tommy Li", "Bao" }, her = { "Auntie Mei", "Mrs. Tran", "Linda", "Suki" },
+		about = { "Night Market's slow till the sun goes down. Then you can't move.", "My family had that corner before they built the gate.", "Try the dumplings at the Plaza. Tell them Auntie sent you. It won't help.", "Orchid Towers. Forty families, two washing machines.", "Tourists take a picture of the gate and go home. Fine by me." },
+		chat = { { "You open late tonight?", "I open till my feet say no." }, { "Your son call you?", "He texted. A picture of a sandwich." }, { "Parking's bad again.", "Parking was never good." } },
+	},
+	Downtown = {
+		him = { "Preston", "Walt", "Mr. Ames", "Julian", "Security Mike", "Felix", "Arthur", "Desmond" }, her = { "Claudia", "Nadia", "Ms. Whitlock", "Renee", "Paige" },
+		about = { "I work on the thirty-first floor. I've never opened a window.", "Nobody lives downtown. They just haven't left yet.", "City Hall closes at four. The people in it close earlier.", "I park on the roof of the Garage. Walk down in pairs, okay?", "My loft has exposed brick. That means they didn't finish it." },
+		chat = { { "Is this meeting about the other meeting?", "It's the one before that one." }, { "They towed me from my own building.", "Which one? Mine too." }, { "Coffee's seven dollars now.", "And you're holding one." } },
+	},
+	["Cresta Heights"] = {
+		him = { "Bradley", "Dr. Moss", "Sterling", "Grant" }, her = { "Vivian", "Celeste", "Mrs. Ashford" },
+		about = { "You can see the whole city from here. That's the point. It's down there.", "We pay for our own guards. The police take too long to drive up.", "Are you with one of the crews? The gardening crews, I mean.", "The coyotes took the neighbor's dog. And then the neighbor moved." },
+		chat = { { "Did you see what they're building?", "I saw what they're blocking." }, { "The gate code changed again.", "Good." } },
+	},
+	["Port Diablo"] = {
+		him = { "Swede", "Cap", "Marlon", "Teddy", "Big Ivan", "Oso", "Chucho", "Finn", "Rook" }, her = { "Dot" },
+		about = { "Ship comes in, we empty it. Ship goes out, we sleep.", "Every box has a number. Some have two.", "You shouldn't be walking around in here without a vest.", "Union says eight hours. The boat says when it's done." },
+		chat = { { "What's in the blue ones?", "Not my box, not my business." }, { "Night boat coming?", "There's always a night boat." } },
+	},
+}
 Lives.Agree = { "For real?", "That's messed up.", "On this block? Figures.", "Keep your voice down." }
 
 -- What they say about things that happen in front of them (Server.Objects, Server.Happenings)

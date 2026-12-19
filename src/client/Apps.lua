@@ -49,7 +49,7 @@ bank = Phone.app("Bank", { "bank", Color3.fromRGB(74, 84, 100), 4 }, function()
 			end
 		end
 		if atm then
-			Guide.waypoint(atm.Position, "ATM", 240)
+			Guide.pin(atm.Position, "ATM")
 			Phone.map()
 		end
 	end)
@@ -286,7 +286,7 @@ jobs = Phone.app("Jobs", { "clipboard", Color3.fromRGB(190, 46, 40), 8 }, functi
 		Phone.talk("Beto")
 	end or nil)
 	job(2, "Wear a badge", "Voss at the substation is hiring. Nobody asks why.", "Mark it on the map", function()
-		Guide.waypoint(Vector3.new(-158, 4, -174), "Substation", 300)
+		Guide.pin(Vector3.new(-158, 4, -174), "Substation")
 		Phone.map()
 	end)
 end)

@@ -325,6 +325,15 @@ local function gaps()
 	for k = 1, 3 do -- R7's west side
 		open(CFrame.new(D.AREA[2], 4, D.Z[k]), V(8, 20, 30))
 	end
+	-- and through their middle barriers, so the streets cross over and you can turn both ways (Dec 19)
+	for k = 1, #D.X - 1 do
+		open(CFrame.new(D.X[k], 4, -900), V(30, 20, 6))
+	end
+	open(CFrame.new(350, 4, -928.4), V(30, 20, 6)) -- Riverside Dr onto D1
+	for k = 2, 3 do -- Mercantile St and Civic Blvd over R7 to Jade Row
+		open(CFrame.new(420, 4, D.Z[k]), V(6, 20, 30))
+	end
+	open(CFrame.new(910, 4, -1311.6), V(30, 20, 6)) -- Orchid Ave onto C3
 	return cut
 end
 

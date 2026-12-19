@@ -18,22 +18,22 @@ The owner played the published game: "incredibly buggy, almost unplayable, no re
 
 Bugs first, then how things feel, then the bigger builds. Ticked only when it's been tested.
 
-- [ ] 1. Traffic: cars flash red, move weirdly, vanish, and change into another car when you get close. Parked cars change too.
-- [ ] 2. Deliveries: the customer turns into two people after you hand over the box.
+- [x] 1. Traffic: cars flash red, move weirdly, vanish, and change into another car when you get close. Parked cars change too. (Round 156: brake lights are calm, cars keep the same body near and far)
+- [x] 2. Deliveries: the customer turns into two people after you hand over the box. (Round 156)
 - [ ] 3. Shops: some have nobody in them and nothing to buy. Every shop on the map needs a person, things to buy, and to be extortable.
-- [ ] 4. Extortion never works, whether you ask nicely or rough them up.
-- [ ] 5. Guns: one click on the AK fires about 5 shots and the sound is a mess. Go through every gun's animation and sound.
-- [ ] 6. The $60 car delivery never brings the car.
-- [ ] 7. Map: a trail to follow to your pin, markers that don't vanish, changes live with your pins.
-- [ ] 8. Hunger and thirst drain too fast, food and drinks fill too little.
-- [ ] 9. Admin panel: go to a player, bring a player to you, fill health, hunger and thirst.
-- [ ] 10. Wire fences across the streets between neighborhoods: open the roads up.
-- [ ] 11. Duffel bag only above $30,000 to $50,000, and it has to be carried properly (grip, strap, swing).
+- [x] 4. Extortion never works, whether you ask nicely or rough them up. (Round 156: they pay)
+- [ ] 5. Guns: one click on the AK fires about 5 shots and the sound is a mess. Go through every gun's animation and sound. (Round 156: one click, one shot is written; the sound and animation pass is still to do)
+- [x] 6. The $60 car delivery never brings the car. (Round 156: it arrives)
+- [x] 7. Map: a trail to follow to your pin, markers that don't vanish, changes live with your pins. (Round 156: blue dashes on the ground all the way there; the Maps app draws the same route)
+- [ ] 8. Hunger and thirst drain too fast, food and drinks fill too little. (Round 156: new numbers are in; nobody has played a full hour on them yet)
+- [ ] 9. Admin panel: go to a player, bring a player to you, fill health, hunger and thirst. (Round 156: fill buttons and both teleports are in; the teleports need a second player to test)
+- [x] 10. Wire fences across the streets between neighborhoods: open the roads up. (Round 156)
+- [ ] 11. Duffel bag only above $30,000 to $50,000, and it has to be carried properly (grip, strap, swing). (Round 156: only above $30,000 now; how it is carried is still to do)
 - [ ] 12. Doors at rented homes: open away from you, and never pass through your body.
-- [ ] 13. Item bar: drag things to whichever slot you want, fists and keys too.
-- [ ] 14. Ammo: real magazines that take up room, not 1,000 rounds in one pistol.
-- [ ] 15. People in Jade Row, the Industrial Belt and the other districts: they react, talk, and run from gunshots.
-- [ ] 16. Every seller: pictures, descriptions and prices, and drag what you buy into your pockets.
+- [x] 13. Item bar: drag things to whichever slot you want, fists and keys too. (Round 156: drag from your pockets onto any slot, or slot onto slot; car keys are an item now)
+- [x] 14. Ammo: real magazines that take up room, not 1,000 rounds in one pistol. (Round 156: magazines are things in your pockets; a half-empty one goes back in when you reload)
+- [x] 15. People in Jade Row, the Industrial Belt and the other districts: they react, talk, and run from gunshots. (Round 156: every district has its own people, with names; shop owners duck from gunfire)
+- [x] 16. Every seller: pictures, descriptions and prices, and drag what you buy into your pockets. (Round 156: one counter for shop shelves, Chuy and Lefty)
 - [ ] 17. A short guide to crews, streets and the shoes (where to buy them), and one for the chop shop.
 - [ ] 18. Furniture that comes with a home: pick it up, throw it out, turn it.
 - [ ] 19. Street meets: a crowd that feels alive.

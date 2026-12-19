@@ -803,6 +803,25 @@ function Shops.init()
 	for _, spot in spots:GetChildren() do
 		setup(spot)
 	end
+	-- gunfire close by: whoever runs the shop gets down behind the counter until it's quiet
+	People.onDanger(function(position, range)
+		for _, shop in shops do
+			local person = shop.person
+			if person and person:alive() and not person.held and (person.root.Position - position).Magnitude < range then
+				local until_ = os.clock() + rng:NextNumber(9, 15)
+				person.down = until_
+				person.model:SetAttribute("Crouching", true)
+				if rng:NextNumber() < 0.6 then
+					person:say(pick({ "Get down!", "Not in here! Not in here!", "Take it outside!", "I'm calling somebody!" }))
+				end
+				task.delay(until_ - os.clock(), function()
+					if person.down == until_ and person:alive() then
+						person.model:SetAttribute("Crouching", nil)
+					end
+				end)
+			end
+		end
+	end)
 	People.places = function(near) -- somewhere open to walk into, and where to stand in there (in near's district)
 		local district = near and Hoods.district(near) or "The Flats"
 		local open = {}
