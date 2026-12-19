@@ -349,6 +349,10 @@ local function words(into)
 	local list = {}
 	local counts, order = {}, {}
 	for _, entry in into.Items do
+		if entry.B then -- a duffel bag of cash
+			table.insert(list, "a duffel bag with $" .. math.floor(entry.C or 0))
+			continue
+		end
 		if not counts[entry.K] then
 			table.insert(order, entry.K)
 		end

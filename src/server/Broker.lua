@@ -89,7 +89,7 @@ local function buy(player, amount, id, made)
 	if not data or not coin then
 		return
 	end
-	amount = math.min(math.floor(amount), data.Cash, Broker.left(player))
+	amount = math.min(math.floor(amount), Inventory.cash(player), Broker.left(player))
 	if amount < Coins.Least then
 		made:say(L.Small:format(Coins.Least))
 		return
@@ -123,11 +123,11 @@ local function talk(player, made, root)
 			made:say(L.How)
 			return
 		end
-		local left = math.min(Broker.left(player), data.Cash)
+		local left = math.min(Broker.left(player), Inventory.cash(player))
 		if Broker.left(player) <= 0 then
 			made:say(L.Full)
 			return
-		elseif data.Cash < Coins.Least then
+		elseif Inventory.cash(player) < Coins.Least then
 			made:say(pick(L.Broke))
 			return
 		end

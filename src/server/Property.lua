@@ -397,7 +397,7 @@ local function pack(player, home)
 	local data = Data.get(player)
 	Machines.pack(home.Machines, data.Impound)
 	for _, entry in home.Boxes do
-		Goods.add(data.Impound.Items, entry.K, entry.N, entry.Q)
+		Goods.add(data.Impound.Items, entry.K, entry.N, entry.Q, entry)
 	end
 end
 
@@ -776,7 +776,7 @@ local function landlordAnswers(player, index)
 			say(player, "It's in storage. Rent a place first, then we talk.")
 		elseif Inventory.payBill(player, Config.StorageFee, "Storage fee") then
 			for _, entry in data.Impound.Items do
-				Goods.add(place.home.Boxes, entry.K, entry.N, entry.Q)
+				Goods.add(place.home.Boxes, entry.K, entry.N, entry.Q, entry)
 			end
 			Inventory.addCash(player, data.Impound.Cash, "Cash from storage", false, data.Impound.Dirty)
 			data.Impound = { Items = {}, Cash = 0 }

@@ -25,10 +25,92 @@ function Inventory.setEarnHook(fn)
 end
 
 -- Money ---------------------------------------------------------------------
+-- Cash on you is in two places: your pockets (data.Cash, data.Dirty, never more than
+-- Config.Duffel.Pocket) and the duffel bag in your left hand (data.Bag = { C = cash, D = dirty }).
+-- Inventory.cash and Inventory.dirty count both; spending takes from your pockets first.
+local POCKET = Config.Duffel.Pocket
+
+local function bagOf(data)
+	local bag = data.Bag
+	if bag and (bag.C or 0) <= 0 then
+		data.Bag = nil
+		return nil
+	end
+	return bag
+end
+
+local function total(data)
+	local bag = bagOf(data)
+	return data.Cash + (bag and bag.C or 0)
+end
+
+local function totalDirty(data)
+	local bag = bagOf(data)
+	return math.min(data.Dirty or 0, data.Cash) + (bag and math.min(bag.D or 0, bag.C) or 0)
+end
+
+-- Whatever doesn't fit in your pockets goes in the bag (you grab one if you haven't got one).
+-- Returns true if a bag just appeared.
+local function settle(data)
+	data.Dirty = math.clamp(data.Dirty or 0, 0, data.Cash)
+	local had = bagOf(data) ~= nil
+	if data.Cash > POCKET then
+		local extra = data.Cash - POCKET
+		local dirty = math.floor(data.Dirty * extra / data.Cash)
+		data.Cash, data.Dirty = POCKET, data.Dirty - dirty
+		local bag = data.Bag or { C = 0, D = 0 }
+		bag.C, bag.D = bag.C + extra, (bag.D or 0) + dirty
+		data.Bag = bag
+	end
+	if data.Bag then
+		data.Bag.D = math.clamp(data.Bag.D or 0, 0, data.Bag.C)
+	end
+	return not had and bagOf(data) ~= nil
+end
+
+-- Takes exactly clean + dirty dollars: your pockets first, then the bag.
+local function drawSplit(data, clean, dirty)
+	for _, inBag in { false, true } do
+		local bag = inBag and bagOf(data)
+		if inBag and not bag then
+			break
+		end
+		local have = inBag and bag.C or data.Cash
+		local haveDirty = inBag and math.min(bag.D or 0, bag.C) or math.min(data.Dirty or 0, data.Cash)
+		local c = math.min(clean, have - haveDirty)
+		local d = math.min(dirty, haveDirty)
+		clean, dirty = clean - c, dirty - d
+		if inBag then
+			bag.C, bag.D = bag.C - c - d, haveDirty - d
+		else
+			data.Cash, data.Dirty = data.Cash - c - d, haveDirty - d
+		end
+	end
+	bagOf(data)
+end
+
+-- Takes amount (you must have it): your pockets first, then the bag, dirty bills first in each.
+-- Returns how much of it was dirty.
+local function draw(data, amount)
+	local fromPocket = math.min(amount, data.Cash)
+	local d1 = math.min(math.min(data.Dirty or 0, data.Cash), fromPocket)
+	drawSplit(data, fromPocket - d1, d1)
+	local rest, d2 = amount - fromPocket, 0
+	local bag = bagOf(data)
+	if rest > 0 and bag then
+		d2 = math.min(math.min(bag.D or 0, bag.C), rest)
+		drawSplit(data, rest - d2, d2)
+	end
+	return d1 + d2
+end
+
 function Inventory.refresh(player)
 	local data = Data.get(player)
 	if not data then
 		return
+	end
+	if settle(data) and player.Parent then
+		Remotes.notify(player, "Too much for your pockets. It's in a duffel bag, in your left hand.")
 	end
 	local stats = player:FindFirstChild("leaderstats")
 	if not stats then
@@ -41,21 +123,63 @@ function Inventory.refresh(player)
 		end
 		stats.Parent = player
 	end
-	data.Dirty = math.clamp(data.Dirty or 0, 0, data.Cash) -- never more dirty money than money
-	stats.Cash.Value = data.Cash
+	stats.Cash.Value = total(data)
 	stats.Bank.Value = data.Bank
-	player:SetAttribute("Dirty", data.Dirty) -- your pockets show how much of it is dirty
+	player:SetAttribute("Dirty", totalDirty(data)) -- your pockets show how much of it is dirty
+	player:SetAttribute("Pocket", data.Cash)
+	local bag = bagOf(data)
+	player:SetAttribute("BagCash", bag and bag.C or nil)
 	Inventory.weigh(player)
+	Inventory.showBag(player)
 end
 
+-- All the cash on you: pockets and the bag.
 function Inventory.cash(player)
 	local data = Data.get(player)
-	return data and data.Cash or 0
+	return data and total(data) or 0
 end
 
 function Inventory.dirty(player)
 	local data = Data.get(player)
-	return data and math.min(data.Dirty or 0, data.Cash) or 0
+	return data and totalDirty(data) or 0
+end
+
+-- Just your pockets (not the bag).
+function Inventory.pocket(player)
+	local data = Data.get(player)
+	return data and data.Cash or 0
+end
+
+-- The bag in your hand: its cash and how much of that is dirty, or nil.
+function Inventory.bag(player)
+	local data = Data.get(player)
+	local bag = data and bagOf(data)
+	return bag and bag.C, bag and math.min(bag.D or 0, bag.C)
+end
+
+-- Puts the bag down (into a trunk, on the ground): returns it as a stack, { K = "Duffel", N = 1, B, C, D }.
+function Inventory.giveBag(player, reason)
+	local data = Data.get(player)
+	local bag = data and bagOf(data)
+	if not bag then
+		return nil
+	end
+	data.Bag = nil
+	Data.ledger(player, -bag.C, reason)
+	Inventory.refresh(player)
+	return { K = "Duffel", N = 1, B = HttpService:GenerateGUID(false):sub(1, 8), C = bag.C, D = math.min(bag.D or 0, bag.C) }
+end
+
+-- Picks a bag up. Your left hand only holds one: false if it's full.
+function Inventory.holdBag(player, entry, reason)
+	local data = Data.get(player)
+	if not data or bagOf(data) or not entry or (entry.C or 0) <= 0 then
+		return false
+	end
+	data.Bag = { C = math.floor(entry.C), D = math.min(math.floor(entry.D or 0), math.floor(entry.C)) }
+	Data.ledger(player, data.Bag.C, reason)
+	Inventory.refresh(player)
+	return true
 end
 
 function Inventory.bank(player)
@@ -114,12 +238,10 @@ end
 -- Cash out of your pocket. The dirty bills go first. Returns true and how much of it was dirty.
 function Inventory.takeCash(player, amount, reason)
 	local data = Data.get(player)
-	if not data or amount <= 0 or data.Cash < amount then
+	if not data or amount <= 0 or total(data) < amount then
 		return false, 0
 	end
-	local dirty = math.min(data.Dirty or 0, amount)
-	data.Dirty = (data.Dirty or 0) - dirty
-	data.Cash -= amount
+	local dirty = draw(data, amount)
 	Data.ledger(player, -amount, reason)
 	Inventory.refresh(player)
 	return true, dirty
@@ -148,18 +270,18 @@ function Inventory.deposit(player, want)
 		return 0, 0, 0
 	end
 	local room = Inventory.weekLeft(player)
-	local dirty = math.min(data.Dirty or 0, data.Cash)
-	want = math.min(math.floor(want or data.Cash), data.Cash)
+	local have = total(data)
+	local dirty = totalDirty(data)
+	want = math.min(math.floor(want or have), have)
 	if want <= 0 then
 		return 0, 0, room
 	end
-	local cleanIn = math.min(data.Cash - dirty, want)
+	local cleanIn = math.min(have - dirty, want)
 	local dirtyIn = math.min(room, dirty, want - cleanIn)
 	local amount = cleanIn + dirtyIn
 	if amount > 0 then
 		data.Quiet.N += dirtyIn
-		data.Cash -= amount
-		data.Dirty = dirty - dirtyIn
+		drawSplit(data, cleanIn, dirtyIn)
 		data.Bank += amount
 		Data.ledger(player, 0, "Deposited $" .. amount)
 		Inventory.refresh(player)
@@ -186,14 +308,13 @@ end
 -- Rent and fees: from the bank first, then from your pocket (dirty bills first). All or nothing.
 function Inventory.payBill(player, amount, reason)
 	local data = Data.get(player)
-	if not data or amount <= 0 or data.Bank + data.Cash < amount then
+	if not data or amount <= 0 or data.Bank + total(data) < amount then
 		return false
 	end
 	local fromBank = math.min(data.Bank, amount)
 	local fromCash = amount - fromBank
 	data.Bank -= fromBank
-	data.Cash -= fromCash
-	data.Dirty = math.max(0, (data.Dirty or 0) - fromCash)
+	draw(data, fromCash)
 	Data.ledger(player, -amount, reason)
 	Inventory.refresh(player)
 	return true
@@ -203,7 +324,7 @@ end
 -- money, the bank first, then the clean cash in your pocket.
 function Inventory.clean(player)
 	local data = Data.get(player)
-	return data and data.Bank + data.Cash - math.min(data.Dirty or 0, data.Cash) or 0
+	return data and data.Bank + total(data) - totalDirty(data) or 0
 end
 function Inventory.payClean(player, amount, reason)
 	local data = Data.get(player)
@@ -212,7 +333,7 @@ function Inventory.payClean(player, amount, reason)
 	end
 	local fromBank = math.min(data.Bank, amount)
 	data.Bank -= fromBank
-	data.Cash -= amount - fromBank
+	drawSplit(data, amount - fromBank, 0)
 	Data.ledger(player, -amount, reason)
 	Inventory.refresh(player)
 	return true
@@ -254,6 +375,66 @@ function Inventory.showCrate(player)
 		weld.Part0, weld.Part1 = root, crate
 		weld.Parent = crate
 		crate.Parent = character
+	end
+end
+
+-- The duffel bag hangs from your left hand, so your right one is free for a gun.
+-- Pounds: the empty bag plus the bills. Player and character attribute Bag = that weight
+-- (Client.Movement slows you, Client.Guns and Bodies shoot one-handed).
+local watching = {}
+function Inventory.showBag(player)
+	local data = Data.get(player)
+	local bag = data and bagOf(data)
+	local pounds = bag and math.round((Config.Duffel.Empty + bag.C / Config.CashPerPound) * 10) / 10 or nil
+	player:SetAttribute("Bag", pounds)
+	if not watching[player] then
+		watching[player] = player:GetAttributeChangedSignal("InCar"):Connect(function()
+			Inventory.showBag(player)
+		end)
+		player.AncestryChanged:Connect(function()
+			if not player.Parent and watching[player] then
+				watching[player]:Disconnect()
+				watching[player] = nil
+			end
+		end)
+	end
+	local character = player.Character
+	if not character then
+		return
+	end
+	character:SetAttribute("Bag", pounds)
+	local hand = character:FindFirstChild("LeftHand")
+	local held = character:FindFirstChild("HeldDuffel")
+	local wanted = pounds and hand and not player:GetAttribute("InCar")
+	if held and not wanted then
+		held:Destroy()
+	elseif wanted then
+		-- fuller bags look fuller
+		local fill = math.clamp((pounds - Config.Duffel.Empty) / 40, 0, 1)
+		if held and math.abs((held:GetAttribute("Fill") or 0) - fill) < 0.1 then
+			return
+		end
+		if held then
+			held:Destroy()
+		end
+		local assets = ServerStorage:FindFirstChild("CityAssets")
+		local looks = assets and assets:FindFirstChild("Duffel")
+		held = looks and looks:Clone() or Instance.new("Part")
+		held.Name = "HeldDuffel"
+		held:SetAttribute("Fill", fill)
+		local base = looks and looks.Size or Vector3.new(2.2, 1.8, 2.3)
+		local scale = 0.78 + 0.22 * fill
+		held.Size = Vector3.new(base.X * scale, base.Y * scale * (0.8 + 0.2 * fill), base.Z * scale)
+		held.Anchored = false
+		held.CanCollide, held.CanQuery, held.CanTouch = false, false, false
+		held.Massless = true
+		held.CastShadow = true
+		-- the straps in your fist, the bag hanging below it, long side along your stride
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1 = hand, held
+		weld.C0 = CFrame.new(-0.05, -held.Size.Y / 2 + 0.12, 0) * CFrame.Angles(0, math.rad(90), 0)
+		weld.Parent = held
+		held.Parent = character
 	end
 end
 
@@ -308,7 +489,7 @@ end
 -- Adds as many as you can carry. Returns how many went in.
 function Inventory.addGoods(player, kind, count, octane)
 	local data = Data.get(player)
-	if not data or not Items[kind] then
+	if not data or not Items[kind] or kind == "Duffel" then -- a bag is held, never pocketed (holdBag)
 		return 0
 	end
 	count = math.min(count, Inventory.room(player, kind))
@@ -544,6 +725,10 @@ function Inventory.clearCarried(player, reason)
 	local snapshot = { Cash = data.Cash, Dirty = math.min(data.Dirty or 0, data.Cash), Weapons = data.Weapons, Goods = data.Goods }
 	if data.Cash > 0 then
 		Data.ledger(player, -data.Cash, reason)
+	end
+	local bag = Inventory.giveBag(player, reason) -- the bag falls with you: whoever searches the body gets it
+	if bag then
+		table.insert(snapshot.Goods, bag)
 	end
 	for i = #snapshot.Weapons, 1, -1 do
 		if Inventory.isDuty(snapshot.Weapons[i]) then

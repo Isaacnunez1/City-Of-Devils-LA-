@@ -204,6 +204,15 @@ local function search(player)
 			table.insert(found, count .. " " .. name .. (count > 1 and (entry.K == "Can" or entry.K == "Drum") and "s" or ""))
 		end
 	end
+	-- a duffel bag of cash: the dirty part is forfeited, the part you can show is clean goes back to your account
+	local bag = Inventory.giveBag(player, "Duffel bag taken at arrest")
+	if bag then
+		local clean = bag.C - (bag.D or 0)
+		if clean > 0 then
+			Inventory.addBank(player, clean, "Clean cash from your duffel bag, put back in your account")
+		end
+		table.insert(found, (bag.D or 0) > 0 and ("$" .. bag.D .. " in dirty cash from your duffel bag") or "your duffel bag (the cash went back to your account)")
+	end
 	return found
 end
 

@@ -16,6 +16,9 @@ function Ballistics.spread(handling, state)
 	if state.Crouch then
 		total *= 0.68
 	end
+	if state.OneHand then -- a long gun held in one hand (a duffel bag in the other)
+		total *= 1.45
+	end
 	return total + (state.Air and s.Air or 0)
 end
 

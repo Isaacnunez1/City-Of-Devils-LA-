@@ -115,8 +115,24 @@ return {
 
 	-- Carrying and storing
 	CarryLimit = 30, -- total weight you can walk around with: goods, guns and cash
-	CashPerPound = 1000, -- a thousand dollars in small bills weighs a pound
+	CashPerPound = 4000, -- street cash in rubber-banded stacks: about $4,000 to the pound
 	LoadedSpeed = 0.72, -- carrying more than you can: slower, and no running
+	-- Big money rides in a duffel bag in your left hand (Inventory: data.Bag = { C = cash, D = dirty }).
+	-- Your pockets hold Pocket; anything past that goes in the bag. You can still draw a gun and
+	-- shoot, one-handed (Ballistics OneHand). The bag can go in any trunk, stash, safe or compartment.
+	Duffel = {
+		Pocket = 2500, -- cash that fits in your pockets
+		Empty = 3, -- pounds, the bag itself
+		Slow = 0.007, -- walking speed lost per pound in the bag
+		Slowest = 0.62, -- however full it is, you still move at least this fast
+		Breath = 30, -- pounds in the bag that make sprinting cost twice the breath
+	},
+	-- Things you drop on the ground (Server.Drops): anybody can pick them up.
+	Drops = {
+		Seconds = 900, -- then it's gone (somebody swept it up)
+		Most = 15, -- piles one player can have lying around at once
+		Reach = 8, -- studs to pick one up
+	},
 
 	-- Renting (one in-game day = DayLengthMinutes; rent only counts while you're online)
 	RentGraceSeconds = 300, -- missed rent: this long to get the money before you're out

@@ -414,6 +414,7 @@ local function fire(now)
 	local spread = Ballistics.spread(handling, {
 		Aim = Guns.aiming and (over and SHOULDER_AIM or 1) or 0, Speed = V3(velocity.X, 0, velocity.Z).Magnitude, Air = math.abs(velocity.Y) > 8,
 		Crouch = character:GetAttribute("Crouching") == true, Heat = warm,
+		OneHand = character:GetAttribute("Bag") ~= nil and not gun.look.OneHand,
 	})
 	local eye = over and gun.eye or camera.CFrame
 	local start = eye.Position
@@ -838,8 +839,8 @@ local function step(dt)
 		if i == 1 then
 			continue
 		end
-		local visible = name == look.Left
-		if show then
+		local visible = name == look.Left and not (player.Character and player.Character:GetAttribute("Bag")) -- that hand's holding the duffel bag
+		if show then -- (it still comes up to change the magazine)
 			visible = show[name] ~= nil and Motion.inside(show[name], t)
 		end
 		local at = visible and hands and hands[name] and cf * Motion.at(hands[name], moving and t or since) or cf

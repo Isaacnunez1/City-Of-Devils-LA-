@@ -119,7 +119,7 @@ end
 local function contraband(items, guns, cash, north)
 	local bad = { goods = {}, guns = {}, cash = 0 }
 	for _, entry in items or {} do
-		if Police.ILLEGAL[entry.K] then
+		if Police.ILLEGAL[entry.K] or north and entry.B and (entry.C or 0) > Smuggle.CashLimit then -- (a duffel bag full of cash)
 			table.insert(bad.goods, entry)
 		end
 	end
@@ -139,6 +139,8 @@ local function words(bad, found)
 	for _, entry in bad.goods do
 		if entry.K == "Can" then
 			cans += entry.N
+		elseif entry.B then
+			table.insert(found, "a duffel bag with $" .. (entry.C or 0))
 		else
 			table.insert(found, entry.N .. " " .. Goods.name(entry):lower())
 		end

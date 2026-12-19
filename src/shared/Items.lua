@@ -296,6 +296,9 @@ return {
 	Resin = { Kind = "Good", Name = "Thorn resin", Weight = 0.8 },
 	Raw = { Kind = "Good", Name = "Raw Redline", Weight = 0.8 },
 	Blend = { Kind = "Good", Name = "Redline blend", Weight = 0.8 },
+	-- A bag of cash. Only ever a stack of its own in storage or on the ground: { K = "Duffel", N = 1, B = id,
+	-- C = cash, D = dirty }. The one you carry is data.Bag (Server.Inventory), in your left hand.
+	Duffel = { Kind = "Good", Name = "Duffel bag", Weight = 3, Note = "Cash, in stacks. You carry it in your left hand: you can still shoot, one-handed" },
 	Parcel = { Kind = "Good", Name = "Sealed package", Weight = 2.5, Note = "Not yours to open", Look = { "Parcel", Color3.fromRGB(158, 122, 82) } },
 	Can = { Kind = "Good", Name = "Redline can", Weight = 1 },
 	Drum = { Kind = "Good", Name = "Redline drum", Weight = 400, Note = "55 gallons, sealed. It goes on a hand truck, never in your pockets" }, -- Server.Haul

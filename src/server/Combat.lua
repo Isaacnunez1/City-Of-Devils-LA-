@@ -217,6 +217,7 @@ local function spreadOf(player, character, root, look, now)
 		Air = math.abs(velocity.Y) > 8,
 		Crouch = character:GetAttribute("Crouching") == true,
 		Heat = left,
+		OneHand = character:GetAttribute("Bag") ~= nil and not look.OneHand,
 	})
 end
 

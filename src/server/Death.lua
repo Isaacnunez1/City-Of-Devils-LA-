@@ -12,6 +12,7 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
@@ -231,6 +232,23 @@ local function createBody(player, character, carried, lastPosition, life)
 	}
 	bodies[id] = body
 
+	-- a duffel they had lies on the ground beside them, so anybody walking up can see it
+	for _, entry in body.goods do
+		local looks = entry.B and ServerStorage:FindFirstChild("CityAssets") and ServerStorage.CityAssets:FindFirstChild("Duffel")
+		if looks then
+			local lying = looks:Clone()
+			lying.Name = "LyingDuffel"
+			lying.Anchored, lying.CanCollide, lying.CanTouch, lying.CanQuery = true, false, false, false
+			local side = part.CFrame.RightVector * Vector3.new(1, 0, 1)
+			side = side.Magnitude > 0.1 and side.Unit or Vector3.new(1, 0, 0)
+			local at = part.Position - side * 1.8
+			local y = floorBelow(at + Vector3.new(0, 2, 0), { bodiesFolder, model })
+			lying.CFrame = CFrame.new(at.X, y + lying.Size.Y / 2 - 0.05, at.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+			lying.Parent = model
+			break
+		end
+	end
+
 	for _, old in model:GetDescendants() do -- nobody needs cuffing any more
 		if old:IsA("ProximityPrompt") then
 			old:Destroy()
@@ -318,6 +336,19 @@ local function take(looter, id, what)
 			return
 		end
 		local kind, octane = entry.K, entry.Q
+		if entry.B then -- their duffel bag: into your left hand, if it's free
+			if Inventory.holdBag(looter, entry, "Took a duffel bag off " .. body.ownerName) then
+				table.remove(body.goods, table.find(body.goods, entry))
+				took = true
+				local lying = body.model and body.model:FindFirstChild("LyingDuffel")
+				if lying then
+					lying:Destroy()
+				end
+			else
+				Remotes.notify(looter, "Your left hand's full. Put your own duffel down first.")
+			end
+			return
+		end
 		local got = Inventory.addGoods(looter, kind, entry.N, octane)
 		if got > 0 then
 			Goods.take(body.goods, key, got)
@@ -440,6 +471,7 @@ local function onCharacterAdded(player, character)
 		Inventory.syncTools(player)
 	end
 	Inventory.showCrate(player)
+	Inventory.showBag(player)
 	Protection.apply(player)
 
 	local life = { position = root and root.Position }

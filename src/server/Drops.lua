@@ -1,0 +1,369 @@
+--[[
+	Drops: put something you carry down on the ground, and anybody can pick it up.
+	Remotes.Drop(key, count) from the pockets screen. key is a goods key ("Can|98"),
+	"Gun:<id>", "Cash" (count = dollars, pockets only) or "Duffel" (the bag in your hand).
+	A pile lies where you stood, in workspace.Dropped, with a "Pick up" prompt, for
+	Config.Drops.Seconds. Nothing here is saved: leave it lying around and it's gone.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Items = require(ReplicatedStorage.Shared.Items)
+local Goods = require(ReplicatedStorage.Shared.Goods)
+local Weapons = require(ReplicatedStorage.Shared.Weapons)
+local Data = require(script.Parent.Data)
+local Remotes = require(script.Parent.Remotes)
+local Security = require(script.Parent.Security)
+local Inventory = require(script.Parent.Inventory)
+local Moderation = require(script.Parent.Moderation)
+local Use = require(script.Parent.Use)
+
+local Drops = {}
+
+local D = Config.Drops
+local folder = nil
+local piles = {} -- [part] = { by = userId, what = "goods" | "gun" | "cash" | "bag", entry, record, cash, dirty, expires }
+local byPlayer = {} -- [userId] = { part, ... } oldest first
+
+local BLOCKED = { "Downed", "Jailed", "InCar", "Cuffed", "Flying", "HandsUp", "Stunned", "Hauling", "Dragging", "KnockedOut" }
+
+local function busy(player)
+	if not Use.alive(player) then
+		return true
+	end
+	for _, name in BLOCKED do
+		if player:GetAttribute(name) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The ground a little in front of your feet.
+local function groundAt(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { folder }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(skip, other.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	-- (not through a wall: if something's right in front of you, it lands at your feet)
+	local ahead = workspace:Raycast(root.Position, look * 2.2, params)
+	local from = ahead and root.Position or root.Position + look * 2
+	-- never on top of a car (it would float there once the car drives off): the ground under it
+	local cars = workspace:FindFirstChild("Cars")
+	if cars then
+		table.insert(skip, cars)
+		params.FilterDescendantsInstances = skip
+	end
+	local hit = workspace:Raycast(from + Vector3.new(0, 1, 0), Vector3.new(0, -8, 0), params)
+	if not hit then
+		return nil
+	end
+	local spin = math.random() * math.pi * 2
+	return CFrame.new(hit.Position) * CFrame.Angles(0, spin, 0)
+end
+
+-- What it looks like lying there: a model from ItemModels or GunModels when there is one.
+local function shape(what, kind)
+	local source
+	if what == "bag" then
+		local assets = ServerStorage:FindFirstChild("CityAssets")
+		source = assets and assets:FindFirstChild("Duffel")
+	elseif what == "gun" then
+		local models = ReplicatedStorage:FindFirstChild("GunModels")
+		source = models and models:FindFirstChild(kind)
+	elseif what == "goods" then
+		local models = ReplicatedStorage:FindFirstChild("ItemModels")
+		source = models and models:FindFirstChild(kind)
+		if not source and Items[kind] and Items[kind].Kind == "Machine" then
+			local assets = ServerStorage:FindFirstChild("CityAssets")
+			source = assets and assets:FindFirstChild("AgCrate")
+		end
+	end
+	local look
+	if source and source:IsA("Folder") then -- a gun is a folder of parts, each at its Offset (Client.Icons does the same)
+		local only = Weapons[kind] and Weapons[kind].Only or {}
+		look = Instance.new("Model")
+		for _, part in source:GetChildren() do
+			if part:IsA("BasePart") and not only[part.Name] then
+				local copy = part:Clone()
+				copy.CFrame = CFrame.new(part:GetAttribute("Offset") or Vector3.zero)
+				copy.Parent = look
+			end
+		end
+		if #look:GetChildren() == 0 then
+			look:Destroy()
+			look = nil
+		end
+	elseif source then
+		look = source:Clone()
+	end
+	if not look then -- cash, or something with no model: a plain bundle
+		look = Instance.new("Part")
+		if what == "cash" then
+			look.Size = Vector3.new(0.62, 0.22, 0.3)
+			look.Color = Color3.fromRGB(96, 112, 82)
+		else
+			look.Size = Vector3.new(0.9, 0.6, 0.7)
+			look.Color = Color3.fromRGB(122, 100, 72)
+		end
+		look.Material = Enum.Material.Fabric
+	end
+	return look
+end
+
+local function settle(look, ground)
+	local parts = look:IsA("BasePart") and { look } or {}
+	for _, part in look:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(parts, part)
+		elseif part:IsA("Script") or part:IsA("LocalScript") or part:IsA("ProximityPrompt") or part:IsA("Light") then
+			part:Destroy()
+		end
+	end
+	for _, part in parts do
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = true
+	end
+	-- sitting on the ground: the bottom of its box on the floor
+	look:PivotTo(ground)
+	local box, size = look:GetBoundingBox()
+	look:PivotTo(look:GetPivot() + Vector3.new(0, ground.Position.Y - (box.Position.Y - size.Y / 2) + 0.02, 0))
+end
+
+local function remove(part)
+	local pile = piles[part]
+	piles[part] = nil
+	if pile then
+		local list = byPlayer[pile.by]
+		local index = list and table.find(list, part)
+		if index then
+			table.remove(list, index)
+		end
+		pile.model:Destroy()
+	end
+end
+
+local function label(pile)
+	if pile.what == "cash" then
+		return Goods.money(pile.cash)
+	elseif pile.what == "bag" then
+		return "Duffel bag"
+	elseif pile.what == "gun" then
+		return Items[pile.record.Kind] and Items[pile.record.Kind].Name or pile.record.Kind
+	end
+	local entry = pile.entry
+	return (entry.N > 1 and entry.N .. "  " or "") .. Goods.name(entry)
+end
+
+local pickUp -- (player, part)
+
+local function place(player, pile, kind)
+	local ground = groundAt(player)
+	if not ground then
+		return false
+	end
+	local look = shape(pile.what, kind)
+	local model = look
+	if not look:IsA("Model") then
+		model = Instance.new("Model")
+		look.Parent = model
+		model.PrimaryPart = look
+	end
+	model.Name = "Dropped"
+	-- a gun lies on its side
+	settle(model, pile.what == "gun" and ground * CFrame.Angles(0, 0, math.rad(90)) or ground)
+	-- the prompt sits on a small invisible part just above it, so it's easy to aim at
+	local hold = Instance.new("Part")
+	hold.Name = "Grab"
+	hold.Size = Vector3.new(1.2, 1, 1.2)
+	hold.Transparency = 1
+	hold.Anchored, hold.CanCollide, hold.CanTouch, hold.CanQuery = true, false, false, false
+	hold.CFrame = CFrame.new(ground.Position + Vector3.new(0, 0.7, 0))
+	hold.Parent = model
+	pile.model = model
+	pile.part = hold
+	pile.expires = os.clock() + D.Seconds
+	pile.by = player.UserId
+	piles[hold] = pile
+	local prompt = Use.prompt(hold, "Pick up", label(pile), 0.4)
+	prompt.MaxActivationDistance = D.Reach
+	pile.prompt = prompt
+	Use.on(prompt, hold, function(who)
+		pickUp(who, hold)
+	end)
+	model.Parent = folder
+
+	local list = byPlayer[player.UserId] or {}
+	byPlayer[player.UserId] = list
+	table.insert(list, hold)
+	while #list > D.Most do
+		remove(list[1]) -- the oldest one is gone (somebody took it)
+	end
+	return true
+end
+
+pickUp = function(player, part)
+	local pile = piles[part]
+	if not pile or busy(player) then
+		return
+	end
+	if pile.what == "cash" then
+		remove(part)
+		Inventory.addCash(player, pile.cash, "Picked up cash", false, pile.dirty)
+		if pile.by ~= player.UserId then
+			Moderation.log("Drop", ("picked up $%d"):format(pile.cash), player)
+		end
+	elseif pile.what == "bag" then
+		if not Inventory.holdBag(player, pile.entry, "Picked up a duffel bag") then
+			Remotes.notify(player, "Your left hand's full. Put your own bag down first.")
+			return
+		end
+		remove(part)
+		if pile.by ~= player.UserId then
+			Moderation.log("Drop", ("picked up a duffel bag with $%d"):format(pile.entry.C or 0), player)
+		end
+	elseif pile.what == "gun" then
+		local record = pile.record
+		if not Inventory.addWeapon(player, record.Kind, record.Ammo, record.Id) then
+			Remotes.notify(player, "You can't carry more than " .. Config.MaxWeapons .. " weapons.")
+			return
+		end
+		remove(part)
+		if pile.by ~= player.UserId then
+			Moderation.log("Drop", "picked up a " .. record.Kind, player)
+		end
+	else
+		local entry = pile.entry
+		local got = Inventory.addGoods(player, entry.K, entry.N, entry.Q)
+		if got <= 0 then
+			Remotes.notify(player, "You can't carry any more.")
+			return
+		end
+		entry.N -= got
+		if entry.N <= 0 then
+			remove(part)
+		else
+			pile.prompt.ObjectText = label(pile)
+			Remotes.notify(player, "You can't carry the rest.")
+		end
+	end
+end
+
+local function drop(player, key, count)
+	if busy(player) then
+		return
+	end
+	count = math.floor(count)
+	if count <= 0 or count ~= count then
+		return
+	end
+	local data = Data.get(player)
+	if not data then
+		return
+	end
+	local list = byPlayer[player.UserId]
+	if list and #list >= D.Most then
+		remove(list[1])
+	end
+	if key == "Cash" then
+		local amount = math.min(count, Inventory.pocket(player))
+		if amount <= 0 or not groundAt(player) then
+			return
+		end
+		local ok, dirty = Inventory.takeCash(player, amount, "Dropped cash")
+		if ok then
+			local pile = { what = "cash", cash = amount, dirty = dirty }
+			if not place(player, pile) then
+				Inventory.addCash(player, amount, "Picked your cash back up", false, dirty)
+				return
+			end
+			Moderation.log("Drop", ("dropped $%d"):format(amount), player)
+		end
+	elseif key == "Duffel" then
+		if not Inventory.bag(player) or not groundAt(player) then
+			return
+		end
+		local entry = Inventory.giveBag(player, "Put a duffel bag down")
+		local pile = { what = "bag", entry = entry }
+		if not place(player, pile) then
+			Inventory.holdBag(player, entry, "Picked the bag back up")
+			return
+		end
+		Moderation.log("Drop", ("put down a duffel bag with $%d"):format(entry.C or 0), player)
+	elseif key:sub(1, 4) == "Gun:" then
+		local record = Inventory.findWeapon(player, key:sub(5))
+		if not record or Inventory.isDuty(record) or not groundAt(player) then
+			return
+		end
+		record = table.clone(record)
+		Inventory.removeWeapon(player, record.Id)
+		local pile = { what = "gun", record = record }
+		if not place(player, pile, record.Kind) then
+			Inventory.addWeapon(player, record.Kind, record.Ammo, record.Id)
+			return
+		end
+		Moderation.log("Drop", "dropped a " .. record.Kind, player)
+	else
+		local entry = Goods.find(Inventory.goods(player), key)
+		if not entry or entry.K == "Drum" or not groundAt(player) then
+			return
+		end
+		local kind, octane = entry.K, entry.Q
+		local taken = Inventory.takeGoods(player, key, math.min(count, entry.N))
+		if taken <= 0 then
+			return
+		end
+		local pile = { what = "goods", entry = { K = kind, N = taken, Q = octane } }
+		if not place(player, pile, kind) then
+			Inventory.addGoods(player, kind, taken, octane)
+		end
+	end
+end
+
+function Drops.init()
+	folder = workspace:FindFirstChild("Dropped") or Instance.new("Folder")
+	folder.Name = "Dropped"
+	folder.Parent = workspace
+	Security.on(Remotes.Drop, { rate = 4, burst = 8, types = { "string", "number" } }, drop)
+	task.spawn(function()
+		while true do
+			task.wait(10)
+			local now = os.clock()
+			for part, pile in piles do
+				if now > pile.expires then
+					remove(part)
+				end
+			end
+		end
+	end)
+end
+
+-- Test hooks
+Drops.drop = drop
+Drops.pickUp = pickUp
+function Drops.list()
+	local out = {}
+	for part, pile in piles do
+		table.insert(out, { label = label(pile), what = pile.what, at = part.Position })
+	end
+	return out
+end
+
+return Drops

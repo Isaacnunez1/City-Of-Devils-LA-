@@ -143,7 +143,7 @@ function Data.ledger(player, amount, reason)
 		t = os.time(),
 		a = amount,
 		r = reason,
-		cash = data.Cash,
+		cash = data.Cash + (data.Bag and data.Bag.C or 0),
 		bank = data.Bank,
 	})
 	while #data.Ledger > LEDGER_SIZE do

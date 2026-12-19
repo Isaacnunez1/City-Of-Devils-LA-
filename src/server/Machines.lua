@@ -821,6 +821,29 @@ local function moveStore(player, id, direction, key)
 	end
 	local s, def = live.record.S, live.def
 	local space = def.Holds - (def.Trunk and Goods.extra(s.Guns, s.Cash) or 0) -- in a trunk, guns and money take up room too
+	-- "key@n" moves only n of a stack (or n dollars): dragging part of a pile
+	local part = nil
+	local base, n = key:match("^(.-)@(%d+)$")
+	if base then
+		key, part = base, math.max(1, tonumber(n) or 1)
+	end
+	if key == "Duffel" and direction == "put" then -- the bag in your left hand
+		local cash = Inventory.bag(player)
+		if not cash or def.Holds <= 0 then
+			return
+		end
+		local pounds = Config.Duffel.Empty + cash / Config.CashPerPound
+		if pounds > space - Goods.weight(s.Items) + 1e-4 then
+			Remotes.notify(player, "The duffel won't fit in there.")
+			return
+		end
+		local entry = Inventory.giveBag(player, "Put a duffel bag in the " .. def.Name:lower())
+		if entry then
+			table.insert(s.Items, entry)
+		end
+		refreshStore(live)
+		return
+	end
 	if key:sub(1, 4) == "Gun:" then
 		local id = key:sub(5)
 		if def.Trunk then
@@ -831,7 +854,7 @@ local function moveStore(player, id, direction, key)
 			return
 		end
 		if direction == "put" then
-			local amount = Inventory.cash(player)
+			local amount = math.min(Inventory.pocket(player), part or math.huge) -- the bag goes in as a bag
 			if def.Trunk then
 				amount = math.min(amount, math.floor((space - Goods.weight(s.Items)) * Config.CashPerPound))
 			end
@@ -844,8 +867,12 @@ local function moveStore(player, id, direction, key)
 				s.Dirty = (s.Dirty or 0) + dirty -- it stays as dirty as it went in
 			end
 		elseif direction == "take" and (s.Cash or 0) > 0 then
-			local amount, dirty = s.Cash, s.Dirty or 0
-			s.Cash, s.Dirty = 0, nil
+			local amount = math.min(s.Cash, part or math.huge)
+			local dirty = math.min(s.Dirty or 0, amount) -- dirty bills come out first
+			s.Cash, s.Dirty = s.Cash - amount, math.max(0, (s.Dirty or 0) - dirty)
+			if s.Cash <= 0 then
+				s.Dirty = nil
+			end
 			Inventory.addCash(player, amount, "Took cash from the " .. def.Name:lower(), false, dirty)
 			if def.Trunk then
 				took(player, live)
@@ -857,7 +884,7 @@ local function moveStore(player, id, direction, key)
 			return
 		end
 		local kind, octane = entry.K, entry.Q
-		local count = math.min(entry.N, Goods.room(s.Items, space, kind))
+		local count = math.min(entry.N, part or math.huge, Goods.room(s.Items, space, kind))
 		if count <= 0 then
 			Remotes.notify(player, "It's full.")
 			return
@@ -869,6 +896,16 @@ local function moveStore(player, id, direction, key)
 		if not entry then
 			return
 		end
+		if entry.B then -- a duffel bag: into your left hand, if it's free
+			if Inventory.holdBag(player, entry, "Took a duffel bag from the " .. def.Name:lower()) then
+				table.remove(s.Items, table.find(s.Items, entry))
+				took(player, live)
+				refreshStore(live)
+			else
+				Remotes.notify(player, "Your left hand's full. Put the duffel you've got down first.")
+			end
+			return
+		end
 		if entry.K == "Drum" then -- one at a time, onto the hand truck (Server.Haul)
 			if Haul.take(player, entry.Q) then
 				Goods.take(s.Items, key, 1)
@@ -877,7 +914,7 @@ local function moveStore(player, id, direction, key)
 			end
 			return
 		end
-		local got = give(player, entry.K, entry.N, entry.Q)
+		local got = give(player, entry.K, math.min(entry.N, part or math.huge), entry.Q)
 		if got > 0 then
 			Goods.take(s.Items, key, got)
 			took(player, live)
@@ -1090,7 +1127,7 @@ function Machines.pack(records, into)
 			Goods.add(into.Items, kind.out, s.Out or 0, s.OutQ)
 		end
 		for _, entry in s.Items or {} do
-			Goods.add(into.Items, entry.K, entry.N, entry.Q)
+			Goods.add(into.Items, entry.K, entry.N, entry.Q, entry)
 		end
 		into.Cash += s.Cash or 0
 		into.Dirty = (into.Dirty or 0) + (s.Dirty or 0)
@@ -1140,10 +1177,10 @@ function Machines.seize(live, into)
 	end
 	local any = false
 	for _, entry in items and table.clone(items) or {} do
-		if ILLEGAL[entry.K] then
+		if ILLEGAL[entry.K] or entry.B then -- a bag of cash on the shelf goes too
 			any = true
 			local count, octane = Goods.take(items, Goods.key(entry), entry.N)
-			Goods.add(into.Items, entry.K, count, octane)
+			Goods.add(into.Items, entry.K, count, octane, entry)
 		end
 	end
 	if any then

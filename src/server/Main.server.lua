@@ -170,6 +170,7 @@ HeightsWatch.init() -- Cresta Heights: guards and extra cops
 Checkpoint.init()
 Fausto.init()
 Haul.init()
+require(script.Parent.Drops).init()
 Dock.init()
 Events.init()
 TruckRun.init()

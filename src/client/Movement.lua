@@ -173,7 +173,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local cap = need <= 0 and Config.EmptyBreath or need < Config.NeedLow and Config.LowBreath or 1
 	Moving.cap += (cap - Moving.cap) * math.min(dt * 2, 1)
 	local back = need < Config.NeedLow and 0.5 or 1 -- you don't catch it as fast either
-	breath = math.clamp(breath + (running and -dt / Config.StaminaSeconds * wired or dt / Config.StaminaRecoverSeconds * back), 0, Moving.cap)
+	local bag = player:GetAttribute("Bag") or 0 -- pounds of duffel bag in your left hand (Server.Inventory)
+	local lugging = 1 + bag / Config.Duffel.Breath -- running with it takes it out of you
+	breath = math.clamp(breath + (running and -dt / Config.StaminaSeconds * wired * lugging or dt / Config.StaminaRecoverSeconds * back), 0, Moving.cap)
 	if character:GetAttribute("Sprinting") ~= running then
 		character:SetAttribute("Sprinting", running)
 	end
@@ -185,6 +187,9 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	if (player:GetAttribute("Load") or 0) > Config.CarryLimit or player:GetAttribute("Hauling") or player:GetAttribute("Dragging") then -- a drum on a hand truck (Server.Haul) is heavier than anything in your pockets
 		goal *= Config.LoadedSpeed
+	end
+	if bag > 0 then
+		goal *= math.max(Config.Duffel.Slowest, 1 - bag * Config.Duffel.Slow)
 	end
 	goal *= (hurt and Config.LimpSpeed or 1) * (1 - stumble * 0.65)
 	if climbed ~= Climb.climbed then

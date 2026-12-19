@@ -404,6 +404,7 @@ end
 -- The gun in somebody else's hands: the slide, the pump, the magazine, and the hand
 -- doing it. Returns how the whole gun tips, and where the left hand has moved to.
 local LEFTREST = V3(-0.3, -0.24, 0.53) -- the left wrist at rest, from the gun's grip
+local BAGHANG = V3(-1.02, -1.42, 0.06) -- the left wrist with a duffel bag hanging from it (same frame as ACTS)
 local function work(person, now)
 	local g = person.grips
 	local look = g.look
@@ -602,16 +603,25 @@ RunService.PreSimulation:Connect(function(dt)
 				local mine = character == Players.LocalPlayer.Character and not Players.LocalPlayer:GetAttribute("Shoulder")
 				local g = person.grips
 				pose, left, which = work(person, now)
+				local bagged = character:GetAttribute("Bag") ~= nil -- the left hand's holding a duffel bag
 				character.RightHand.LocalTransparencyModifier = 1
-				character.LeftHand.LocalTransparencyModifier = g.look.OneHand and 0 or 1
+				character.LeftHand.LocalTransparencyModifier = (g.look.OneHand or bagged) and 0 or 1
 				for hand, pieces in g.hands do
-					local visible = hand == g.list[1] or g[hand]
+					local visible = hand == g.list[1] or g[hand] and not (bagged and hand == g.look.Left)
 					for _, piece in pieces do
 						piece.part.LocalTransparencyModifier = (mine or not visible) and 1 or 0
 					end
 				end
 			end
 
+			-- a duffel bag (Server.Inventory): the left arm hangs straight with it, a little out from the body
+			person.bag = ease(person.bag or 0, character:GetAttribute("Bag") and 1 or 0, 8, dt)
+			if person.bag > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then
+				local a, b = ends(person.waist)
+				local c, d = ends(person.middle)
+				local torso = a * person.waist.Transform * b:Inverse() * c * person.middle.Transform * d:Inverse()
+				stretch(person.left, torso, torso * CF(0, -person.chest.Y, 0) * BAGHANG, nil, person.bag)
+			end
 			if person.climb > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then -- hands on the edge
 				local a, b = ends(person.waist)
 				local c, d = ends(person.middle)
@@ -685,8 +695,9 @@ RunService.PreSimulation:Connect(function(dt)
 					-- the gun is where the right hand really got to, so the left hand goes there too
 					local real = CF((reached - goal) * person.hold) * gunCF
 					local want = real * person.leftSpot
-					local got = stretch(person.left, torso, look.OneHand and torso * V3(-0.72, -0.5, -0.62) or want, nil, person.hold)
-					if person.grips and not look.OneHand then
+					local bagged = person.bag > 0.5 and not reloading -- (it comes up to change the magazine, bag and all)
+					local got = stretch(person.left, torso, bagged and torso * CF(0, -person.chest.Y, 0) * BAGHANG or look.OneHand and torso * V3(-0.72, -0.5, -0.62) or want, nil, person.hold)
+					if person.grips and not look.OneHand and not bagged then
 						local short = person.hold > 0.9 and (got - want) or Vector3.zero
 						person.grips.miss = (real * person.grips.tool.Grip:Inverse()):VectorToObjectSpace(short)
 					end

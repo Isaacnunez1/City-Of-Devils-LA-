@@ -1,9 +1,15 @@
 --[[
-	Pockets: what you're carrying, cash included (G key), and the window
-	for shelves, stashes and boxes. The server owns all of it; this only draws.
+	Pockets: what you're carrying (G key), and the window for trunks, shelves,
+	stashes and boxes. Everything is a picture tile (Client.Icons). Between your
+	pockets and a store you can drag a tile across, double-click it, or pick it and
+	press a button (that's the way on a phone). Dragging a tile out of the pockets
+	window puts it on the ground (Server.Drops). The server owns all of it; this only draws.
+	Cash in your pockets is player attribute Pocket; a duffel bag in your left hand is BagCash.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -11,110 +17,410 @@ local Items = require(Shared.Items)
 local Goods = require(Shared.Goods)
 local Threads = require(Shared.Threads)
 local UIKit = require(script.Parent.UIKit)
+local Icons = require(script.Parent.Icons)
 local Stock = require(script.Parent.Stock)
 
+local make = UIKit.make
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StoreMove = Remotes:WaitForChild("StoreMove")
+local Drop = Remotes:WaitForChild("Drop")
 
+local player = Players.LocalPlayer
 local Pockets = { goods = {} }
 local changed = Instance.new("BindableEvent")
 Pockets.changed = changed.Event -- other modules listen for new contents
 
+local CARD = Color3.fromRGB(27, 28, 30)
+local WELL = Color3.fromRGB(15, 15, 17)
 
-
-local function bar(parent)
-	local back = UIKit.round(UIKit.make("Frame", {
-		Size = UDim2.new(1, 0, 0, 5),
-		Position = UDim2.fromOffset(0, 20),
-		BackgroundColor3 = UIKit.PANEL,
-	}, parent), 2)
-	return UIKit.round(UIKit.make("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = UIKit.GREY,
-	}, back), 2)
-end
-
-local player = game:GetService("Players").LocalPlayer
 function Pockets.load() -- everything on you: goods, guns and cash
 	return player:GetAttribute("Load") or Goods.weight(Pockets.goods)
 end
 
-local function setWeight(label, fill, weight, limit)
-	label.Text = ("%.0f of %d lb"):format(weight, limit)
-	fill.Size = UDim2.fromScale(math.clamp(weight / limit, 0, 1), 1)
+local function bar(parent, props)
+	local back = UIKit.round(make("Frame", { Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = UIKit.PANEL, BorderSizePixel = 0 }, parent), 2)
+	for key, value in props or {} do
+		back[key] = value
+	end
+	return UIKit.round(make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = UIKit.GREY, BorderSizePixel = 0 }, back), 2)
+end
+
+local function setWeight(label, fill, weight, limit, prefix)
+	label.Text = (prefix or "") .. ("%.0f of %d lb"):format(weight, limit)
+	fill.Size = UDim2.fromScale(math.clamp(weight / math.max(limit, 1), 0, 1), 1)
 	fill.BackgroundColor3 = weight > limit * 0.85 and UIKit.RED or UIKit.GREY
 end
 
--- One line: what it is, and what you can do with it.
-local function row(list, order, text, actionText, color, action)
-	local line = UIKit.round(UIKit.make("Frame", {
-		Size = UDim2.new(1, -6, 0, 40),
-		BackgroundColor3 = UIKit.PANEL,
-		LayoutOrder = order,
-	}, list))
-	UIKit.label(text, line, {
-		Size = UDim2.new(1, actionText and -92 or -16, 1, 0),
-		Position = UDim2.fromOffset(10, 0),
-		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	if actionText then
-		UIKit.button(actionText, color, line, {
-			Size = UDim2.fromOffset(70, 28),
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -6, 0.5, 0),
-		}).Activated:Connect(action)
+local function short(n)
+	if n >= 10000 then
+		return ("$%.0fk"):format(n / 1000)
+	elseif n >= 1000 then
+		return ("$%.1fk"):format(n / 1000):gsub("%.0k", "k")
 	end
+	return "$" .. math.floor(n)
 end
 
-local function nothing(list, text)
-	UIKit.label(text, list, { Size = UDim2.new(1, 0, 0, 30), TextColor3 = UIKit.GREY })
-end
-
--- Pockets -----------------------------------------------------------------------
-local frame, body = UIKit.window("Pockets", 330, 380)
-local weightText = UIKit.label("", body, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
-local weightFill = bar(body)
-local list = UIKit.list(body, { Size = UDim2.new(1, 0, 1, -36), Position = UDim2.fromOffset(0, 36) })
-
-function Pockets.draw()
-	setWeight(weightText, weightFill, Pockets.load(), Config.CarryLimit)
-	if Pockets.load() > Config.CarryLimit then
-		weightText.Text ..= ", too heavy to run"
+-- What's on you, as things to draw: { key, kind, name, count, tag, note, pounds, what }
+-- what = "goods" | "gun" | "cash" | "bag"
+local function mine()
+	local list = {}
+	local pocket = player:GetAttribute("Pocket") or 0
+	if pocket > 0 then
+		table.insert(list, { key = "Cash", kind = "Cash", name = "Cash", amount = pocket, tag = short(pocket), what = "cash",
+			note = "Pockets hold up to " .. UIKit.money(Config.Duffel.Pocket) .. ". Gone if you die." })
 	end
-	UIKit.clear(list)
-	local stats = player:FindFirstChild("leaderstats")
-	local money = UIKit.round(UIKit.make("Frame", { Name = "Cash", Size = UDim2.new(1, -6, 0, 46), BackgroundColor3 = UIKit.PANEL, LayoutOrder = 0 }, list))
-	UIKit.make("ImageLabel", { BackgroundTransparency = 1, Image = UIKit.ART.Cash, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(44, 28), Position = UDim2.fromOffset(8, 9) }, money)
-	UIKit.label(UIKit.money(stats and stats.Cash.Value or 0), money, { Size = UDim2.new(0.5, -40, 1, 0), Position = UDim2.fromOffset(62, 0), FontFace = UIKit.BOLD, TextSize = 20 })
-	local dirty = math.min(player:GetAttribute("Dirty") or 0, stats and stats.Cash.Value or 0)
-	UIKit.label(dirty > 0 and UIKit.money(dirty) .. " of it dirty" or "Gone if you die", money, { Size = UDim2.new(0.5, -10, 1, 0), Position = UDim2.fromScale(0.5, 0), TextSize = 13, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Right })
-	for i, entry in Pockets.goods do
-		local def = Items[entry.K]
-		local machine = def and def.Kind == "Machine"
-		local use = def and def.Use
-		row(list, i, entry.N .. "x  " .. Goods.name(entry), machine and "Set up" or use and use.Verb or nil, machine and UIKit.GREEN or UIKit.BLUE, function()
-			if use then
-				Remotes.UseItem:FireServer(entry.K)
-				return
+	local bag = player:GetAttribute("BagCash")
+	if bag then
+		table.insert(list, { key = "Duffel", kind = "Duffel", name = "Duffel bag", amount = bag, tag = short(bag), what = "bag",
+			note = "In your left hand. Heavy: it slows you down, and you shoot one-handed.", pounds = player:GetAttribute("Bag") })
+	end
+	for _, where in { player.Character, player:FindFirstChild("Backpack") } do
+		for _, tool in where and where:GetChildren() or {} do
+			local id = tool:IsA("Tool") and tool:GetAttribute("IsWeapon") and tool:GetAttribute("WeaponId")
+			if id then
+				local kind = tool:GetAttribute("Kind")
+				local def = Items[kind]
+				local melee = def and def.Melee
+				table.insert(list, { key = "Gun:" .. id, kind = kind, name = def and def.Name or kind, what = "gun", duty = tostring(id):find("^duty%-") ~= nil,
+					tag = not melee and tostring(tool:GetAttribute("Ammo") or 0) .. " rds" or nil, pounds = def and def.Weight, note = def and def.Note })
 			end
-			frame.Visible = false
-			require(script.Parent.Placement).start(entry.K)
+		end
+	end
+	for _, entry in Pockets.goods do
+		local def = Items[entry.K]
+		table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = entry.Q,
+			what = "goods", entry = entry, pounds = def and def.Weight, note = def and def.Note })
+	end
+	return list
+end
+
+-- One tile: picture, count, octane, name. Returns the button.
+local function tile(grid, order, info, selected)
+	local button = UIKit.round(make("TextButton", {
+		Name = info.key, Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, LayoutOrder = order,
+	}, grid), 7)
+	make("UIStroke", { Name = "Edge", Color = selected and UIKit.HOT or UIKit.LINE, Transparency = selected and 0 or 0.55, Thickness = selected and 2 or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
+	local well = UIKit.round(make("Frame", { Name = "Picture", BackgroundColor3 = WELL, Size = UDim2.new(1, -8, 1, -30), Position = UDim2.fromOffset(4, 4), ClipsDescendants = true }, button), 5)
+	Icons.show(info.kind, well, { Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 4) })
+	if info.count and info.count > 1 then
+		UIKit.label("x" .. info.count, well, {
+			Size = UDim2.fromOffset(44, 18), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -2), TextXAlignment = Enum.TextXAlignment.Right,
+			FontFace = UIKit.BOLD, TextSize = 15, TextWrapped = false,
+		})
+	end
+	if info.tag then
+		UIKit.label(info.tag, well, {
+			Size = UDim2.fromOffset(70, 18), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -2), TextXAlignment = Enum.TextXAlignment.Right,
+			FontFace = UIKit.BOLD, TextSize = 14, TextWrapped = false, TextColor3 = (info.what == "cash" or info.what == "bag") and UIKit.MONEY or UIKit.WHITE,
+		})
+	end
+	if info.octane then
+		local chip = UIKit.round(make("Frame", { Size = UDim2.fromOffset(30, 16), Position = UDim2.fromOffset(3, 3), BackgroundColor3 = UIKit.HOT, BackgroundTransparency = 0.15 }, well), 3)
+		UIKit.label(tostring(info.octane), chip, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, FontFace = UIKit.BOLD, TextSize = 12, TextWrapped = false })
+	end
+	local plain = info.what == "goods" and Items[info.kind] and Items[info.kind].Name or info.name
+	UIKit.label(plain, button, {
+		Size = UDim2.new(1, -8, 0, 22), Position = UDim2.new(0, 4, 1, -24), TextSize = 12, FontFace = UIKit.MEDIUM,
+		TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = UIKit.GREY,
+	})
+	return button
+end
+
+local function grid(parent, props, cell)
+	local scroll = make("ScrollingFrame", {
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarImageColor3 = UIKit.LINE,
+	}, parent)
+	for key, value in props do
+		scroll[key] = value
+	end
+	make("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingBottom = UDim.new(0, 4), PaddingRight = UDim.new(0, 6) }, scroll)
+	make("UIGridLayout", { CellSize = cell or UDim2.fromOffset(86, 100), CellPadding = UDim2.fromOffset(7, 7), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
+	return scroll
+end
+
+local function empty(parent, text)
+	UIKit.label(text, parent, { Size = UDim2.fromOffset(240, 30), TextColor3 = UIKit.GREY, LayoutOrder = 999 })
+end
+
+local function inside(object, at)
+	local p, s = object.AbsolutePosition, object.AbsoluteSize
+	return at.X >= p.X and at.X <= p.X + s.X and at.Y >= p.Y and at.Y <= p.Y + s.Y
+end
+
+-- Dragging -------------------------------------------------------------------------
+-- A copy of the picture follows the pointer; where you let go decides what happens.
+local drag = nil -- { info, from, start, ghost, input, onDrop(at), hint(at) -> text }
+local ghost = UIKit.round(make("Frame", {
+	Name = "DragGhost", Size = UDim2.fromOffset(78, 78), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Visible = false, ZIndex = 50,
+}, UIKit.gui), 8)
+make("UIStroke", { Color = UIKit.HOT, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ghost)
+local ghostHint = UIKit.label("", ghost, {
+	Size = UDim2.fromOffset(160, 18), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), TextXAlignment = Enum.TextXAlignment.Center,
+	FontFace = UIKit.BOLD, TextSize = 14, TextWrapped = false, ZIndex = 51,
+})
+make("UIStroke", { Color = WELL, Thickness = 1.5 }, ghostHint)
+
+local function startDrag(button, info, onDrop, hint)
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		drag = { info = info, start = input.Position, button = button, onDrop = onDrop, hint = hint, moving = false, input = input }
+	end)
+end
+
+UserInputService.InputChanged:Connect(function(input)
+	if not drag then
+		return
+	end
+	local touch = input.UserInputType == Enum.UserInputType.Touch
+	if input.UserInputType ~= Enum.UserInputType.MouseMovement and not (touch and input == drag.input) then
+		return
+	end
+	local at = Vector2.new(input.Position.X, input.Position.Y)
+	if not drag.moving then
+		local start = Vector2.new(drag.start.X, drag.start.Y)
+		if (at - start).Magnitude < 10 then
+			return
+		end
+		drag.moving = true
+		for _, child in ghost:GetChildren() do
+			if child:IsA("ViewportFrame") or child:IsA("ImageLabel") then
+				child:Destroy()
+			end
+		end
+		Icons.show(drag.info.kind, ghost, { Size = UDim2.new(1, -10, 1, -10), Position = UDim2.fromOffset(5, 5), ZIndex = 50 })
+		ghost.Visible = true
+		local scroll = drag.button.Parent
+		if scroll:IsA("ScrollingFrame") then
+			drag.scroll = scroll
+			scroll.ScrollingEnabled = false
+		end
+	end
+	ghost.Position = UDim2.fromOffset(at.X, at.Y)
+	ghostHint.Text = drag.hint and drag.hint(at) or ""
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if not drag then
+		return
+	end
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input ~= drag.input then
+		return
+	end
+	local was = drag
+	drag = nil
+	ghost.Visible = false
+	if was.scroll then
+		was.scroll.ScrollingEnabled = true
+	end
+	if was.moving then
+		was.onDrop(Vector2.new(input.Position.X, input.Position.Y))
+	end
+end)
+
+-- Pockets window ----------------------------------------------------------------------
+local WIDE, TALL = 660, 450
+local frame = UIKit.round(make("Frame", {
+	Name = "Pockets", Size = UDim2.fromOffset(WIDE, TALL), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundColor3 = Color3.fromRGB(18, 18, 20), BackgroundTransparency = 0.02, Visible = false,
+}, UIKit.gui), 14)
+make("UIStroke", { Color = Color3.fromRGB(58, 59, 62), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
+UIKit.fitted(frame, WIDE, TALL)
+UIKit.screen(frame)
+
+UIKit.icon("pockets", frame, { Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(16, 12), ImageColor3 = UIKit.HOT })
+UIKit.label("POCKETS", frame, { Size = UDim2.fromOffset(160, 30), Position = UDim2.fromOffset(54, 12), FontFace = UIKit.BOLD, TextSize = 22, TextWrapped = false })
+local closeButton = UIKit.button("", UIKit.DARK, frame, { Size = UDim2.fromOffset(34, 34), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10) })
+UIKit.edge(closeButton)
+UIKit.icon("x", closeButton, { Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+closeButton.Activated:Connect(function()
+	frame.Visible = false
+end)
+local weightText = UIKit.label("", frame, { Size = UDim2.fromOffset(220, 16), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -60, 0, 12), TextSize = 13, TextColor3 = UIKit.GREY, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+local weightFill = bar(frame, { Size = UDim2.fromOffset(220, 5), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -60, 0, 32) })
+
+-- tabs
+local tabs = {}
+local tab = "Items"
+local function tabButton(name, x)
+	local button = UIKit.button(name, CARD, frame, { Size = UDim2.fromOffset(96, 30), Position = UDim2.fromOffset(x, 52), TextSize = 15 })
+	make("UIStroke", { Name = "Edge", Color = UIKit.LINE, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
+	tabs[name] = button
+	return button
+end
+local itemsTab = tabButton("Items", 16)
+local clothesTab = tabButton("Clothes", 118)
+make("Frame", { Size = UDim2.new(1, -32, 0, 1), Position = UDim2.fromOffset(16, 90), BackgroundColor3 = UIKit.LINE, BackgroundTransparency = 0.4, BorderSizePixel = 0 }, frame)
+
+local itemsPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1 }, frame)
+local clothesPage = make("Frame", { Size = UDim2.new(1, -32, 1, -112), Position = UDim2.fromOffset(16, 100), BackgroundTransparency = 1, Visible = false }, frame)
+local itemGrid = grid(itemsPage, { Size = UDim2.new(1, -232, 1, 0) })
+local clothesList = UIKit.list(clothesPage, {})
+
+-- the panel on the right: the picked thing, big, and what you can do with it
+local detail = UIKit.round(make("Frame", { Size = UDim2.new(0, 220, 1, 0), AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), BackgroundColor3 = CARD }, itemsPage), 8)
+make("UIStroke", { Color = UIKit.LINE, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, detail)
+local bigWell = UIKit.round(make("Frame", { Size = UDim2.new(1, -16, 0, 118), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = WELL, ClipsDescendants = true }, detail), 6)
+local detailName = UIKit.label("", detail, { Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 130), FontFace = UIKit.BOLD, TextSize = 17, TextYAlignment = Enum.TextYAlignment.Top })
+local detailNote = UIKit.label("", detail, { Size = UDim2.new(1, -20, 0, 66), Position = UDim2.fromOffset(10, 170), TextSize = 13, TextColor3 = UIKit.GREY, TextYAlignment = Enum.TextYAlignment.Top })
+local buttons = make("Frame", { Size = UDim2.new(1, -16, 0, 96), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), BackgroundTransparency = 1 }, detail)
+make("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 30), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom }, buttons)
+local hintText = UIKit.label("Drag something out of this window to drop it.", detail, {
+	Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 130), TextSize = 13, TextColor3 = UIKit.GREY, Visible = false,
+})
+
+local picked = nil -- key of the picked tile
+
+local function dropIt(info, count)
+	if info.what == "gun" and info.duty then
+		return
+	end
+	Drop:FireServer(info.key, count)
+end
+
+local function act(text, color, order, fn)
+	local button = UIKit.button(text, color, buttons, { LayoutOrder = order, TextSize = 14 })
+	button.Activated:Connect(fn)
+	return button
+end
+
+local function showDetail(info)
+	for _, child in bigWell:GetChildren() do
+		if child:IsA("ViewportFrame") or child:IsA("ImageLabel") then
+			child:Destroy()
+		end
+	end
+	for _, child in buttons:GetChildren() do
+		if child:IsA("GuiButton") then
+			child:Destroy()
+		end
+	end
+	hintText.Visible = info == nil
+	detailName.Visible, detailNote.Visible = info ~= nil, info ~= nil
+	if not info then
+		return
+	end
+	Icons.show(info.kind, bigWell, { Size = UDim2.new(1, -16, 1, -12), Position = UDim2.fromOffset(8, 6) })
+	local name = info.name
+	if info.what == "cash" or info.what == "bag" then
+		name = info.name .. "  " .. UIKit.money(info.amount)
+	elseif info.count and info.count > 1 then
+		name = info.count .. "  " .. info.name
+	end
+	detailName.Text = name
+	local lines = {}
+	if info.note then
+		table.insert(lines, info.note)
+	end
+	if info.what == "cash" or info.what == "bag" then
+		local dirty = math.min(player:GetAttribute("Dirty") or 0, (player:GetAttribute("Pocket") or 0) + (player:GetAttribute("BagCash") or 0))
+		if dirty > 0 then
+			table.insert(lines, UIKit.money(dirty) .. " of your cash is dirty.")
+		end
+	end
+	if info.pounds then
+		table.insert(lines, info.what == "bag" and ("%.0f lb"):format(info.pounds) or ("%.1f lb"):format(info.pounds) .. (info.count and info.count > 1 and " each" or ""))
+	end
+	detailNote.Text = table.concat(lines, "\n")
+	local def = Items[info.kind]
+	if info.what == "goods" and def then
+		if def.Kind == "Machine" then
+			act("Set up", UIKit.GREEN, 1, function()
+				frame.Visible = false
+				require(script.Parent.Placement).start(info.kind)
+			end)
+		elseif def.Use then
+			act(def.Use.Verb, UIKit.BLUE, 1, function()
+				Remotes.UseItem:FireServer(info.kind)
+			end)
+		end
+		if info.kind ~= "Drum" then
+			if info.count > 1 then
+				act("Drop 1", UIKit.PANEL, 2, function()
+					dropIt(info, 1)
+				end)
+			end
+			act(info.count > 1 and "Drop all" or "Drop", UIKit.PANEL, 3, function()
+				dropIt(info, info.count)
+			end)
+		end
+	elseif info.what == "cash" then
+		for i, n in { 100, 1000 } do
+			if info.amount > n then
+				act("Drop " .. UIKit.money(n), UIKit.PANEL, i, function()
+					dropIt(info, n)
+				end)
+			end
+		end
+		act("Drop all", UIKit.PANEL, 3, function()
+			dropIt(info, info.amount)
+		end)
+	elseif info.what == "bag" then
+		act("Put it down", UIKit.PANEL, 1, function()
+			dropIt(info, 1)
+		end)
+	elseif info.what == "gun" and not info.duty then
+		act("Drop", UIKit.PANEL, 1, function()
+			dropIt(info, 1)
 		end)
 	end
-	if #Pockets.goods == 0 then
-		nothing(list, "Nothing else on you.")
+end
+
+local function drawItems()
+	local load = Pockets.load()
+	setWeight(weightText, weightFill, load, Config.CarryLimit)
+	if load > Config.CarryLimit then
+		weightText.Text ..= ", too heavy to run"
 	end
-	-- and what's in your closet
-	row(list, 100, "How you look", "Change", UIKit.BLUE, function()
+	UIKit.clear(itemGrid)
+	local list = mine()
+	local found = nil
+	for i, info in list do
+		if info.key == picked then
+			found = info
+		end
+		local button = tile(itemGrid, i, info, info.key == picked)
+		button.Activated:Connect(function()
+			picked = info.key
+			Pockets.draw()
+		end)
+		startDrag(button, info, function(at)
+			if not inside(frame, at) then
+				dropIt(info, info.count or info.amount or 1)
+			end
+		end, function(at)
+			return inside(frame, at) and "" or "Drop it"
+		end)
+	end
+	if #list == 0 then
+		empty(itemGrid, "Nothing on you.")
+	end
+	if not found then
+		picked = nil
+	end
+	showDetail(found)
+end
+
+local function closetRow(order, text, buttonText, color, action)
+	local line = UIKit.round(make("Frame", { Size = UDim2.new(1, -6, 0, 42), BackgroundColor3 = CARD, LayoutOrder = order }, clothesList), 6)
+	UIKit.label(text, line, { Size = UDim2.new(1, -110, 1, 0), Position = UDim2.fromOffset(12, 0), TextTruncate = Enum.TextTruncate.AtEnd })
+	UIKit.button(buttonText, color, line, { Size = UDim2.fromOffset(84, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), TextSize = 14 }).Activated:Connect(action)
+end
+
+local function drawClothes()
+	UIKit.clear(clothesList)
+	closetRow(0, "How you look", "Change", UIKit.BLUE, function()
 		require(script.Parent.Mirror).open()
 	end)
-	local order = 100
+	local order = 0
 	for _, slot in Threads.Slots do
 		for _, id in Threads.inSlot(slot) do
 			if Stock.own[id] then
 				order += 1
 				local on = Stock.wear[slot] == id
-				row(list, order, Threads.Items[id].Name, on and (slot == "Bottom" and "On" or "Take off") or "Wear", on and UIKit.PANEL or UIKit.GREEN, function()
+				closetRow(order, Threads.Items[id].Name, on and (slot == "Bottom" and "On" or "Take off") or "Wear", on and UIKit.PANEL or UIKit.GREEN, function()
 					Remotes.ClosetWear:FireServer(id)
 				end)
 			end
@@ -122,72 +428,234 @@ function Pockets.draw()
 	end
 end
 
--- Shelves, stashes and boxes -------------------------------------------------------
-local storeFrame, storeBody, storeClose, storeTitle = UIKit.window("Shelf", 600, 400)
-local function column(x, name)
-	local side = UIKit.make("Frame", {
-		Size = UDim2.new(0.5, -8, 1, 0),
-		Position = UDim2.new(x, x > 0 and 8 or 0, 0, 0),
-		BackgroundTransparency = 1,
-	}, storeBody)
-	local text = UIKit.label(name, side, { TextColor3 = UIKit.GREY, TextSize = 13, Size = UDim2.new(1, 0, 0, 16) })
-	return text, bar(side), UIKit.list(side, { Size = UDim2.new(1, 0, 1, -36), Position = UDim2.fromOffset(0, 36) })
+function Pockets.draw()
+	for name, button in tabs do
+		local on = name == tab
+		button.BackgroundColor3 = on and UIKit.BLUE or CARD
+		button.Edge.Color = on and UIKit.HOT or UIKit.LINE
+	end
+	itemsPage.Visible, clothesPage.Visible = tab == "Items", tab == "Clothes"
+	if tab == "Items" then
+		drawItems()
+	else
+		drawClothes()
+	end
 end
-local mineText, mineFill, mineList = column(0, "On you")
-local storeText, storeFill, storeList = column(0.5, "Inside")
-local open = nil -- { id, items, limit, cash }
 
-local function drawStore()
+itemsTab.Activated:Connect(function()
+	tab = "Items"
+	Pockets.draw()
+end)
+clothesTab.Activated:Connect(function()
+	tab = "Clothes"
+	Pockets.draw()
+end)
+
+-- Trunks, shelves, stashes and boxes ----------------------------------------------------
+local SWIDE, STALL = 820, 470
+local storeFrame = UIKit.round(make("Frame", {
+	Name = "Store", Size = UDim2.fromOffset(SWIDE, STALL), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundColor3 = Color3.fromRGB(18, 18, 20), BackgroundTransparency = 0.02, Visible = false,
+}, UIKit.gui), 14)
+make("UIStroke", { Color = Color3.fromRGB(58, 59, 62), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, storeFrame)
+UIKit.fitted(storeFrame, SWIDE, STALL)
+UIKit.screen(storeFrame)
+local storeTitle = UIKit.label("", storeFrame, { Size = UDim2.new(1, -80, 0, 30), Position = UDim2.fromOffset(16, 10), FontFace = UIKit.BOLD, TextSize = 22, TextWrapped = false })
+local storeClose = UIKit.button("", UIKit.DARK, storeFrame, { Size = UDim2.fromOffset(34, 34), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10) })
+UIKit.edge(storeClose)
+UIKit.icon("x", storeClose, { Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+storeClose.Activated:Connect(function()
+	storeFrame.Visible = false
+end)
+
+local function side(x, title)
+	local box = UIKit.round(make("Frame", { Size = UDim2.new(0.5, -46, 1, -104), Position = x == 0 and UDim2.fromOffset(16, 48) or UDim2.new(0.5, 30, 0, 48), BackgroundColor3 = Color3.fromRGB(22, 22, 24) }, storeFrame), 8)
+	local edge = make("UIStroke", { Color = UIKit.LINE, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)
+	local text = UIKit.label(title, box, { Size = UDim2.new(1, -20, 0, 16), Position = UDim2.fromOffset(10, 8), TextSize = 13, TextColor3 = UIKit.GREY, TextWrapped = false })
+	local fill = bar(box, { Size = UDim2.new(1, -20, 0, 5), Position = UDim2.fromOffset(10, 28) })
+	local wall = grid(box, { Size = UDim2.new(1, -12, 1, -44), Position = UDim2.fromOffset(6, 40) }, UDim2.fromOffset(80, 96))
+	return box, edge, text, fill, wall
+end
+local mineBox, _, mineText, mineFill, mineGrid = side(0, "On you")
+local storeBox, _, storeText, storeFill, storeGrid = side(1, "Inside")
+UIKit.icon("chevR", storeFrame, { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -34), ImageColor3 = UIKit.LINE })
+UIKit.icon("chevL", storeFrame, { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -6), ImageColor3 = UIKit.LINE })
+
+-- the strip along the bottom: the picked thing and the move buttons
+local strip = make("Frame", { Size = UDim2.new(1, -32, 0, 40), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -10), BackgroundTransparency = 1 }, storeFrame)
+local stripText = UIKit.label("Drag things across, or double-click them.", strip, { Size = UDim2.new(1, -330, 1, 0), TextSize = 14, TextColor3 = UIKit.GREY, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+local stripButtons = make("Frame", { Size = UDim2.fromOffset(320, 34), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1 }, strip)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, stripButtons)
+
+local open = nil -- { id, items, limit, cash, guns }
+local storePick = nil -- { side = "put" | "take", key }
+local storeTap = { key = nil, at = 0 }
+local drawStore
+
+local function send(direction, key, n)
+	if open then
+		StoreMove:FireServer(open.id, direction, n and (key .. "@" .. math.floor(n)) or key)
+	end
+end
+
+-- What's in the store, as things to draw.
+local function theirs()
+	local list = {}
+	if open.cash and open.cash > 0 then
+		table.insert(list, { key = "Cash", kind = "Cash", name = "Cash", amount = open.cash, tag = open.cash > 0 and short(open.cash) or nil, what = "cash" })
+	end
+	for _, record in open.guns or {} do
+		local def = Items[record.Kind]
+		table.insert(list, { key = "Gun:" .. record.Id, kind = record.Kind, name = def and def.Name or record.Kind, what = "gun", tag = def and not def.Melee and (record.Ammo or 0) .. " rds" or nil })
+	end
+	for _, entry in open.items do
+		if entry.B then
+			table.insert(list, { key = Goods.key(entry), kind = "Duffel", name = "Duffel bag", amount = entry.C or 0, tag = short(entry.C or 0), what = "bag" })
+		else
+			table.insert(list, { key = Goods.key(entry), kind = entry.K, name = Goods.name(entry), count = entry.N, octane = entry.Q, what = "goods" })
+		end
+	end
+	return list
+end
+
+-- Can this go in at all? (guns only in trunks, cash only in hidden places and trunks)
+local function fits(info)
+	if not open then
+		return false
+	elseif info.what == "gun" then
+		return open.guns ~= nil and not info.duty
+	elseif info.what == "cash" then
+		return open.cash ~= nil
+	end
+	return open.limit > 0
+end
+
+-- A duffel is one heavy thing: does it fit in what room is left?
+local function heavy(info)
+	if info.what ~= "bag" or not info.pounds or not open or open.limit <= 0 then
+		return false
+	end
+	local used = Goods.weight(open.items) + (open.guns and Goods.extra(open.guns, open.cash) or 0)
+	return used + info.pounds > open.limit + 1e-4
+end
+
+local function move(direction, info, n)
+	if direction == "put" and not fits(info) then
+		return
+	end
+	if info.what == "bag" or info.what == "gun" then
+		n = nil -- one thing, all of it
+	elseif n and n >= (info.count or info.amount or 0) then
+		n = nil
+	end
+	send(direction, info.key, n)
+end
+
+local function stripFor(info, direction)
+	UIKit.clear(stripButtons)
+	if not info then
+		stripText.Text = "Drag things across, or double-click them."
+		return
+	end
+	local name = (info.what == "cash" or info.what == "bag") and info.name .. " " .. UIKit.money(info.amount) or (info.count and info.count > 1 and info.count .. "  " or "") .. info.name
+	stripText.Text = name
+	if direction == "put" and not fits(info) then
+		stripText.Text = name .. " — " .. (info.what == "cash" and "cash doesn't go in here" or info.what == "gun" and "guns don't go in here" or "nothing goes in here")
+		return
+	end
+	local word = direction == "put" and "Put in" or "Take"
+	local function button(text, order, n)
+		UIKit.button(text, order == 9 and UIKit.BLUE or UIKit.PANEL, stripButtons, { Size = UDim2.fromOffset(96, 34), LayoutOrder = order, TextSize = 14 }).Activated:Connect(function()
+			move(direction, info, n)
+		end)
+	end
+	local total = info.count or info.amount
+	if info.what == "goods" and total and total > 1 then
+		button(word .. " 1", 1, 1)
+		if total > 3 then
+			button(word .. " half", 2, math.floor(total / 2))
+		end
+	elseif info.what == "cash" and total and total > 1000 then
+		button(word .. " $1k", 1, 1000)
+		button(word .. " half", 2, math.floor(total / 2))
+	end
+	button(info.what == "goods" and total and total > 1 and word .. " all" or word, 9, nil)
+end
+
+local function storeTile(gridFrame, order, info, direction)
+	local key = direction .. info.key
+	local selected = storePick and storePick.side .. storePick.key == key
+	local button = tile(gridFrame, order, info, selected)
+	button.Activated:Connect(function()
+		if storeTap.key == key and os.clock() - storeTap.at < 0.4 then -- double-click: all of it across
+			storeTap = { key = nil, at = 0 }
+			move(direction, info, nil)
+			return
+		end
+		storeTap = { key = key, at = os.clock() }
+		storePick = { side = direction, key = info.key }
+		drawStore()
+	end)
+	startDrag(button, info, function(at)
+		local target = direction == "put" and storeBox or mineBox
+		if inside(target, at) then
+			move(direction, info, nil)
+		end
+	end, function(at)
+		local target = direction == "put" and storeBox or mineBox
+		if inside(target, at) then
+			return direction == "put" and (not fits(info) and "Doesn't go in here" or heavy(info) and "Too heavy for in here" or "Put it in") or "Take it"
+		end
+		return ""
+	end)
+	return button
+end
+
+drawStore = function()
 	if not open then
 		return
 	end
-	setWeight(mineText, mineFill, Pockets.load(), Config.CarryLimit)
-	mineText.Text = "On you: " .. mineText.Text
-	UIKit.clear(mineList)
-	UIKit.clear(storeList)
-	local function send(direction, key)
-		return function()
-			if open then
-				StoreMove:FireServer(open.id, direction, key)
-			end
+	setWeight(mineText, mineFill, Pockets.load(), Config.CarryLimit, "Pockets: ")
+	local mineList = mine()
+	UIKit.clear(mineGrid)
+	local pickedInfo, pickedSide = nil, nil
+	for i, info in mineList do
+		storeTile(mineGrid, i, info, "put")
+		if storePick and storePick.side == "put" and storePick.key == info.key then
+			pickedInfo, pickedSide = info, "put"
 		end
 	end
-	if open.cash then
-		row(mineList, 0, "Your cash", open.guns and "Put" or "Hide", UIKit.BLUE, send("put", "Cash"))
-		row(storeList, 0, "Cash: " .. UIKit.money(open.cash), open.cash > 0 and "Take" or nil, UIKit.BLUE, send("take", "Cash"))
-	end
-	if open.guns then
-		for _, where in { player:FindFirstChild("Backpack"), player.Character } do
-			for _, tool in where:GetChildren() do
-				local id = tool:IsA("Tool") and tool:GetAttribute("IsWeapon") and tool:GetAttribute("WeaponId")
-				if id and not id:find("^duty%-") then
-					row(mineList, 1, Goods.gun(tool:GetAttribute("Kind"), tool:GetAttribute("Ammo")), "Put", UIKit.BLUE, send("put", "Gun:" .. id))
-				end
-			end
-		end
-		for _, record in open.guns do
-			row(storeList, 1, Goods.gun(record.Kind, record.Ammo), "Take", UIKit.BLUE, send("take", "Gun:" .. record.Id))
-		end
-	end
-	for i, entry in Pockets.goods do
-		row(mineList, i + 1, entry.N .. "x  " .. Goods.name(entry), open.limit > 0 and "Put" or nil, UIKit.BLUE, send("put", Goods.key(entry)))
+	if #mineList == 0 then
+		empty(mineGrid, "Nothing on you.")
 	end
 	if open.limit > 0 then
-		setWeight(storeText, storeFill, Goods.weight(open.items) + (open.guns and Goods.extra(open.guns, open.cash) or 0), open.limit)
-		storeText.Text = "Inside: " .. storeText.Text
+		setWeight(storeText, storeFill, Goods.weight(open.items) + (open.guns and Goods.extra(open.guns, open.cash) or 0), open.limit, "Inside: ")
 	else
 		storeText.Text, storeFill.Size = "Inside", UDim2.fromScale(0, 1)
 	end
-	for i, entry in open.items do
-		row(storeList, i + 1, entry.N .. "x  " .. Goods.name(entry), "Take", UIKit.BLUE, send("take", Goods.key(entry)))
+	UIKit.clear(storeGrid)
+	local list = theirs()
+	for i, info in list do
+		storeTile(storeGrid, i, info, "take")
+		if storePick and storePick.side == "take" and storePick.key == info.key then
+			pickedInfo, pickedSide = info, "take"
+		end
 	end
-	if #open.items == 0 and not open.cash then
-		nothing(storeList, "Empty.")
+	if #list == 0 then
+		empty(storeGrid, "Empty.")
 	end
+	if not pickedInfo then
+		storePick = nil
+	end
+	stripFor(pickedInfo, pickedSide)
 end
 
 Remotes:WaitForChild("StoreOpen").OnClientEvent:Connect(function(id, name, items, limit, cash, guns)
+	local same = open and open.id == id
 	open = { id = id, items = items, limit = limit, cash = cash, guns = guns }
+	if not same then
+		storePick = nil
+	end
 	storeTitle.Text = name
 	storeFrame.Visible = true
 	drawStore()
@@ -203,33 +671,62 @@ storeFrame:GetPropertyChangedSignal("Visible"):Connect(function()
 	end
 end)
 
-player:GetAttributeChangedSignal("Load"):Connect(function()
-	if frame.Visible then
-		Pockets.draw()
+-- Keeping both up to date ---------------------------------------------------------------
+local pending = false
+local function redraw()
+	if pending then
+		return
 	end
-	drawStore()
+	pending = true
+	task.defer(function()
+		pending = false
+		if frame.Visible then
+			Pockets.draw()
+		end
+		drawStore()
+	end)
+end
+
+for _, name in { "Load", "Pocket", "BagCash", "Bag", "Dirty" } do
+	player:GetAttributeChangedSignal(name):Connect(redraw)
+end
+
+local function watchTools(where)
+	if where then
+		where.ChildAdded:Connect(redraw)
+		where.ChildRemoved:Connect(redraw)
+	end
+end
+watchTools(player:FindFirstChild("Backpack"))
+player.ChildAdded:Connect(function(child)
+	if child:IsA("Backpack") then
+		watchTools(child)
+		redraw()
+	end
 end)
+player.CharacterAdded:Connect(function(character)
+	watchTools(character)
+	redraw()
+end)
+watchTools(player.Character)
 
 Remotes:WaitForChild("Goods").OnClientEvent:Connect(function(goods)
 	Pockets.goods = goods
-	if frame.Visible then
-		Pockets.draw()
-	end
-	drawStore()
+	redraw()
 	changed:Fire()
 end)
 
 Stock.changed:Connect(function()
-	if frame.Visible then
+	if frame.Visible and tab == "Clothes" then
 		Pockets.draw()
 	end
 end)
 
 -- G, or the button, or D-pad up on a controller
-local context = UIKit.make("InputContext", { Name = "PocketKeys" }, ReplicatedStorage)
-local action = UIKit.make("InputAction", { Name = "Pockets" }, context)
+local context = make("InputContext", { Name = "PocketKeys" }, ReplicatedStorage)
+local action = make("InputAction", { Name = "Pockets" }, context)
 for _, key in { Enum.KeyCode.G, Enum.KeyCode.DPadUp } do
-	UIKit.make("InputBinding", { KeyCode = key }, action)
+	make("InputBinding", { KeyCode = key }, action)
 end
 local function toggle()
 	frame.Visible = not frame.Visible
@@ -242,7 +739,6 @@ Pockets.toggle = toggle
 
 -- walking away closes the shelf
 task.spawn(function()
-	local player = game:GetService("Players").LocalPlayer
 	local from
 	while true do
 		task.wait(0.4)

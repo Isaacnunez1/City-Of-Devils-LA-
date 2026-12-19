@@ -58,7 +58,7 @@ local function atmState(player)
 		table.remove(log)
 	end
 	return {
-		Bank = data.Bank, Cash = data.Cash, Dirty = math.min(data.Dirty or 0, data.Cash),
+		Bank = data.Bank, Cash = Inventory.cash(player), Dirty = Inventory.dirty(player),
 		Left = Inventory.weekLeft(player), Week = Config.Clean.Week, Log = log,
 	}
 end

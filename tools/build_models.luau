@@ -357,7 +357,8 @@ rebuild(ServerStorage.CityAssets, "ChainLink", 70807496320209, V(8.0311, 8.0311,
 -- What Client.Icons draws in your hotbar and the loot window: the same models, named by item.
 local itemModels = folder(ReplicatedStorage, "ItemModels")
 local SAME = { Raw = "JerryCan", Blend = "JerryCan", Boxes = "MachineCrate", EmptyCan = "Can", Pods = "Pod" }
-for _, kind in { "Raw", "Blend", "Boxes", "EmptyCan", "Pods", "Can", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Filter", "Foam", "Shelf", "Speaker", "Shoes1", "Shoes2", "Shoes3" } do
+for _, kind in { "Raw", "Blend", "Boxes", "EmptyCan", "Pods", "Can", "Pot", "Planter", "HydroRack", "Press", "CanningBench", "BoilerStill", "ColumnRefinery", "Cracker", "MixingDrum", "Filter", "Foam", "Shelf", "Speaker", "Shoes1", "Shoes2", "Shoes3",
+	"Duffel", "Drum", "Sofa", "Armchair", "CoffeeTable", "FloorBed", "FloorLamp", "TV", "Laptop", "HomeCam" } do
 	local from = ServerStorage.CityAssets:FindFirstChild(SAME[kind] or kind, true)
 	if from and not itemModels:FindFirstChild(kind) then
 		local copy = from:Clone()

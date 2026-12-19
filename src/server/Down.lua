@@ -286,6 +286,9 @@ end
 
 function Down.setup(player)
 	player.CharacterAdded:Connect(function(character)
+		if state[player] then -- a new life never starts down (the old body died some other way)
+			clear(player, state[player])
+		end
 		local humanoid = character:WaitForChild("Humanoid")
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
 		humanoid.HealthChanged:Connect(function(health)

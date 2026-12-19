@@ -1,6 +1,8 @@
 --[[
 	Goods: helpers for lists of stackable things: { { K = item, N = count, Q = octane or nil } }.
 	Used for pockets, shelves, stashes and bodies, so they all behave the same.
+	A duffel bag of cash is a stack of its own that never merges: { K = "Duffel", N = 1, B = id,
+	C = cash, D = dirty }. Copying one from list to list: Goods.add(list, kind, count, octane, from).
 ]]
 
 local Config = require(script.Parent.Config)
@@ -9,12 +11,26 @@ local Items = require(script.Parent.Items)
 local Goods = {}
 
 function Goods.key(entry)
+	if entry.B then
+		return entry.K .. "#" .. entry.B
+	end
 	return entry.Q and (entry.K .. "|" .. entry.Q) or entry.K
+end
+
+function Goods.money(n)
+	local text, done = tostring(math.floor(n)), 0
+	repeat
+		text, done = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+	until done == 0
+	return "$" .. text
 end
 
 function Goods.name(entry)
 	local def = Items[entry.K]
 	local name = def and def.Name or entry.K
+	if entry.B then
+		return name .. ", " .. Goods.money(entry.C or 0)
+	end
 	if entry.Q and (entry.K == "Can" or entry.K == "Blend") then
 		for _, blend in Config.Blends do
 			if entry.Q >= blend[1] then
@@ -34,7 +50,7 @@ end
 function Goods.weight(list)
 	local total = 0
 	for _, entry in list do
-		total += (Items[entry.K] and Items[entry.K].Weight or 0) * entry.N
+		total += (Items[entry.K] and Items[entry.K].Weight or 0) * entry.N + (entry.C or 0) / Config.CashPerPound
 	end
 	return total
 end
@@ -57,13 +73,17 @@ function Goods.room(list, limit, kind)
 	return math.max(0, math.floor((limit - Goods.weight(list)) / each + 1e-4))
 end
 
-function Goods.add(list, kind, count, octane)
+function Goods.add(list, kind, count, octane, from)
 	if count <= 0 then
+		return
+	end
+	if from and from.B then -- a bag of cash stays the same bag
+		table.insert(list, table.clone(from))
 		return
 	end
 	octane = octane and math.floor(octane + 0.5)
 	for _, entry in list do
-		if entry.K == kind and entry.Q == octane then
+		if entry.K == kind and entry.Q == octane and not entry.B then
 			entry.N += count
 			return
 		end
