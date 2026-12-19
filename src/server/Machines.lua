@@ -359,7 +359,13 @@ local function worker(info)
 			local space = holds - (s.In or 0)
 			local kind = loading(player, s)
 			if not kind then
-				if (s.In or 0) < info.per then
+				local other = false -- carrying something it takes, just not what's already in it
+				for _, k in info.from do
+					other = other or Goods.count(Inventory.goods(player), k) > 0
+				end
+				if other and (s.In or 0) > 0 and s.InK then
+					Remotes.notify(player, "It's still got " .. Items[s.InK].Name:lower() .. " in it. One kind at a time.")
+				elseif (s.In or 0) < info.per then
 					Remotes.notify(player, info.need)
 				end
 				return

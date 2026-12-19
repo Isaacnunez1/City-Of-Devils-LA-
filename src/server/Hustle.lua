@@ -442,7 +442,8 @@ function Hustle.init()
 		end
 		local inside = {}
 		for _, player in Players:GetPlayers() do
-			if Jail.inside(player) and Jail.cellOf(player) and not busy[player] then
+			if Jail.inside(player) and Jail.cellOf(player) and not busy[player] and not Jail.booking(player)
+				and not player:GetAttribute("InHole") and not player:GetAttribute("Transfer") and not player:GetAttribute("Visiting") then
 				table.insert(inside, player)
 			end
 		end

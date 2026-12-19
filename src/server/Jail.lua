@@ -1492,6 +1492,9 @@ end
 
 -- For Server.Yard: who's inside, what the day is doing, and an inmate to play against.
 Jail.inside = of
+function Jail.booking(player) -- still at the counter: photo, prints, bag
+	return booking[player] ~= nil
+end
 -- Lockdown (Server.Trouble): everybody to their cells till it's over.
 function Jail.lock(seconds)
 	lockUntil = math.max(lockUntil, os.clock() + seconds)
