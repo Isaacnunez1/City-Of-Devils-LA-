@@ -145,6 +145,27 @@ Homes and warehouse bays you rent are still rooms far under the map that you get
 
 ---
 
+## Round 152 (Dec 18, 2026): inventory with pictures, dropping things, the duffel bag
+
+**What's new**
+- **Pockets (G):** a grid of item pictures with counts, octane and money tags. Tap one to see what it is and use it or drop it (1, all, $100, $1,000). Drag a tile out of the window to drop it.
+- **Storage:** trunks, compartments, shelves and hiding spots open next to your pockets. Drag across, double-click to move everything, or use the buttons at the bottom (1 / half / all, $1k / half). Things that don't fit say so while you drag ("Doesn't go in here", "Too heavy for in here").
+- **Dropping:** anything you carry can go on the ground (cash, guns, goods, the duffel) and anyone can pick it up (E, hold). Things lie beside each other, never on a car or through a wall. Goods with no model of their own look like their picture (seed packet, soil sack, a stack of bills): `Shared.Shapes` is used by both.
+- **The duffel bag:** cash on you over $2,500 goes into a duffel in your left hand. It slows you and tires you the fuller it is, you shoot one-handed (less steady), it hides while you drive, and it goes in trunks, car compartments and hidden spots (it weighs like the cash in it). You hold only one. When you die it lies beside your body for anyone to take.
+
+**Tested (solo, in Studio):** a $60k payout makes the duffel; its look in hand with and without a gun, aiming; pockets screen; drop by button and by drag; picking up by prompt; duffel into and out of a trunk and a compartment (drag and double-click); a second duffel refused while one is held; a too-heavy duffel refused; ATM deposit from the duffel (weekly dirty limit respected); dying with it and taking it off the body; an old save with $9,000 in pockets moving the extra into a duffel; no console errors.
+
+**Bugs found and fixed while testing:** dropped things landed on the roof of street cars (would float when the car left); two drops in a row stacked on one spot so only one could be picked up; an empty "Cash" tile showed in every trunk; the weight line counted pockets but said "On you"; a duffel of cash crossed the border checkpoint going north unnoticed; a body didn't show the duffel; being "down" could stay on after a new life started ("Bleeding out" on screen); a few messages said "bag".
+
+**Decisions to review**
+- The duffel appears whenever cash on you passes $2,500 (`Config.Duffel`, `Config.CashPerPound` = $4,000 a pound).
+- Arrest: the dirty cash in a duffel is taken, the clean part goes back to your bank. Pocket cash is handled as before.
+- Raids take duffels found in storage that isn't hidden. The checkpoint takes a duffel over $1,500 going north, like loose cash.
+- Dropped things aren't saved: they vanish after 15 minutes or a server restart. At most 15 piles a player (the oldest goes).
+- Robbery ("all your cash") takes the duffel's cash too.
+
+**Needs two players to test:** another player picking up what you dropped, and looting a duffel off someone else's body.
+
 ## Round 151 (Dec 18, 2026): full playthrough and bug fixes
 You asked for a playthrough of everything, looking for bugs and for things that don't make sense. I played it the way a player would (walking up, pressing E, holding keys, talking through the menus), not just by calling code. Six fix commits ("Playthrough fixes 1" to "6").
 

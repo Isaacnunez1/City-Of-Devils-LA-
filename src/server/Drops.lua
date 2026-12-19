@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Goods = require(ReplicatedStorage.Shared.Goods)
 local Weapons = require(ReplicatedStorage.Shared.Weapons)
+local Shapes = require(ReplicatedStorage.Shared.Shapes)
 local Data = require(script.Parent.Data)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
@@ -69,7 +70,28 @@ local function groundAt(player)
 		table.insert(skip, cars)
 		params.FilterDescendantsInstances = skip
 	end
-	local hit = workspace:Raycast(from + Vector3.new(0, 1, 0), Vector3.new(0, -8, 0), params)
+	-- not on top of something already lying there: beside it
+	local side = Vector3.new(-look.Z, 0, look.X)
+	local hit
+	for _, offset in { Vector3.zero, side * 1.4, -side * 1.4, look * 1.3, side * 1.4 - look * 1.2, -side * 1.4 - look * 1.2, -look * 1.6, side * 1.4 - look * 2.6, -side * 1.4 - look * 2.6 } do
+		local spot = from + offset
+		local free = true
+		for _, other in folder:GetChildren() do
+			local d = other:GetPivot().Position - spot
+			if Vector3.new(d.X, 0, d.Z).Magnitude < 1.3 then
+				free = false
+				break
+			end
+		end
+		local through = offset ~= Vector3.zero and workspace:Raycast(root.Position, spot - root.Position, params)
+		if free and not through then
+			hit = workspace:Raycast(spot + Vector3.new(0, 1, 0), Vector3.new(0, -8, 0), params)
+			if hit then
+				break
+			end
+		end
+	end
+	hit = hit or workspace:Raycast(from + Vector3.new(0, 1, 0), Vector3.new(0, -8, 0), params)
 	if not hit then
 		return nil
 	end
@@ -112,7 +134,10 @@ local function shape(what, kind)
 	elseif source then
 		look = source:Clone()
 	end
-	if not look then -- cash, or something with no model: a plain bundle
+	if not look and what ~= "gun" then -- cash, or something with no model: the same shape as its picture (Shared.Shapes)
+		look = Shapes.ground(what == "cash" and "Cash" or kind)
+	end
+	if not look then -- nothing at all: a plain bundle
 		look = Instance.new("Part")
 		if what == "cash" then
 			look.Size = Vector3.new(0.62, 0.22, 0.3)
@@ -169,7 +194,7 @@ local function label(pile)
 		return Items[pile.record.Kind] and Items[pile.record.Kind].Name or pile.record.Kind
 	end
 	local entry = pile.entry
-	return (entry.N > 1 and entry.N .. "  " or "") .. Goods.name(entry)
+	return Goods.name(entry) .. (entry.N > 1 and " x" .. entry.N or "")
 end
 
 local pickUp -- (player, part)
@@ -187,8 +212,8 @@ local function place(player, pile, kind)
 		model.PrimaryPart = look
 	end
 	model.Name = "Dropped"
-	-- a gun lies on its side
-	settle(model, pile.what == "gun" and ground * CFrame.Angles(0, 0, math.rad(90)) or ground)
+	-- a gun lies on its side, and so does a duffel (its strap flat on the ground)
+	settle(model, pile.what == "gun" and ground * CFrame.Angles(0, 0, math.rad(90)) or pile.what == "bag" and ground * CFrame.Angles(math.rad(80), 0, 0) or ground)
 	-- the prompt sits on a small invisible part just above it, so it's easy to aim at
 	local hold = Instance.new("Part")
 	hold.Name = "Grab"
@@ -232,7 +257,7 @@ pickUp = function(player, part)
 		end
 	elseif pile.what == "bag" then
 		if not Inventory.holdBag(player, pile.entry, "Picked up a duffel bag") then
-			Remotes.notify(player, "Your left hand's full. Put your own bag down first.")
+			Remotes.notify(player, "Your left hand's full. Put your own duffel down first.")
 			return
 		end
 		remove(part)
@@ -303,7 +328,7 @@ local function drop(player, key, count)
 		local entry = Inventory.giveBag(player, "Put a duffel bag down")
 		local pile = { what = "bag", entry = entry }
 		if not place(player, pile) then
-			Inventory.holdBag(player, entry, "Picked the bag back up")
+			Inventory.holdBag(player, entry, "Picked the duffel back up")
 			return
 		end
 		Moderation.log("Drop", ("put down a duffel bag with $%d"):format(entry.C or 0), player)

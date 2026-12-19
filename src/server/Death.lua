@@ -243,7 +243,11 @@ local function createBody(player, character, carried, lastPosition, life)
 			side = side.Magnitude > 0.1 and side.Unit or Vector3.new(1, 0, 0)
 			local at = part.Position - side * 1.8
 			local y = floorBelow(at + Vector3.new(0, 2, 0), { bodiesFolder, model })
-			lying.CFrame = CFrame.new(at.X, y + lying.Size.Y / 2 - 0.05, at.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+			-- on its side, the strap flat on the ground
+			local turn = CFrame.Angles(0, math.random() * math.pi * 2, 0) * CFrame.Angles(math.rad(80), 0, 0)
+			local up = turn:VectorToObjectSpace(Vector3.yAxis)
+			local half = (math.abs(up.X) * lying.Size.X + math.abs(up.Y) * lying.Size.Y + math.abs(up.Z) * lying.Size.Z) / 2
+			lying.CFrame = CFrame.new(at.X, y + half - 0.1, at.Z) * turn
 			lying.Parent = model
 			break
 		end
