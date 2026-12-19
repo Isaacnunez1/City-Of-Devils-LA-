@@ -29,7 +29,7 @@ end
 local function build()
 	built = true
 
-	local frame, body, _, title = UIKit.window("Admin panel", 640, 480)
+	local frame, body, _, title = UIKit.window("Admin panel", 760, 540)
 
 	local tabs = {}
 	local pages = {}
@@ -153,10 +153,12 @@ local function build()
 
 	local function playerRow(entry, order)
 		local line = UIKit.round(UIKit.make("Frame", {
-			Size = UDim2.new(1, -8, 0, 98),
+			Size = UDim2.new(1, -8, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundColor3 = UIKit.PANEL,
 			LayoutOrder = order,
 		}, playerList))
+		UIKit.make("UIPadding", { PaddingBottom = UDim.new(0, 8) }, line)
 		local tags = {}
 		if entry.Watched then
 			table.insert(tags, "WATCHED")
@@ -174,23 +176,24 @@ local function build()
 			Position = UDim2.fromOffset(8, 2),
 			TextColor3 = entry.Watched and UIKit.RED or UIKit.WHITE,
 		})
-		local rows = {}
-		for r = 1, 2 do
-			rows[r] = UIKit.make("Frame", {
-				Size = UDim2.new(1, -12, 0, 30),
-				Position = UDim2.fromOffset(6, 28 + (r - 1) * 34),
-				BackgroundTransparency = 1,
-			}, line)
-			UIKit.make("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				Padding = UDim.new(0, 6),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}, rows[r])
-		end
-		local actions = rows[1]
+		-- every button, as many to a line as fit
+		local actions = UIKit.make("Frame", {
+			Size = UDim2.new(1, -12, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Position = UDim2.fromOffset(6, 30),
+			BackgroundTransparency = 1,
+		}, line)
+		UIKit.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Wraps = true,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}, actions)
+		local placed = 0
 
 		local function action(text, color, onClick)
-			local button = UIKit.button(text, color, actions, { Size = UDim2.fromOffset(text:len() > 9 and 110 or 84, 28), TextSize = 13 })
+			placed += 1
+			local button = UIKit.button(text, color, actions, { Size = UDim2.fromOffset(math.max(78, 22 + text:len() * 7.5), 30), TextSize = 14, LayoutOrder = placed })
 			button.Activated:Connect(function()
 				onClick(button)
 			end)
@@ -222,7 +225,6 @@ local function build()
 			showLedger(entry)
 		end)
 		-- test tools
-		actions = rows[2]
 		action("Go to", UIKit.BLUE, function()
 			AdminAction:FireServer("goplayer", entry.UserId)
 		end)

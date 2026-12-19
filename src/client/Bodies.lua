@@ -128,6 +128,26 @@ local ACTS = {
 	Cuffed = { V3(0.2, -0.95, 0.92), V3(-0.2, -0.95, 0.92), rad(-14) },
 	HandsUp = { V3(1.02, 1.95, -0.28), V3(-1.02, 1.95, -0.28) },
 	Carry = { V3(0.82, -0.28, -1.35), V3(-0.82, -0.28, -1.35) },
+	Eat = { V3(0.34, -0.42, -1.35), V3(-0.5, -0.5, -1.2), rad(-12), move = function(i, t) -- fork to the mouth and back down (Server.Chow)
+		local up = clamp(math.sin(t * 1.9) * 1.7, 0, 1)
+		return i == 1 and V3(-0.2 * up, 1.16 * up, 0.5 * up) or Vector3.zero
+	end },
+	Wash = { V3(0.3, 0.1, -0.95), V3(-0.3, 0.1, -0.95), move = function(i, t) -- hair, chest, arms, round again (Server.Showers)
+		local part = math.floor(t / 2.6 + i * 0.5) % 3
+		local rub = V3(math.sin(t * 9 + i) * 0.16, math.cos(t * 7) * 0.2, 0)
+		local side = i == 1 and 1 or -1
+		if part == 0 then
+			return V3(side * 0.18, 1.45, 0.5) + rub
+		elseif part == 1 then
+			return V3(side * -0.15, -0.25, -0.02) + rub
+		end
+		return V3(side * -0.75, -0.1, 0.05) + rub * 1.6
+	end },
+	PrintR = { V3(0.3, -0.12, -1.5), V3(-0.62, -0.92, -0.3), rad(-14) }, -- a hand on the print scanner (Server.Jail)
+	PrintL = { V3(0.62, -0.92, -0.3), V3(-0.3, -0.12, -1.5), rad(-14) },
+	PrintB = { V3(0.22, -0.12, -1.45), V3(-0.22, -0.12, -1.45), rad(-14), move = function(i, t)
+		return V3(math.sin(t * 3) * 0.08, 0, 0)
+	end },
 	Ball = { V3(0.42, -0.05, -1.1), V3(-0.42, -0.05, -1.1) }, -- a basketball held at the chest (Server.Yard)
 	Shoot = { V3(0.25, 1.75, -0.7), V3(-0.2, 1.6, -0.55) }, -- the follow-through
 	Curl = { V3(0.48, 0.25, -0.55), V3(-0.48, -0.75, -0.35) },

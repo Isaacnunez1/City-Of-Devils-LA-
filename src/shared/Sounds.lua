@@ -79,6 +79,7 @@ return {
 	StepMetal = { Ids = { 9125818616 }, Vol = 0.28, Reach = 48, Speed = { 1.1, 1.3 }, Region = { 0, 0.45 } },
 	StepGrass = { Ids = { 9114518395 }, Vol = 2.2, Reach = 26, Speed = { 1.05, 1.3 }, Region = { 0.7, 1.05 } },
 	StepWet = { Ids = { 9120650064 }, Vol = 3, Reach = 32, Speed = { 0.95, 1.2 }, Region = { 0, 0.4 } },
+	Splat = { Ids = { 9120650064 }, Vol = 3, Reach = 55, Speed = { 0.55, 0.75 }, Region = { 0, 0.4 } }, -- a lump of chow landing (Server.Chow)
 	Land = { Ids = { 9113480915 }, Vol = 0.5, Reach = 45, Speed = { 1.1, 1.25 }, Cut = 1800 },
 
 	-- Around the neighborhood

@@ -19,7 +19,7 @@ local EVENTS = {
 	"Org", "OrgDo", "Dialog", "DialogPick", "WorldSound",
 	"StockOpen", "StockBuy", "Closet", "ClosetWear", "Mirror", "UseItem",
 	"LootOpen", "LootTake", "LootClose",
-	"Hands", "Fists", "Punch", "Block", "Brace", "ATM", "Wallet", "CarOut", "Horn", "Lights", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings", "Drone", "Radio", "Gigs", "Tips", "Jack", "Books", "Yard", "Laptop", "Drop", "Split", "Screen", "Bar", "Keys",
+	"Hands", "Fists", "Punch", "Block", "Brace", "ATM", "Wallet", "CarOut", "Horn", "Lights", "Boost", "Garage", "SendFeedback", "AdminAction", "Crouch", "Climb", "Settings", "Drone", "Radio", "Gigs", "Tips", "Jack", "Books", "Mail", "Yard", "Laptop", "Drop", "Split", "Screen", "Bar", "Keys",
 }
 for _, name in EVENTS do
 	local remote = Instance.new("RemoteEvent")
@@ -52,7 +52,23 @@ for _, name in { "GiveCash", "AddMoney", "SetBank", "AdminCommand", "DupeItem" }
 	table.insert(Remotes.Traps, trap)
 end
 
+-- In County, without a phone, nobody tells you what's going on in the street: whatever these modules
+-- have to say waits outside (the mail, a visit or a smuggled phone is how you hear things in there).
+local STREET = {}
+for _, name in { "Shops", "Territory", "Orgs", "War", "Fronts", "Happenings", "Events", "Lookouts", "Corner", "Property", "Suspicion", "Raids", "Reputation",
+	"Street", "Cars", "Theft", "Traffic", "Help", "Machines", "Fausto", "Races", "Hideouts", "Marks", "Gigs", "Tips", "Heists", "GunRun", "Clients", "Deliveries",
+	"TruckRun", "ShipRun", "Dock", "Broker", "Radio", "Trade", "Residents", "Street", "Happenings", "Mechanic", "Supplier", "Phone", "Weather", "Wild" } do
+	STREET[name] = true
+end
+function Remotes.deaf(player) -- locked up with no phone
+	return player:GetAttribute("Jailed") ~= nil and player:GetAttribute("NoPhone") == true
+end
+
 function Remotes.notify(player, text)
+	local from = Remotes.deaf(player) and debug.info(2, "s")
+	if from and STREET[from:match("([%w_]+)$") or ""] then
+		return
+	end
 	Remotes.Notify:FireClient(player, text)
 end
 

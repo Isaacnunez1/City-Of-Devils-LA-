@@ -64,10 +64,10 @@ local function free(one) -- nobody's using them, and they aren't in the middle o
 	return Trouble.free(one) and not (one.until_ and os.clock() < one.until_) and not one.person.model:GetAttribute("Lying")
 end
 
-local function people(near, range, test) -- inmates with a table, nearest first
+local function people(near, range, test, eaters) -- inmates with a table, nearest first (eaters = the ones sitting at chow too)
 	local list = {}
 	for _, one in Jail.crowd do
-		if free(one) and one.group and math.abs(one.person.root.Position.Y - near.Y) < 7 and (one.person.root.Position - near).Magnitude < range and (not test or test(one)) then
+		if free(one) and one.group and (eaters or not one.eats) and math.abs(one.person.root.Position.Y - near.Y) < 7 and (one.person.root.Position - near).Magnitude < range and (not test or test(one)) then
 			table.insert(list, one)
 		end
 	end
@@ -193,8 +193,8 @@ function SCENES.Chat(near)
 	letGo(a, b)
 end
 
-function SCENES.Argue(near)
-	local list = people(near, B.Near)
+function SCENES.Argue(near, eaters) -- eaters = people sitting at chow get up for it
+	local list = people(near, B.Near, nil, eaters)
 	local a, b
 	for _ = 1, 8 do
 		if #list < 2 or b then
@@ -312,7 +312,7 @@ local function backup(player, attackers)
 	end
 	for _, one in people(root.Position, 55, function(one)
 		return one.group == mine
-	end) do
+	end, true) do
 		table.insert(helpers, one)
 	end
 	for i = 1, math.min(#helpers, #attackers, math.max(escorts, rank >= 3 and 2 or 1)) do
@@ -380,6 +380,8 @@ local function jump(player, list, line)
 		end)
 	end
 end
+
+Block.jump = jump -- (Server.Chow: you wouldn't get up from their table)
 
 -- "Where you from?"
 local function press(player)
@@ -475,7 +477,7 @@ local function struck(one, player)
 	if one.group and one.group ~= mine and rng:NextNumber() < B.Join then
 		local friend = people(one.person.root.Position, 40, function(other)
 			return other.group == one.group and other ~= one
-		end)[1]
+		end, true)[1]
 		if friend then
 			table.insert(crew, friend)
 		end
@@ -646,8 +648,15 @@ local function tick()
 		if trouble(player, root) then
 			continue
 		end
+		if phase == "Showers" then -- (Server.Showers has their hour)
+			continue
+		end
 		local roll = rng:NextNumber()
-		if roll < 0.4 then
+		if phase == "Chow" then -- Server.Chow does the talking; what's left is two tables getting into it
+			if roll < 0.14 then
+				task.spawn(SCENES.Argue, root.Position, true)
+			end
+		elseif roll < 0.4 then
 			task.spawn(SCENES.Chat, root.Position)
 		elseif roll < 0.62 then
 			task.spawn(SCENES.Argue, root.Position)

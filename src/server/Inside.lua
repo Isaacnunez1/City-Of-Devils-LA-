@@ -41,7 +41,6 @@ local L = I.Lines
 local Inside = {}
 
 local rng = Random.new()
-local warned = {} -- [player] = when they were last told off at a table
 local collecting = {} -- [player] = { one = the inmate asking for rent }
 
 local function pick(list)
@@ -718,39 +717,6 @@ Brawl.onKnock = function(fromModel, model)
 	end
 end
 
--- Sitting at a table that isn't yours.
-local function sat(player, index)
-	local s = mine(player)
-	if not s or not Jail.inside(player) then
-		return
-	end
-	for gk, g in I.Groups do
-		if g.Table == index and s.Group ~= gk then
-			if os.clock() - (warned[player] or -math.huge) < I.Warn then
-				return
-			end
-			warned[player] = os.clock()
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			local best, far = nil, 40
-			for _, one in Jail.crowd do
-				local k = one.who.Key
-				if root and not one.guard and (g.Boss == k or table.find(g.Members, k)) and one.person:alive() then
-					local d = (one.person.root.Position - root.Position).Magnitude
-					if d < far then
-						best, far = one, d
-					end
-				end
-			end
-			if best then
-				best.person:say(pick(L.Wrong))
-			end
-			Remotes.notify(player, "That's " .. g.Name .. "'s table.")
-			Inside.add(player, -I.Lose.Table, "a table")
-			return
-		end
-	end
-end
-
 function Inside.setup(player)
 	show(player)
 end
@@ -777,13 +743,6 @@ function Inside.init()
 						if ((s.Position - seat.Position) * Vector3.new(1, 0, 1)).Magnitude < 1.5 then
 							seat:SetAttribute("Table", s:GetAttribute("Table"))
 							found += 1
-							seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-								local humanoid = seat.Occupant
-								local player = humanoid and Players:GetPlayerFromCharacter(humanoid.Parent)
-								if player then
-									sat(player, seat:GetAttribute("Table"))
-								end
-							end)
 							break
 						end
 					end
@@ -803,7 +762,6 @@ function Inside.init()
 		rentDue(now)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		warned[player] = nil
 		collecting[player] = nil
 		duels[player] = nil
 	end)

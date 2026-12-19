@@ -5,10 +5,10 @@
 	How each shop is doing is saved for the whole city, so it carries over between servers.
 ]]
 
-local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Saves = require(script.Parent.Saves)
 
 local Trade = {}
 
@@ -145,7 +145,7 @@ function Trade.init()
 	game:BindToClose(save)
 	task.spawn(function()
 		local ok, old = pcall(function()
-			store = DataStoreService:GetDataStore("City_v1")
+			store = Saves.store("City_v1")
 			return store:GetAsync("Trade")
 		end)
 		loaded = ok -- if we couldn't read it, never write over it

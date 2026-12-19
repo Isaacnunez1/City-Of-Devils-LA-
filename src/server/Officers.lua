@@ -58,14 +58,18 @@ local BEATS = {
 	YardSouth = { at(0, 0, 50), at(18, 0, 34), at(-20, 0, 46) },
 	YardEast = { at(44, 0, 24), at(40, 0, 0), at(24, 0, 12) },
 	YardDoor = { at(0, 0, -20), at(-20, 0, -14), at(20, 0, -16) },
-	Chow = { at(-62, 0, -36), at(-72, 0, -40), at(-71, 0, -64) },
-	ChowBack = { at(-59.5, 0, -64), at(-59.5, 0, -52), at(-52, 0, -38) },
+	Chow = { at(-56, 0, -39.5), at(-69.8, 0, -40), at(-60, 0, -52) },
+	ChowBack = { at(-60, 0, -64), at(-60, 0, -88), at(-60, 0, -111) },
+	ChowFar = { at(-75, 0, -84), at(-75, 0, -106), at(-66, 0, -111) },
+	Wash = { at(53, 0, 15), at(53, 0, 23), at(45, 0, 19) },
+	WashIn = { at(57, 0, 11), at(57, 0, 27), at(84, 0, 11), at(57, 0, 11) },
 }
 local POSTS = {
 	Lockdown = { "Low", "High", "HighEast", "LowEast", "Day", "Low" },
 	Count = { "Low", "High", "HighEast", "LowEast", "Day", "High" },
 	Locked = { "Low", "High", "HighEast", "LowEast", "Day", "High" },
-	Chow = { "Chow", "ChowBack", "Day", "High", "YardDoor", "ChowBack" },
+	Chow = { "Chow", "ChowBack", "ChowFar", "High", "Day", "ChowBack" },
+	Showers = { "Wash", "WashIn", "YardEast", "YardDoor", "Day", "High" },
 	Yard = { "Yard", "YardSouth", "YardEast", "Day", "YardDoor", "High" },
 	Free = { "Day", "DayWest", "DayEast", "HighEast", "YardDoor", "Yard" },
 }
@@ -107,7 +111,7 @@ local function nearest(position, skip)
 end
 
 local function spotName(position)
-	return position.Z > 2971 and L.Where.Yard or position.X < -50 and L.Where.Chow or L.Where.Tier
+	return position.Z > 2971 and (position.X > 50 and L.Where.Wash or L.Where.Yard) or position.X < -50 and L.Where.Chow or L.Where.Tier
 end
 
 -- Runs somebody to a thing that moves. True if they got there.

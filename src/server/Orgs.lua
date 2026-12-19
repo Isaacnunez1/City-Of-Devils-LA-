@@ -223,7 +223,9 @@ Orgs.refresh = pushAll
 local function deliver(org, to, text, title)
 	for _, player in here(org) do
 		if type(to) == "number" and rankOf(player) >= to or to == uidOf(player) then
-			if title then
+			if Remotes.deaf(player) then -- (they'll hear when they're out, or when somebody writes)
+				continue
+			elseif title then
 				Remotes.OrgNews:FireClient(player, title, text)
 			else
 				Remotes.notify(player, text)

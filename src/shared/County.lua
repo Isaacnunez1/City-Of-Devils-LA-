@@ -154,6 +154,51 @@ return {
 		},
 		Money = 1.15, -- how much more the bank lets through a week once you've read the money book
 	},
+	-- The mail that comes to you (Server.Mail). \n\n = a new paragraph.
+	Mail = {
+		Keep = 12, First = { 45, 100 }, Every = { 150, 280 }, -- seconds
+		Likes = 12, Hates = -12, -- what a resident has to think of you to bother writing
+		Books = { Chance = 0.3, Pay = 15, Text = "P.S. I put $%d on your books. Get something that isn't gray." },
+		Lines = {
+			Call = { "Mail call. %s.", "%s. You got mail.", "Letter for %s. Yeah, we read it." },
+			Hand = "The CO holds out an envelope, already cut open. It's from %s.",
+			Door = "An envelope slides in front of you, already cut open. It's from %s.",
+			Later = "You tuck it away. The letter desk in the dayroom keeps your mail.",
+		},
+		Nene = {
+			"It's quiet without you. I don't like it.\n\nYour door's locked, I checked. I didn't look in the fridge. I'm scared of the fridge.\n\nKeep your head down and come home.\n\n- Nene",
+			"I drove past the County today and waved. You probably didn't see it. It's a big wall.\n\nDon't sign anything, don't owe anybody, and don't eat the meat.\n\n- Nene",
+			"Guess who asked about you? Everybody. I said you're on vacation. Nobody believed me.\n\nWhen you're out, first tacos are on you.\n\n- Nene",
+		},
+		Miss = {
+			"Block's not the same. Nobody to talk to on the corner but the pigeons, and they don't listen either.\n\nHurry up and come home.",
+			"I heard what happened. I don't care what they say you did. You were always good to me.\n\nYour spot on the bench is still yours. I chased a guy off it yesterday.",
+			"My mom lit a candle for you. A big one, from the ninety-nine cent store. It smells like a car.\n\nWe miss you out here.",
+			"Everybody says hi. Well, not everybody. But the ones that matter.\n\nStay up. Come see me the second you're out.",
+			"You remember when you helped me out? I do. So whatever you need when you get out, you come knock.\n\nDon't let them change you in there.",
+		},
+		Mock = {
+			"HA. HA. HA.\n\nThat's it. That's the letter.",
+			"Heard they gave you the top bunk. Heard it squeaks.\n\nIt's beautiful out here today. Sun's out. Tacos are hot. Just thought you should know.",
+			"I was gonna send you a cake with a file in it, but then I remembered I don't like you.\n\nEnjoy the gray meat.",
+			"I told everybody you'd end up in there. I had money on it, too. So thanks, I bought shoes.\n\nOrange is not your color.",
+			"The whole block's sleeping better. My dog's sleeping better. Take your time.\n\nNo, really. Take your time.",
+		},
+		Nobody = {
+			"We know which cell you're in.\n\nSleep good.",
+			"You're gonna want to look at who's smiling at you in there. It ain't 'cause they like you.",
+			"Saw you get picked up. You cried a little. It's okay, I filmed it.",
+		},
+		Crew = {
+			"We're holding it down. Nobody's touched your stuff, nobody's going to.\n\nKeep your mouth shut and do your time. There's a seat for you when you're back.",
+			"Everybody's here, everybody's good. We say your name when we eat.\n\nAnybody in there gives you a problem, write it down. We'll remember it.",
+		},
+		War = {
+			"Thanks for leaving. We were gonna have to come get you, and gas is expensive.\n\nYour people look lost out here.",
+			"We got friends in County too. They said to tell you hello.\n\nHello.",
+			"We drove down your street today. Slow. Nobody came out.",
+		},
+	},
 	Letters = {
 		Stamps = 1, -- what a letter costs
 		Nene = { Wait = 90, Books = 10 }, -- she writes back once a stay, with a little on your books
@@ -166,7 +211,10 @@ return {
 			{ Key = "Hold", Name = "\"Hold it down\"", Text = "A letter from %s in County: \"Hold it down out there. I'll be back.\"" },
 			{ Key = "Good", Name = "\"I'm good in here\"", Text = "A letter from %s in County: \"I'm good in here. Don't worry about me.\"" },
 		},
-		Back = { "A letter from Nene: \"Mom says eat something. I put $%d on your books. Don't make me do this again.\"", "A letter from Nene: \"Everybody asks about you. I put $%d on your books. Stay out of trouble in there.\"" },
+		Back = {
+			"Got your letter. You write like a doctor.\n\nMom says eat something, even if it's gray. I told her you're fine. Be fine.\n\nI put $%d on your books. Don't make me do this again.\n\n- Nene",
+			"I read it twice. Everybody asks about you, even people you owe money.\n\nI put $%d on your books. Get yourself some soups and stay out of trouble in there.\n\nCall me when you're out. I'll come get you.\n\n- Nene",
+		},
 		NoStamps = "You need stamps. The commissary window has them.",
 		NoCrew = "You're not in a crew.",
 		Sent = "Sealed and in the mail slot.",
@@ -409,7 +457,7 @@ return {
 		Lines = {
 			Break = { "Break it up! Break it up!", "Hey! HEY! On the wall, both of you!", "That's enough! Hands on your head!" },
 			Radio = { "Fight, %s. Need one more.", "Ten-ten, %s. Moving.", "Got two going at it, %s." },
-			Where = { Tier = "on the tier", Yard = "in the yard", Chow = "in the chow hall" },
+			Where = { Tier = "on the tier", Yard = "in the yard", Chow = "in the chow hall", Wash = "in the showers" },
 			Off = { "Aight, aight. I'm good.", "He started it!", "We're just playing, CO.", "I'm done. I'm done." },
 			Order = { "Fists down! Now!", "Put your hands down or you're getting tased!", "You! Step back! Hands down!" },
 			Warned = { "That's one. I'm writing it down.", "That's two. One more and you go to the box.", "I'm not telling you again." },
@@ -558,7 +606,7 @@ return {
 	-- hole. Out: dropped in the city with every cop looking (crime Escape).
 	Breakout = {
 		Laundry = {
-			Hours = { 10, 15, 19.5 },
+			Hours = { 13.5, 19 },
 			Stay = 75, -- seconds at the dock
 			Hold = 3, -- seconds to climb in
 			Search = 0.6, -- chance they find you at the gate
@@ -568,9 +616,8 @@ return {
 			Adds = 600, -- seconds added when they catch you
 			Price = 3000, -- what Nando wants
 			Lines = {
-				Here = "The laundry truck's backing up to the dock. Beep. Beep. Beep.",
-				Gone = "The laundry truck pulls out.",
-				NoTruck = "Just dirty sheets. No truck at the dock.",
+				Here = "The laundry truck's at the dock, by the carts at the north end of the tier. It stays about a minute.", -- only for people who know what it's good for
+				NoTruck = "Dirty sheets, and deep enough to lie down in. The laundry truck takes this cart out of here in the afternoon and again at night. You'll hear it back up.",
 				Seen = "A CO's looking right at you. \"Out of the cart. Now.\"",
 				In = "You're under the sheets. It stinks. Somebody pushes the cart.",
 				Gate = "The truck stops at the gate. Voices. Somebody's poking the load with a stick.",
@@ -741,16 +788,17 @@ return {
 
 	-- The day, by the city's clock (Lighting.ClockTime). From = the hour it starts; Where = where
 	-- the people inside go (spots in the jail). A count is checked when it ends: be at a cell.
+	-- A whole day is ten real minutes (Config.DayLengthMinutes) and the clock runs unevenly (CLOCK in
+	-- Server.World): few long blocks, so there's time to do each thing. Chow is about 100 real seconds,
+	-- the yard 145, showers 55, the dayroom 80.
 	Schedule = {
 		{ From = 0, Is = "Lockdown" },
-		{ From = 5.5, Is = "Count" },
-		{ From = 7, Is = "Chow" },
-		{ From = 8.5, Is = "Yard" },
-		{ From = 11.5, Is = "Count" },
-		{ From = 13, Is = "Free" },
-		{ From = 16, Is = "Chow" },
-		{ From = 17.5, Is = "Yard" },
-		{ From = 20, Is = "Count" },
+		{ From = 5, Is = "Count" },
+		{ From = 6.25, Is = "Chow" },
+		{ From = 11.5, Is = "Yard" },
+		{ From = 17, Is = "Showers" },
+		{ From = 18, Is = "Free" },
+		{ From = 20.5, Is = "Count" },
 		{ From = 21.5, Is = "Lockdown" },
 	},
 	Phases = {
@@ -758,6 +806,7 @@ return {
 		Count = { Name = "Count", Where = "Cell", Call = { "Count time! On your doors!", "Count! Stand by your cell and stay there!", "Count's up! Nobody moves till it clears!" } },
 		Chow = { Name = "Chow", Where = "Chow", Call = { "Chow! Line up, single file.", "Chow time. Move it.", "Chow's up. You snooze, you don't eat." } },
 		Yard = { Name = "Yard", Where = "Yard", Call = { "Yard's open!", "Yard time. Out you go.", "Yard. One hour, no nonsense." } },
+		Showers = { Name = "Showers", Where = "Showers", Call = { "Showers! Grab your towel, let's go!", "Shower time. Five minutes. Nobody wants to smell you.", "Showers. Single file, no horseplay." } },
 		Free = { Name = "Dayroom", Where = "Stand", Call = { "Dayroom's open. Keep it down.", "Free time. Phones are on the wall, don't fight over them." } },
 		-- not on the clock: Server.Trouble puts the place on lockdown after a stabbing or a riot (Jail.lock)
 		Locked = { Name = "Lockdown", Where = "Cell", Call = { "Lockdown! Lockdown! Everybody on your bunk, NOW!", "Get down and get in your cells! Facility's locked down!", "Lockdown! Hands where I can see them, back to your cells!" } },
@@ -797,8 +846,42 @@ return {
 	Chow = {
 		Food = 45,
 		Water = 30,
+		Seconds = 9, -- to eat it
+		Door = { -53.5, -40 }, -- x, z: just inside
+		Line = { { -72.9, -50 }, { -72.9, -35.6 }, { -54, -35.6 } }, -- where people line up: the trays, then back toward the door
+		Gap = 2.1, Serve = 1.1, -- studs between people in line, seconds for each tray
+		Eats = { 30, 55 }, -- how long an inmate takes over a tray
+		Seat = { 8, 6, Blade = 0.25 }, -- somebody else's table: seconds after the first word, seconds once they stand up, odds of a blade
+		Fight = { Chance = 0.22, Start = 0.7, Seconds = 16, Lock = 0.35 }, -- a food fight: odds each meal, odds your tray starts one, how long, odds it ends in lockdown
+		Lines = {
+			Sit = "Sit down at a table to eat. F throws it.",
+			Cut = { "Ey! Back of the line!", "You see all of us standing here?", "No cuts, homie. Back of the line.", "Oh, he's special. He don't wait." },
+			Talk = {
+				{ "You gonna eat that?", "Yes.", "All of it?", "Man, eat your own." },
+				{ "Trade you the bread for the cup.", "What's in the cup?", "Nobody knows, that's why I'm trading." },
+				{ "This ain't chicken.", "They said chicken.", "They say a lot of things." },
+				{ "Two soups says he don't finish.", "Look at him. He's finishing." },
+				{ "My lawyer called.", "And?", "He called to say he's not my lawyer." },
+				{ "Look who just sat down.", "I see him.", "Don't look at him, look at me." },
+				{ "You ever look at that laundry cart?", "What about it?", "The truck comes twice a day, and that cart leaves with it. That's all I'm saying." },
+				{ "I dreamed about tacos.", "Don't.", "Al pastor. With the pineapple.", "I said don't." },
+				{ "Eat slow. You eat fast, you're hungry by count.", "I'm hungry right now." },
+			},
+			FoodFight = { "FOOD FIGHT!", "I ain't eating this no more! FOOD FIGHT!", "Ey! Catch!" },
+			Throw = { "Get him!", "In your face!", "Duck!", "That's for my soups!", "Ha!" },
+			Hit = { "You did NOT just do that.", "Oh, you're done. You're done.", "Is this in my hair? Is this in my HAIR?" },
+			Order = { "Trays DOWN! Everybody sit down!", "Knock it off! Sit down, all of you!", "Who threw that? WHO THREW THAT?" },
+			Done = "That's it! Chow's over! Everybody in your cells!",
+			Seat = {
+				{ "That seat's taken. This is %s's table. Get up.", "You lost? This table's %s. Move.", "Nah. %s eats here. Not you." },
+				{ "I said get up.", "Last time I'm saying it. Up.", "You deaf? Move." },
+				{ "Then we'll move you!", "Should've got up!", "Wrong table, homie!" },
+			},
+			SeatGood = { "That's what I thought.", "Keep walking.", "Smart." },
+			SeatNote = "That's %s's table. Get up before it turns into something.",
+		},
 		Menu = { "Beans, rice, a square of cornbread. Next.", "Chili mac. Don't ask what's in it.", "Bologna sandwich and an orange. Move.", "Pancakes and a carton of milk. Lucky day.", "Turkey loaf and green beans. Turkey's a strong word." },
-		Closed = { "Kitchen's closed. Chow's at seven and four.", "Nothing on the line right now. Come back at chow." },
+		Closed = { "Kitchen's closed. Chow's in the morning, right after count.", "Nothing on the line right now. Come back at chow." },
 		Again = { "You already ate. Out my line.", "One tray. That's the rule, not mine." },
 	},
 	-- The dayroom TV (part TVScreen): the city news the radio has, between these
@@ -817,12 +900,39 @@ return {
 			"Taco truck permits: the city backs down after a packed meeting.",
 		},
 	},
-	Shower = { Seconds = 9 },
+	Shower = {
+		Wear = { Top = "WhiteTank", Bottom = "BlackJorts", Shoes = "Slides" }, -- nobody undresses: shorts and a tank top
+		Seconds = 12, -- yours
+		Lines = {
+			Talk = {
+				{ "Who used all the hot water?", "What hot water?" },
+				{ "Stop singing.", "It's the echo, man. I can't help it." },
+				{ "That's my soap.", "It said County on it.", "It ALL says County on it." },
+				{ "Eyes on your own wall, homie.", "Ain't nobody looking at you." },
+				{ "Two minutes, then we're out.", "You been saying two minutes for five." },
+			},
+			Clean = "Clean. You can breathe around people again.",
+			Dry = "The water's only on at shower time.",
+		},
+	},
 	Booking = {
-		Line = { "Booked for %s. Stand on the line. Look at the camera.", "%s, huh. On the line. Eyes here." },
-		Turn = { "Turn to your right.", "Profile. Right side." },
-		Prints = { "Prints. The counter by the wall. Hand on the glass.", "Now your prints. Counter, over there." },
-		Bag = { "Property window. Everything goes in the bag.", "Go see Ms. Dunbar. Empty your pockets." },
+		Line = { "Booked for %s. Stand on the line, hold the board up, look at the camera.", "%s, huh. On the line. Board up. Eyes here." },
+		Left = { "Turn to your left.", "Left side. Chin up." },
+		Right = { "Now your right.", "Other way. Right side." },
+		Prints = { "That's you. Step over to the counter, number two on the wall. Prints.", "Pretty. Now the counter under the two. Fingerprints." },
+		Press = { "Right hand flat on the glass.", "Now the left.", "Thumbs, both of them. Roll them.", "Got it. Wipe your hands on your shirt." },
+		Bag = { "Property window, number three. She'll get you your oranges.", "Number three, Ms. Dunbar. Everything you got goes in the bag." },
+		Oranges = "Put these on. Everything else stays with me.",
+		Move = { "Booking's done. Through the gate.", "You don't live here. Block's that way, go on." },
+		Steps = { -- stays on your screen till you've done it
+			photo = "Stand on the line and look at the camera",
+			left = "Turn left",
+			right = "Turn right",
+			prints = "Go to 2, PRINTS, and press E on the glass",
+			press = "Keep your hands on the glass",
+			bag = "Go to 3, PROPERTY, and press E to hand over your things",
+			block = "Go through the gate to the cell block",
+		},
 		Took = "They kept %s.",
 		Fine = "$%d fine came out of your money.",
 		NoFine = "You had nothing to pay the fine with.",
@@ -830,7 +940,8 @@ return {
 		Done = { "%s. Block's through that door.", "%s. Through the door, find a bunk, keep your head down." },
 		Hurry = "Hey. Don't walk off on me. Fine. Put this on and go.",
 		LightsOut = "It's lights out, so you don't get the tour. Come on, I'll walk you to your bunk.",
-		Wait = 75, -- seconds before they stop waiting on you and just hand you the uniform
+		Linger = 25, -- seconds you can stand around after, before they walk you in
+		Wait = 130, -- seconds before they stop waiting on you and just hand you the uniform
 	},
 	Release = {
 		Call = { "Pack it up, you're going home. Property window.", "You're done. Go get your stuff from the window." },

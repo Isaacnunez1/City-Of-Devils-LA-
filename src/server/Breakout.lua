@@ -44,9 +44,10 @@ local function rootOf(player)
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 end
 
-local function tellInside(text)
+local function tellInside(text) -- only whoever's looked into the cart, or had it set up from outside
 	for _, player in Players:GetPlayers() do
-		if Jail.inside(player) and not player:GetAttribute("InHole") then
+		local jail = Jail.inside(player)
+		if jail and (jail.Cart or jail.Fixed == "Laundry") and not player:GetAttribute("InHole") then
 			Remotes.notify(player, text)
 		end
 	end
@@ -85,7 +86,6 @@ local function arrive()
 	while next(hiding) do -- not with somebody still climbing in
 		task.wait(1)
 	end
-	tellInside(L.Gone)
 	started = os.clock()
 	while body.Parent do
 		local t = math.min((os.clock() - started) / 6, 1)
@@ -156,6 +156,7 @@ local function climbIn(player, bin)
 		return
 	end
 	if not workspace:GetAttribute("LaundryTruck") then
+		jail.Cart = true
 		Remotes.notify(player, L.NoTruck)
 		return
 	end

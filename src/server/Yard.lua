@@ -570,6 +570,8 @@ function Yard.init()
 			shoot(player)
 		elseif what == "hit" then
 			hit(player)
+		elseif what == "tray" then
+			require(script.Parent.Chow).throw(player)
 		end
 	end)
 	-- the ball and the game don't leave the yard

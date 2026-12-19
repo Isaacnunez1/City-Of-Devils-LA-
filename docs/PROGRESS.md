@@ -40,6 +40,47 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] 20. About 20 different cars. (Round 157: 21 styles in 20 paints, no more orange ones, a third fewer on the streets)
 - [ ] 21. The Hills: ground, slopes, roads, houses, furnished villas to rent and use.
 
+### County Jail, the big one (Dec 19, night): Round 160, before The Hills
+
+Ticked only when it's been played through.
+
+Bugs and annoyances first
+- [x] 1. Chow: you can take a tray, and people line up, sit and eat instead of bouncing around
+- [x] 2. Inmates stuck in their cells
+- [x] 3. A letter you get stays readable (it vanished before you could read it)
+- [x] 4. Laundry truck notice: gone, or clear about what it is
+- [x] 5. Inside you hear nothing from the street (shops, blocks, crew) unless you have a smuggled phone
+- [x] 6. Admin panel: every button fits and can be read
+
+Booking
+- [x] 7. Told exactly what to do; pictures facing front, left, right; then prints; then the orange suit
+- [x] 8. Once you're in the block you can't go back to the booking area
+
+Rules and guards
+- [ ] 9. A place to be at each hour: a guard comes, tells you, follows you, takes you back; keep refusing and it's force, then the hole
+- [ ] 10. A lot more guards
+- [ ] 11. Towers in the yard corners, rubber bullets at anybody fighting
+- [ ] 12. Guards are just as hard on the other inmates: they get taken to the hole too, and come back
+
+Life inside
+- [x] 13. Chow: talking, fights, food fights
+- [x] 14. Sit at another group's table: they make it an issue, then fight, shanks too
+- [ ] 15. Inmates carry hidden shanks; somebody sells them; sharpen a toothbrush in your own cell
+- [ ] 16. Yard: basketball with each other, working out, burpees, whole groups standing together, conversations you can read, hits that blow up into a shutdown
+- [ ] 17. A cellmate. You lie down to sleep, and the cell shuts
+- [x] 18. Showers: a room of their own, a lot more of them, everybody at once, shorts and a tank top, washing motions
+- [ ] 19. The jail about twice as big and easier to find your way in
+
+Getting stronger
+- [ ] 20. Real animations for pull-ups, barbells and weights; the bench press works
+- [ ] 21. Push-ups and burpees anywhere, the hole too
+- [ ] 22. Working out gives stamina and harder punches, with a cap; it stays with you outside and fades when you stop
+
+Getting out, and the outside
+- [ ] 23. Bail that fits the crime (7 dead cops is not $10,000). Lawyers in tiers: public defender, about $10,000, about $30,000, each with its own odds
+- [ ] 24. Letters from people in the hood who like you, and from enemies who mock you
+- [ ] 25. Smuggling things in (through your crew or somebody inside), and a phone: crew, bank and the rest. Guards who see it take it
+
 ### Your notes from jail and the garage (Dec 19, evening): Round 159, before The Hills
 
 All of it is built and played through alone in Studio.

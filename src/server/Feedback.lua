@@ -3,7 +3,6 @@
 	(Roblox requires it), saved, and shown in the admin panel.
 ]]
 
-local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
@@ -14,7 +13,9 @@ local Moderation = require(script.Parent.Moderation)
 
 local Feedback = {}
 
-local store = DataStoreService:GetDataStore("Feedback_v1")
+local Saves = require(script.Parent.Saves)
+
+local store = Saves.store("Feedback_v1")
 local KEEP = 200
 local recent = {} -- this server's copy, newest last
 local lastSent = {}

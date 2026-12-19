@@ -12,7 +12,6 @@
 	  * Bans use Roblox's own ban system, which also blocks alt accounts.
 ]]
 
-local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,7 +20,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Moderation = {}
 
-local store = DataStoreService:GetDataStore("Moderation_v1")
+local Saves = require(script.Parent.Saves)
+
+local store = Saves.store("Moderation_v1")
 local records = {} -- [userId] = { Bans, Flagged, Kicks = {times} }
 local events = {} -- newest last, for the admin panel
 local listeners = {}

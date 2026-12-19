@@ -12,7 +12,7 @@
 	bus stop to the city. Admin release and the drain still put you straight outside.
 	Chow is in the chow hall (JailBuilder J.chow): people sit on the stools (spots Chow, seats from
 	Objects.seat), a tray at ChowLine once a meal feeds you. The dayroom (J.dayroom) has the TV
-	(TVScreen, the radio's city news), chairs (spots TVSeat) and the showers (ShowerHead).
+	(TVScreen, the radio's city news) and chairs (spots TVSeat). Meals are Server.Chow, showers Server.Showers.
 	Your books (data.Jail.Books, BooksDirty, player attribute Books) are a jail account: laundry pays
 	into it, the Bank app sends to it (Remotes.Books), the commissary window (part Commissary) spends
 	it, and what's left is paid back as cash on the way out.
@@ -69,7 +69,6 @@ local leaving = {} -- [player] = { collected = got their bag back }: free, walki
 local wing = {} -- the parts that matter: camera, door, doorAt (closed), bag
 local walkOut -- (player, title, text): set further down, once the people are known
 local seats = {} -- [spot part] = the Objects.seat spot: { pos, seat, look, user }
-local ate = {} -- [player] = the chow they already ate at (a County.Schedule entry)
 local rounds = {} -- [player] = { kind, left, list, stop }: on the mop or the book cart
 local barber = {} -- part = the BarberChair spot, chair = the chair you cut at
 
@@ -308,6 +307,8 @@ local function out(player, title, text, walk, here)
 	Jail.wake(player)
 	data.Jail = nil
 	booking[player] = nil
+	player:SetAttribute("BookStep", nil)
+	player:SetAttribute("BookShot", nil)
 	Jail.quit(player)
 	nameCards()
 	player:SetAttribute("Books", nil)
@@ -860,6 +861,23 @@ local function live(one) -- walks around, stands around, goes where the schedule
 			task.wait(rng:NextNumber(0, 2.5)) -- they don't all walk out at once
 			continue
 		end
+		if one.bunk and inCellAt(person.root.Position, one.bunk.cell) then -- out of the cell first, whatever the hour
+			person:go((one.cell * CFrame.new(-1.45, 0, -7)).Position, 8)
+			if person:alive() and not one.borrowed and phase and County.Phases[phase.Is].Where ~= "Cell" and inCellAt(person.root.Position, one.bunk.cell) then
+				person.trip += 1 -- wedged on the bunk or the door: set down outside it
+				person.root.CFrame = one.cell * CFrame.new(-1.45, person.model:GetAttribute("StandHeight") or 3, -7)
+			end
+		end
+		if phase and phase.Is == "Chow" and Jail.chow then -- (Server.Chow: line, tray, table, the whole meal)
+			Jail.chow(one)
+			task.wait()
+			continue
+		end
+		if phase and phase.Is == "Showers" and Jail.wash then -- (Server.Showers)
+			Jail.wash(one)
+			task.wait()
+			continue
+		end
 		local goal, _, seatPart = where(one)
 		local seen = phase
 		if seatPart then -- walk up behind it, sit, and stay till the schedule moves on
@@ -1322,40 +1340,162 @@ local function snap()
 	end
 end
 
+local booked = {} -- [player] = when they finished booking and the gate to the block opened for them
+
+local function tell(player, step) -- the line at the bottom of their screen (Client.Booking)
+	player:SetAttribute("BookStep", step and County.Booking.Steps[step] or nil)
+	local to = step == "prints" and "PrintsCounter" or step == "bag" and "PropertyCounter" or step == "block" and "BookGate"
+	local place = to and workspace.City.Jail:FindFirstChild(to, true)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if place and root then -- their eyes go to where they're going (Client.View)
+		local way = (place:GetPivot().Position - root.Position) * Vector3.new(1, 0, 1)
+		if way.Magnitude > 1 then
+			character:SetAttribute("FaceTo", way.Unit)
+		end
+	end
+end
+
+-- People in here squeeze past you instead of climbing over you when you're standing in a door.
+local function slim(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local from, to = "Default", "Jailed"
+	if not of(player) then
+		from, to = to, from
+	end
+	if root.CollisionGroup == from then
+		for _, part in character:GetChildren() do
+			if part:IsA("BasePart") and part.CollisionGroup == from then
+				part.CollisionGroup = to
+			end
+		end
+	end
+end
+
+local function slate(character, name, number) -- the board they hold up
+	local torso = character:FindFirstChild("UpperTorso")
+	if not torso then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Color, p.Material = "BookSlate", Vector3.new(2.1, 1.15, 0.08), Color3.fromRGB(24, 25, 28), Enum.Material.SmoothPlastic
+	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+	p.CFrame = torso.CFrame * CFrame.new(0, -0.1, -1.22) * CFrame.Angles(math.rad(-6), 0, 0)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 90, 0.8
+	gui.Parent = p
+	for i, line in { "LOS DIABLOS COUNTY", name:upper(), number } do
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency, label.TextScaled, label.Text = 1, true, line
+		label.Font, label.TextColor3 = Enum.Font.SpecialElite, Color3.fromRGB(224, 222, 210)
+		label.Size, label.Position = UDim2.fromScale(0.9, i == 2 and 0.36 or 0.24), UDim2.fromScale(0.05, ({ 0.06, 0.32, 0.7 })[i])
+		label.Parent = gui
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = torso, p
+	weld.Parent = p
+	p.Parent = character
+	return p
+end
+
 photo = function(player)
 	local B = County.Booking
 	local say = speaker("Pruitt", player)
 	local note = Police.notes[player]
 	local jail = of(player)
+	player:SetAttribute("BookShot", true)
+	tell(player, "photo")
 	task.wait(2.4) -- the screen coming back
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local line = spots.BookIn[1]
+	local board
+	local function done()
+		player:SetAttribute("BookShot", nil)
+		if board then
+			board:Destroy()
+		end
+		if root and root.Parent then
+			root.Anchored = false
+			character:SetAttribute("Act", nil)
+		end
+	end
 	if not booking[player] or not root or not jail then
+		done()
 		return
 	end
+	character:SetAttribute("Fists", nil)
 	root.Anchored = true -- hold still
-	say(pick(B.Line):format(note and note.why or jail.Why))
-	task.wait(2.4)
-	snap()
-	task.wait(1.4)
-	if not booking[player] then -- let go in the middle of it
-		root.Anchored = false
-		return
+	character:SetAttribute("Act", "Ball")
+	board = slate(character, player.DisplayName, ("LD-%06d"):format(player.UserId % 1000000))
+	local front = CFrame.lookAlong(Vector3.new(line.X, root.Position.Y, line.Z), line.LookVector)
+	for i, shot in { { "Line", 0, "photo" }, { "Left", math.pi / 2, "left" }, { "Right", -math.pi / 2, "right" } } do
+		if not booking[player] or not root.Parent then
+			break
+		end
+		tell(player, shot[3])
+		local words = pick(B[shot[1]])
+		say(i == 1 and words:format(note and note.why or jail.Why) or words)
+		task.wait(i == 1 and 2.6 or 1)
+		Security.allowTeleport(player, 3)
+		game:GetService("TweenService"):Create(root, TweenInfo.new(0.8, Enum.EasingStyle.Sine), { CFrame = front * CFrame.Angles(0, shot[2], 0) }):Play()
+		task.wait(1.7)
+		snap()
+		task.wait(1.1)
 	end
-	say(pick(B.Turn))
-	task.wait(1.1)
-	if root.Parent and booking[player] then
-		Security.allowTeleport(player, 2)
-		root.CFrame *= CFrame.Angles(0, -math.pi / 2, 0)
-	end
-	task.wait(1.2)
-	snap()
-	task.wait(0.9)
-	if root.Parent then
-		root.Anchored = false
-	end
+	done()
 	if booking[player] then
 		booking[player].step = "prints"
+		tell(player, "prints")
 		say(pick(B.Prints))
+	end
+end
+
+-- Four presses on the scanner, one thing at a time.
+local function prints(player, part)
+	local b = booking[player]
+	local say = speaker("Pruitt", player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	b.step = "press"
+	tell(player, "press")
+	character:SetAttribute("Fists", nil)
+	Security.allowTeleport(player, 3)
+	root.Anchored = true
+	root.CFrame = CFrame.lookAt(Vector3.new(part.Position.X, root.Position.Y, part.Position.Z + 2.5), Vector3.new(part.Position.X, root.Position.Y, part.Position.Z))
+	local glass = part.Parent:FindFirstChild("PrintGlass")
+	for i, words in County.Booking.Press do
+		if booking[player] ~= b or not root.Parent then
+			break
+		end
+		say(words)
+		character:SetAttribute("Act", ({ "PrintR", "PrintL", "PrintB" })[i])
+		task.wait(1.1)
+		if i < 4 then
+			Remotes.WorldSound:FireAllClients("DoorLocked", part.Position + Vector3.yAxis * 2) -- the beep
+			if glass then
+				glass.Material = Enum.Material.Neon
+				task.wait(0.5)
+				glass.Material = Enum.Material.Glass
+			end
+		end
+		task.wait(0.5)
+	end
+	if root.Parent then
+		root.Anchored = false
+		character:SetAttribute("Act", nil)
+	end
+	if booking[player] == b then
+		b.step = "bag"
+		tell(player, "bag")
+		say(pick(County.Booking.Bag))
 	end
 end
 
@@ -1393,14 +1533,32 @@ local function finishBooking(player, byClerk)
 	else
 		speaker("Pruitt", player)(B.Hurry)
 	end
-	task.spawn(Looks.change, player) -- the county's clothes
+	player:SetAttribute("BookShot", nil)
+	tell(player, "block")
+	booked[player] = math.huge -- (the gate waits till they're dressed)
+	task.spawn(function() -- the county's clothes: a blink of dark while you change
+		if byClerk then
+			task.wait(2.6)
+			speaker("Dunbar", player)(B.Oranges)
+			task.wait(0.8)
+			player:SetAttribute("Booked", true)
+			task.wait(0.7)
+		end
+		Looks.change(player)
+		if byClerk then
+			Remotes.WorldSound:FireAllClients("Cloth", wing.bag and wing.bag.Position or root.Position)
+			task.wait(0.5)
+			player:SetAttribute("Booked", nil)
+		end
+		booked[player] = of(player) and os.clock() or nil
+	end)
 	local sentence = long(jail.Left):gsub("^%l", string.upper) .. " for " .. jail.Why
-	task.delay(byClerk and 3.2 or 2, function()
+	task.delay(byClerk and 5.4 or 2, function()
 		if of(player) then
 			speaker("Pruitt", player)(pick(B.Done):format(sentence))
 		end
 	end)
-	task.delay(byClerk and 7 or 5.5, function() -- booked in after lights out (or in a count): new, no phone, no idea
+	task.delay(byClerk and 8.5 or 5.5, function() -- booked in after lights out (or in a count): new, no phone, no idea
 		-- where their bunk is, so the officer takes them, or they'd miss the count for it
 		if of(player) and shut() and not player:GetAttribute("InHole") and not player:GetAttribute("Downed") then
 			speaker("Pruitt", player)(B.LightsOut)
@@ -1473,14 +1631,12 @@ local function counter(part) -- the property cage: your bag in, your bag out
 end
 
 local function scanner(part)
-	local prompt = Use.prompt(part, "Hand on the glass", "Prints", 1.2)
+	local prompt = Use.prompt(part, "Hand on the glass", "Prints", 0.4)
 	prompt.MaxActivationDistance = 6
 	Use.on(prompt, part, function(player)
 		local b = booking[player]
 		if b and b.step == "prints" then
-			b.step = "bag"
-			Remotes.WorldSound:FireAllClients("DoorLocked", part.Position + Vector3.yAxis * 3.5) -- the beep
-			speaker("Pruitt", player)(pick(County.Booking.Bag))
+			prints(player, part)
 		end
 	end)
 end
@@ -1525,6 +1681,66 @@ local function gate() -- the steel door opens for somebody who's free, never wit
 		wing.until_ = os.clock() + 2.5
 	end
 	setDoor(os.clock() < (wing.until_ or 0) and not inmate)
+end
+
+-- The barred gate between booking and the block: open for somebody who's just been booked, or who's
+-- free and on their way out. Once you're in the block there's no going back.
+local function blockGate()
+	local g = wing.gate
+	if not g then
+		return
+	end
+	local open = false
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root or root.Position.Z < 2000 then
+			continue
+		end
+		local side = root.Position.X - g.at.X -- over 0 = in booking
+		local flat = ((root.Position - g.at.Position) * Vector3.new(1, 0, 1)).Magnitude
+		local inWing = side > 0.8 and root.Position.X < wing.doorAt.X + 1 and root.Position.Z > 2927 and root.Position.Z < 2963
+		if leaving[player] then
+			open = open or flat < 12
+		elseif not of(player) then
+			open = open or flat < 9 and not inWing
+		elseif booking[player] then
+			continue
+		elseif booked[player] == math.huge then
+			continue
+		elseif booked[player] then
+			if inWing then
+				open = open or flat < 26
+				if os.clock() - booked[player] > County.Booking.Linger and not player:GetAttribute("Booked") then
+					booked[player] = os.clock()
+					speaker("Pruitt", player)(pick(County.Booking.Move))
+					move(player, g.at * CFrame.new(-5, 3.2, 0))
+				end
+			elseif side < -3 then -- in: it shuts behind you
+				booked[player] = nil
+				tell(player, nil)
+			else
+				open = true
+			end
+		elseif inWing and not player:GetAttribute("InHole") and not (Jail.excused and Jail.excused(player)) then -- shouldn't be in here at all
+			move(player, g.at * CFrame.new(-5, 3.2, 0))
+		end
+	end
+	if g.open ~= open then
+		g.open = open
+		g.block.CanCollide = not open
+		Remotes.WorldSound:FireAllClients(open and "DoorOpen" or "DoorShut", g.at.Position)
+		local from, to = g.model:GetPivot(), open and g.at * CFrame.new(0, 0, -4.1) or g.at
+		task.spawn(function()
+			for k = 0.1, 1, 0.1 do
+				if g.open ~= open then
+					return
+				end
+				g.model:PivotTo(from:Lerp(to, k * k * (3 - 2 * k)))
+				task.wait(0.03)
+			end
+			g.model:PivotTo(to)
+		end)
+	end
 end
 
 local function slipped(player) -- an inmate who got out the front: dragged back in
@@ -1612,29 +1828,7 @@ local function busStop(part)
 	end)
 end
 
--- Chow, the TV, the showers ---------------------------------------------------------------------
-local function chowLine(part)
-	local prompt = Use.prompt(part, "Get a tray", "Chow")
-	prompt.MaxActivationDistance = 7
-	Use.on(prompt, part, function(player)
-		if not of(player) then
-			return
-		end
-		local say = speaker("Lou", player)
-		local C = County.Chow
-		if not (phase and phase.Is == "Chow") then
-			say(pick(C.Closed))
-		elseif ate[player] == phase then
-			say(pick(C.Again))
-		else
-			ate[player] = phase
-			Needs.feed(player, C.Food, C.Water)
-			Remotes.WorldSound:FireAllClients("HitMetal", part.Position + Vector3.yAxis)
-			say(pick(C.Menu))
-		end
-	end)
-end
-
+-- The TV ---------------------------------------------------------------------
 local function tv(screen)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face, gui.LightInfluence, gui.Brightness = Enum.NormalId.Front, 0, 1.3
@@ -1683,36 +1877,6 @@ local function tv(screen)
 			ticker.Text = hourText(game:GetService("Lighting").ClockTime) .. "   " .. lines[n % #lines + 1]
 			task.wait(County.TV.Every)
 		end
-	end)
-end
-
-local function shower(head)
-	local hole = head:FindFirstChild("Hole")
-	if not hole then
-		return
-	end
-	local at = Instance.new("Attachment") -- in the stall, where you stand
-	at.Position = Vector3.new(0, -4, -2.4)
-	at.Parent = head
-	local prompt = Use.prompt(head, "Shower", "")
-	prompt.MaxActivationDistance = 6
-	prompt.Parent = at
-	local running = false
-	Use.on(prompt, head, function()
-		if running then
-			return
-		end
-		running = true
-		prompt.Enabled = false
-		hole.Spray.Enabled, hole.Steam.Enabled = true, true
-		local stop = os.clock() + County.Shower.Seconds
-		while os.clock() < stop do
-			Remotes.WorldSound:FireAllClients("Pour", head.Position - Vector3.yAxis * 3)
-			task.wait(2.4)
-		end
-		hole.Spray.Enabled, hole.Steam.Enabled = false, false
-		prompt.Enabled = true
-		running = false
 	end)
 end
 
@@ -1944,6 +2108,18 @@ Jail.nearestGuard = function(position)
 end
 Jail.speaker = function(key, player)
 	return speaker(key, player)
+end
+do
+	local lists = {}
+	function Jail.seats(name) -- [spot part] = { pos, seat, look, user }: the stools or chairs with that spot name
+		if not lists[name] then
+			lists[name] = {}
+			for _, part in parts[name] or {} do
+				lists[name][part] = seats[part]
+			end
+		end
+		return lists[name]
+	end
 end
 Jail.crowd = crowd -- { person, who, guard }, for Server.Inside
 function Jail.respect(player, amount, why) -- (Server.Inside sets onRespect)
@@ -2181,6 +2357,8 @@ function Jail.init()
 		end
 		-- nobody walks on the tables: a block over each one that only stops people who aren't players
 		pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Furniture")
+		pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Jailed") -- (slim)
+		PhysicsService:CollisionGroupSetCollidable("Jailed", "People", false)
 		for _, group in PhysicsService:GetRegisteredCollisionGroups() do
 			PhysicsService:CollisionGroupSetCollidable("Furniture", group.name, group.name == "People")
 		end
@@ -2237,24 +2415,19 @@ function Jail.init()
 			end
 		end
 	end
-	local line = place:FindFirstChild("ChowLine", true)
-	if line then
-		chowLine(line)
-	end
 	local screen = place:FindFirstChild("TVScreen", true)
 	if screen then
 		tv(screen)
-	end
-	for _, head in place:GetDescendants() do
-		if head.Name == "ShowerHead" then
-			shower(head)
-		end
 	end
 	local room = place:FindFirstChild("Wing")
 	if room then
 		wing.camera = room:FindFirstChild("BookCamera", true)
 		wing.door = room:FindFirstChild("ExitDoor", true)
 		wing.bag = room:FindFirstChild("CounterBag", true)
+		local bars = place:FindFirstChild("BookGate", true)
+		if bars then
+			wing.gate = { model = bars, block = bars.Block, at = bars:GetPivot() }
+		end
 		if wing.door then
 			wing.doorAt = wing.door.CFrame
 			wing.out = Vector3.new(1, 0, 0) -- the door is in the wing's east wall
@@ -2271,15 +2444,19 @@ function Jail.init()
 		busStop(part)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		booking[player], leaving[player], ate[player], outSince[player] = nil, nil, nil, nil
+		booking[player], leaving[player], outSince[player], booked[player] = nil, nil, nil, nil
 		Jail.quit(player)
 		Police.notes[player] = nil
 	end)
 	task.spawn(function()
 		while true do
 			task.wait(0.3)
+			for _, player in Players:GetPlayers() do
+				slim(player)
+			end
 			if open then
 				gate()
+				blockGate()
 				cellTick()
 			end
 		end

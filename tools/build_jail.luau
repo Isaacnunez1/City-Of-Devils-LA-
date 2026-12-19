@@ -438,7 +438,7 @@ function J.wing(f)
 	-- prints: a counter with a glass scanner
 	local prints = solid(m, V(4, 3.4, 2), C * at(70, 1.7, -67), rgb(92, 96, 92), M.Metal)
 	prints.Name = "PrintsCounter"
-	deco(m, V(1.2, 0.1, 1), C * at(70, 3.45, -66.6), rgb(60, 140, 120), M.Glass)
+	deco(m, V(1.2, 0.1, 1), C * at(70, 3.45, -66.6), rgb(60, 140, 120), M.Glass).Name = "PrintGlass"
 	deco(m, V(1.4, 1.1, 0.2), C * at(71.3, 4.1, -67.6) * CFrame.Angles(-0.3, 0, 0), rgb(28, 30, 32), M.SmoothPlastic) -- the little screen
 
 	-- the property cage: counter, bars, a slot, and the shelf of bags behind it
@@ -451,7 +451,7 @@ function J.wing(f)
 		end
 	end
 	solid(m, V(0.3, w.high - 9, 12), C * at(76.9, 9 + (w.high - 9) / 2, -55), BAR, M.Metal).Transparency = 1
-	words(deco(m, V(6, 1, 0.1), C * at(75.1, 10.2, -55) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "PROPERTY", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	words(deco(m, V(6, 1, 0.1), C * at(75.1, 10.2, -55) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "3  PROPERTY", rgb(200, 198, 184), Enum.Font.SpecialElite)
 	for _, z in { -61.5, -48.5 } do -- the cage's ends, so nobody walks around the counter
 		wall(m, 76, z, w.x1, z, 0, w.high, BAR, M.Metal, 0.3).Transparency = 0.6
 	end
@@ -466,6 +466,28 @@ function J.wing(f)
 	local bag = deco(m, V(1.2, 1.4, 1), C * at(76, 4.6, -55), rgb(150, 142, 118), M.Plastic)
 	bag.Name, bag.Transparency = "CounterBag", 1
 	mark("BookClerk", C * at(78.6, 0, -55) * turn(pi / 2))
+
+	-- which way to go: numbers on the wall and a line on the floor, from the photo to the block
+	words(deco(m, V(5, 1, 0.1), C * at(60, 9.6, w.z0 + 0.6) * turn(pi), rgb(52, 58, 56), M.Metal), "1  PHOTO", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	words(deco(m, V(5, 1, 0.1), C * at(70, 8, w.z0 + 0.6) * turn(pi), rgb(52, 58, 56), M.Metal), "2  PRINTS", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	words(deco(m, V(7, 1, 0.1), C * at(w.x0 + 0.6, 9.2, w.door) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "4  CELL BLOCK", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	local path = { { 62, -67.5 }, { 69.5, -64.2 }, { 72.8, -61 }, { 72.8, -52 }, { 69, -48.5 }, { 51, -48.5 } }
+	for i = 2, #path do
+		local a, b = V(path[i - 1][1], 0, path[i - 1][2]), V(path[i][1], 0, path[i][2])
+		local s = deco(m, V(0.35, 0.03, (b - a).Magnitude + 0.2), C * CFrame.lookAt((a + b) / 2, b) * at(0, 0.08, 0), rgb(186, 158, 62), M.Concrete)
+		s.Transparency = 0.2
+	end
+	-- the gate to the block: bars that slide (Server.Jail). Block is what you can't walk through.
+	local gate = model(m, "BookGate")
+	local stop = solid(gate, V(0.6, 8, 4.2), C * at(w.x0, 4, w.door), BAR, M.Metal)
+	stop.Name, stop.Transparency, stop.CanQuery, stop.CastShadow = "Block", 1, false, false
+	for z = -1.8, 1.81, 0.6 do
+		deco(gate, V(0.16, 8, 0.16), C * at(w.x0, 4, w.door + z), BAR, M.Metal)
+	end
+	for _, y in { 0.2, 4, 7.8 } do
+		deco(gate, V(0.22, 0.26, 4.1), C * at(w.x0, y, w.door), BAR, M.Metal)
+	end
+	gate.WorldPivot = C * at(w.x0, 0, w.door)
 
 	-- a bench to wait on, and the steel door out
 	solid(m, V(10, 0.4, 1.6), C * at(60, 1.7, w.z1 - 1.3), rgb(92, 96, 92), M.Metal)
@@ -502,6 +524,9 @@ local function opening(f, x, a, b, top)
 		if p:IsA("BasePart") and math.abs(p.Position.X - (J.ORIGIN.X + x)) < 1.2 and p.Size.Z > 40 and p.Size.X < 1.5 then
 			local z0, z1 = p.Position.Z - J.ORIGIN.Z - p.Size.Z / 2, p.Position.Z - J.ORIGIN.Z + p.Size.Z / 2
 			local y0, y1 = p.Position.Y - p.Size.Y / 2, p.Position.Y + p.Size.Y / 2
+			if z0 > a or z1 < b then -- the hole isn't in this one
+				continue
+			end
 			for _, piece in { { z0, a, y0, y1 }, { b, z1, y0, y1 }, { a, b, top, y1 } } do
 				if piece[4] > piece[3] and piece[2] > piece[1] then
 					local c = p:Clone()
@@ -554,15 +579,26 @@ end
 -- The chow hall, off the west end of the cell block: the serving line, the kitchen behind its pass,
 -- and steel tables with stools (spots Chow, one per stool, looking at the table). Server.Jail seats
 -- people there at chow and hands out trays at the part ChowLine.
-J.CHOW = { x0 = -86, x1 = -50, z0 = -76, z1 = -32, high = 14, door = -40 }
+J.CHOW = { x0 = -86, x1 = -50, z0 = -114, z1 = -32, high = 14, door = -40 }
 function J.chow(f)
 	local w = J.CHOW
 	local m, _, mark = fresh(f, "Chow", "Chow")
 	opening(f, -HALF, w.door - 2.2, w.door + 2.2, 8.5)
 	room(m, w.x0, w.x1, w.z0, w.z1, w.high, "east")
-	for _, p in { { -70, -66 }, { -58, -66 }, { -70, -46 }, { -58, -46 }, { -79, -56 } } do
-		tube(m, p[1], w.high - 0.8, p[2], 8, 30, 0.85)
+	grime(wall(m, w.x1, w.z0, w.x1, -80, 0, w.high, BLOCK, nil, 1), 0.15) -- past the end of the cell block
+	deco(m, V(0.06, 4.6, -80 - w.z0), C * at(w.x1 - 0.52, 2.3, (w.z0 - 80) / 2), TRIM, M.Plaster).CastShadow = false
+	for z = -106, -42, 16 do
+		tube(m, -66, w.high - 0.8, z, 8, 30, 0.85)
+		tube(m, -55, w.high - 0.8, z, 6, 26, 0.8)
 	end
+	tube(m, -78, w.high - 0.8, -96, 8, 30, 0.8)
+	-- which way to go, painted on the floor: in along the wall, up the counter
+	local function stripe(x0, z0, x1, z1)
+		deco(m, V(math.max(math.abs(x1 - x0), 0.3), 0.03, math.max(math.abs(z1 - z0), 0.3)), C * at((x0 + x1) / 2, 0.08, (z0 + z1) / 2), rgb(176, 148, 62), M.Concrete).Transparency = 0.25
+	end
+	stripe(-52, -37.2, -71.4, -37.2)
+	stripe(-71.4, -37.2, -71.4, -70)
+	words(deco(m, V(7, 1, 0.1), C * at(-62, 8.2, w.z1 - 0.56), rgb(52, 58, 56), M.Metal), "LINE STARTS HERE", rgb(200, 198, 184), Enum.Font.SpecialElite)
 	words(deco(f, V(9, 1.2, 0.1), C * at(-HALF + 0.62, 9.6, w.door) * turn(-pi / 2), rgb(52, 58, 56), M.Metal), "CHOW HALL", rgb(200, 198, 184), Enum.Font.SpecialElite).Parent = m
 
 	-- the kitchen wall, with the pass you see the pots through, and a door for the kitchen crew
@@ -621,20 +657,23 @@ function J.chow(f)
 		deco(m, V(1.3, 0.12, 1.7), C * at(-76.1, 3.7 + k * 0.13, -48.6) * turn(rng:NextNumber(-0.05, 0.05)), rgb(176, 160, 120), M.Plastic) -- the trays
 	end
 	mark("Cook", C * at(-79, 0, -60) * turn(-pi / 2))
+	for _, z in { -50, -56, -62, -68 } do -- reach over anywhere along it for a tray (Server.Chow)
+		local p = solid(m, V(0.4, 0.4, 0.4), C * at(-74.4, 3.7, z), STEEL, M.Metal)
+		p.Name, p.Transparency, p.CanCollide, p.CanQuery = "TrayLine", 1, false, false
+	end
 
 	-- the tables, each with four stools bolted to it (far enough from the line that a stool's Sit doesn't take the E key from the tray)
-	-- (Table = which one, 1 to 6; County.Inside.Groups own the first five, their names scratched in the top)
-	local index = 0
-	for _, x in { -64, -55 } do
-		for _, z in { -70, -58, -46 } do
-			index += 1
+	-- (Table = whose, 1 to 6: both tables in a row are one group's, County.Inside.Groups own 1 to 5 with
+	-- their names scratched in the top, and the row by the door, 6, is for anybody)
+	for row, z in { -58, -70, -82, -94, -106, -46 } do
+		for _, x in { -65.5, -54.5 } do
 			steelTable(m, C * at(x, 0, z))
 			for _, sx in { -2.4, 2.4 } do
 				for _, sz in { -3, 3 } do
-					mark("Chow", C * at(x + sx, 0, z + sz) * turn(sz > 0 and 0 or pi)):SetAttribute("Table", index)
+					mark("Chow", C * at(x + sx, 0, z + sz) * turn(sz > 0 and 0 or pi)):SetAttribute("Table", row)
 				end
 			end
-			local scratched = ({ "FLATS", "CENIZA", "HARBOR", "KINGSDALE", "JADE ROW" })[index]
+			local scratched = ({ "FLATS", "CENIZA", "HARBOR", "KINGSDALE", "JADE ROW" })[row]
 			if scratched then
 				local p = deco(m, V(2.6, 0.02, 0.9), C * at(x + rng:NextNumber(-1.4, 1.4), 3.14, z + rng:NextNumber(-0.5, 0.5)) * turn(rng:NextNumber(-0.25, 0.25)), rgb(120, 124, 126), M.Metal)
 				p.Transparency = 1
@@ -643,9 +682,9 @@ function J.chow(f)
 		end
 	end
 	mark("Guard", C * at(-62, 0, -36))
-	for _ = 1, 8 do
+	for _ = 1, 14 do
 		local k = rng:NextNumber(3, 7)
-		local stain = deco(m, V(k, 0.02, k), C * at(rng:NextNumber(-84, -52), 0.07, rng:NextNumber(-74, -34)) * turn(rng:NextNumber(0, 6)), rgb(90, 88, 80), M.Concrete)
+		local stain = deco(m, V(k, 0.02, k), C * at(rng:NextNumber(-72, -52), 0.07, rng:NextNumber(-112, -34)) * turn(rng:NextNumber(0, 6)), rgb(90, 88, 80), M.Concrete)
 		stain.Transparency = 1
 		T.picture(stain, "GroundGrime", Enum.NormalId.Top, nil, nil, 0.45)
 	end
@@ -653,7 +692,7 @@ function J.chow(f)
 end
 
 -- The dayroom's TV in its steel cage (part TVScreen, drawn by Server.Jail), plastic chairs in front
--- of it (spots TVSeat), and the showers against the yard wall (parts ShowerHead with a Spray).
+-- of it (spots TVSeat).
 function J.dayroom(f)
 	local m, _, mark = fresh(f, "Dayroom", "Dayroom")
 	local tx = -29
@@ -682,44 +721,96 @@ function J.dayroom(f)
 		end
 	end
 
-	-- the showers: tile, three stalls, a drain in each
-	local s0, s1, deep = 16, 32, 6
-	deco(m, V(s1 - s0, 0.1, deep), C * at((s0 + s1) / 2, 0.08, -30.5 - deep / 2), rgb(168, 170, 162), M.CeramicTiles)
-	deco(m, V(s1 - s0, 7, 0.14), C * at((s0 + s1) / 2, 3.5, -30.62), rgb(176, 180, 172), M.CeramicTiles)
-	for k = 0, 3 do
-		local x = s0 + k * (s1 - s0) / 3
-		solid(m, V(0.3, 6.5, deep - 0.4), C * at(x, 3.25, -30.5 - deep / 2 + 0.2), rgb(150, 152, 146), M.Concrete)
+	return m
+end
+
+-- The showers: a tiled room of their own off the east side of the yard, 26 heads (parts ShowerHead
+-- with Hole, Spray, Steam and N; spot Shower with the same N is where you stand, facing the wall).
+-- Server.Showers runs them.
+J.SHOWERS = { x0 = 50, x1 = 88, z0 = 2, z1 = 36, high = 11, door = 19 }
+function J.showers(f)
+	local w = J.SHOWERS
+	local m, _, mark = fresh(f, "Showers", "Showers")
+	opening(f, HALF, w.door - 3, w.door + 3, 8.5)
+	for _, p in f:GetChildren() do -- the weeds that grew where the door is now
+		if p:IsA("BasePart") and p.Size.Y < 4 and math.abs(p.Position.X - 49) < 1.5 and math.abs(p.Position.Z - J.ORIGIN.Z - w.door) < 4 then
+			p:Destroy()
+		end
 	end
-	for k = 0, 2 do
-		local x = s0 + (k + 0.5) * (s1 - s0) / 3
-		deco(m, V(0.2, 2.4, 0.2), C * at(x, 6.6, -30.8), STEEL, M.Metal)
-		local head = solid(m, V(0.6, 0.3, 0.6), C * at(x, 7.7, -31.2), STEEL, M.Metal)
-		head.Name = "ShowerHead"
+	room(m, w.x0, w.x1, w.z0, w.z1, w.high, "west")
+	local TILE, WET = rgb(172, 178, 170), rgb(140, 146, 140)
+	deco(m, V(w.x1 - w.x0 - 6, 0.06, w.z1 - w.z0 - 1), C * at((w.x0 + 6 + w.x1) / 2, 0.09, (w.z0 + w.z1) / 2), WET, M.CeramicTiles)
+	for _, z in { w.z0 + 0.56, w.z1 - 0.56 } do
+		deco(m, V(w.x1 - w.x0 - 6, 8, 0.1), C * at((w.x0 + 6 + w.x1) / 2, 4, z), TILE, M.CeramicTiles)
+	end
+	deco(m, V(0.1, 8, w.z1 - w.z0 - 1), C * at(w.x1 - 0.56, 4, w.door), TILE, M.CeramicTiles)
+	solid(m, V(26, 8, 0.8), C * at(72, 4, w.door), TILE, M.CeramicTiles) -- the wall down the middle, heads on both sides
+	words(deco(f, V(9, 1.2, 0.1), C * at(HALF - 0.68, 9.6, w.door) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "SHOWERS", rgb(200, 198, 184), Enum.Font.SpecialElite).Parent = m
+	for _, x in { 60, 72, 83 } do
+		for _, z in { 10, 28 } do
+			tube(m, x, w.high - 0.6, z, 6, 22, 0.75)
+		end
+	end
+	for _, z in { 9, 29 } do -- benches and towels by the door
+		solid(m, V(1.6, 0.25, 9), C * at(52, 1.7, z), rgb(96, 82, 62), M.Wood)
+		for _, k in { -3.6, 3.6 } do
+			solid(m, V(1.2, 1.6, 0.3), C * at(52, 0.8, z + k), BAR, M.Metal)
+		end
+		deco(m, V(0.2, 0.4, 9), C * at(50.7, 6, z), rgb(84, 70, 52), M.Wood)
+		for k = 0, 4 do
+			if rng:NextNumber() < 0.75 then
+				deco(m, V(0.3, 2.4, 1.1), C * at(50.95, 4.7, z - 3.6 + k * 1.8), rgb(176 - k * 6, 172 - k * 5, 158), M.Fabric)
+			end
+		end
+	end
+	local n = 0
+	local function head(x, z, way) -- way = which side of the wall you stand on
+		n += 1
+		deco(m, V(0.2, 3, 0.2), C * at(x, 6.2, z + way * 0.12), STEEL, M.Metal)
+		deco(m, V(0.5, 0.5, 0.2), C * at(x, 4, z + way * 0.14), STEEL, M.Metal)
+		local p = solid(m, V(0.6, 0.3, 0.6), C * at(x, 7.7, z + way * 0.75), STEEL, M.Metal)
+		p.Name, p.CanCollide = "ShowerHead", false
+		p:SetAttribute("N", n)
 		local hole = Instance.new("Attachment")
-		hole.Name = "Hole"
-		hole.Position = V(0, -0.2, 0)
-		hole.Parent = head
+		hole.Name, hole.Position = "Hole", V(0, -0.2, 0)
+		hole.Orientation = V(way * -16, 0, 0)
+		hole.Parent = p
 		local spray = Instance.new("ParticleEmitter")
 		spray.Name, spray.Enabled = "Spray", false
 		spray.EmissionDirection = Enum.NormalId.Bottom
-		spray.Rate, spray.Speed, spray.SpreadAngle = 90, NumberRange.new(14, 18), Vector2.new(12, 12)
-		spray.Lifetime = NumberRange.new(0.45, 0.55)
+		spray.Rate, spray.Speed, spray.SpreadAngle = 60, NumberRange.new(14, 18), Vector2.new(11, 11)
+		spray.Lifetime = NumberRange.new(0.42, 0.5)
 		spray.Acceleration = V(0, -20, 0)
-		spray.Size = NumberSequence.new(0.06)
-		spray.Transparency = NumberSequence.new(0.35)
+		spray.Size = NumberSequence.new(0.07)
+		spray.Transparency = NumberSequence.new(0.3)
 		spray.Color = ColorSequence.new(rgb(206, 216, 220))
 		spray.LightEmission = 0.1
 		spray.Parent = hole
 		local steam = Instance.new("ParticleEmitter")
 		steam.Name, steam.Enabled = "Steam", false
-		steam.Rate, steam.Speed, steam.Lifetime = 4, NumberRange.new(0.5, 1), NumberRange.new(3, 5)
-		steam.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 5) })
-		steam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.85), NumberSequenceKeypoint.new(1, 1) })
+		steam.Rate, steam.Speed, steam.Lifetime = 2, NumberRange.new(0.5, 1), NumberRange.new(3, 5)
+		steam.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 6) })
+		steam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.88), NumberSequenceKeypoint.new(1, 1) })
 		steam.SpreadAngle = Vector2.new(40, 40)
 		steam.Parent = hole
-		cyl(m, 0.08, 0.9, C * at(x, 0.12, -33.5), rgb(30, 30, 32), M.Metal)
+		cyl(m, 0.06, 0.9, C * at(x, 0.13, z + way * 2.4), rgb(30, 30, 32), M.Metal)
+		mark("Shower", C * at(x, 0, z + way * 2) * turn(way > 0 and 0 or pi)):SetAttribute("N", n)
 	end
-	words(deco(m, V(5, 0.9, 0.1), C * at((s0 + s1) / 2, 8.4, -30.72), rgb(52, 58, 56), M.Metal), "SHOWERS", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	for x = 59, 83, 4 do
+		head(x, w.z0 + 0.6, 1)
+		head(x, w.z1 - 0.6, -1)
+	end
+	for x = 61, 83, 4.4 do
+		head(x, w.door + 0.4, 1)
+		head(x, w.door - 0.4, -1)
+	end
+	mark("Towels", C * at(54, 0, w.door) * turn(-pi / 2))
+	for _ = 1, 8 do
+		local k = rng:NextNumber(3, 7)
+		local stain = deco(m, V(k, 0.02, k), C * at(rng:NextNumber(57, 85), 0.14, rng:NextNumber(6, 32)) * turn(rng:NextNumber(0, 6)), rgb(90, 88, 80), M.Concrete)
+		stain.Transparency = 1
+		T.picture(stain, "GroundGrime", Enum.NormalId.Top, nil, nil, 0.5)
+	end
 	return m
 end
 
@@ -1305,6 +1396,7 @@ function J.build()
 		J.visits(f)
 		J.laundry(f)
 		J.infirmary(f)
+		J.showers(f)
 	end)
 end
 

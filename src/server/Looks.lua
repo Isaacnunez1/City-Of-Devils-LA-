@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+local County = require(ReplicatedStorage.Shared.County)
 local Selves = require(ReplicatedStorage.Shared.Selves)
 local Threads = require(ReplicatedStorage.Shared.Threads)
 local Data = require(script.Parent.Data)
@@ -114,6 +115,8 @@ local ISSUED = { Nurse = NURSE_KIND, CO = CO_KIND, Cop = COP_KIND, Swat = SWAT_K
 
 local INMATE_KIND = { name = "Inmate", face = { "Tired", "Scar", "Squint", "Goatee", "OldTear", "TearTattoo", "FaceTattoo", "Bruised" }, wear = {
 	Shoes = { "Slides", "OldSneakers" }, Bottom = { "JailPants" }, Top = { "JailShirt", "JailShirt", "DirtyTank", "WhiteTank" }, Hair = { "Bald", "Buzz", "Cornrows", "ShortDreads", "Waves", "FadeDreads" } } }
+
+local dressed = {} -- what each inmate was made from: { body, skin, wear, face, ink }
 
 local function chosen(pick, list)
 	return list[pick:NextInteger(1, #list)]
@@ -530,6 +533,11 @@ local function wearing(player)
 	local data = Data.get(player)
 	local own = Looks.closet(player).Wear
 	if data and data.Jail then
+		if player:GetAttribute("Showering") then
+			local wash = table.clone(County.Shower.Wear)
+			wash.Hair = own.Hair
+			return wash
+		end
 		return { Shoes = "Slides", Bottom = "JailPants", Top = data.Jail.Trustee and "TrusteeShirt" or "JailShirt", Hair = own.Hair }
 	end
 	if player:GetAttribute("OnDuty") then
@@ -615,6 +623,31 @@ function Looks.describe(player)
 	return #words > 0 and table.concat(words, ", ") or "Couldn't see their clothes"
 end
 
+-- An inmate changes: over = { Top, Bottom, Shoes } on top of what's theirs, nil = back in their own.
+function Looks.dress(model, over)
+	local was = dressed[model:GetAttribute("Dress") or 0]
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not was or not humanoid then
+		return
+	end
+	local wear = table.clone(was.wear)
+	for slot, id in over or {} do
+		wear[slot] = id
+	end
+	local old = {} -- they're copies, and Roblox doesn't count what a copy came with: it has to go by hand
+	for _, child in model:GetChildren() do
+		if child:IsA("Accessory") then
+			table.insert(old, child)
+		end
+	end
+	if pcall(humanoid.ApplyDescriptionResetAsync, humanoid, describe(was.body, was.skin, wear, was.face)) and model.Parent then
+		for _, child in old do
+			child:Destroy()
+		end
+		finish(model, wear, was.face, was.ink)
+	end
+end
+
 -- A person for the map. who = a name from CAST, "Cop", "Inmate", or nil for a random stranger.
 -- calm = "him" or "her": somebody who runs a shop, so no masks.
 -- turn = a number that goes up, so a crowd gets some of every kind.
@@ -646,11 +679,16 @@ function Looks.npc(who, seed, calm, turn)
 	if not ok then
 		model = Players:CreateHumanoidModelFromDescriptionAsync(describe(MAN, skin, {}), Enum.HumanoidRigType.R15)
 	end
-	finish(model, wear, face, who == "Inmate" and pick:NextNumber() < 0.6 and { -- most people inside have some
+	local inked = who == "Inmate" and pick:NextNumber() < 0.6 and { -- most people inside have some
 		L = pick:NextNumber() < 0.7 and Selves.InkOrder[pick:NextInteger(1, #Selves.InkOrder)] or nil,
 		R = Selves.InkOrder[pick:NextInteger(1, #Selves.InkOrder)],
-	} or nil)
+	} or nil
+	finish(model, wear, face, inked)
 	model:SetAttribute("Kind", kind and kind.name or who)
+	if who == "Inmate" then -- so they can change for the showers (Looks.dress; copies of them keep the number)
+		table.insert(dressed, { body = MAN, skin = skin, wear = wear, face = face, ink = inked })
+		model:SetAttribute("Dress", #dressed)
+	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	model:SetAttribute("StandHeight", humanoid.HipHeight + model.HumanoidRootPart.Size.Y / 2)

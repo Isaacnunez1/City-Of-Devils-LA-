@@ -139,6 +139,9 @@ require(script.Parent.Trouble).init() -- after Faces: it wraps Brawl.onKnock
 require(script.Parent.Hole).init() -- after Trouble: it wraps Brawl.onKnock, Jail.onPhase and Jail.onRelease
 require(script.Parent.Officers).init() -- after Hole: what the COs do all day
 require(script.Parent.Block).init() -- after Officers: what the inmates get up to
+require(script.Parent.Chow).init() -- after Block and Inside (it marks the stools with their table)
+require(script.Parent.Showers).init()
+require(script.Parent.Mail).init()
 require(script.Parent.Visits).init() -- after Hole: it wraps Jail.onRelease
 require(script.Parent.Infirmary).init() -- after Visits: it wraps Jail.excused and Jail.onRelease
 Suspicion.init()

@@ -782,6 +782,10 @@ local function deskOf(part)
 			return
 		end
 		local choices = {}
+		local Mail = require(script.Parent.Mail)
+		if Mail.count(player) > 0 then
+			table.insert(choices, { "mail", ("Read your mail (%d)"):format(Mail.count(player)) })
+		end
 		for _, to in LT.To do
 			table.insert(choices, { to.Key, to.Name })
 		end
@@ -791,7 +795,9 @@ local function deskOf(part)
 			if not jail then
 				return
 			end
-			if key == "Nene" then
+			if key == "mail" then
+				Mail.open(player)
+			elseif key == "Nene" then
 				if not stamp(player) then
 					return
 				end
@@ -801,7 +807,7 @@ local function deskOf(part)
 					task.delay(LT.Nene.Wait, function()
 						if player.Parent and Jail.inside(player) == jail then
 							Jail.books(player, LT.Nene.Books, "Nene")
-							Remotes.notify(player, pick(LT.Back):format(LT.Nene.Books))
+							require(script.Parent.Mail).send(player, "Nene", pick(LT.Back):format(LT.Nene.Books))
 						end
 					end)
 				end

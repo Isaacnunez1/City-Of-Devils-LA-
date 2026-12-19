@@ -11,14 +11,15 @@
 	    the server crashes the money finds its way back to the Vault.
 ]]
 
-local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
 local OrgStore = {}
 
-local store = DataStoreService:GetDataStore("Orgs_v1")
-local names = DataStoreService:GetDataStore("OrgNames_v1")
+local Saves = require(script.Parent.Saves)
+
+local store = Saves.store("Orgs_v1")
+local names = Saves.store("OrgNames_v1")
 
 local LOG_SIZE = 40
 local OPS_SIZE = 40

@@ -9,14 +9,15 @@
 	can be traced.
 ]]
 
-local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local Data = {}
 
-local store = DataStoreService:GetDataStore("Players_v2")
+local Saves = require(script.Parent.Saves)
+
+local store = Saves.store("Players_v2")
 local profiles = {} -- [player] = { data = table, saving = bool }
 
 local LEDGER_SIZE = 100
