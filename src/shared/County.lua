@@ -7,7 +7,7 @@ return {
 	Name = "County Jail",
 	First = 1 / 3, -- of it, the first time anybody ever sends you here
 	Sentence = { 15 * 60, 30 * 60, 60 * 60, 120 * 60 }, -- seconds, by how badly they wanted you
-	Bail = { 600, 1800, 5000, 12000 }, -- goes down as you do your time
+	Bail = { 600, 2500, 9000, 25000 }, -- plus what Cellblock.Court.More says; goes down as you do your time
 	LeastBail = 0.25, -- but never under this share of it
 
 	-- One load: how long it takes, seconds off your time, dollars. Most = the biggest share of a
@@ -842,7 +842,7 @@ return {
 		{ Name = "Officer Maddox", Seed = 281 },
 		{ Name = "Officer Reese", Seed = 296 },
 		{ Name = "Cpl. Dillard", Seed = 311 },
-		{ Name = "Officer Vance", Seed = 326 },
+		{ Key = "Vance", Name = "Officer Vance", Seed = 326 },
 		{ Name = "Officer Quiroz", Seed = 341 },
 		{ Name = "Officer Boone", Seed = 356 },
 	},

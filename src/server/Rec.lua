@@ -330,7 +330,6 @@ function Rec.hit(a, b)
 	end
 	last = from.who.Name .. " on " .. to.who.Name
 	Trouble.hold(from)
-	local blade = Inventory.prop("Shank")
 	local person, victim = from.person, to.person
 	local started = os.clock()
 	while person:alive() and victim:alive() and (person.root.Position - victim.root.Position).Magnitude > 5 and os.clock() - started < 25 do -- nobody's looking at him
@@ -338,10 +337,17 @@ function Rec.hit(a, b)
 		task.wait(0.1)
 	end
 	if not person:alive() or not victim:alive() or to.borrowed or (person.root.Position - victim.root.Position).Magnitude > 6 then
-		blade:Destroy()
 		Trouble.release(from)
 		return false
 	end
+	return Rec.stab(from, to, a, b)
+end
+
+-- One of them, right next to the other, with a blade. It ends in a riot, and he ends up in the infirmary.
+function Rec.stab(from, to, a, b)
+	local person, victim = from.person, to.person
+	local blade = Inventory.prop("Shank")
+	Trouble.hold(from)
 	Trouble.hold(to)
 	blade.Parent = person.model
 	person:face(victim.root.Position)

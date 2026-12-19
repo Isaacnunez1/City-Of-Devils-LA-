@@ -762,6 +762,9 @@ App.toggle = toggle
 
 out:GetPropertyChangedSignal("Visible"):Connect(function()
 	player:SetAttribute("OnPhone", out.Visible or nil) -- (Client.Movement puts its buttons away)
+	if player:GetAttribute("Jailed") then
+		Remotes:WaitForChild("PhoneUp"):FireServer(out.Visible) -- a CO who sees it takes it (Server.Contraband)
+	end
 	if not out.Visible then
 		putAway = os.clock()
 	end

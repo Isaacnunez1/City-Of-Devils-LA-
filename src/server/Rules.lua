@@ -654,6 +654,7 @@ local function towers()
 end
 
 -- Test hooks
+Rules.take = haul -- (guard, one)
 function Rules.haul(near) -- the nearest inmate to a position gets walked to the hole
 	local one = Jail.borrow(near)
 	local guard = one and Officers.nearest(near)

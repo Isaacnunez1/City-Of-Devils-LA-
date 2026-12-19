@@ -335,6 +335,9 @@ local function goAt(one, player, before)
 	if ok and touchable(player) then
 		before()
 		Brawl.fight(one.person, player)
+		if Jail.pulls then -- (Server.Blades)
+			task.spawn(Jail.pulls, one, player)
+		end
 		local stop = os.clock() + 22
 		while Brawl.busy(one.person) and os.clock() < stop do
 			task.wait(0.4)

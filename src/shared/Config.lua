@@ -239,7 +239,7 @@ return {
 		Supplier = { Name = "Chuy (gear)", Asks = { "Where you at?", "What you paying for cans?" } },
 		Ray = { Name = "Ray's Autos", Asks = { "Where's my car?", "Bring me my car.", "Bring me my other one.", "What you got on the lot?" } },
 		Nando = { Name = "Nando", Asks = { "What you looking for?", "Where you at?", "Get my people out of County." } },
-		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me." } },
+		Bonds = { Name = "Sal, Bail Bonds", Asks = { "Who of mine is locked up?", "Get them out. It's on me.", "Get them the best lawyer you know.", "I want to send something in." } },
 		County = { Group = "People", Name = "County Jail", Asks = { "Who can I visit?", "Book me a visit.", "Accept the call." } },
 		Tino = { Name = "Tino", Asks = { "You need anything?" } },
 		Marv = { Name = "Big Marv", Asks = { "You need anything?" } },

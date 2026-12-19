@@ -65,11 +65,11 @@ Rules and guards
 Life inside
 - [x] 13. Chow: talking, fights, food fights
 - [x] 14. Sit at another group's table: they make it an issue, then fight, shanks too
-- [ ] 15. Inmates carry hidden shanks; somebody sells them; sharpen a toothbrush in your own cell
+- [x] 15. Inmates carry hidden shanks; somebody sells them; sharpen a toothbrush in your own cell
 - [x] 16. Yard: basketball with each other, working out, burpees, whole groups standing together, conversations you can read, hits that blow up into a shutdown
-- [ ] 17. A cellmate. You lie down to sleep, and the cell shuts
+- [x] 17. A cellmate. You lie down to sleep, and the cell shuts
 - [x] 18. Showers: a room of their own, a lot more of them, everybody at once, shorts and a tank top, washing motions
-- [ ] 19. The jail about twice as big and easier to find your way in
+- [x] 19. The jail about twice as big and easier to find your way in
 
 Getting stronger
 - [x] 20. Real animations for pull-ups, barbells and weights; the bench press works
@@ -77,9 +77,9 @@ Getting stronger
 - [x] 22. Working out gives stamina and harder punches, with a cap; it stays with you outside and fades when you stop
 
 Getting out, and the outside
-- [ ] 23. Bail that fits the crime (7 dead cops is not $10,000). Lawyers in tiers: public defender, about $10,000, about $30,000, each with its own odds
-- [ ] 24. Letters from people in the hood who like you, and from enemies who mock you
-- [ ] 25. Smuggling things in (through your crew or somebody inside), and a phone: crew, bank and the rest. Guards who see it take it
+- [x] 23. Bail that fits the crime (7 dead cops is not $10,000). Lawyers in tiers: public defender, about $10,000, about $30,000, each with its own odds
+- [x] 24. Letters from people in the hood who like you, and from enemies who mock you
+- [x] 25. Smuggling things in (through your crew or somebody inside), and a phone: crew, bank and the rest. Guards who see it take it
 
 ### Your notes from jail and the garage (Dec 19, evening): Round 159, before The Hills
 

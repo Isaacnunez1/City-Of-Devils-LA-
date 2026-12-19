@@ -156,6 +156,8 @@ function Wanted.add(player, kind, scale, masked)
 	if crime.Heat > (r.W or 0) then
 		r.Why, r.W = crime.Name, crime.Heat
 	end
+	r.C = r.C or {} -- how many times for each thing (bail goes by it: Server.Court)
+	r.C[kind] = (r.C[kind] or 0) + 1
 	r.F = r.F or not masked
 	Wanted.saw(player)
 	show(player)

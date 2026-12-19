@@ -228,6 +228,9 @@ local function scrap(a, b, untilAt)
 				Brawl.land(who.model, at.model, heavy and "Heavy" or "Jab")
 			end
 			task.wait(rng:NextNumber(0.5, 1.1))
+			if Trouble.pull and Trouble.pull(a, b, n) then -- (Server.Blades) one of them had something on him
+				return
+			end
 		end
 	end
 	if a.stop or b.stop then -- hands on their heads till the CO's done with them
@@ -347,6 +350,18 @@ local function stab(from, player)
 	end
 	humanoid.Health = left
 	return true
+end
+
+Trouble.stick = function(one, player) -- (Server.Blades) somebody you're fighting pulls one out
+	local blade = Inventory.prop("Shank")
+	blade.Parent = one.person.model
+	for _ = 1, rng:NextInteger(1, 2) do
+		if not stab(one, player) then
+			break
+		end
+		task.wait(0.9)
+	end
+	blade:Destroy()
 end
 
 carryOut = function(player, group)

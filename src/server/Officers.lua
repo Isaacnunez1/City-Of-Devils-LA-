@@ -477,6 +477,9 @@ Jail.officer = function(one) -- one stop on his beat
 		end
 	elseif who then
 		person:face(who.person.root.Position)
+		if Officers.frisk then -- (Server.Blades)
+			Officers.frisk(one, who)
+		end
 		if rng:NextNumber() < 0.22 and not (who.until_ and os.clock() < who.until_) then
 			person:say(pick(L.Watch):format(who.who.Name))
 			person.model:SetAttribute("Act", rng:NextNumber() < 0.5 and "Point" or nil)

@@ -139,10 +139,14 @@ local function show(player)
 	player:SetAttribute("CarKeys", not jail and data and data.Cars and #data.Cars > 0 or nil)
 end
 
-function Jail.bail(player)
+Jail.show = show
+function Jail.bail(player) -- nil = there's no bail for them
 	local jail = of(player)
+	if Jail.noBail and Jail.noBail(jail) then -- (Server.Court) not for what they did
+		return nil
+	end
 	local share = math.max(jail.Left / jail.Of, County.LeastBail)
-	return math.ceil(County.Bail[jail.L] * share / 10) * 10
+	return math.ceil((County.Bail[jail.L] + (Jail.more and Jail.more(jail) or 0)) * share / 10) * 10
 end
 
 -- Moves them once there's a floor to land on.
@@ -214,7 +218,7 @@ local function cellOf(player)
 		end
 		local best, score
 		for i = first, #list do
-			local s = rng:NextNumber() + (taken[i] and -10 or 0) + (mine and with[i] == mine and 5 or with[i] and 0 or 2)
+			local s = rng:NextNumber() + (taken[i] and -10 or 0) + (mine and with[i] == mine and 5 or with[i] and 3 or 0) -- with somebody, best of all one of yours
 			if not score or s > score then
 				best, score = i, s
 			end
@@ -263,7 +267,7 @@ function Jail.mark(player, level, why)
 	if data and not data.Jail then
 		local seconds = County.Sentence[level] * (data.Stays and 1 or County.First)
 		data.Stays = (data.Stays or 0) + 1
-		data.Jail = { Left = seconds, Of = seconds, L = level, Why = why, Loads = 0 }
+		data.Jail = { Left = seconds, Of = seconds, L = level, Why = why, Loads = 0, Counts = data.Wanted and data.Wanted.C and table.clone(data.Wanted.C) }
 		Moderation.log("Police", "County, " .. math.floor(seconds / 60) .. " minutes, for " .. why, player)
 	end
 end
@@ -435,6 +439,11 @@ local function laundry(part)
 	end)
 end
 
+local COURT = require(ReplicatedStorage.Shared.Cellblock).Court.Lines
+local function comma(n)
+	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+end
+
 -- Getting out the front ----------------------------------------------------------------------
 local function window(part)
 	local prompt = Use.prompt(part, "Property & release", "")
@@ -445,10 +454,16 @@ local function window(part)
 			return
 		end
 		local price = Jail.bail(player)
-		Dialog.open(player, part, "Release clerk", "You've got " .. clock(math.ceil(jail.Left)) .. " left. Bail's $" .. price .. ". Bank or cash, I don't care which.", {
-			{ "pay", "Pay the $" .. price },
-			{ "leave", "Never mind" },
-		}, function(key)
+		local left = clock(math.ceil(jail.Left))
+		local choices = { { "lawyer", "Call a lawyer" }, { "leave", "Never mind" } }
+		if price then
+			table.insert(choices, 1, { "pay", "Pay the $" .. comma(price) })
+		end
+		Dialog.open(player, part, "Release clerk", price and COURT.Window:format(left, comma(price)) or COURT.NoBail:format(left), choices, function(key)
+			if key == "lawyer" and of(player) then
+				task.defer(Jail.court, player, part)
+				return
+			end
 			if key ~= "pay" or not of(player) then
 				return
 			end
@@ -483,11 +498,15 @@ local function payphone(part)
 		end
 		Dialog.open(player, part, "Payphone", "Dial tone. Somebody scratched WIRES SELLS PHONES into the paint.", {
 			{ "crew", "Call your crew about bail" },
+			{ "lawyer", "Call a lawyer" },
 			{ "collect", "Call somebody collect" },
 			{ "leave", "Hang up" },
 		}, function(key)
 			if key == "collect" and of(player) and Jail.collect then -- (Server.Visits)
 				task.defer(Jail.collect, player, part)
+				return
+			elseif key == "lawyer" and of(player) then -- (Server.Court)
+				task.defer(Jail.court, player, part)
 				return
 			end
 			if key ~= "crew" or not of(player) then
@@ -502,7 +521,8 @@ local function payphone(part)
 				if other ~= player and Orgs.same(player, other) and not of(other) then
 					reached += 1
 					Phone.add(other, "Bonds")
-					Phone.text(other, "Bonds", player.DisplayName .. " just called from County. " .. jail.Why .. ". $" .. Jail.bail(player) .. " and they walk.")
+					local price = Jail.bail(player)
+					Phone.text(other, "Bonds", price and COURT.Crew:format(player.DisplayName, jail.Why, comma(price)) or COURT.CrewNo:format(player.DisplayName, jail.Why))
 				end
 			end
 			if reached > 0 then
@@ -519,8 +539,15 @@ local function bonds(player, index)
 		Phone.text(player, "Bonds", "Nobody of yours is in there. Good for you. Bad for me.")
 	elseif index == 1 then
 		for _, other in list do
-			Phone.text(player, "Bonds", other.DisplayName .. ", " .. of(other).Why .. ". $" .. Jail.bail(other) .. ".")
+			local price = Jail.bail(other)
+			Phone.text(player, "Bonds", other.DisplayName .. ", " .. of(other).Why .. ". " .. (price and "$" .. comma(price) .. "." or "No bail."))
 		end
+	elseif index == 3 and Jail.hire then -- (Server.Court)
+		Jail.hire(player, list[1])
+	elseif index == 4 and Jail.sendIn then -- (Server.Contraband)
+		Jail.sendIn(player, list[1])
+	elseif not Jail.bail(list[1]) then
+		Phone.text(player, "Bonds", "The judge said no bail for " .. list[1].DisplayName .. ". I can't write what they won't take. Get them a lawyer.")
 	else
 		local other = list[1]
 		local price = Jail.bail(other)
@@ -731,7 +758,7 @@ local function talk(player, one)
 		end
 	end
 	local hustle = Jail.hustle[one.who.Key]
-	if hustle and not one.post and not one.guard then -- (Server.Hustle: ink, haircuts)
+	if hustle and not one.post then -- (Server.Hustle: ink, haircuts; Blades; Contraband: one of the officers)
 		hustle(player, one, say, rest)
 		return
 	end
@@ -2038,6 +2065,9 @@ function Jail.toCell(player)
 	move(player, cell(player))
 end
 Jail.move = move -- (player, cf), lets the anti-cheat know first
+function Jail.freed(player, title, text) -- (Server.Court) let go, out the front
+	out(player, title, text, true)
+end
 function Jail.escape(player, title, text, here) -- (Server.Breakout, Server.Infirmary) gone, sentence and all, with a warrant
 	Moderation.log("Police", "Broke out of County", player)
 	out(player, title, text, nil, here)
@@ -2517,7 +2547,7 @@ function Jail.init()
 				local b = booking[player]
 				if b and jail then
 					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-					local inBlock = root and wing.doorAt and root.Position.X < wing.doorAt.X - 33 -- went through to the block
+					local inBlock = root and wing.doorAt and root.Position.X < 47 and root.Position.Z > 2900 -- went through to the block (the wall is at 50)
 					if os.clock() - b.at > County.Booking.Wait or (b.step ~= "photo" and inBlock) then
 						finishBooking(player, false)
 					end

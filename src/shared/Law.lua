@@ -48,7 +48,7 @@ Law.Crimes = {
 	GunSale = { Name = "selling guns", Heat = 45, Every = 60 },
 	Takeover = { Name = "a street takeover", Heat = 22, Every = 120 },
 	Checkpoint = { Name = "running the border checkpoint", Heat = 70, Every = 30 },
-	CopDown = { Name = "killing a cop", Heat = 170 },
+	CopDown = { Name = "killing a cop", Heat = 170, Every = 0.5 },
 }
 
 -- How much heat it takes to get there, how many cops come, and what the corner of your screen says.

@@ -287,6 +287,9 @@ local function block(part)
 			Remotes.notify(player, H.Stash.NotYours)
 			return
 		end
+		if Jail.claim then -- (Server.Contraband) something was left there for you
+			Jail.claim(player)
+		end
 		local live = stashOf(player, part)
 		if live then
 			Remotes.WorldSound:FireAllClients("Rummage", part.Position)
@@ -404,6 +407,10 @@ local function shakedown(player)
 		if had then
 			Machines.touch(had.live)
 		end
+	end
+	if jail.Wall and rng:NextNumber() < S.Find.Stash then
+		jail.Wall = nil
+		table.insert(took, "what was waiting in the wall")
 	end
 	if blades > 0 then
 		table.insert(took, 1, blades == 1 and "a shank" or blades .. " shanks")

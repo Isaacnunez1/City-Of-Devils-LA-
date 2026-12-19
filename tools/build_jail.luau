@@ -63,9 +63,9 @@ end
 local function bunk(f, cf)
 	for _, y in { 1.5, 5 } do
 		solid(f, V(3, 0.2, 6.8), cf * at(0, y, 0), STEEL, M.Metal)
-		local pad = solid(f, V(2.7, 0.5, 6.4), cf * at(0, y + 0.35, 0), rgb(96, 104, 92), M.Fabric)
+		local pad = solid(f, V(2.7, 0.5, 6.4), cf * at(0, y + 0.35, 0), rgb(96, 104, 92), M.SmoothPlastic)
 		pad.CanCollide = y < 3
-		deco(f, V(2.2, 0.35, 1.2), cf * at(0, y + 0.72, -2.4), rgb(176, 172, 160), M.Fabric)
+		deco(f, V(2.2, 0.35, 1.2), cf * at(0, y + 0.72, -2.4), rgb(176, 172, 160), M.SmoothPlastic)
 	end
 	for _, x in { -1.45, 1.45 } do
 		for _, z in { -3.3, 3.3 } do
@@ -178,10 +178,10 @@ local function cellBlock(f, spots)
 			solid(f, V(3, 3, 0.2), t * at(0, 1.5, z), BAR, M.Metal)
 		end
 		for n = 0, 4 do -- folded sheets and uniforms
-			deco(f, V(1.9, 0.28, 1.5), t * at(rng:NextNumber(-0.3, 0.3), 3.28 + n * 0.28, -2.2) * turn(rng:NextNumber(-0.1, 0.1)), n % 2 == 0 and rgb(196, 190, 176) or rgb(176, 112, 62), M.Fabric)
+			deco(f, V(1.9, 0.28, 1.5), t * at(rng:NextNumber(-0.3, 0.3), 3.28 + n * 0.28, -2.2) * turn(rng:NextNumber(-0.1, 0.1)), n % 2 == 0 and rgb(196, 190, 176) or rgb(176, 112, 62), M.SmoothPlastic)
 		end
 		for n = 0, 5 do -- and the pile that isn't
-			deco(f, V(rng:NextNumber(1.2, 2), 0.4, rng:NextNumber(1, 1.8)), t * at(rng:NextNumber(-0.6, 0.6), 3.3 + n * 0.16, 1.8 + rng:NextNumber(-0.6, 0.6)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6), rng:NextNumber(-0.3, 0.3)), n % 2 == 0 and rgb(176, 112, 62) or rgb(190, 184, 170), M.Fabric)
+			deco(f, V(rng:NextNumber(1.2, 2), 0.4, rng:NextNumber(1, 1.8)), t * at(rng:NextNumber(-0.6, 0.6), 3.3 + n * 0.16, 1.8 + rng:NextNumber(-0.6, 0.6)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6), rng:NextNumber(-0.3, 0.3)), n % 2 == 0 and rgb(176, 112, 62) or rgb(190, 184, 170), M.SmoothPlastic)
 		end
 		spot(spots, "Laundry", t * at(0, 3.2, 0))
 	end
@@ -280,7 +280,7 @@ local function yard(f, spots)
 	-- the weight pile
 	for k = 0, 1 do
 		local b = C * at(-36, 0, 6 + k * 11) * turn(pi / 2)
-		solid(f, V(1.8, 0.5, 6), b * at(0, 1.7, 0), rgb(60, 52, 46), M.Fabric)
+		solid(f, V(1.8, 0.5, 6), b * at(0, 1.7, 0), rgb(60, 52, 46), M.SmoothPlastic)
 		for _, z in { -2.4, 2.4 } do
 			solid(f, V(1.4, 1.5, 0.3), b * at(0, 0.75, z), BAR, M.Metal)
 		end
@@ -348,7 +348,7 @@ function J.board(f)
 	local m = model(f, "Board")
 	local cf = C * at(-17, 7.2, NEAR - 0.45) * turn(0)
 	solid(m, V(7.6, 6.6, 0.2), cf, rgb(64, 56, 42), M.Wood) -- frame
-	local cork = deco(m, V(7.1, 6.1, 0.12), cf * at(0, 0, -0.1), rgb(132, 104, 72), M.Fabric)
+	local cork = deco(m, V(7.1, 6.1, 0.12), cf * at(0, 0, -0.1), rgb(132, 104, 72), M.SmoothPlastic)
 	cork.Name = "ScheduleBoard"
 	return m
 end
@@ -412,7 +412,7 @@ function J.wing(f)
 	tube(m, 60, w.high - 0.8, -62, 8, 28, 0.85)
 	tube(m, 72, w.high - 0.8, -62, 8, 28, 0.85)
 	tube(m, 66, w.high - 0.8, -46, 8, 28, 0.85)
-	words(deco(f, V(9, 1.2, 0.1), C * at(HALF - 0.62, 9.2, w.door) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "BOOKING / RELEASE", rgb(200, 198, 184), Enum.Font.SpecialElite).Parent = m
+	words(deco(f, V(6, 1.2, 0.1), C * at(HALF - 0.62, 9.2, w.door) * turn(pi / 2), rgb(52, 58, 56), M.Metal), "BOOKING", rgb(200, 198, 184), Enum.Font.SpecialElite).Parent = m
 
 	-- the line you stand on for the photo: a height chart, and the camera across from it
 	local chart = deco(m, V(6, 8, 0.08), C * at(60, 4.4, w.z0 + 0.56), rgb(196, 194, 186), M.SmoothPlastic)
@@ -759,7 +759,7 @@ function J.showers(f)
 		deco(m, V(0.2, 0.4, 9), C * at(50.7, 6, z), rgb(84, 70, 52), M.Wood)
 		for k = 0, 4 do
 			if rng:NextNumber() < 0.75 then
-				deco(m, V(0.3, 2.4, 1.1), C * at(50.95, 4.7, z - 3.6 + k * 1.8), rgb(176 - k * 6, 172 - k * 5, 158), M.Fabric)
+				deco(m, V(0.3, 2.4, 1.1), C * at(50.95, 4.7, z - 3.6 + k * 1.8), rgb(176 - k * 6, 172 - k * 5, 158), M.SmoothPlastic)
 			end
 		end
 	end
@@ -834,7 +834,7 @@ function J.jobs(f)
 	bucket.Name = "MopBucket"
 	deco(m, V(1.3, 0.06, 1.3), C * at(-47.4, 1.3, -33.6), rgb(76, 72, 58), M.Glass).Transparency = 0.3
 	deco(m, V(0.14, 5.2, 0.14), C * at(-47.9, 2.6, -32.9) * CFrame.Angles(0.2, 0, 0.12), rgb(150, 120, 80), M.Wood)
-	deco(m, V(1, 0.5, 0.6), C * at(-47.6, 0.3, -33.5) * CFrame.Angles(0.2, 0, 0.12), rgb(196, 190, 170), M.Fabric)
+	deco(m, V(1, 0.5, 0.6), C * at(-47.6, 0.3, -33.5) * CFrame.Angles(0.2, 0, 0.12), rgb(196, 190, 170), M.SmoothPlastic)
 	for _, s in {
 		-- (each more than 5 studs from any stool or chair, or its Sit prompt takes the E key)
 		{ -72, -38, "the chow hall door" }, { -72, -60, "the chow line" }, { -55, -35, "the chow hall" },
@@ -872,9 +872,9 @@ function J.jobs(f)
 			deco(m, V(0.14, 1.7, 0.14), c * at(lx, 0.85, lz), rgb(64, 66, 68), M.Metal)
 		end
 	end
-	deco(m, V(1.6, 0.1, 0.5), c * at(0, 4.1, 0.95), rgb(206, 200, 186), M.Fabric)
+	deco(m, V(1.6, 0.1, 0.5), c * at(0, 4.1, 0.95), rgb(206, 200, 186), M.SmoothPlastic)
 	deco(m, V(2.4, 3, 0.08), C * at(38, 5.6, -30.6), rgb(150, 160, 162), M.Glass).Reflectance = 0.35
-	words(deco(m, V(2.6, 0.8, 0.06), C * at(38, 7.7, -30.66), rgb(196, 190, 170), M.Fabric), "CUTS", rgb(40, 40, 44), Enum.Font.PermanentMarker)
+	words(deco(m, V(2.6, 0.8, 0.06), C * at(38, 7.7, -30.66), rgb(196, 190, 170), M.SmoothPlastic), "CUTS", rgb(40, 40, 44), Enum.Font.PermanentMarker)
 	mark("Barber", c * turn(0))
 	return m
 end
@@ -989,7 +989,7 @@ function J.tables(f)
 	end
 	local shelf = mark("BookShelf", s * at(0, 3, -0.4), V(4.2, 5, 1))
 	shelf.Name = "BookShelf"
-	words(deco(m, V(3.4, 0.7, 0.06), C * at(9.4, 6.6, -30.66), rgb(196, 190, 170), M.Fabric), "LIBRARY", rgb(40, 40, 44), Enum.Font.PermanentMarker)
+	words(deco(m, V(3.4, 0.7, 0.06), C * at(9.4, 6.6, -30.66), rgb(196, 190, 170), M.SmoothPlastic), "LIBRARY", rgb(40, 40, 44), Enum.Font.PermanentMarker)
 	-- the letter desk
 	local d = C * at(13.6, 0, -31.6)
 	solid(m, V(2.6, 0.16, 1.6), d * at(0, 2.9, 0), rgb(110, 98, 80), M.Wood)
@@ -1072,7 +1072,7 @@ function J.tiers(f)
 		end
 		deco(door, V(0.7, 1.1, 0.34), C * at(x + 4.3, y + 4, z), rgb(96, 92, 74), M.Metal) -- the lock box
 		deco(m, V(8.8, 0.24, 0.34), C * at(x + 0.4, y + 8.1, z), rgb(60, 64, 64), M.Metal) -- the track it hangs on
-		local card = deco(m, V(2.5, 0.7, 0.06), C * at(x - 2.2, y + 8.1, z + 0.22) * turn(pi), rgb(188, 182, 160), M.Fabric)
+		local card = deco(m, V(2.5, 0.7, 0.06), C * at(x - 2.2, y + 8.1, z + 0.22) * turn(pi), rgb(188, 182, 160), M.SmoothPlastic)
 		card.Name = "CellCard"
 		card:SetAttribute("Cell", i + 1)
 		words(card, "", rgb(36, 36, 40), Enum.Font.PermanentMarker)
@@ -1162,7 +1162,7 @@ function J.hole(f)
 		words(deco(m, V(1.5, 0.8, 0.08), C * at(cx - 0.6, 6.4, h.front + 0.24) * turn(pi), rgb(150, 146, 120), M.Metal), "D" .. (i + 1), rgb(36, 36, 34), Enum.Font.SpecialElite)
 		-- inside: a slab bunk, a steel toilet, one tube that never goes all the way off
 		solid(m, V(2.8, 1.7, 6.8), C * at(x0 + 1.9, 0.85, h.z0 + 4.2), rgb(120, 118, 110), M.Concrete)
-		deco(m, V(2.4, 0.3, 6.2), C * at(x0 + 1.9, 1.85, h.z0 + 4.2), rgb(150, 150, 142), M.Fabric) -- the thin mat
+		deco(m, V(2.4, 0.3, 6.2), C * at(x0 + 1.9, 1.85, h.z0 + 4.2), rgb(150, 150, 142), M.SmoothPlastic) -- the thin mat
 		solid(m, V(1.5, 1.5, 1.8), C * at(x0 + width - 1.3, 0.75, h.z0 + 1.6), STEEL, M.Metal)
 		solid(m, V(1.7, 2, 0.6), C * at(x0 + width - 1.3, 2.5, h.z0 + 0.9), STEEL, M.Metal)
 		deco(m, V(1.1, 0.06, 1.2), C * at(x0 + width - 1.3, 1.53, h.z0 + 1.7), rgb(34, 36, 38), M.Metal)
@@ -1284,12 +1284,12 @@ function J.laundry(f)
 			deco(cart, V(0.12, 3, 0.12), cf * at(x, 1.9, z), STEEL, M.Metal)
 		end
 	end
-	local bin = solid(cart, V(3, 2.6, 5), cf * at(0, 2, 0), rgb(92, 104, 116), M.Fabric)
+	local bin = solid(cart, V(3, 2.6, 5), cf * at(0, 2, 0), rgb(92, 104, 116), M.SmoothPlastic)
 	bin.Name = "CartBin"
 	for k = 0, 4 do
-		deco(cart, V(rng:NextNumber(1.6, 2.6), 0.5, rng:NextNumber(1.2, 2)), cf * at(rng:NextNumber(-0.5, 0.5), 3.35, -1.8 + k * 0.9) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), 0), k % 2 == 0 and rgb(196, 190, 176) or rgb(176, 112, 62), M.Fabric)
+		deco(cart, V(rng:NextNumber(1.6, 2.6), 0.5, rng:NextNumber(1.2, 2)), cf * at(rng:NextNumber(-0.5, 0.5), 3.35, -1.8 + k * 0.9) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), 0), k % 2 == 0 and rgb(196, 190, 176) or rgb(176, 112, 62), M.SmoothPlastic)
 	end
-	words(deco(cart, V(2, 0.6, 0.05), cf * at(0, 2.4, -2.53), rgb(92, 104, 116), M.Fabric), "COUNTY LINEN", rgb(210, 206, 190), Enum.Font.SpecialElite)
+	words(deco(cart, V(2, 0.6, 0.05), cf * at(0, 2.4, -2.53), rgb(92, 104, 116), M.SmoothPlastic), "COUNTY LINEN", rgb(210, 206, 190), Enum.Font.SpecialElite)
 	return m
 end
 
@@ -1339,7 +1339,7 @@ function J.infirmary(f)
 	mark("Nurse", C * at(cx - 2.6, 0, v.door - 5.5) * turn(-pi / 2))
 	local stool = cyl(m, 2, 0.3, C * at(cx - 4, 1, v.door - 3.5), BAR, M.Metal)
 	stool.CanCollide = false
-	cyl(m, 0.24, 1.4, C * at(cx - 4, 2, v.door - 3.5), rgb(60, 62, 64), M.Fabric).CanCollide = false
+	cyl(m, 0.24, 1.4, C * at(cx - 4, 2, v.door - 3.5), rgb(60, 62, 64), M.SmoothPlastic).CanCollide = false
 	-- the waiting bench on the yard side
 	solid(m, V(1.6, 0.4, 6), C * at(v.x1 - 1.4, 1.7, v.z1 - 4.5), rgb(92, 96, 92), M.Metal)
 	-- the beds, behind her, along the back wall: steel frame, thin mattress, a curtain rail
@@ -1347,8 +1347,8 @@ function J.infirmary(f)
 		local z = v.z0 + 3.5 + k * 6.5
 		local b = C * at(v.x0 + 4, 0, z)
 		solid(m, V(7, 0.3, 3.2), b * at(0, 2, 0), STEEL, M.Metal)
-		solid(m, V(6.8, 0.5, 3), b * at(0, 2.4, 0), rgb(110, 124, 132), M.Fabric)
-		deco(m, V(1.4, 0.35, 2.2), b * at(-2.6, 2.8, 0), rgb(214, 214, 206), M.Fabric) -- pillow
+		solid(m, V(6.8, 0.5, 3), b * at(0, 2.4, 0), rgb(110, 124, 132), M.SmoothPlastic)
+		deco(m, V(1.4, 0.35, 2.2), b * at(-2.6, 2.8, 0), rgb(214, 214, 206), M.SmoothPlastic) -- pillow
 		for _, x in { -3.3, 3.3 } do
 			for _, zz in { -1.4, 1.4 } do
 				deco(m, V(0.15, 2, 0.15), b * at(x, 1, zz), STEEL, M.Metal)
@@ -1357,7 +1357,7 @@ function J.infirmary(f)
 		deco(m, V(0.15, 1.4, 3), b * at(-3.4, 3.1, 0), STEEL, M.Metal) -- head rail
 		deco(m, V(0.1, 0.1, 6), b * at(3.9, v.high - 1.5, 0), STEEL, M.Metal)
 		if k < 2 then
-			local curtain = deco(m, V(8, 6.5, 0.08), b * at(0.5, v.high - 4.8, 3.25), rgb(150, 170, 166), M.Fabric)
+			local curtain = deco(m, V(8, 6.5, 0.08), b * at(0.5, v.high - 4.8, 3.25), rgb(150, 170, 166), M.SmoothPlastic)
 			curtain.Transparency = 0.1
 		end
 		mark("SickBed", b * at(3, 0, 0) * turn(-pi / 2))
@@ -1366,7 +1366,7 @@ function J.infirmary(f)
 	solid(m, V(4, 7, 1.4), C * at(cx - 6, 3.5, v.z1 - 0.9), rgb(190, 192, 186), M.Metal)
 	deco(m, V(0.4, 0.4, 0.1), C * at(cx - 4.6, 3.6, v.z1 - 1.65), rgb(60, 60, 60), M.Metal)
 	solid(m, V(2, 2.6, 1.4), C * at(cx - 3, 1.3, v.z0 + 1.2), rgb(70, 92, 110), M.Metal)
-	deco(m, V(0.6, 0.4, 0.5), C * at(cx - 3, 2.8, v.z0 + 1.2), rgb(40, 40, 44), M.Fabric)
+	deco(m, V(0.6, 0.4, 0.5), C * at(cx - 3, 2.8, v.z0 + 1.2), rgb(40, 40, 44), M.SmoothPlastic)
 	for _, z in { v.z0 + 5, v.z1 - 5 } do
 		tube(m, (v.x0 + cx) / 2, v.high - 0.2, z, 5, 18, 1)
 	end
@@ -1443,7 +1443,7 @@ function J.yardSouth(f)
 		local row = i % 2
 		local b = C * at(px + (row == 0 and -7 or 7), 0, pz - 14 + (i // 2) * 9) * turn(row == 0 and -pi / 2 or pi / 2)
 		local bench = model(m, "Bench")
-		local pad = solid(bench, V(1.5, 0.4, 5.4), b * at(0, 1.55, 0.6), rgb(64, 54, 48), M.Fabric)
+		local pad = solid(bench, V(1.5, 0.4, 5.4), b * at(0, 1.55, 0.6), rgb(64, 54, 48), M.SmoothPlastic)
 		pad.Name = "Pad"
 		for _, z in { -1.6, 2.8 } do
 			solid(bench, V(1.3, 1.35, 0.3), b * at(0, 0.68, z), BAR, M.Metal)
@@ -1606,6 +1606,62 @@ function J.holeWay(f)
 	return m
 end
 
+-- Painted lines on the floor, one colour for each place, from the middle of the block to its door,
+-- and a board over the yard door that says which is which (the way real jails and hospitals do it).
+J.LINES = {
+	{ "CHOW HALL", rgb(176, 122, 20), { -1.5, -62 }, { -1.5, -47.2 }, { -20, -47.2 }, { -20, -45.2 }, { -45, -45.2 }, { -45, -40 }, { -49.2, -40 } },
+	{ "INFIRMARY", rgb(30, 78, 128), { -0.9, -62 }, { -0.9, -18 }, { -49.2, -18 } },
+	{ "SHOWERS", rgb(24, 106, 74), { 0.9, -62 }, { 0.9, 19 }, { 49.2, 19 } },
+	{ "PHONES & BOOKING", rgb(236, 232, 218), { 1.5, -62 }, { 1.5, -47.2 }, { 46, -47.2 }, { 46, -48.5 }, { 49.2, -48.5 } },
+	{ "DISCIPLINE", rgb(138, 32, 24), { 2.1, -62 }, { 2.1, -56.6 }, { 43.4, -56.6 }, { 43.4, -67.6 }, { 47.5, -67.6 }, { 47.5, -79.4 } },
+}
+function J.lines(f)
+	local old = f:FindFirstChild("Lines")
+	if old then
+		old:Destroy()
+	end
+	local m = model(f, "Lines")
+	local worn = Random.new(160)
+	local function paint(size, cf, color)
+		local p = deco(m, size, cf, color, M.SmoothPlastic)
+		p.CastShadow = false
+		return p
+	end
+	for n, line in J.LINES do
+		local text, color = line[1], line[2]
+		for i = 3, #line - 1 do
+			local a, b = V(line[i][1], 0, line[i][2]), V(line[i + 1][1], 0, line[i + 1][2])
+			local long, way = (b - a).Magnitude, (b - a).Unit
+			local d = 0
+			while d < long - 0.01 do -- in pieces, some more walked on than others
+				local piece = math.min(worn:NextNumber(2.5, 6), long - d)
+				local mid = a + way * (d + piece / 2)
+				-- (each colour at its own height, so two that cross never flicker)
+				local y = (mid.Z < NEAR and 0.09 or 0.03) + n * 0.004 -- (the floor inside is a little higher)
+				local p = paint(V(0.34, 0.04, piece + (d + piece >= long - 0.01 and 0.17 or 0)), C * CFrame.lookAt(V(mid.X, y, mid.Z), V(mid.X, y, mid.Z) + way), color)
+				p.Transparency = worn:NextNumber(0.05, 0.35)
+				d += piece
+			end
+			if long > 25 and math.abs(way.X) > 0.5 then -- its name beside it, read while walking that way
+				for _, k in long > 40 and { 0.42, 0.82 } or { 0.6 } do
+					local at0 = a + way * long * k
+					local tag = paint(V(1.1, 0.02, #text * 0.62), C * CFrame.new(at0.X, at0.Z < NEAR and 0.1 or 0.04, at0.Z - 0.95) * turn(pi / 2), color) -- (a top face writes along Z)
+					tag.Transparency = 1
+					words(tag, text, color, Enum.Font.SpecialElite, Enum.NormalId.Top)
+				end
+			end
+		end
+	end
+	local board = C * at(0, 16.2, NEAR - 0.62)
+	paint(V(13, 6, 0.12), board, rgb(52, 58, 56))
+	for n, line in J.LINES do
+		local y = 2.3 - (n - 1) * 1.15
+		paint(V(2, 0.5, 0.06), board * at(4.9, y, -0.08), line[2])
+		words(paint(V(8.6, 0.9, 0.04), board * at(-1, y, -0.07), rgb(52, 58, 56)), line[1], rgb(200, 198, 184), Enum.Font.SpecialElite)
+	end
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -1629,6 +1685,7 @@ function J.build()
 		J.laundry(f)
 		J.infirmary(f)
 		J.showers(f)
+		J.lines(f)
 	end)
 end
 
