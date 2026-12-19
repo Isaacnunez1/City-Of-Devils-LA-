@@ -17,6 +17,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Goods = require(ReplicatedStorage.Shared.Goods)
+local Shapes = require(ReplicatedStorage.Shared.Shapes)
 local Remotes = require(script.Parent.Remotes)
 local Security = require(script.Parent.Security)
 local Inventory = require(script.Parent.Inventory)
@@ -235,20 +236,15 @@ local function createBody(player, character, carried, lastPosition, life)
 
 	-- a duffel they had lies on the ground beside them, so anybody walking up can see it
 	for _, entry in body.goods do
-		local looks = entry.B and ServerStorage:FindFirstChild("CityAssets") and ServerStorage.CityAssets:FindFirstChild("Duffel")
-		if looks then
-			local lying = looks:Clone()
+		if entry.B then
+			local lying = Shapes.duffel(math.clamp((entry.C or 0) / Config.CashPerPound / 40, 0, 1))
 			lying.Name = "LyingDuffel"
-			lying.Anchored, lying.CanCollide, lying.CanTouch, lying.CanQuery = true, false, false, false
+			lying.PrimaryPart.Anchored = true
 			local side = part.CFrame.RightVector * Vector3.new(1, 0, 1)
 			side = side.Magnitude > 0.1 and side.Unit or Vector3.new(1, 0, 0)
 			local at = part.Position - side * 1.8
 			local y = floorBelow(at + Vector3.new(0, 2, 0), { bodiesFolder, model })
-			-- on its side, the strap flat on the ground
-			local turn = CFrame.Angles(0, math.random() * math.pi * 2, 0) * CFrame.Angles(math.rad(80), 0, 0)
-			local up = turn:VectorToObjectSpace(Vector3.yAxis)
-			local half = (math.abs(up.X) * lying.Size.X + math.abs(up.Y) * lying.Size.Y + math.abs(up.Z) * lying.Size.Z) / 2
-			lying.CFrame = CFrame.new(at.X, y + half - 0.1, at.Z) * turn
+			lying:PivotTo(CFrame.new(at.X, y + 0.59 * lying:GetScale(), at.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 			lying.Parent = model
 			break
 		end

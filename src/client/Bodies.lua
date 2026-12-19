@@ -404,7 +404,34 @@ end
 -- The gun in somebody else's hands: the slide, the pump, the magazine, and the hand
 -- doing it. Returns how the whole gun tips, and where the left hand has moved to.
 local LEFTREST = V3(-0.3, -0.24, 0.53) -- the left wrist at rest, from the gun's grip
-local BAGHANG = V3(-1.02, -1.42, 0.06) -- the left wrist with a duffel bag hanging from it (same frame as ACTS)
+local BAGHANG = V3(-1.36, -1.3, 0.02) -- the left wrist with a duffel bag hanging from it (same frame as ACTS): clear of the leg
+
+-- The bag hangs straight down from the fist and swings: forward and back as you speed up, slow down
+-- and step, and outward when you turn. A heavy pendulum, so it's always a little behind you.
+local function hang(person, character, root, flat, speed, dt)
+	local bag = character:FindFirstChild("HeldDuffel")
+	local weld = bag and bag.PrimaryPart and bag.PrimaryPart:FindFirstChild("Hang")
+	local hand = character:FindFirstChild("LeftHand")
+	if not weld or not hand then
+		person.hang = nil
+		return
+	end
+	local h = person.hang
+	if not h then
+		h = { a = 0, va = 0, b = 0, vb = 0, flat = flat }
+		person.hang = h
+	end
+	dt = math.min(dt, 1 / 20)
+	local push = root.CFrame:VectorToObjectSpace((flat - h.flat) / math.max(dt, 1 / 240))
+	h.flat = flat
+	local step = math.sin(person.stride * 0.5) * clamp(speed / 14, 0, 1)
+	h.va += (clamp(push.Z, -60, 60) * 0.35 - 34 * (h.a - step * 0.2) - 4.2 * h.va) * dt
+	h.vb += (clamp(push.X, -60, 60) * -0.2 - 46 * h.b - 6 * h.vb) * dt
+	h.a, h.b = clamp(h.a + h.va * dt, -0.6, 0.6), clamp(h.b + h.vb * dt, -0.45, 0.1)
+	h.va *= math.abs(h.a) > 0.59 and 0.5 or 1
+	local _, yaw = root.CFrame:ToOrientation()
+	weld.C0 = CF(0, -0.08, 0) * hand.CFrame.Rotation:Inverse() * ANG(0, yaw, 0) * ANG(h.a, 0, h.b - 0.06) * ANG(0, rad(90), 0)
+end
 local function work(person, now)
 	local g = person.grips
 	local look = g.look
@@ -546,7 +573,7 @@ RunService.PreSimulation:Connect(function(dt)
 				local peek = character:GetAttribute("Lean") or 0
 				local wince = math.sin(person.stride * 0.5) * rad(7) * person.limp * clamp(speed / 5, 0, 1)
 				local still = person.crouch * (1 - clamp(speed / 4, 0, 1)) -- squatting: hips back and down, weight over the feet
-				pose(person.waist, CF(0, -dip - still * 0.12, still * 0.34) * ANG(0, person.twist, 0), ANG(-person.lean - tuck, 0, person.bank - rad(peek * 12) + wince))
+				pose(person.waist, CF(0, -dip - still * 0.12, still * 0.34) * ANG(0, person.twist, 0), ANG(-person.lean - tuck, 0, person.bank - rad(peek * 12) + wince - rad(5) * (person.bag or 0)))
 			end
 			if person.waist and person.sit > 0.01 then -- hips flat on the seat, leaning back a little
 				local base = resting(person.waist)
@@ -621,6 +648,9 @@ RunService.PreSimulation:Connect(function(dt)
 				local c, d = ends(person.middle)
 				local torso = a * person.waist.Transform * b:Inverse() * c * person.middle.Transform * d:Inverse()
 				stretch(person.left, torso, torso * CF(0, -person.chest.Y, 0) * BAGHANG, nil, person.bag)
+			end
+			if person.bag > 0.02 then
+				hang(person, character, root, flat, speed, dt)
 			end
 			if person.climb > 0.02 and person.hold < 0.05 and (person.right or rig(person)) then -- hands on the edge
 				local a, b = ends(person.waist)

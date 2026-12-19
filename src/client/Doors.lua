@@ -3,6 +3,8 @@
 	up into its drum, when the server sets the model's Open attribute. Server.Doors decides;
 	this only moves them, smoothly, on your screen. Doors stream in and out with the city,
 	so each one is picked up when it arrives and forgotten when it leaves.
+	A door swings away from whoever opened it (attribute Out), waits for anybody standing in its way,
+	and is solid again once it stands open in the room, so nobody walks through it.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -22,7 +24,7 @@ end
 local function pose(model, d)
 	local a = ease(d.at)
 	if d.kind == "swing" then
-		local by = d.hinge * CFrame.Angles(0, SWING * a, 0) * d.hinge:Inverse()
+		local by = d.hinge * CFrame.Angles(0, SWING * a * d.way, 0) * d.hinge:Inverse()
 		for part, cf in d.base do
 			if part.Parent then
 				part.CFrame = by * cf
@@ -57,7 +59,7 @@ local function track(model, kind)
 		end)
 		return
 	end
-	local d = { kind = kind, base = {}, at = 0, goal = 0 }
+	local d = { kind = kind, base = {}, at = 0, goal = 0, way = 1 }
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
 			d.base[p] = p.CFrame
@@ -68,7 +70,10 @@ local function track(model, kind)
 		if not slab then
 			return
 		end
-		d.hinge = slab.CFrame * slab.PivotOffset
+		d.hinge, d.slab = slab.CFrame * slab.PivotOffset, slab
+		local edge = d.hinge:PointToObjectSpace(slab.Position) * Vector3.new(2, 0, 2) -- from the hinge to its far edge
+		d.reach, d.rest = edge.Magnitude, math.atan2(-edge.Z, edge.X) -- how wide, and which way it points when shut
+		d.tallHalf = slab.Size.Y / 2
 	else
 		local curtain = model:FindFirstChild("Curtain")
 		if not curtain then
@@ -80,6 +85,9 @@ local function track(model, kind)
 	doors[model] = d
 	local function update(instant)
 		d.goal = model:GetAttribute("Open") and 1 or 0
+		if d.goal == 1 and d.at == 0 then
+			d.way = model:GetAttribute("Out") and -1 or 1
+		end
 		if instant then
 			d.at = d.goal
 			pose(model, d)
@@ -115,13 +123,55 @@ for tag, kind in { SwingDoor = "swing", RollUp = "roll" } do
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(forget)
 end
 
+-- Is somebody standing where the door is about to be? (measured around the hinge)
+local Folk = game:GetService("Players")
+local function blocked(d)
+	local now = d.rest + SWING * ease(d.at) * d.way
+	local turning = (d.goal > d.at and 1 or -1) * d.way
+	local function hits(character)
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local p = root and d.hinge:PointToObjectSpace(root.Position)
+		if not p or math.abs(p.Y - d.hinge:PointToObjectSpace(d.slab.Position).Y) > d.tallHalf + 2 then
+			return false
+		end
+		local away = math.sqrt(p.X * p.X + p.Z * p.Z)
+		if away > d.reach + 0.9 or away < 0.3 then
+			return false
+		end
+		local ahead = (math.atan2(-p.Z, p.X) - now) * turning
+		ahead = (ahead + math.pi) % (2 * math.pi) - math.pi
+		local wide = math.asin(math.min(1.15 / away, 1)) -- how much of the swing a body takes up
+		return ahead > -wide * 0.4 and ahead < wide
+	end
+	for _, player in Folk:GetPlayers() do
+		if hits(player.Character) then
+			return true
+		end
+	end
+	return false
+end
+
+local function solid(d, on) -- only on this screen; the server leaves an open door hollow
+	if d.slab and d.slab:GetAttribute("Solid") then
+		d.slab.CanCollide = on
+	end
+end
+
 RunService.Heartbeat:Connect(function(dt)
 	for model, d in moving do
+		if d.kind == "swing" then
+			if blocked(d) then
+				solid(d, false)
+				continue
+			end
+			solid(d, d.goal == 0 and d.at == 0 or false)
+		end
 		local step = dt / (d.kind == "swing" and SWING_TIME or ROLL_TIME)
 		d.at = d.goal > d.at and math.min(d.at + step, 1) or math.max(d.at - step, 0)
 		pose(model, d)
 		if d.at == d.goal then
 			moving[model] = nil
+			solid(d, d.goal == 0 or d.way == 1) -- (one that opened outwards could shut off a narrow landing)
 		end
 	end
 end)

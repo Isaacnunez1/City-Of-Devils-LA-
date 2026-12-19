@@ -22,14 +22,14 @@ Bugs first, then how things feel, then the bigger builds. Ticked only when it's 
 - [x] 2. Deliveries: the customer turns into two people after you hand over the box. (Round 156)
 - [ ] 3. Shops: some have nobody in them and nothing to buy. Every shop on the map needs a person, things to buy, and to be extortable.
 - [x] 4. Extortion never works, whether you ask nicely or rough them up. (Round 156: they pay)
-- [ ] 5. Guns: one click on the AK fires about 5 shots and the sound is a mess. Go through every gun's animation and sound. (Round 156: one click, one shot is written; the sound and animation pass is still to do)
+- [ ] 5. Guns: one click on the AK fires about 5 shots and the sound is a mess. Go through every gun's animation and sound. (Round 156: one click is one shot; the sound no longer stutters, roars or crackles, and every gun is balanced against the others. The motion pass waits for Studio to be signed in again: gun models do not load until then)
 - [x] 6. The $60 car delivery never brings the car. (Round 156: it arrives)
 - [x] 7. Map: a trail to follow to your pin, markers that don't vanish, changes live with your pins. (Round 156: blue dashes on the ground all the way there; the Maps app draws the same route)
 - [ ] 8. Hunger and thirst drain too fast, food and drinks fill too little. (Round 156: new numbers are in; nobody has played a full hour on them yet)
 - [ ] 9. Admin panel: go to a player, bring a player to you, fill health, hunger and thirst. (Round 156: fill buttons and both teleports are in; the teleports need a second player to test)
 - [x] 10. Wire fences across the streets between neighborhoods: open the roads up. (Round 156)
-- [ ] 11. Duffel bag only above $30,000 to $50,000, and it has to be carried properly (grip, strap, swing). (Round 156: only above $30,000 now; how it is carried is still to do)
-- [ ] 12. Doors at rented homes: open away from you, and never pass through your body.
+- [x] 11. Duffel bag only above $30,000 to $50,000, and it has to be carried properly (grip, strap, swing). (Round 156: only above $30,000; a new canvas bag with real handles in the fist, it swings as you walk, and there is no strap any more)
+- [x] 12. Doors at rented homes: open away from you, and never pass through your body. (Round 156)
 - [x] 13. Item bar: drag things to whichever slot you want, fists and keys too. (Round 156: drag from your pockets onto any slot, or slot onto slot; car keys are an item now)
 - [x] 14. Ammo: real magazines that take up room, not 1,000 rounds in one pistol. (Round 156: magazines are things in your pockets; a half-empty one goes back in when you reload)
 - [x] 15. People in Jade Row, the Industrial Belt and the other districts: they react, talk, and run from gunshots. (Round 156: every district has its own people, with names; shop owners duck from gunfire)

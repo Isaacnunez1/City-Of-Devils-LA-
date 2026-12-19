@@ -67,10 +67,29 @@ local function soundOf(door, open)
 	return open and "DoorOpen" or "DoorShut"
 end
 
+-- Is whoever's opening it standing where it would swing? Then it goes the other way: out, away from them
+-- (owner, Dec 19). It normally swings into the room.
+local function towardsThem(slab)
+	local hinge = slab.CFrame * slab.PivotOffset
+	local way = hinge.UpVector:Cross(slab.Position - hinge.Position) -- where its edge starts moving
+	local nearest, side = 9, 0
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local offset = root and root.Position - slab.Position
+		if offset and offset.Magnitude < nearest then
+			nearest, side = offset.Magnitude, offset:Dot(way)
+		end
+	end
+	return side > 0
+end
+
 function Doors.set(model, open)
 	local door = all[model]
 	if not door or (model:GetAttribute("Open") or false) == (open or false) then
 		return
+	end
+	if open and door.kind == "swing" then
+		model:SetAttribute("Out", towardsThem(door.part) or nil)
 	end
 	model:SetAttribute("Open", open or nil)
 	door.openedAt = open and os.clock() or nil

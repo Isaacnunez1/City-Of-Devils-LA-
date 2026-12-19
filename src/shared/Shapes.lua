@@ -47,6 +47,42 @@ Shapes.SHAPES = {
 	Bills = { { V(1.55, 0.5, 0.72), "Block", CF() }, { V(0.34, 0.52, 0.74), "Block", CF(), PAPER } },
 }
 
+-- The duffel bag of cash: canvas, webbing, a zip, a pocket. Long side along X, its middle at zero.
+-- The handles are apart: up in a fist while it's carried, flopped over when it's put down.
+local CANVAS, EDGE, WEB, ZIP = Color3.fromRGB(80, 77, 58), Color3.fromRGB(60, 58, 44), Color3.fromRGB(36, 35, 33), Color3.fromRGB(150, 146, 134)
+local function strap(from, to, wide) -- flat webbing from one point to another, its face turned outward (Z)
+	local way = to - from
+	local across = Vector3.zAxis - way.Unit * way.Unit.Z
+	return { V(wide or 0.14, way.Magnitude + 0.03, 0.04), "Block", CFrame.fromMatrix((from + to) / 2, way.Unit:Cross(across.Unit), way.Unit, across.Unit), WEB }
+end
+Shapes.SHAPES.Duffel = {
+	{ V(2.1, 1.06, 1.06), "Cylinder", CF() },
+	{ V(2.06, 0.5, 0.98), "Block", CF(0, -0.34, 0) }, -- the weight in it flattens the bottom
+	{ V(0.42, 1.02, 1.02), "Ball", CF(1.05, 0, 0), EDGE }, { V(0.42, 1.02, 1.02), "Ball", CF(-1.05, 0, 0), EDGE },
+	{ V(0.3, 0.46, 0.9), "Block", CF(0.94, -0.35, 0), EDGE }, { V(0.3, 0.46, 0.9), "Block", CF(-0.94, -0.35, 0), EDGE },
+	{ V(0.05, 1.1, 1.1), "Cylinder", CF(1.04, 0, 0), WEB }, { V(0.05, 1.1, 1.1), "Cylinder", CF(-1.04, 0, 0), WEB }, -- piping
+	{ V(0.15, 1.09, 1.09), "Cylinder", CF(0.46, 0, 0), WEB }, { V(0.15, 1.09, 1.09), "Cylinder", CF(-0.46, 0, 0), WEB }, -- webbing all the way round
+	{ V(0.15, 0.53, 1.01), "Block", CF(0.46, -0.34, 0), WEB }, { V(0.15, 0.53, 1.01), "Block", CF(-0.46, -0.34, 0), WEB },
+	{ V(1.96, 0.04, 0.12), "Block", CF(0, 0.525, 0), WEB }, { V(1.9, 0.045, 0.035), "Block", CF(0, 0.535, 0), ZIP }, -- the zip and its pull
+	{ V(0.1, 0.05, 0.07), "Block", CF(0.78, 0.55, 0), ZIP }, { V(0.16, 0.02, 0.04), "Block", CF(0.89, 0.55, 0.03) * CFrame.Angles(0, R(-20), 0), ZIP },
+	{ V(0.7, 0.5, 0.1), "Block", CF(0, -0.14, 0.5), EDGE }, { V(0.62, 0.035, 0.03), "Block", CF(0, 0.02, 0.555), ZIP }, -- a pocket on one side
+	{ V(0.05, 0.3, 0.12), "Block", CF(1.27, 0.05, 0), WEB }, { V(0.05, 0.3, 0.12), "Block", CF(-1.27, 0.05, 0), WEB }, -- a grab loop at each end
+}
+local GRIP = V(0, 1.12, 0) -- where the fist goes
+local UP, DOWN = {}, {}
+for _, z in { -1, 1 } do
+	for _, x in { -1, 1 } do
+		table.insert(UP, strap(V(0.46 * x, 0.3, 0.46 * z), V(0.2 * x, 1.1, 0.05 * z)))
+		table.insert(DOWN, strap(V(0.46 * x, 0.36, 0.42 * z), V(0.34 * x, 0.6, 0.2 * z)))
+	end
+	table.insert(DOWN, { V(0.7, 0.04, 0.14), "Block", CF(0, 0.6, 0.18 * z) * CFrame.Angles(R(16 * z), 0, 0), WEB })
+end
+table.insert(UP, { V(0.46, 0.17, 0.17), "Cylinder", CF(GRIP), WEB }) -- both handles wrapped together
+for _, piece in DOWN do
+	table.insert(Shapes.SHAPES.Duffel, piece)
+end
+local HANDLES = #DOWN
+
 -- Things with no model of their own: which shape and colour (Items.Look works the same way)
 local THORN = Color3.fromRGB(120, 34, 30)
 Shapes.PICTURE = {
@@ -58,7 +94,7 @@ Shapes.PICTURE = {
 	Rug = { "Mat", Color3.fromRGB(130, 52, 44) }, Stash = { "Hatch", Color3.fromRGB(110, 86, 60) },
 	FloorSafe = { "Safe", Color3.fromRGB(70, 74, 78) }, Vault = { "Safe", Color3.fromRGB(56, 60, 62) },
 	Pods = { "Round", THORN }, MagShotgun = { "Parcel", Color3.fromRGB(150, 40, 34) },
-	Keys = { "Keys", Color3.fromRGB(34, 35, 38) },
+	Keys = { "Keys", Color3.fromRGB(34, 35, 38) }, Duffel = { "Duffel", CANVAS },
 	Cash = { "Bills", Color3.fromRGB(104, 122, 88) },
 }
 -- Things that look like another thing
@@ -89,12 +125,16 @@ function Shapes.lookOf(kind)
 end
 
 -- The parts, anchored, around the origin, in `parent`. Returns the shape's name, or nil.
-function Shapes.build(kind, parent)
+function Shapes.build(kind, parent, carried)
 	local look = Shapes.lookOf(kind)
 	if not look then
 		return nil
 	end
-	for _, piece in Shapes.SHAPES[look[1]] do
+	local pieces = Shapes.SHAPES[look[1]]
+	if kind == "Duffel" and carried then
+		pieces = table.move(UP, 1, #UP, #pieces - HANDLES + 1, table.move(pieces, 1, #pieces - HANDLES, 1, {}))
+	end
+	for _, piece in pieces do
 		local part = Instance.new("Part")
 		part.Anchored, part.Size, part.CFrame = true, piece[1], piece[3]
 		part.Shape = Enum.PartType.Block
@@ -126,6 +166,33 @@ function Shapes.ground(kind)
 	end
 	for _, part in model:GetChildren() do
 		part.Material = Enum.Material.Plastic
+	end
+	return model
+end
+
+-- The duffel as one welded model. fill = 0 (hardly anything in it) to 1. carried = the handles are up
+-- and its middle part, PrimaryPart "Grip", is where the fist goes; otherwise it stands on the ground.
+function Shapes.duffel(fill, carried)
+	local model = Instance.new("Model")
+	Shapes.build("Duffel", model, carried)
+	local grip = Instance.new("Part")
+	grip.Name, grip.Transparency, grip.Size = "Grip", 1, Vector3.one * 0.1
+	grip.Anchored, grip.CFrame = true, CF(carried and GRIP or Vector3.zero)
+	grip.Parent = model
+	model.PrimaryPart = grip
+	model:ScaleTo(0.86 + 0.2 * fill)
+	for _, part in model:GetChildren() do
+		if part.Color ~= ZIP then
+			part.Material = part.Color == WEB and Enum.Material.SmoothPlastic or Enum.Material.Leather
+		else
+			part.Material = Enum.Material.Metal
+		end
+		part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, true
+		if part ~= grip then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1, weld.Parent = grip, part, part
+			part.Anchored = false
+		end
 	end
 	return model
 end

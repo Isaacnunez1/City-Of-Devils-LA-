@@ -556,6 +556,9 @@ local function draw(tool)
 		zoom = away > 2 and math.clamp(away, 5, player.CameraMaxZoomDistance) or zoom
 	end
 	over = nil -- the view is set on the first frame (Guns.step: through the sights or over the shoulder)
+	if not look.Melee then
+		Audio.ready(look)
+	end
 	Audio.play(look.Sounds.Draw or "Draw", view.parts.Frame.part)
 	Audio.play("Cloth", view.parts.Frame.part)
 end

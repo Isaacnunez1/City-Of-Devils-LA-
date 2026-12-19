@@ -13,6 +13,7 @@ local County = require(ReplicatedStorage.Shared.County)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Weapons = require(ReplicatedStorage.Shared.Weapons)
 local Goods = require(ReplicatedStorage.Shared.Goods)
+local Shapes = require(ReplicatedStorage.Shared.Shapes)
 local Data = require(script.Parent.Data)
 local Remotes = require(script.Parent.Remotes)
 
@@ -421,23 +422,16 @@ function Inventory.showBag(player)
 		if held then
 			held:Destroy()
 		end
-		local assets = ServerStorage:FindFirstChild("CityAssets")
-		local looks = assets and assets:FindFirstChild("Duffel")
-		held = looks and looks:Clone() or Instance.new("Part")
+		held = Shapes.duffel(fill, true)
 		held.Name = "HeldDuffel"
 		held:SetAttribute("Fill", fill)
-		local base = looks and looks.Size or Vector3.new(2.2, 1.8, 2.3)
-		local scale = 0.78 + 0.22 * fill
-		held.Size = Vector3.new(base.X * scale, base.Y * scale * (0.8 + 0.2 * fill), base.Z * scale)
-		held.Anchored = false
-		held.CanCollide, held.CanQuery, held.CanTouch = false, false, false
-		held.Massless = true
-		held.CastShadow = true
-		-- the straps in your fist, the bag hanging below it, long side along your stride
+		-- the handles in your fist, long side along your stride (Client.Bodies swings it)
 		local weld = Instance.new("Weld")
-		weld.Part0, weld.Part1 = hand, held
-		weld.C0 = CFrame.new(-0.05, -held.Size.Y / 2 + 0.12, 0) * CFrame.Angles(0, math.rad(90), 0)
-		weld.Parent = held
+		weld.Name = "Hang"
+		weld.Part0, weld.Part1 = hand, held.PrimaryPart
+		weld.C0 = CFrame.new(0, -0.08, 0) * CFrame.Angles(0, math.rad(90), 0)
+		weld.Parent = held.PrimaryPart
+		held.PrimaryPart.Anchored = false
 		held.Parent = character
 	end
 end

@@ -110,8 +110,7 @@ end
 local function shape(what, kind)
 	local source
 	if what == "bag" then
-		local assets = ServerStorage:FindFirstChild("CityAssets")
-		source = assets and assets:FindFirstChild("Duffel")
+		return Shapes.duffel(0.5)
 	elseif what == "gun" then
 		local models = ReplicatedStorage:FindFirstChild("GunModels")
 		source = models and models:FindFirstChild(kind)

@@ -33,9 +33,81 @@ local function build(index)
 	second.SourceInstance, second.TargetInstance = filter, emitter
 	first.Parent, second.Parent, player.Parent, filter.Parent, emitter.Parent = spot, spot, spot, spot, spot
 	spot.Parent = anchor
-	voices[index] = { spot = spot, player = player, filter = filter, emitter = emitter, reach = 0, asset = "" }
+	voices[index] = { spot = spot, player = player, filter = filter, emitter = emitter, reach = 0, asset = "", used = 0 }
 	return voices[index]
 end
+
+-- Who plays the next one. A voice that already has this recording loaded starts at once; changing
+-- the recording makes it load again and come in late, which made fast guns stutter. So: a quiet one
+-- that has it, else the quiet one unused the longest, else the oldest sound of all gives way.
+local function pick(asset)
+	local best, score
+	for index = 1, VOICES do
+		local voice = voices[index]
+		if not voice or not voice.spot.Parent then
+			voice = build(index)
+		end
+		local mine = -voice.used
+		if voice.player.IsPlaying then
+			mine -= 2e9
+		elseif voice.asset ~= asset then
+			mine -= 1e9
+		end
+		if not score or mine > score then
+			best, score = voice, mine
+		end
+	end
+	turn += 1
+	best.used = turn
+	return best
+end
+
+local function link(id)
+	return "rbxassetid://" .. string.format("%d", id)
+end
+
+-- Get a gun's sounds ready while it's being drawn, so the first shot isn't late either.
+function Audio.ready(weapon)
+	for _, name in weapon.Sounds.Shot do
+		for _, id in Sounds[name].Ids do
+			local asset = link(id)
+			local have = 0
+			for _, voice in voices do
+				have += voice.asset == asset and 1 or 0
+			end
+			for _ = have + 1, 4 do
+				local quiet
+				for index = 1, VOICES do
+					local voice = voices[index] or build(index)
+					if not voice.player.IsPlaying and voice.asset ~= asset and (not quiet or voice.used < quiet.used) then
+						quiet = voice
+					end
+				end
+				if quiet then
+					turn += 1
+					quiet.asset, quiet.player.Asset, quiet.used = asset, asset, turn
+				end
+			end
+		end
+	end
+end
+
+-- Several loud things at once (a burst, its echo, a siren) add up to more than a speaker can play,
+-- and that crackles. The last step before your ears holds it just under the top.
+local function soften()
+	local listener = workspace.CurrentCamera:WaitForChild("AudioListener", 15)
+	local wire = listener and listener:WaitForChild("Wire", 15)
+	if not wire or not wire.TargetInstance or listener:FindFirstChildOfClass("AudioLimiter") then
+		return
+	end
+	local limiter, last = Instance.new("AudioLimiter"), Instance.new("Wire")
+	limiter.MaxLevel, limiter.Release = -1.5, 0.05
+	last.SourceInstance, last.TargetInstance, last.Parent = limiter, wire.TargetInstance, limiter
+	limiter.Parent = listener
+	wire.TargetInstance = limiter
+end
+task.spawn(soften)
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(soften)
 
 local function ear()
 	return workspace.CurrentCamera.CFrame.Position
@@ -88,11 +160,8 @@ function Audio.play(name, at, options)
 		task.delay(options.Delay, Audio.play, name, position, { Vol = options.Vol, Speed = options.Speed, Cut = options.Cut })
 		return
 	end
-	turn = turn % VOICES + 1
-	local voice = voices[turn]
-	if not voice or not voice.spot.Parent then -- what it was stuck to is gone
-		voice = build(turn)
-	end
+	local asset = link(sound.Ids[rng:NextInteger(1, #sound.Ids)])
+	local voice = pick(asset)
 	local player = voice.player
 	player:Stop()
 	if typeof(at) == "Vector3" then
@@ -107,7 +176,6 @@ function Audio.play(name, at, options)
 		local r = sound.Reach
 		voice.emitter:SetDistanceAttenuation({ [0] = 1, [r * 0.08] = 0.8, [r * 0.35] = 0.28, [r] = 0 })
 	end
-	local asset = "rbxassetid://" .. string.format("%d", sound.Ids[rng:NextInteger(1, #sound.Ids)])
 	if voice.asset ~= asset then
 		voice.asset = asset
 		player.Asset = asset
@@ -123,6 +191,7 @@ end
 
 -- A whole gunshot: the crack, the punch, the street or the room answering, and what
 -- it sounds like from blocks away. at = the gun, or where it was.
+local bursts = setmetatable({}, { __mode = "k" }) -- when each gun last went off
 function Audio.shot(weapon, at, mine)
 	local position = typeof(at) == "Vector3" and at or at.Position
 	local far = mine and 0 or (position - ear()).Magnitude
@@ -143,10 +212,24 @@ function Audio.shot(weapon, at, mine)
 	if weapon.Sounds.Quiet then
 		return
 	end
-	if mine or far < 40 then
-		Audio.play("TailRoom", position, { Vol = inside })
+	-- The street answers once, when the shooting stops for a moment. An answer to every round of a
+	-- long burst piles up into a roar that drowns the gun.
+	local function answer()
+		if mine or far < 40 then
+			Audio.play("TailRoom", position, { Vol = inside })
+		end
+		Audio.play("TailStreet", position, { Vol = (1 - inside * 0.8) * (0.4 + near * 0.4), Delay = delay + 0.02, Cut = cut })
 	end
-	Audio.play("TailStreet", position, { Vol = (1 - inside * 0.8) * (0.4 + near * 0.4), Delay = delay + 0.02, Cut = cut })
+	if not weapon.Auto or typeof(at) == "Vector3" then
+		return answer()
+	end
+	local now = os.clock()
+	bursts[at] = now
+	task.delay(0.17, function()
+		if bursts[at] == now then
+			answer()
+		end
+	end)
 end
 
 -- A bullet going past your head: how close it came (math.huge = nowhere near).
