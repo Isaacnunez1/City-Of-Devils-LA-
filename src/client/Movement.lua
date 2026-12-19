@@ -102,12 +102,12 @@ duck.Activated:Connect(function()
 end)
 local function settle()
 	button.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch and not player:GetAttribute("Flying") -- (Client.Drone has its own)
-		and not player:GetAttribute("OnScreen") and not player:GetAttribute("OnPhone") and not player:GetAttribute("Placing") -- what's on the screen then is right there
+		and not player:GetAttribute("InCar") and not player:GetAttribute("OnScreen") and not player:GetAttribute("OnPhone") and not player:GetAttribute("Placing") -- what's on the screen then is right there
 	duck.Visible = button.Visible
 end
 settle()
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(settle)
-for _, name in { "Flying", "OnScreen", "OnPhone", "Placing" } do
+for _, name in { "Flying", "InCar", "OnScreen", "OnPhone", "Placing" } do
 	player:GetAttributeChangedSignal(name):Connect(settle)
 end
 

@@ -339,9 +339,14 @@ local tank = UIKit.round(UIKit.make("Frame", { Name = "Tank", Size = UDim2.fromO
 local level = UIKit.round(UIKit.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UIKit.HOT }, tank), 2)
 local warning = UIKit.label("", dash, { Size = UDim2.new(1, 120, 0, 20), Position = UDim2.new(0, -60, 0, 10), TextColor3 = UIKit.HOT, TextSize = 15, FontFace = UIKit.BOLD, TextXAlignment = Enum.TextXAlignment.Center })
 UIKit.make("UIStroke", { Thickness = 1, Transparency = 0.6, Color = Color3.new() }, warning)
+local touch = {}
 local function gauges()
 	local model = riding.model
 	local fuel = model:GetAttribute("Fuel") or 0
+	local clear = UIKit.touch() and not player:GetAttribute("OnPhone") and not player:GetAttribute("OnScreen") -- (not on top of the phone)
+	for i, button in touch do
+		button.Visible = clear and (driving or i == 1) and (i ~= 4 or fuel > 0) -- nothing to boost with, no button
+	end
 	tank.Visible = fuel > 0 and (burning or os.clock() - gotIn < 7)
 	level.Size = UDim2.fromScale(math.clamp(fuel / Motors.Boost.Tank, 0, 1), 1)
 	local left = (model:GetAttribute("Tracked") or 0) - workspace:GetServerTimeNow()
@@ -350,10 +355,11 @@ local function gauges()
 		burning = false
 	end
 end
-local touch = {}
+-- by your right thumb, off the road: the brake lowest (Client.Radio has the sixth spot)
+local THUMB = { { 1, 2 }, { 0, 2 }, { 0, 0 }, { 0, 1 } } -- columns from the right, rows from the bottom
 for i, info in { { "Out", getOut }, { "Horn", honk }, { "Brake" }, { "Boost" } } do
 	local button = UIKit.button(info[1], UIKit.DARK, UIKit.gui, {
-		Size = UDim2.fromOffset(60, 60), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24 - (i - 1) * 70, 1, -120), BackgroundTransparency = 0.5, Visible = false,
+		Size = UDim2.fromOffset(60, 60), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20 - THUMB[i][1] * 68, 1, -20 - THUMB[i][2] * 68), BackgroundTransparency = 0.35, Visible = false,
 	})
 	UIKit.round(button, 30)
 	if info[2] then

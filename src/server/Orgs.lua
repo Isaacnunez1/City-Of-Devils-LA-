@@ -589,15 +589,15 @@ function acts.create(player, name)
 	if now < (nextName[player] or 0) then
 		return "Give it a minute, then try another name."
 	end
-	if Inventory.cash(player) < Config.OrgPrice then
-		return money(Config.OrgPrice) .. ", cash. You're short."
+	if Inventory.bank(player) + Inventory.cash(player) < Config.OrgPrice then
+		return "It's " .. money(Config.OrgPrice) .. ". You're short."
 	end
 	nextName[player] = now + 60
 	if checkName(name, player.UserId) ~= name then
 		return "You can't use that name."
 	end
-	if not Inventory.takeCash(player, Config.OrgPrice, "Started " .. name) then
-		return money(Config.OrgPrice) .. ", cash. You're short."
+	if not Inventory.payBill(player, Config.OrgPrice, "Started " .. name) then -- (bank first, then your pockets)
+		return "It's " .. money(Config.OrgPrice) .. ". You're short."
 	end
 	local org, why = OrgStore.create(name, uidOf(player), player.DisplayName)
 	if not org then

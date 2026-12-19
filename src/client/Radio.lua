@@ -201,7 +201,7 @@ task.spawn(function()
 	end
 end)
 local button = UIKit.button("Radio", UIKit.DARK, UIKit.gui, {
-	Size = UDim2.fromOffset(60, 60), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24 - 4 * 70, 1, -120), BackgroundTransparency = 0.5, Visible = false, TextSize = 13,
+	Size = UDim2.fromOffset(60, 60), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -88, 1, -88), BackgroundTransparency = 0.35, Visible = false, TextSize = 13,
 })
 UIKit.round(button, 30)
 button.Activated:Connect(turn)
@@ -224,7 +224,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.5)
 		local inCar, driving = mine()
-		button.Visible = driving and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		button.Visible = driving and UIKit.touch() and not me:GetAttribute("OnPhone") and not me:GetAttribute("OnScreen")
 		for model in cars do
 			if model.Parent then
 				local ok, err = pcall(tune, model, model == inCar)

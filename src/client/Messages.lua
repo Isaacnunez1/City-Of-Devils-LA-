@@ -20,7 +20,12 @@ local SHOW_SECONDS = 4.5
 Messages.top = make("Frame", {
 	Name = "Top", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(520, 260), BackgroundTransparency = 1,
 }, UIKit.stage)
-Messages.top.Position = UDim2.new(0.5, 0, 0, 10)
+local me = game:GetService("Players").LocalPlayer
+local function aside() -- on a small screen the open phone covers the middle: next to it then
+	Messages.top.Position = UDim2.new(UIKit.small() and me:GetAttribute("OnPhone") and 0.25 or 0.5, 0, 0, 10)
+end
+aside()
+me:GetAttributeChangedSignal("OnPhone"):Connect(aside)
 make("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, Messages.top)
 
 local cards = {}
