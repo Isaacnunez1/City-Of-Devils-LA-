@@ -238,7 +238,7 @@ end
 
 -- Somebody the cells have no say over right now.
 local function exempt(player)
-	return booking[player] or leaving[player] or player:GetAttribute("Booked") or player:GetAttribute("InHole") or player:GetAttribute("Transfer")
+	return booking[player] or leaving[player] or player:GetAttribute("Booked") or player:GetAttribute("Escorted") or player:GetAttribute("InHole") or player:GetAttribute("Transfer")
 		or player:GetAttribute("Visiting") or player:GetAttribute("Downed") or (Jail.excused and Jail.excused(player)) or false
 end
 
@@ -375,6 +375,7 @@ end
 -- Work ------------------------------------------------------------------------------------
 -- One job done: time off (up to the share of the sentence work can take), pay on your books, and
 -- a trustee after enough of them. Returns the seconds off and the dollars.
+local worked = {} -- [player] = when they last finished a bit of work
 local function earn(player, pay, off, why)
 	local jail = of(player)
 	if not jail then
@@ -385,6 +386,7 @@ local function earn(player, pay, off, why)
 	off = math.clamp(most - (jail.Worked or 0), 0, off)
 	pay = jail.Trustee and math.ceil(pay * T.Pay) or pay
 	jail.Worked = (jail.Worked or 0) + off
+	worked[player] = os.clock()
 	jail.Jobs = (jail.Jobs or 0) + 1
 	Jail.respect(player, County.Inside.Gain.Job)
 	knock(player, off)
@@ -930,7 +932,7 @@ local function add(who, guard, at)
 	person.brave = true
 	person.radius = 1.4 -- the tier and the cell doors are narrow
 	person.route = route
-	local one = { person = person, who = who, guard = guard, post = who.Post and spots[who.Post] and spots[who.Post][1] }
+	local one = { person = person, who = who, guard = guard, post = who.Post and spots[who.Post] and spots[who.Post][who.N or 1] }
 	if not guard then
 		one.group = Jail.groupOf(who.Key)
 		if spots.Cell then -- everybody has a bunk
@@ -979,7 +981,7 @@ local function fill()
 	end
 	for _, who in County.Staff do
 		if not here[who] and templates[who] and spots[who.Post] then
-			add(who, true, spots[who.Post][1].Position)
+			add(who, true, (spots[who.Post][who.N or 1] or spots[who.Post][1]).Position)
 		end
 	end
 end
@@ -2025,6 +2027,9 @@ function Jail.inCell(player, range) -- standing by their own bunk
 	local bunk = cellOf(player) and spots.Cell and spots.Cell[cellOf(player)]
 	return root and bunk and math.abs(root.Position.Y - bunk.Y) < 8 and ((root.Position - bunk.Position) * Vector3.new(1, 0, 1)).Magnitude < (range or 8) or false
 end
+function Jail.working(player) -- on a job right now: nobody sends them off
+	return rounds[player] ~= nil or os.clock() - (worked[player] or -math.huge) < 25
+end
 function Jail.toCell(player)
 	move(player, cell(player))
 end
@@ -2444,7 +2449,7 @@ function Jail.init()
 		busStop(part)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		booking[player], leaving[player], outSince[player], booked[player] = nil, nil, nil, nil
+		booking[player], leaving[player], outSince[player], booked[player], worked[player] = nil, nil, nil, nil, nil
 		Jail.quit(player)
 		Police.notes[player] = nil
 	end)

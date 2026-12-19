@@ -9,7 +9,7 @@
 	  Duel) they let go.
 	- Pat-downs: now and then, one walks up and searches you: a blade is the hole, a phone or cutters are
 	  gone. Walking off on him is a warning.
-	- Count and lockdown: whoever's still out gets told which cell is theirs, and followed to it.
+	- Being where you should be, the hole for inmates and the towers are Server.Rules.
 	- Hitting one of them: every CO around is on you.
 	At night they carry a light. one.busy = in the middle of something.
 ]]
@@ -35,7 +35,6 @@ local rng = Random.new()
 local punched = {} -- [model] = { value = its Punch attribute, at = when it changed, seen = when a CO reacts }
 local answered = {} -- [model] = when a CO last went to it
 local nextPat = {} -- [player] = when somebody searches them next
-local told = {} -- [player] = the phase they were last sent to their cell in
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -63,15 +62,18 @@ local BEATS = {
 	ChowFar = { at(-75, 0, -84), at(-75, 0, -106), at(-66, 0, -111) },
 	Wash = { at(53, 0, 15), at(53, 0, 23), at(45, 0, 19) },
 	WashIn = { at(57, 0, 11), at(57, 0, 27), at(84, 0, 11), at(57, 0, 11) },
+	Iron = { at(-10, 0, 90), at(-10, 0, 110), at(-16, 0, 128) },
+	Court = { at(8, 0, 104), at(8, 0, 126), at(30, 0, 100) },
+	Tables = { at(0, 0, 76), at(26, 0, 88), at(-24, 0, 82) },
 }
 local POSTS = {
-	Lockdown = { "Low", "High", "HighEast", "LowEast", "Day", "Low" },
-	Count = { "Low", "High", "HighEast", "LowEast", "Day", "High" },
-	Locked = { "Low", "High", "HighEast", "LowEast", "Day", "High" },
-	Chow = { "Chow", "ChowBack", "ChowFar", "High", "Day", "ChowBack" },
-	Showers = { "Wash", "WashIn", "YardEast", "YardDoor", "Day", "High" },
-	Yard = { "Yard", "YardSouth", "YardEast", "Day", "YardDoor", "High" },
-	Free = { "Day", "DayWest", "DayEast", "HighEast", "YardDoor", "Yard" },
+	Lockdown = { "Low", "High", "HighEast", "LowEast", "Day", "Low", "DayWest", "DayEast", "High", "LowEast", "HighEast", "YardDoor" },
+	Count = { "Low", "High", "HighEast", "LowEast", "Day", "High", "DayWest", "DayEast", "Low", "LowEast", "HighEast", "YardDoor" },
+	Locked = { "Low", "High", "HighEast", "LowEast", "Day", "High", "DayWest", "DayEast", "Low", "LowEast", "HighEast", "YardDoor" },
+	Chow = { "Chow", "ChowBack", "ChowFar", "High", "Day", "ChowBack", "DayWest", "Chow", "YardDoor", "ChowFar", "DayEast", "LowEast" },
+	Showers = { "Wash", "WashIn", "YardEast", "YardDoor", "Day", "High", "Wash", "DayEast", "Tables", "Yard", "Low", "WashIn" },
+	Yard = { "Yard", "YardSouth", "YardEast", "Day", "YardDoor", "High", "Iron", "Court", "Tables", "Iron", "DayEast", "Court" },
+	Free = { "Day", "DayWest", "DayEast", "HighEast", "YardDoor", "Yard", "Low", "High", "Tables", "Iron", "DayWest", "YardSouth" },
 }
 
 local function rootOf(player)
@@ -168,11 +170,13 @@ end
 -- Everybody swinging around here stops.
 local function breakUp(one, position)
 	one.person:say(pick(L.Break))
+	local caught = {}
 	Remotes.WorldSound:FireAllClients("Radio", one.person.root.Position + Vector3.yAxis * 2)
 	for _, other in Jail.crowd do
 		local model = other.person.model
 		if not other.guard and other.person:alive() and model:GetAttribute("Fists") and not model:GetAttribute("Duel") and (other.person.root.Position - position).Magnitude < 16 then
 			other.stop = true
+			table.insert(caught, other)
 			model:SetAttribute("Fists", nil)
 			other.person:hold(true)
 			model:SetAttribute("Act", "HandsUp")
@@ -188,6 +192,9 @@ local function breakUp(one, position)
 				end
 			end)
 		end
+	end
+	if Officers.onBreak and #caught > 0 then -- (Server.Rules: the hole's for them too)
+		Officers.onBreak(one, caught)
 	end
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
@@ -237,7 +244,9 @@ local function respond(position, model)
 				breakUp(one, root.Position)
 				task.wait(rng:NextNumber(4, 7)) -- stands there till it's over
 			end
-			one.busy = nil
+			if not one.hauling then
+				one.busy = nil
+			end
 		end)
 	end
 end
@@ -379,24 +388,17 @@ local function pat(one, player)
 	one.busy = nil
 end
 
--- Everybody to their cells ----------------------------------------------------------------------------
-local function send(one, player)
-	one.busy = true
-	local index = Jail.cellOf(player)
-	one.person:hold(true)
-	local ok = reach(one, function()
-		local root = rootOf(player)
-		return root and not Jail.shut() and not Jail.inOwnCell(player) and root.Position or nil
-	end, 12, 7, 10)
-	local root = rootOf(player)
-	if ok and root and index then
-		one.person:face(root.Position)
-		one.person:say(pick(L.Cell):format(Jail.cellName(index)))
-		one.person.model:SetAttribute("Act", "Point")
-		task.wait(1.6)
-		one.person.model:SetAttribute("Act", nil)
+-- For Server.Rules
+Officers.reach, Officers.nearest, Officers.take = reach, nearest, take
+function Officers.swinging(where) -- [model] = its root: everybody who threw a punch in the last moments, where(position) is true
+	local list = {}
+	for model, p in punched do
+		local root = model.Parent and model:FindFirstChild("HumanoidRootPart")
+		if root and os.clock() - p.at < 2.2 and model:GetAttribute("Fists") and not model:GetAttribute("Duel") and where(root.Position) then
+			list[model] = root
+		end
 	end
-	one.busy = nil
+	return list
 end
 
 -- A CO got hit ------------------------------------------------------------------------------------------
@@ -546,16 +548,8 @@ function Officers.init()
 					continue
 				end
 				if closing then
-					if told[player] ~= phase and not Jail.shut() and not Jail.inOwnCell(player) then
-						told[player] = phase
-						local one = nearest(root.Position)
-						if one then
-							task.spawn(send, one, player)
-						end
-					end
 					continue
 				end
-				told[player] = nil
 				nextPat[player] = nextPat[player] or os.clock() + rng:NextNumber(O.Pat[1], O.Pat[2])
 				if os.clock() > nextPat[player] and not Dialog.talking(player) then
 					local one, far = nearest(root.Position)
@@ -568,7 +562,7 @@ function Officers.init()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		nextPat[player], told[player], onHim[player] = nil, nil, nil
+		nextPat[player], onHim[player] = nil, nil
 	end)
 end
 

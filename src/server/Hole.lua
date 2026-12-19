@@ -1,7 +1,7 @@
 --[[
 	Hole: the discipline row behind the cell block (County.Hole is the data, JailBuilder J.hole the
 	place, spots Hole one per box).
-	- Jail.toHole(player, why) (why = Blade, Fight or Riot): a CO says "cuff up", they strip you
+	- Jail.toHole(player, why) (why = Blade, Fight, Riot, Escape or Refuse): a CO says "cuff up", they strip you
 	  (a smuggled phone is gone), and you're in a box with a steel door. Saved as jail.Hole
 	  = { Left, Why, Box }, so leaving the game doesn't get you out of it.
 	- While you're in it, the box is your cell: Jail.holeAt tells Server.Jail where you are, so the
@@ -31,6 +31,8 @@ local Hole = {}
 
 local rng = Random.new()
 local voiceAt = {} -- [player] = os.clock() of the next voice through the vent
+local going = {} -- [player] = on the way there: nobody puts them in the box early
+Hole.inmates = {} -- [box] = the inmate in it (Server.Rules)
 
 local function pick(list)
 	return list[rng:NextInteger(1, #list)]
@@ -67,7 +69,7 @@ local function boxOf(player)
 		end
 		local free = {}
 		for i in list do
-			if not taken[i] then
+			if not taken[i] and not Hole.inmates[i] then
 				table.insert(free, i)
 			end
 		end
@@ -83,6 +85,7 @@ local function send(player, why)
 	end
 	local seconds = H.Time[why] or H.Time.Fight
 	jail.Hole = { Left = seconds, Why = why }
+	going[player] = true
 	Jail.quit(player)
 	Dialog.close(player)
 	local character = player.Character
@@ -108,12 +111,22 @@ local function send(player, why)
 	if character then
 		character:SetAttribute("Act", "Cuffed")
 	end
-	task.wait(H.Walk)
+	if guard and Hole.walk then -- (Server.Rules) by the arm, toward the back
+		task.wait(1)
+		Hole.walk(guard, player, Jail.spotsOf("HoleGate")[1], H.Walk)
+	else
+		task.wait(2.5)
+	end
+	going[player] = nil
 	if character and character.Parent then
 		character:SetAttribute("Act", nil)
 	end
 	if player.Parent and holeOf(player) then
+		player:SetAttribute("Booked", true)
+		task.wait(0.6)
 		Jail.toCell(player) -- (Jail.holeAt: that's the box now)
+		task.wait(0.3)
+		player:SetAttribute("Booked", nil)
 		voiceAt[player] = os.clock() + rng:NextNumber(H.Voice[1], H.Voice[2]) * 0.5
 	end
 	return true
@@ -142,7 +155,7 @@ local function tick()
 			end
 			continue
 		end
-		if player:GetAttribute("Booked") or player:GetAttribute("Downed") then
+		if player:GetAttribute("Booked") or player:GetAttribute("Downed") or player:GetAttribute("Escorted") or going[player] then
 			continue
 		end
 		h.Left -= 1
@@ -224,7 +237,7 @@ function Hole.init()
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		voiceAt[player] = nil
+		voiceAt[player], going[player] = nil, nil
 	end)
 	task.spawn(function()
 		while true do

@@ -454,7 +454,42 @@ return {
 		Pat = { 170, 340 }, PatRange = 45, PatHold = 3.2,
 		Find = { Blade = 0.8, Phone = 0.45, Cutters = 0.55 },
 		StruckAdds = 120,
+		-- Where you should be (Server.Rules). Grace = seconds after the call before anybody cares, Out =
+		-- seconds in the wrong place; a CO tells you, gives you Tell seconds (more while you're on your way),
+		-- then Last seconds, then takes you there. Force = how many times they'll do that before it's the hole.
+		Place = { Grace = 20, Out = 5, Tell = 10, Last = 8, Far = 24, Force = 3, New = 45 },
+		-- Inmates who get caught fighting go to the hole too: the chance of it the first time (always after
+		-- that), how long, and how many boxes they can fill at once (the rest are kept for players).
+		Box = { Chance = 0.55, Time = { 100, 190 }, Most = 2 },
+		Tower = { Warn = 4, Gap = { 1.2, 1.9 }, Shots = 7, Reach = 20, Hit = 0.8, Damage = 6, Floor = 25, Down = 3 },
 		Lines = {
+			Place = {
+				Chow = { "It's chow. Chow hall, let's go.", "Why aren't you at chow? Walk." },
+				Yard = { "Yard time. You're not supposed to be in here. Out.", "Hey. Yard. Now." },
+				Showers = { "Showers. Everybody. That means you.", "You smell. Showers, let's go." },
+				Cell = { "%s. Let's go. Back to your cell.", "You hear that? %s. Move.", "Walk. %s. I'm not asking twice." },
+			},
+			Go = { -- what it says on your phoneless screen, once
+				Chow = "It's chow. The chow hall is through the door at the west end, past the washers.",
+				Yard = "It's yard time. Go out the big door under the YARD sign, or stay in the dayroom.",
+				Showers = "It's shower time. Go out to the yard: the showers are the door on your left.",
+				Cell = "Back to your cell: %s.",
+			},
+			Follow = { "I'm right behind you. Keep walking.", "That way.", "I got all day." },
+			Last = { "Last time I'm saying it. Move, or I move you.", "There's gonna be problems if you don't start walking.", "You got five seconds." },
+			Grab = { "Alright, that's it. Hands.", "Okay. We're doing this my way.", "Come here. Walk." },
+			There = { "Good. Stay here.", "There. Was that hard?", "Don't make me come get you again." },
+			Good = { "That's better.", "Good. Keep it that way.", "See? Easy." },
+			Force = "You don't listen. Put him down!",
+			Haul = { "Cuff up. You're going to the box.", "That's you. The hole. Walk.", "Hands behind your back. You're done out here." },
+			Hauled = { "This is garbage, man!", "He started it! Why me?", "Tell my people I'm alright!", "Man, take the cuffs off!" },
+			Boxed = { "Let me out!", "Ey! CO! What time is it?", "I been in worse.", "It stinks in here!" },
+			Back = { "I'm back.", "They couldn't keep me.", "What I miss?", "Three days on a slab. My back." },
+			Welcome = { "There he is!", "Look who's back.", "You good?" },
+			Tower = { "TOWER! ON THE GROUND! NOW!", "BREAK IT UP OR I SHOOT!", "EVERYBODY DOWN!" },
+			TowerYou = "The tower's yelling at you. Put your hands down, or they shoot.",
+			Rubber = "A rubber round. Stay down.",
+			Hurt = { "Agh!", "My leg!", "Okay! Okay!" },
 			Break = { "Break it up! Break it up!", "Hey! HEY! On the wall, both of you!", "That's enough! Hands on your head!" },
 			Radio = { "Fight, %s. Need one more.", "Ten-ten, %s. Moving.", "Got two going at it, %s." },
 			Where = { Tier = "on the tier", Yard = "in the yard", Chow = "in the chow hall", Wash = "in the showers" },
@@ -468,7 +503,6 @@ return {
 			Found = "And what's this?",
 			Ran = "Did I say you could walk away? I'm writing that down.",
 			Took = "They took %s off you.",
-			Cell = { "%s. Let's go. Back to your cell.", "You hear that? %s. Move.", "Walk. %s. I'm not asking twice." },
 			Watch = { "%s. Hands where I can see them.", "%s. I'm watching you today.", "Move along, %s. No standing around in groups.", "%s, tuck that shirt in.", "Whatever you're planning, %s, don't." },
 			Answer = { "Yeah, yeah.", "I ain't doing nothing.", "Yes, sir.", "Man...", "You always on me." },
 			Night = { "Quiet down.", "Eyes shut.", "I hear talking." },
@@ -519,9 +553,9 @@ return {
 	-- to it. No phone (they strip you on the way in), no yard, no jobs, no table: a tray through the
 	-- slot at chow and voices through the vent. Doing it quiet earns a little respect.
 	Hole = {
-		Time = { Blade = 240, Fight = 150, Riot = 200, Escape = 300 }, -- seconds in the box, by why
+		Time = { Blade = 240, Fight = 150, Riot = 200, Escape = 300, Refuse = 150 }, -- seconds in the box, by why
 		Respect = 4, -- for doing your time in it
-		Walk = 2.5, -- seconds of "cuff up" before they move you
+		Walk = 15, -- seconds you're walked toward the back before it goes dark
 		Leash = 5, -- studs from the middle of your box before you're put back (you can't really leave)
 		Voice = { 50, 110 }, -- seconds between voices through the vent
 		Lines = {
@@ -531,6 +565,7 @@ return {
 				Fight = "A CO saw you put him down. The hole for %s.",
 				Riot = "You were in it when it went off. The hole for %s.",
 				Escape = "You tried to walk out of County. The hole for %s.",
+				Refuse = "You wouldn't go where they told you. The hole for %s.",
 			},
 			Phone = "They found the phone on the strip search.",
 			Tray = { "The slot drops open. A tray slides in: cold, but it's food.", "Tray through the slot. The CO doesn't look at you.", "The slot bangs. Chow, if you can call it that." },
@@ -779,6 +814,12 @@ return {
 		{ Name = "Sgt. Okafor", Seed = 158, Sergeant = true },
 		{ Name = "Officer Bell", Seed = 251 },
 		{ Name = "Officer Tran", Seed = 266 },
+		{ Name = "Officer Maddox", Seed = 281 },
+		{ Name = "Officer Reese", Seed = 296 },
+		{ Name = "Cpl. Dillard", Seed = 311 },
+		{ Name = "Officer Vance", Seed = 326 },
+		{ Name = "Officer Quiroz", Seed = 341 },
+		{ Name = "Officer Boone", Seed = 356 },
 	},
 	GuardLines = {
 		"Keep moving.", "Back to your side.", "You got somewhere to be? No? Then be here.", "Board's on the wall. Read it.",
@@ -819,6 +860,11 @@ return {
 		{ Key = "Reyes", Name = "Ms. Reyes", Seed = 214, Post = "Commissary", Her = true, Lines = { "Window's open. Books only, no IOUs.", "You want soups, you need money on your books.", "I count every soup. Don't test me." } },
 		{ Key = "Ochoa", Name = "Officer Ochoa", Seed = 226, Post = "VisitCO", Lines = { "ID and the name of who you're seeing.", "No touching the glass. No passing anything. Nothing.", "Sit where I tell you." } },
 		{ Key = "Paz", Name = "Nurse Paz", Seed = 238, Post = "Nurse", Kind = "Nurse", Her = true, Lines = { "Sick call's at the counter. Not here.", "Twenty years of stitching up grown men who should know better.", "If it's not bleeding, it can wait." } },
+		-- the towers (Server.Rules): a shotgun with rubber rounds, for anybody fighting in the yard
+		{ Key = "Tower1", Name = "Tower 1", Seed = 371, Post = "Tower", N = 1, Lines = { "Step away from the tower." } },
+		{ Key = "Tower2", Name = "Tower 2", Seed = 386, Post = "Tower", N = 2, Lines = { "Step away from the tower." } },
+		{ Key = "Tower3", Name = "Tower 3", Seed = 401, Post = "Tower", N = 3, Lines = { "Step away from the tower." } },
+		{ Key = "Tower4", Name = "Tower 4", Seed = 416, Post = "Tower", N = 4, Lines = { "Step away from the tower." } },
 	},
 	-- Your books: a jail account (data.Jail.Books). Laundry pays into it, people outside put money on it
 	-- from the Bank app (Remotes.Books), you can put your own cash on it at the window. What's left comes

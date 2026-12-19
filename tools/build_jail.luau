@@ -1376,6 +1376,236 @@ function J.infirmary(f)
 	return m
 end
 
+-- The yard's south half (stage model YardSouth): the old end wall comes down except the stretch behind
+-- the basketball court, and the walls go on to z 140, with a tower at every corner. In it: the weight pit
+-- under a tin roof, a second court, five steel tables where the groups hang out, concrete to work out
+-- on. Marks: Tower (one per tower, looking in), Hang (attribute Group), and for Server.Muscle
+-- WorkSpot (attribute Kind = Bench, Bar, Curl, Floor; the spot is where your feet go, looking the way
+-- you face; a Bench has its own model with the bar, Barbell).
+J.SOUTH = { z0 = 70, z1 = 140 }
+function J.yardSouth(f)
+	local s = J.SOUTH
+	local X, H = 50, 17
+	for _, p in f:GetChildren() do -- the end wall, its razor wire, and scrub where the yard is now
+		if p:IsA("BasePart") then
+			local a = p.Position - J.ORIGIN
+			if math.abs(a.Z - s.z0) < 1.4 and math.abs(a.X) < 48 and (p.Size.X > 90 or a.Y > H - 0.5) then
+				p:Destroy()
+			end
+		elseif p:IsA("Model") and p.Name == "Bush" then
+			local a = p:GetPivot().Position - J.ORIGIN
+			if math.abs(a.X) < 62 and a.Z < s.z1 + 12 then
+				p:Destroy()
+			end
+		end
+	end
+	local m, spots, mark = fresh(f, "YardSouth", "South")
+	for _, p in spots:GetChildren() do -- (the towers' own spots, below)
+		if p.Name == "Tower" then
+			p:Destroy()
+		end
+	end
+	solid(m, V(100, 0.4, s.z1 - s.z0), C * at(0, -0.2, (s.z0 + s.z1) / 2 + 0.5), rgb(132, 128, 118), M.Concrete)
+	for _, side in { -1, 1 } do
+		grime(wall(m, side * X, s.z0, side * X, s.z1, 0, H, BLOCK, nil, 1.2), 0.2)
+		coil(m, (C * at(side * X, 0, s.z0)).Position, (C * at(side * X, 0, s.z1)).Position, H + 0.9)
+	end
+	grime(wall(m, -X, s.z1, X, s.z1, 0, H, BLOCK, nil, 1.2), 0.2)
+	coil(m, (C * at(-X, 0, s.z1)).Position, (C * at(X, 0, s.z1)).Position, H + 0.9)
+	grime(wall(m, 12, s.z0, 46, s.z0, 0, 14, BLOCK, nil, 1.2), 0.2) -- behind the court
+	tower(m, -57, 147)
+	tower(m, 57, 147)
+	for _, p in { { -57, 77 }, { 57, 77 }, { -57, 147 }, { 57, 147 } } do
+		local c = CFrame.lookAt((C * at(p[1], 0, p[2])).Position, (C * at(0, 0, p[2] > 100 and 95 or 25)).Position)
+		mark("Tower", c * at(0, 24.3, -2.2))
+	end
+
+	-- the weight pit
+	local px, pz = -30, 108
+	local pit = solid(m, V(36, 0.1, 44), C * at(px, 0.03, pz), rgb(70, 68, 64), M.Rubber)
+	pit.MaterialVariant = ""
+	for _, x in { -17, 17 } do
+		for _, z in { -21, 0, 21 } do
+			solid(m, V(0.7, 12, 0.7), C * at(px + x, 6, pz + z), BAR, M.Metal)
+		end
+	end
+	for k = -5, 5 do
+		grime(solid(m, V(38, 0.25, 4.4), C * at(px, 12.2 + (k % 2) * 0.12, pz + k * 4.2), rgb(104, 98, 88), M.CorrodedMetal), 0.3)
+	end
+	for _, z in { -14, 0, 14 } do
+		tube(m, px, 11.9, pz + z, 8, 26, 0.7)
+	end
+	words(deco(m, V(16, 2, 0.12), C * at(px, 10.9, pz - 21.5), rgb(52, 58, 56), M.Metal), "IRON PILE", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	local function plate(parent, cf, size) -- (turned on its side: cf's X is the bar)
+		return cyl(parent, 0.28, size, cf * CFrame.Angles(0, 0, pi / 2), rgb(42, 42, 44), M.Metal)
+	end
+	for i = 0, 5 do -- two rows of benches, heads to the middle
+		local row = i % 2
+		local b = C * at(px + (row == 0 and -7 or 7), 0, pz - 14 + (i // 2) * 9) * turn(row == 0 and -pi / 2 or pi / 2)
+		local bench = model(m, "Bench")
+		local pad = solid(bench, V(1.5, 0.4, 5.4), b * at(0, 1.55, 0.6), rgb(64, 54, 48), M.Fabric)
+		pad.Name = "Pad"
+		for _, z in { -1.6, 2.8 } do
+			solid(bench, V(1.3, 1.35, 0.3), b * at(0, 0.68, z), BAR, M.Metal)
+		end
+		for _, x in { -1.75, 1.75 } do
+			solid(bench, V(0.25, 4.3, 0.3), b * at(x, 2.15, -2.4), BAR, M.Metal)
+			deco(bench, V(0.3, 0.3, 0.7), b * at(x, 4.1, -2.65), BAR, M.Metal)
+		end
+		local barbell = model(bench, "Barbell")
+		local rod = cyl(barbell, 7.6, 0.17, b * at(0, 4.35, -2.65) * CFrame.Angles(0, 0, pi / 2), STEEL, M.Metal)
+		rod.CanCollide = false
+		for _, x in { -3.3, -2.95, 2.95, 3.3 } do
+			plate(barbell, b * at(x, 4.35, -2.65), 2).CanCollide = false
+		end
+		barbell.PrimaryPart = rod
+		barbell.WorldPivot = b * at(0, 4.35, -2.65) -- the middle of the bar, +X along it
+		local w = mark("WorkSpot", b * at(2.6, 0, 1.4) * turn(pi / 2))
+		w:SetAttribute("Kind", "Bench")
+		w:SetAttribute("N", i + 1)
+		bench:SetAttribute("N", i + 1)
+		bench.WorldPivot = b * at(0, 1.75, 0) -- top of the pad, the head end is -Z
+	end
+	for i = 0, 2 do -- pull-up bars along the south edge
+		local c = C * at(px - 11 + i * 11, 0, pz + 17)
+		for _, x in { -1.9, 1.9 } do
+			solid(m, V(0.32, 7.4, 0.32), c * at(x, 3.7, 0), BAR, M.Metal)
+		end
+		local rod = cyl(m, 4, 0.2, c * at(0, 7.3, 0) * CFrame.Angles(0, 0, pi / 2), STEEL, M.Metal)
+		rod.Name = "HighBar"
+		local w = mark("WorkSpot", c)
+		w:SetAttribute("Kind", "Bar")
+		w:SetAttribute("High", 7.3)
+	end
+	local rack = C * at(px - 16.4, 0, pz - 2) -- dumbbells on the west side
+	for shelf = 0, 1 do
+		solid(m, V(1.5, 0.2, 12), rack * at(0, 1.2 + shelf * 1.2, 0), STEEL, M.Metal)
+		for n = 0, 8 do
+			local d = rack * at(0, 1.55 + shelf * 1.2, -5.2 + n * 1.3)
+			cyl(m, 1.1, 0.16, d * CFrame.Angles(0, 0, pi / 2), STEEL, M.Metal).CanCollide = false
+			plate(m, d * at(-0.45, 0, 0), 0.6)
+			plate(m, d * at(0.45, 0, 0), 0.6)
+		end
+	end
+	for _, z in { -5.8, 5.8 } do
+		solid(m, V(1.3, 2.6, 0.2), rack * at(0, 1.3, z), BAR, M.Metal)
+	end
+	for i = 0, 2 do
+		local w = mark("WorkSpot", rack * at(3, 0, -4 + i * 4) * turn(-pi / 2))
+		w:SetAttribute("Kind", "Curl")
+	end
+	for i = 0, 7 do -- open floor: push-ups and burpees
+		local w = mark("WorkSpot", C * at(-6 + (i % 4) * 4.5, 0, 92 + (i // 4) * 8) * turn(pi))
+		w:SetAttribute("Kind", "Floor")
+	end
+
+	-- the second court
+	local h = C * at(28, 0, 136)
+	local hoop = model(m, "Hoop")
+	cyl(hoop, 12, 0.7, h * at(0, 6, 0), STEEL, M.Metal)
+	deco(hoop, V(0.4, 0.4, 3.6), h * at(0, 11, -1.6), STEEL, M.Metal)
+	solid(hoop, V(6, 4, 0.25), h * at(0, 12, -3.4), rgb(190, 188, 178), M.SmoothPlastic)
+	deco(hoop, V(2.2, 1.6, 0.1), h * at(0, 11.6, -3.56), rgb(150, 70, 52), M.SmoothPlastic)
+	for a = 0, 7 do
+		deco(hoop, V(0.75, 0.12, 0.12), h * at(0, 10.4, -4.6) * turn(a * pi / 4) * at(0, 0, -0.85), rgb(170, 92, 52), M.Metal)
+	end
+	mark("Rim2", h * at(0, 10.4, -4.6))
+	local function paint(x, z, w, d)
+		deco(m, V(w, 0.03, d), C * at(x, 0.02, z), rgb(176, 172, 158), M.Concrete).Transparency = 0.35
+	end
+	paint(28, 104, 34, 0.35) paint(11, 120, 0.35, 32) paint(45, 120, 0.35, 32) paint(23, 126, 0.35, 18) paint(33, 126, 0.35, 18) paint(28, 117, 10, 0.35)
+
+	-- where each group stands: a steel table and the ground around it
+	for _, g in { { "Flats", -12, 78 }, { "Ceniza", -36, 76 }, { "Harbor", 38, 84 }, { "Kingsdale", 4, 112 }, { "Jade", 16, 82 } } do
+		local c = C * at(g[2], 0, g[3]) * turn(g[2] % 3 * 0.4)
+		steelTable(m, c)
+		for k = 0, 4 do
+			local a = -0.5 + k * 1.25
+			local w = mark("Hang", CFrame.lookAt((c * at(math.cos(a) * 5.4, 0, math.sin(a) * 4)).Position, c.Position))
+			w:SetAttribute("Group", g[1])
+		end
+	end
+	for _ = 1, 16 do
+		local k = rng:NextNumber(5, 12)
+		local stain = deco(m, V(k, 0.02, k), C * at(rng:NextNumber(-42, 42), 0.03, rng:NextNumber(74, 134)) * turn(rng:NextNumber(0, 6)), rgb(90, 88, 80), M.Concrete)
+		stain.Transparency = 1
+		T.picture(stain, "GroundGrime", Enum.NormalId.Top, nil, nil, 0.35)
+	end
+	T.weeds(m, C * at(-49, 0, 106) * turn(-pi / 2), 64)
+	T.weeds(m, C * at(49, 0, 106) * turn(pi / 2), 64)
+	T.scrawl(m, C * at(-49.3, 5, 92) * turn(-pi / 2), 18, 4)
+	return m
+end
+
+-- The way to the hole: a gate in the block's back wall, past the last cell, and a hallway to the
+-- discipline row (model HoleWay: HoleGate slides, WorldPivot = shut; spot HoleGate = in front of it).
+J.HOLEWAY = { x0 = 45.6, x1 = 49.4 }
+function J.holeWay(f)
+	local h, w = J.HOLE, J.HOLEWAY
+	local hole = f:FindFirstChild("Hole")
+	for _, p in hole:GetChildren() do -- through the row's end wall
+		local a = p:IsA("BasePart") and p.Position - J.ORIGIN
+		if a and (p.Name == "HoleEntry" or math.abs(a.X - h.x1) < 1.2 and p.Size.Z > 10 and p.Size.X < 1.5) then
+			p:Destroy()
+		end
+	end
+	for _, p in f:GetChildren() do -- and through the back wall of the block
+		local a = p:IsA("BasePart") and p.Position - J.ORIGIN
+		local x0, x1 = a and a.X - p.Size.X / 2, a and a.X + p.Size.X / 2
+		if a and math.abs(a.Z - FAR) < 1.2 and p.Size.Z < 1.5 and p.Size.X > 40 and x0 < w.x0 and x1 > w.x1 then
+			local y0, y1 = a.Y - p.Size.Y / 2, a.Y + p.Size.Y / 2
+			for _, piece in { { x0, w.x0, y0, y1 }, { w.x1, x1, y0, y1 }, { w.x0, w.x1, 8, y1 } } do
+				if piece[4] > piece[3] and piece[2] > piece[1] then
+					local c = p:Clone()
+					c.Size = V(piece[2] - piece[1], piece[4] - piece[3], p.Size.Z)
+					c.Position = J.ORIGIN + V((piece[1] + piece[2]) / 2, (piece[3] + piece[4]) / 2, a.Z)
+					c.Parent = f
+				end
+			end
+			p:Destroy()
+		end
+	end
+	local m, _, mark = fresh(f, "HoleWay", "HoleWay")
+	local high = 9
+	local function side(x0, z0, x1, z1, y0)
+		grime(wall(m, x0, z0, x1, z1, y0 or 0, high, BLOCK, nil, 0.8), 0.2)
+	end
+	side(h.x1, h.z0, h.x1, h.front + 0.3) -- the row's end wall again, with a doorway
+	side(h.x1, h.front + 0.3, h.x1, h.z1 - 0.3, 8)
+	side(h.x1, h.front, 50, h.front)
+	side(h.x1, h.z1, 45, h.z1)
+	side(45, h.z1, 45, FAR - 0.6)
+	side(50, h.front, 50, FAR - 0.6)
+	for _, y in { -0.14, high + 0.4 } do
+		solid(m, V(50 - h.x1, 0.4, h.z1 - h.front), C * at((h.x1 + 50) / 2, y, (h.front + h.z1) / 2), rgb(112, 110, 102), M.Concrete)
+		solid(m, V(5, 0.4, FAR - h.z1 + 0.6), C * at(47.5, y, (h.z1 + FAR) / 2 + 0.2), rgb(112, 110, 102), M.Concrete)
+	end
+	for x = 24, 46, 11 do
+		tube(m, x, high - 0.1, (h.front + h.z1) / 2, 4, 15, 0.5)
+	end
+	local gate = model(m, "HoleGate")
+	local block = solid(gate, V(w.x1 - w.x0, 8, 0.6), C * at(47.5, 4, FAR), BAR, M.Metal)
+	block.Name, block.Transparency, block.CanQuery, block.CastShadow = "Block", 1, false, false
+	local pass = Instance.new("PathfindingModifier") -- they plan their way through it: it opens for them
+	pass.PassThrough = true
+	pass.Parent = block
+	for x = w.x0 + 0.2, w.x1, 0.58 do
+		deco(gate, V(0.16, 8, 0.16), C * at(x, 4, FAR), BAR, M.Metal)
+	end
+	for _, y in { 0.2, 4, 7.8 } do
+		deco(gate, V(w.x1 - w.x0, 0.26, 0.22), C * at(47.5, y, FAR), BAR, M.Metal)
+	end
+	gate.WorldPivot = C * at(47.5, 0, FAR)
+	words(deco(m, V(4, 0.8, 0.1), C * at(47.5, 8.7, FAR + 0.6) * turn(pi), rgb(52, 58, 56), M.Metal), "DISCIPLINE", rgb(200, 198, 184), Enum.Font.SpecialElite)
+	mark("HoleGate", C * at(47.5, 0, FAR + 5))
+	for _, door in hole:GetChildren() do
+		if door.Name == "HoleDoor" and not door:FindFirstChildOfClass("PathfindingModifier") then
+			pass:Clone().Parent = door
+		end
+	end
+	return m
+end
+
 function J.build()
 	return T.stage("Jail", function(f)
 		local spots = Instance.new("Folder")
@@ -1393,6 +1623,8 @@ function J.build()
 		J.stash(f)
 		J.tiers(f)
 		J.hole(f)
+		J.holeWay(f)
+		J.yardSouth(f)
 		J.visits(f)
 		J.laundry(f)
 		J.infirmary(f)

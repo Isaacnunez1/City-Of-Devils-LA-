@@ -1049,9 +1049,15 @@ function Police.init()
 			end
 			if beat < Config.BeatCops and os.clock() > short and #Players:GetPlayers() > 0 then
 				short = os.clock() + 45 -- a dead one isn't replaced right away
-				local first = Players:GetPlayers()[1]
-				local root = first.Character and first.Character:FindFirstChild("HumanoidRootPart")
-				hire(People.hiddenCorner(root and root.Position or Vector3.zero, 70, 260), true)
+				local near = Vector3.zero
+				for _, player in Players:GetPlayers() do
+					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					if root and root.Position.Z < 2000 then -- (z 2000 on is County: city cops have no business in there)
+						near = root.Position
+						break
+					end
+				end
+				hire(People.hiddenCorner(near, 70, 260), true)
 			end
 			local ok, err = pcall(dispatch)
 			if not ok then

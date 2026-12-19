@@ -57,10 +57,10 @@ Booking
 - [x] 8. Once you're in the block you can't go back to the booking area
 
 Rules and guards
-- [ ] 9. A place to be at each hour: a guard comes, tells you, follows you, takes you back; keep refusing and it's force, then the hole
-- [ ] 10. A lot more guards
-- [ ] 11. Towers in the yard corners, rubber bullets at anybody fighting
-- [ ] 12. Guards are just as hard on the other inmates: they get taken to the hole too, and come back
+- [x] 9. A place to be at each hour: a guard comes, tells you, follows you, takes you back; keep refusing and it's force, then the hole
+- [x] 10. A lot more guards
+- [x] 11. Towers in the yard corners, rubber bullets at anybody fighting
+- [x] 12. Guards are just as hard on the other inmates: they get taken to the hole too, and come back
 
 Life inside
 - [x] 13. Chow: talking, fights, food fights
